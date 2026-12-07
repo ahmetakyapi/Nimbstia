@@ -539,12 +539,13 @@ footer{border-top:0;background:none;-webkit-backdrop-filter:none;backdrop-filter
 .gs.net b{background:linear-gradient(120deg in oklch,var(--c),var(--c2));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
 footer span i{font-style:normal;margin:0 3px;color:var(--faint);font-size:11px}
 footer span em{font-style:normal;margin-left:7px}
-.sheet{position:absolute;inset:0;z-index:60;display:grid;place-items:center;padding:24px;background:color-mix(in srgb,#0b0d14 0%,transparent);transition:background .16s ease-out}
+.sheet{position:absolute;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:24px;background:color-mix(in srgb,#0b0d14 0%,transparent);transition:background .16s ease-out}
 .sheet[hidden]{display:none}
 .sheet.on{background:color-mix(in srgb,#0b0d14 38%,transparent);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
-.shc{width:min(520px,100%);max-height:100%;display:flex;flex-direction:column;border-radius:20px;background:var(--pane);box-shadow:var(--pop-shadow),0 40px 80px -24px rgba(8,10,20,.5);
+.shc{width:min(520px,100%);max-height:100%;min-height:0;display:flex;flex-direction:column;border-radius:20px;background:var(--pane);box-shadow:var(--pop-shadow),0 40px 80px -24px rgba(8,10,20,.5);
   opacity:0;transform:translateY(10px) scale(.97);transition:opacity .16s ease-out,transform .24s var(--ease-spring,cubic-bezier(.2,.9,.3,1.2))}
 .sheet.on .shc{opacity:1;transform:none}
+.shh,.shk,.shf{flex:none}
 .shh{display:flex;gap:14px;padding:20px 20px 14px}
 .shh b{display:block;font:620 16px/1.3 var(--font-display);letter-spacing:-.01em;color:var(--text)}
 .shh p{margin:6px 0 0;font:500 12.5px/1.5 var(--font-ui);color:var(--muted)}
@@ -552,7 +553,7 @@ footer span em{font-style:normal;margin-left:7px}
 .shh code,.shm code{font:500 11.5px/1 var(--font-mono);color:var(--accent-ink)}
 .shic{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:var(--danger);background:color-mix(in srgb,var(--danger) 12%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--danger) 25%,transparent)}
 .shic svg{width:20px;height:20px}
-.shl{overflow:auto;margin:0 12px;padding:4px;border-radius:14px;background:color-mix(in srgb,var(--chip) 70%,transparent);box-shadow:inset 0 0 0 1px var(--line)}
+.shl{flex:0 1 auto;min-height:72px;overflow:auto;overscroll-behavior:contain;margin:0 12px;padding:4px;border-radius:14px;background:color-mix(in srgb,var(--chip) 70%,transparent);box-shadow:inset 0 0 0 1px var(--line)}
 .shi{display:flex;align-items:center;gap:12px;padding:8px 10px;border-radius:10px}
 .shi+.shi{border-top:1px solid var(--line)}
 .shi .rid{width:30px;height:30px;border-radius:9px;font-size:11px}
@@ -561,7 +562,6 @@ footer span em{font-style:normal;margin-left:7px}
 .shm b{font:580 13px/1.2 var(--font-ui);color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .shm span{font:500 11.5px/1.2 var(--font-ui);color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sht{flex:none;padding:3px 8px;border-radius:var(--r-pill);font:600 10.5px/1.2 var(--font-ui);color:var(--muted);background:var(--chip);box-shadow:inset 0 0 0 1px var(--line2)}
-.shmore{padding:8px 10px;font:500 12px/1 var(--font-ui);color:var(--faint)}
 .shk{display:flex;flex-direction:column;gap:7px;padding:14px 22px 4px}
 .shk div{display:flex;align-items:flex-start;gap:9px;font:500 12.5px/1.4 var(--font-ui);color:var(--muted)}
 .shk svg{flex:none;width:14px;height:14px;margin-top:2px;color:var(--ok)}
@@ -589,6 +589,31 @@ footer span em{font-style:normal;margin-left:7px}
 .wta{display:flex;gap:8px;margin-top:12px}
 .commits.incoming .commit::before{box-shadow:inset 0 0 0 2px var(--accent)}
 .commit .lc{display:inline-block;margin-right:6px;padding:2px 7px;border-radius:var(--r-pill);font:650 10.5px/1.2 var(--font-ui);color:var(--k-code,var(--accent));background:color-mix(in srgb,var(--k-code,var(--accent)) 13%,transparent);vertical-align:1px}
+/* The strip never runs past the card: when it would (a narrow panel, a month's longer numbers),
+   fitStrip() tightens it one step at a time, short button labels first, then the derived pieces
+   (net change, chart) give way. Each .fitN keeps the steps before it. */
+.gb .gs-s{display:none}
+.today.fit1 .gs{padding:8px 9px}
+.today.fit1 .gl{min-width:0;padding-right:14px}
+.today.fit2 .gb .gs-l{display:none} .today.fit2 .gb .gs-s{display:inline}
+.today.fit3 .gs.net{display:none}
+.today.fit4 .gs.chart{display:none}
+.today.fit5 .gs b{font-size:21px}
+.today.fit6 .gs{padding:8px 7px} .today.fit6 .gs b{font-size:19px} .today.fit6 .gb{padding:0 6px 0 10px;flex:0 1 auto;min-width:0}
+.today.fit6 .gb>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+/* history summary: same idea, the busiest-repo name and padding give way before anything spills */
+.hist{container-type:inline-size}
+@container (max-width:1060px){.hsum .gs{padding:8px 9px}.hsum .gs b{font-size:21px}.hsum .gs.top b{max-width:140px}}
+@container (max-width:900px){.hsum .gs b{font-size:19px}.hh .hq{width:140px}}
+/* preview actions keep their shape: on a narrow preview Claude / Terminal drop to icons (the label
+   stays in the tooltip), then the primary button drops its key badge */
+#preview{container-type:inline-size}
+.pv-actions>*{flex:none}
+@container (max-width:540px){
+  .pv-actions .btn:not(.primary):not(.sq){width:32px;height:32px;padding:0;justify-content:center}
+  .pv-actions .btn:not(.primary):not(.sq) .bl{display:none}
+}
+@container (max-width:400px){.pv-actions .btn.primary .k{display:none}.pv-actions .btn.primary{padding-right:13px}}
 </style>
 </head>
 <body>
@@ -758,8 +783,8 @@ let sheet = null;
 const sheetEl = $('#sheet');
 function openSheet(o) {
   sheet = o;
-  const list = o.items.slice(0, 8).map(it => `<div class="shi">${ridHTML(it.p)}<div class="shm"><b>${esc(it.p.name)}</b><span>${it.sub}</span></div>${it.tag ? `<span class="sht">${esc(it.tag)}</span>` : ''}</div>`).join('') +
-    (o.items.length > 8 ? `<div class="shmore">ve ${num(o.items.length - 8)} klasör daha</div>` : '');
+  // every folder is listed (the list scrolls), so nothing is removed that the sheet did not show
+  const list = o.items.map(it => `<div class="shi">${ridHTML(it.p)}<div class="shm"><b>${esc(it.p.name)}</b><span>${it.sub}</span></div>${it.tag ? `<span class="sht">${esc(it.tag)}</span>` : ''}</div>`).join('');
   sheetEl.innerHTML = `<div class="shc" role="dialog" aria-modal="true"><div class="shh"><span class="shic">${ICONS.broom}</span><div><b>${esc(o.title)}</b><p>${o.lead}</p></div></div>` +
     `<div class="shl">${list}</div>` +
     `<div class="shk">${o.checks.map(c => `<div>${ICONS.check}<span>${c}</span></div>`).join('')}</div>` +
@@ -970,7 +995,7 @@ function renderList(toks) {
 let appIcons = {};
 const actIcon = (act, icon) => appIcons[act] ? `<img class="aic" src="${appIcons[act]}" alt="">` : ICONS[icon];
 function btn(act, icon, label, key, cls = '') {
-  return `<div class="btn ${cls}${appIcons[act] ? ' has-aic' : ''}" data-act="${act}"${key ? ` title="${label} (${key})"` : ''}>${actIcon(act, icon)}${label}${key && cls === 'primary' ? `<span class="k">${key}</span>` : ''}</div>`;
+  return `<div class="btn ${cls}${appIcons[act] ? ' has-aic' : ''}" data-act="${act}"${key ? ` title="${label} (${key})"` : ''}>${actIcon(act, icon)}<span class="bl">${label}</span>${key && cls === 'primary' ? `<span class="k">${key}</span>` : ''}</div>`;
 }
 // Icon-only action: the label lives in the tooltip.
 function ibtn(act, icon, label, on = false) {
@@ -1373,7 +1398,7 @@ function renderGitHub() {
     ? `<button class="gs ${cls}${ghOpen === key ? ' on' : ''}" data-gh="${key}" type="button"><b><span class="nv" data-c="${cls}">${v}</span>${CHEV}</b>${label}</button>`
     : `<span class="gs ${cls}"><b><span class="nv" data-c="${cls}">${v}</span></b>${label}</span>`;
   const btn = (key, label, count) => count == null ? '' :
-    `<button class="gb${ghOpen === key ? ' on' : ''}${key === 'review' && count > 0 ? ' hot' : ''}" data-gh="${key}" type="button">${label}<b>${n(count)}</b>${CHEV}</button>`;
+    `<button class="gb${ghOpen === key ? ' on' : ''}${key === 'review' && count > 0 ? ' hot' : ''}" data-gh="${key}" type="button" title="${esc(label[0])}"><span class="gs-l">${label[0]}</span><span class="gs-s">${label[1]}</span><b>${n(count)}</b>${CHEV}</button>`;
   const NEXT = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6.5 4 4 4-4 4"/></svg>';
   let html = `<span class="gl">${seg}<b class="gt" data-hist role="button" title="Gün gün geçmiş">${P.title}${NEXT}</b></span>` +
     stat('pr', cur.prs == null ? '–' : n(cur.prs), 'Açılan PR', cur.opened ? 'opened' : null) +
@@ -1381,7 +1406,7 @@ function renderGitHub() {
     stat('add', '+' + n(cur.added), 'Eklenen Satır') + stat('del', '−' + n(cur.deleted), 'Silinen Satır') +
     stat('net', (cur.added - cur.deleted >= 0 ? '+' : '−') + n(Math.abs((cur.added || 0) - (cur.deleted || 0))), 'Net Değişim') +
     (ghPeriod !== 'day' && gh.days ? barsHTML(ghPeriod) : '') +
-    `<span class="sp"></span>` + btn('review', 'İnceleme Bekleyen', gh.reviewCount) + btn('open', 'Açık PR\'larım', gh.openCount);
+    `<span class="sp"></span>` + btn('review', ['İnceleme Bekleyen', 'İnceleme'], gh.reviewCount) + btn('open', ['Açık PR\'larım', 'PR\'larım'], gh.openCount);
   if (ghOpen && LISTS[ghOpen]) {
     const L = LISTS[ghOpen];
     const list = (ghOpen === 'commits' ? cur.commitList : ghOpen === 'opened' ? cur.opened : gh[ghOpen]) || [];
@@ -1395,12 +1420,29 @@ function renderGitHub() {
   if (gh.ghMissing) html += `<span class="gn">PR'lar için GitHub CLI (gh) gerekiyor</span>`;
   const from = ghEl.querySelector('.seg .on')?.getBoundingClientRect();
   ghEl.innerHTML = html;
+  fitStrip();
   if (!window.NB) return;
   // the period thumb slides from where it was; the four numbers count to the new period's values
   const seg2 = ghEl.querySelector('.seg'); if (seg2) NB.thumb(seg2, true, from);
   const raw = { pr: cur.prs, cm: cur.commits, add: cur.added, del: cur.deleted, net: (cur.added || 0) - (cur.deleted || 0) }, sign = { add: '+', del: '−' };
   ghEl.querySelectorAll('.nv').forEach(el => { const c = el.dataset.c; if (typeof raw[c] === 'number') NB.count(el, 'gh.' + c, raw[c], v => (c === 'net' ? (v < 0 ? '−' : '+') : (sign[c] || '')) + n(Math.abs(Math.round(v)))); });
 }
+// Tighten the strip only as far as it takes to fit (see the .fitN rules); measured against the widest
+// final value, so counting numbers up does not make it jump between steps.
+const FIT = 6;
+function fitStrip() {
+  if (ghEl.hidden) return;
+  const over = () => {
+    const edge = ghEl.getBoundingClientRect().right - (parseFloat(getComputedStyle(ghEl).paddingRight) || 0);
+    let r = 0;
+    for (const c of ghEl.children) if (!c.classList.contains('gpop')) r = Math.max(r, c.getBoundingClientRect().right);
+    return r > edge + 0.5;
+  };
+  for (let i = 1; i <= FIT; i++) ghEl.classList.remove('fit' + i);
+  for (let i = 1; i <= FIT && over(); i++) ghEl.classList.add('fit' + i);
+}
+if (document.fonts) document.fonts.ready.then(fitStrip); // web fonts change widths once they load
+if (window.ResizeObserver) { let lastW = 0; new ResizeObserver(([e]) => { const w = Math.round(e.contentRect.width); if (w !== lastW) { lastW = w; fitStrip(); } }).observe(ghEl); }
 ghEl.addEventListener('mousedown', e => {
   if (e.target.closest('[data-hist]')) { e.preventDefault(); e.stopPropagation(); ghOpen = null; renderGitHub(); openHistory(); return; }
   const pb = e.target.closest('[data-period]');
