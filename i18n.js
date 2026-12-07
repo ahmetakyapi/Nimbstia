@@ -94,7 +94,7 @@
     "Bugün Açılan PR'lar": 'PRs Opened Today', "Bugünkü Commit'ler": "Today's Commits",
     'Commit': 'Commits', 'Bugün PR açılmadı.': 'No PRs opened today.', 'Bugün commit yok.': 'No commits today.',
     'İnceleme Bekleyen': 'Awaiting Review', 'Bekleyen inceleme yok.': 'No reviews waiting.',
-    "Açık PR'larım": 'My Open PRs', 'Açık PR yok.': 'No open PRs.', 'Açan:': 'By:', 'Taslak': 'Draft',
+    "Açık PR'larım": 'My Open PRs', 'İnceleme': 'Reviews', "PR'larım": 'My PRs', 'Açık PR yok.': 'No open PRs.', 'Açan:': 'By:', 'Taslak': 'Draft',
     'Senin Hareketlerin': 'Your Activity', 'Açılan PR': 'PRs Opened', 'Eklenen Satır': 'Lines Added',
     'Silinen Satır': 'Lines Deleted', "GitHub'da Gör": 'View on GitHub',
     "PR'lar için GitHub CLI (gh) gerekiyor": 'PRs need the GitHub CLI (gh)',
