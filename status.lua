@@ -12,6 +12,7 @@ local CHECK_EVERY = 30
 local MEET_EVERY = 60
 local MEET_KEY = "status.meetings"
 local Claude = require("claude")
+local DiskCare = require("diskcare")
 
 local state = { vpn = nil, dev = nil, devMs = nil, iface = nil, checkedAt = 0, meetings = {}, meetErr = nil }
 local bar
@@ -575,6 +576,7 @@ local function popoverData()
       saver = Saver.active },
     awakeSince = awakeOn() and hs.settings.get(AWAKE_SINCE_KEY) or nil, now = os.time() }
   d.portsFolded = hs.settings.get("nimbstia.portsFolded") == true
+  d.diskCare = DiskCare.data()
   if state.ports and #state.ports > 0 then
     d.ports = {}
     for _, x in ipairs(state.ports) do table.insert(d.ports, { port = x.port, cmd = x.cmd, folder = x.folder }) end
@@ -851,6 +853,10 @@ local function onPopMessage(p, msg)
       activity = function() hs.application.launchOrFocusByBundleID("com.apple.ActivityMonitor") end,
     }
     if targets[msg.id] then after(targets[msg.id]) end
+  elseif a == "diskScan" then
+    DiskCare.scan(false)
+  elseif a == "diskClean" and type(msg.ids) == "table" then
+    DiskCare.clean(msg.ids)
   elseif a == "vpn" then
     M.vpn(msg.v == "connect")
   elseif a == "forti" then
@@ -915,6 +921,12 @@ function M.start(help)
   M.popover = pop
   Update.start(function() if pop and pop.visible then pushPopover() end end)
   Panel.onThemeChange = function() pushPopover() end
+  -- Disk Temizliği: a weekly scan (and one when space runs low); its notification opens the hub on that view.
+  DiskCare.onChange = function() pushPopover() end
+  DiskCare.start(function()
+    if not pop.visible then pop:show() end
+    Keep.after(0.25, function() if pop.visible then pop:js("Pulse.go('disk')") end end)
+  end)
   bar:setClickCallback(function() pop:toggle() end)
   render()
   M.check(false)

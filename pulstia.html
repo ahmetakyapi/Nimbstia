@@ -494,6 +494,32 @@ button.ss:hover .go{color:var(--text);transform:translate(2px,-2px)}
 .app.tighter .hero{padding-top:8px;gap:8px}
 .app.tighter .vbtn{margin-top:8px!important;height:30px!important}
 .app.tighter .sc{padding:8px 9px 7px;gap:5px}
+/* Disk Temizliği */
+.dsum{display:flex;align-items:baseline;gap:8px;padding:10px 0 8px}
+.dsum b{font:600 26px/1 var(--font-display);letter-spacing:var(--track-display);font-variant-numeric:tabular-nums}
+.dsum span{font-size:12.5px;color:var(--faint)}
+.dbar{height:8px;border-radius:var(--r-pill);background:var(--chip);overflow:hidden;display:flex;margin-bottom:10px}
+.dbar i{display:block;height:100%;background:#8b5cf6}
+.dbar i.can{background:color-mix(in srgb,#8b5cf6 38%,transparent)}
+.dgh{font-size:11.5px;font-weight:650;color:var(--faint);padding:12px 2px 6px}
+.drow{display:flex;align-items:center;gap:11px;width:100%;padding:10px 0;border-top:1px solid var(--line);text-align:left}
+.drow:first-child{border-top:0}
+.dck{flex:none;width:18px;height:18px;border-radius:6px;box-shadow:inset 0 0 0 1.5px var(--line2);display:grid;place-items:center;color:#fff;transition:background var(--dur-1),box-shadow var(--dur-1)}
+.dck svg{width:12px;height:12px;opacity:0;transition:opacity var(--dur-1)}
+.drow.on .dck{background:#8b5cf6;box-shadow:none}
+.drow.on .dck svg{opacity:1}
+.drow.bin.on .dck{background:var(--bad-bar)}
+.dtx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.dtx b{font-size:13px;font-weight:620;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dtx small{font-size:11.5px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dsz{flex:none;font-size:12.5px;font-weight:650;font-variant-numeric:tabular-nums}
+.dact{display:flex;gap:8px}
+.dact .fb.wide{flex:1}
+.fb.wide.go{background:#8b5cf6;color:#fff;box-shadow:none}
+.fb.wide.go.danger{background:var(--bad-bar)}
+.fb.wide[disabled]{opacity:.5;pointer-events:none}
+.dnote{font-size:12px;color:var(--faint);padding:2px 2px 0;line-height:1.45}
+.dok{font-size:12.5px;font-weight:600;color:var(--ok);padding:10px 0 2px}
 </style>
 </head>
 <body>
@@ -766,7 +792,7 @@ function renderMain() {
   const sy = d.system || {};
     // Meter tile: icon + name, the value, a thin fill bar and a quiet caption saying what the number is
   // (used / charging / left). Nothing is truncated: names stay one short word, the caption sits on its own line.
-  const gauge = (id, icon, color, value, unit, label, alert, tip, fill, sub) => `<button class="sc${alert ? ' alert' : ''}" data-act="${id === 'mem' ? 'memory' : id === 'cpu' ? 'cpu' : 'sys'}" data-id="${id}" type="button" style="--s:${color}" aria-label="${esc(tip)}"><span class="sh"><span class="gi">${ICONS[icon]}</span><span>${label}</span></span><b><span data-roll="${id}">${value}</span><em>${unit}</em></b><span class="sbar"><i style="width:${Math.max(3, Math.min(100, fill || 0))}%"></i></span>${sub ? `<small>${sub}</small>` : ''}</button>`;
+  const gauge = (id, icon, color, value, unit, label, alert, tip, fill, sub) => `<button class="sc${alert ? ' alert' : ''}" data-act="${id === 'mem' ? 'memory' : id === 'cpu' ? 'cpu' : id === 'disk' ? 'disk' : 'sys'}" data-id="${id}" type="button" style="--s:${color}" aria-label="${esc(tip)}"><span class="sh"><span class="gi">${ICONS[icon]}</span><span>${label}</span></span><b><span data-roll="${id}">${value}</span><em>${unit}</em></b><span class="sbar"><i style="width:${Math.max(3, Math.min(100, fill || 0))}%"></i></span>${sub ? `<small>${sub}</small>` : ''}</button>`;
   const cols = [];
   if (typeof sy.cpu === 'number') cols.push(gauge('cpu', 'cpu', '#f97316', sy.cpu, '%', 'İşlemci', sy.cpu >= 90, 'Neyin ne kadar işlemci kullandığını gör', sy.cpu, 'Kullanılan'));
   else if (sy.cores) cols.push(gauge('cpu', 'cpu', '#f97316', '–', '', 'İşlemci', false, 'Neyin ne kadar işlemci kullandığını gör', 0, 'Kullanılan'));
@@ -774,7 +800,7 @@ function renderMain() {
   if (sy.battery) cols.push(gauge('battery', 'bat', '#22c55e', sy.battery.pct, '%', 'Pil', sy.battery.pct < 20 && !sy.battery.charging, 'Pil Ayarları', sy.battery.pct, sy.battery.charging ? 'Şarjda' : 'Kalan'));
   // Used space, like the other gauges; free space stays behind the alert (under 20 GB) and the tooltip.
   const dk = typeof sy.diskUsedGB === 'number' ? sy.diskUsedGB : null;
-  if (typeof sy.disk === 'number' && dk !== null) cols.push(gauge('disk', 'disk', '#8b5cf6', dk >= 1000 ? (dk / 1000).toFixed(1).replace('.', ',') : dk, dk >= 1000 ? 'TB' : 'GB', 'Disk', sy.disk < 20 || sy.diskUsed >= 90, 'Depolama Ayarları', sy.diskUsed, 'Kullanılan'));
+  if (typeof sy.disk === 'number' && dk !== null) cols.push(gauge('disk', 'disk', '#8b5cf6', dk >= 1000 ? (dk / 1000).toFixed(1).replace('.', ',') : dk, dk >= 1000 ? 'TB' : 'GB', 'Disk', sy.disk < 20 || sy.diskUsed >= 90, 'Disk Temizliği', sy.diskUsed, diskCan() || 'Kullanılan'));
   if (cols.length) out.push(`<section class="w sys"><div class="sw4${cols.length >= 4 ? ' four' : ''}" style="--n:${cols.length}">${cols.join('')}</div></section>`);
   return out.join('');
 }
@@ -841,6 +867,48 @@ function renderMemory() {
     <button class="fb wide" data-act="sys" data-id="activity" type="button">${ICONS.memo}<span>Etkinlik İzleyicisi'nde Aç</span></button>`;
 }
 
+// ---- Disk Temizliği: suggestions from the weekly scan (diskcare.lua + bin/disk-scan.py). The page picks
+// ids; the helper re-checks every path itself. Emptying the Trash is permanent, so it asks a second time.
+let diskSel = null, diskConfirm = false;
+const gbTxt = b => { const g = (b || 0) / 1e9; return (g >= 10 ? Math.round(g) : g >= 0.1 ? g.toFixed(1) : '<0,1').toString().replace('.', ',') + ' GB'; };
+// The gauge's caption: how much can go, when a scan found at least 1 GB.
+function diskCan() { const c = data.diskCare; return c && c.reclaim >= 1e9 ? gbTxt(c.reclaim) + ' açılabilir' : ''; }
+function diskSyncSel() {
+  const c = data.diskCare || {}, items = c.items || [];
+  if (!diskSel) diskSel = new Set(items.filter(i => i.on).map(i => i.id));
+  for (const id of [...diskSel]) if (!items.some(i => i.id === id)) diskSel.delete(id);
+}
+function renderDisk() {
+  const c = data.diskCare || {}, items = c.items || [];
+  diskSyncSel();
+  const ago = c.at ? (() => { const m = Math.max(0, Math.floor(((data.now || Date.now() / 1000) - c.at) / 60)); return m < 1 ? 'az önce' : m < 60 ? m + ' dk önce' : m < 1440 ? Math.floor(m / 60) + ' sa önce' : Math.floor(m / 1440) + ' gün önce'; })() : '';
+  const sel = items.filter(i => diskSel.has(i.id)), selB = sel.reduce((a, i) => a + i.bytes, 0), hasBin = sel.some(i => i.kind === 'bin');
+  const check = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg>';
+  const row = i => `<button class="drow${diskSel.has(i.id) ? ' on' : ''}${i.kind === 'bin' ? ' bin' : ''}" data-act="dpick" data-id="${esc(i.id)}" type="button" role="checkbox" aria-checked="${diskSel.has(i.id)}"><span class="dck">${check}</span><span class="dtx"><b>${esc(i.title)}</b><small>${esc(i.note || '')}</small></span><span class="dsz">${gbTxt(i.bytes)}</span></button>`;
+  const groups = [['safe', 'Güvenle Silinebilir · Yeniden Oluşur'], ['review', 'Gözden Geçir'], ['bin', 'Çöp Kutusu']];
+  let list = '';
+  for (const [g, label] of groups) {
+    const gi = items.filter(i => i.group === g);
+    if (gi.length) list += `<div class="dgh">${label}</div><section class="card">${gi.map(row).join('')}</section>`;
+  }
+  const used = c.total ? (c.total - c.free) / c.total * 100 : 0, can = c.total ? Math.min(used, (c.possible || 0) / c.total * 100) : 0;
+  const top = c.total ? `<section class="card"><div class="dsum"><b>${gbTxt(c.free)}</b><span>boş · ${gbTxt(c.total)} disk</span></div>
+    <div class="dbar"><i style="width:${Math.max(0, used - can)}%"></i><i class="can" style="width:${can}%"></i></div>
+    ${c.result ? `<div class="dok">${c.result.freed > 0 ? gbTxt(c.result.freed) + ' açıldı.' : 'Temizlendi.'}${c.result.failed ? ` ${c.result.failed} öğe temizlenemedi.` : ''}</div>` : ''}</section>` : '';
+  let body;
+  if (c.busy === 'scan' && !items.length) body = '<div class="empty">Disk taranıyor…</div>';
+  else if (!c.at) body = '<div class="empty">Henüz tarama yapılmadı.</div>';
+  else if (!items.length) body = '<div class="empty">Temizlenecek bir şey yok. Disk derli toplu.</div>';
+  else body = list;
+  const goLabel = c.busy === 'clean' ? 'Temizleniyor…' : diskConfirm ? 'Çöp Kutusu Kalıcı Silinecek · Onayla' : sel.length ? `Seçilenleri Temizle · ${gbTxt(selB)}` : 'Bir Şey Seçilmedi';
+  const when = c.everyDays > 0 ? `Her ${c.everyDays} günde bir ve boş alan ${c.lowGB} GB'ın altına inince kendiliğinden taranır.` : 'Otomatik tarama kapalı.';
+  return `<div class="vhead"><button class="ib ring" data-act="back" aria-label="Geri">${ICONS.back}</button><div class="vht"><h2>Disk Temizliği</h2>${ago ? `<small>Son tarama ${ago}</small>` : ''}</div></div>
+    ${top}${body}
+    <div class="dact"><button class="fb wide go${diskConfirm ? ' danger' : ''}" data-act="dclean" type="button"${!sel.length || c.busy ? ' disabled' : ''}>${ICONS.disk}<span>${goLabel}</span></button></div>
+    <div class="dact"><button class="fb wide" data-act="dscan" type="button"${c.busy ? ' disabled' : ''}>${ICONS.reload}<span>${c.busy === 'scan' ? 'Taranıyor…' : 'Yeniden Tara'}</span></button><button class="fb wide" data-act="sys" data-id="disk" type="button">${ICONS.disk}<span>Depolama Ayarları</span></button></div>
+    <div class="dnote">Hiçbir şey sen seçip onaylamadan silinmez. ${when}</div>`;
+}
+
 function renderSessions() {
   const sess = (data.claude && Array.isArray(data.claude.sessions)) ? data.claude.sessions.slice() : [];
   sess.sort((a, b) => (b.busy ? 1 : 0) - (a.busy ? 1 : 0));
@@ -887,7 +955,7 @@ darkMQ.addEventListener('change', syncFlip);
 
 function render() {
   const top = scrollEl.scrollTop;
-  const html = view === 'keys' ? renderKeys() : view === 'sessions' ? renderSessions() : view === 'memory' ? renderMemory() : view === 'cpu' ? renderCpu() : renderMain();
+  const html = view === 'keys' ? renderKeys() : view === 'sessions' ? renderSessions() : view === 'memory' ? renderMemory() : view === 'cpu' ? renderCpu() : view === 'disk' ? renderDisk() : renderMain();
   // Live updates that change nothing visible leave the DOM (and a running entrance) alone; a new view
   // plays the entrance, a data change within the same view just swaps in place.
   if (html === lastHTML && lastView === view) return;
@@ -955,7 +1023,16 @@ document.addEventListener('click', e => {
     case 'sessions': view = 'sessions'; scrollEl.scrollTop = 0; render(); break;
     case 'memory': case 'cpu': view = el.dataset.act; procs = null; scrollEl.scrollTop = 0; render(); post({ action: 'procs' }); break;
     case 'sys': post({ action: 'sys', id: el.dataset.id }); break;
-    case 'back': view = 'main'; render(); break;
+    case 'disk': openDisk(); break;
+    case 'dpick': { diskSyncSel(); const id = el.dataset.id; diskSel.has(id) ? diskSel.delete(id) : diskSel.add(id); diskConfirm = false; render(); break; }
+    case 'dscan': diskConfirm = false; post({ action: 'diskScan' }); break;
+    case 'dclean': {
+      const items = (data.diskCare && data.diskCare.items) || [], ids = items.filter(i => diskSel.has(i.id)).map(i => i.id);
+      if (!ids.length) break;
+      if (items.some(i => i.kind === 'bin' && diskSel.has(i.id)) && !diskConfirm) { diskConfirm = true; render(); break; }
+      diskConfirm = false; post({ action: 'diskClean', ids }); break;
+    }
+    case 'back': view = 'main'; diskConfirm = false; render(); break;
     case 'later': updFolded = true; render(); break;
     default: post({ action: a });
   }
@@ -972,7 +1049,15 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape') { e.preventDefault(); if (view !== 'main') { view = 'main'; render(); } else post({ action: 'close' }); }
 });
 
+function openDisk() {
+  view = 'disk'; diskSel = null; diskConfirm = false; scrollEl.scrollTop = 0; render();
+  const c = data.diskCare;
+  // a result older than a day is re-read when the view opens
+  if (!c || !c.busy && (!c.at || (data.now || Date.now() / 1000) - c.at > 86400)) post({ action: 'diskScan' });
+}
+
 window.Pulse = {
+  go(v) { if (v === 'disk') openDisk(); },
   setProcs(p) {
     procs = p && Array.isArray(p.list) ? p : { list: [] };
     // the gauges show the same fresh numbers when going back

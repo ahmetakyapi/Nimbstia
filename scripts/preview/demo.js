@@ -48,6 +48,14 @@ exports.POP = { health: 'ok', status: { text: 'Her Şey Yolunda', tone: 'ok' },
   tools: [{ id: 'clip', name: 'Pastia', what: 'Pano', keys: '⌃V' }, { id: 'shot', name: 'Clipstia', what: 'Ekran Görüntüsü', keys: '⌃.' }, { id: 'layout', name: 'Panestia', what: 'Düzen', keys: '⌃Space' }, { id: 'repo', name: 'Repostia', what: 'Projeler', keys: '⌃⇧P' }, { id: 'text', name: 'Lexstia', what: 'Metin Oku', keys: '⌃⇧O' }],
   toggles: { awake: true, mic: false, meetings: false, appearance: false }, awakeSince: Math.floor(Date.now() / 1000) - 5100, now: Math.floor(Date.now() / 1000),
   system: { cpu: 37, cores: 10, battery: { pct: 82, charging: false }, mem: 58, disk: 412, diskUsedGB: 582, diskUsed: 57 },
+  diskCare: { at: now - 2 * DAY, free: 412e9, total: 994e9, reclaim: 9.8e9, possible: 16.4e9, everyDays: 7, lowGB: 20, items: [
+    { id: 'npm', group: 'safe', kind: 'cache', title: 'npm Önbelleği', note: 'Paketler gerekince yeniden iner', bytes: 4.2e9, on: true },
+    { id: 'xcode', group: 'safe', kind: 'cache', title: 'Xcode Derleme Artıkları', note: 'DerivedData: ilk derlemede yeniden oluşur', bytes: 3.1e9, on: true },
+    { id: 'shipit', group: 'safe', kind: 'cache', title: 'Uygulama Güncelleme Artıkları', note: 'Güncelleme sonrası kalan eski kurulum dosyaları', bytes: 2.5e9, on: true },
+    { id: 'chrome', group: 'safe', kind: 'cache', title: 'Chrome Önbelleği', note: 'Oturumlar ve geçmiş kalır; siteler ilk açılışta biraz yavaş yüklenir', bytes: 1.3e9, on: false },
+    { id: 'deps:/x', group: 'review', kind: 'deps', title: 'design-system · node_modules', note: '60+ gündür dokunulmamış proje; npm install ile geri gelir', bytes: 0.9e9, on: false },
+    { id: 'dl:/y', group: 'review', kind: 'trash', title: 'macOS-Installer.dmg', note: 'İndirilenler · 30+ gündür açılmadı; Çöp Kutusu\'na taşınır', bytes: 2.8e9, on: false },
+    { id: 'bin', group: 'bin', kind: 'bin', title: 'Çöp Kutusu', note: 'Kalıcı olarak silinir, geri alınamaz', bytes: 1.6e9, on: false } ] },
   theme: 'auto', shortcuts: [{ keys: '⌃V', label: 'Pastia · Pano Geçmişi' }, { keys: '⌃.', label: 'Clipstia · Ekran Görüntüsü' }], errors: [] };
 // layouts
 const COLORS = { code: '#2f80ed', chrome: '#f2b100', claude: '#d97757', teams: '#6264a7', outlook: '#0f6cbd', whatsapp: '#25d366', terminal: '#7c7c88', win1: '#0a84ff', win2: '#8e5cf7' };

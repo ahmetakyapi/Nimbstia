@@ -35,4 +35,11 @@ return {
 
   -- Optional time limit: switch Her Zaman Uyanık off after this many hours (warns 10 minutes before). 0 = no limit.
   -- awakeMaxHours = 8,
+
+  -- Disk Temizliği (click the hub's disk card): scans for caches, stale node_modules and old downloads every
+  -- this many days and notifies when at least 1 GB can go. 0 = no automatic scan. Nothing is deleted
+  -- without a click in the hub.
+  -- diskCareDays = 7,
+  -- Also scan and warn (once a day at most) when free space drops under this many GB.
+  -- diskLowGB = 20,
 }

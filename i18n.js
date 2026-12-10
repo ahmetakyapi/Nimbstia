@@ -136,6 +136,9 @@
     'Toplantılar': 'Meetings', 'Açık': 'On', 'Kapalı': 'Off', 'Sessiz': 'Muted', 'Sistem': 'System',
     'Pil': 'Battery', 'Şarj': 'Charging', 'Şarjda': 'Charging', 'Bellek': 'Memory', 'Boş Disk': 'Free Disk', 'Disk': 'Disk', 'Kullanılan': 'Used', 'Kalan': 'Left',
     'Pil Ayarları': 'Battery Settings', 'Depolama Ayarları': 'Storage Settings',
+    'Disk Temizliği': 'Disk Cleanup', 'Güvenle Silinebilir · Yeniden Oluşur': 'Safe to Remove · Rebuilt When Needed', 'Gözden Geçir': 'Review', 'Çöp Kutusu': 'Trash',
+    'Yeniden Tara': 'Scan Again', 'Taranıyor…': 'Scanning…', 'Temizleniyor…': 'Cleaning…', 'Bir Şey Seçilmedi': 'Nothing Selected', 'Çöp Kutusu Kalıcı Silinecek · Onayla': 'Trash Is Emptied for Good · Confirm',
+    'Disk taranıyor…': 'Scanning the disk…', 'Henüz tarama yapılmadı.': 'No scan yet.', 'Temizlenecek bir şey yok. Disk derli toplu.': 'Nothing to clean. The disk is tidy.', 'Temizlendi.': 'Cleaned.',
     'Neyin ne kadar kullandığını gör': 'See what uses how much', 'Uygulamalar okunuyor…': 'Reading apps…',
     'Okunamadı.': 'Could not read.', 'Bellek Kullanımı': 'Memory Usage', 'Diğer': 'Other', 'Uzak Dal': 'Remote Branch', 'Uzak Dal Yok': 'No Remote Branch', 'Son Değişiklik': 'Last Change', 'Son Açılış': 'Last Opened', 'Ana Depo': 'Main Repo', 'Ana Depolar': 'Main Repos', 'Çalışma Kopyaları': 'Work Copies', 'Bugün Yaptıkların': 'Your Day', 'Solu Daralt': 'Narrow Left Side', 'Solu Genişlet': 'Widen Left Side', 'Seçili Pencere Yok': 'No Focused Window', 'Kullanım verisi yok': 'No usage data yet', 'Claude Code açıkken güncellenir': 'Updates while Claude Code runs',
     // Repostia: today / week / month and the commit history
