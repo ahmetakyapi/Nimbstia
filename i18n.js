@@ -268,7 +268,7 @@
     'Şarjdan Çıkalı': 'Off Charger For', 'Açık Kalma Süresi': 'Uptime', 'Son yeniden başlatmadan beri': 'Since the last restart', 'Son Uyanma': 'Last Wake',
     'Enerji Kullanan Uygulamalar': 'Apps Using Energy', 'Enerji Etkisi': 'Energy Impact',
     'Şu an belirgin enerji kullanan bir uygulama yok.': 'No app is using notable energy right now.', 'Etkinlik İzleyicisi': 'Activity Monitor',
-    'gün': 'd', 'Pil ve enerji ayrıntıları': 'Battery and energy details', 'boşalır': 'to free',
+    'gün': 'd', 'Pil ve enerji ayrıntıları': 'Battery and energy details', 'boşalır': 'to free', 'Yer Açılabilir': 'Can Be Freed',
     'Açık kalma': 'Uptime', 'Enerji ve açık kalma süresi': 'Energy and uptime',
     'Yanıt Yok': 'No Reply',
     // ---- Clipstia capture + recorder + Videolar (capture round: shot.html, rec.hud.html, rec.html, clipboard.html Videolar)
