@@ -121,6 +121,43 @@
     'Elips': 'Ellipse', 'İşaretleyici': 'Highlighter', 'Bulanıklaştır': 'Blur', 'Numara': 'Number',
     'Küçük': 'Small', 'Orta': 'Medium', 'Büyük': 'Large',
 
+    // Clipstia video: overlay video mode (shot.html) and the editor (rec.html) (studio round)
+    'Fotoğraf': 'Photo', 'Tüm Ekran': 'Full Screen', 'İmleci Göster': 'Show Pointer', 'Geri Sayım: 3 sn': 'Countdown: 3 s',
+    'Kaydı Başlat': 'Start Recording', 'Kaydedilecek alanı sürükle ya da': 'Drag the area to record, or',
+    'Ham Kaydı Sakla': 'Save Raw Recording', 'Dışa Aktar': 'Export', 'Görünüm': 'Look', 'Hareket': 'Motion',
+    'Arka Plan': 'Background', 'Çerçeve': 'Frame', 'Kenar Boşluğu': 'Padding', 'Köşe Yuvarlaklığı': 'Corner Radius', 'Gölge': 'Shadow',
+    'En Boy Oranı': 'Aspect Ratio', 'Otomatik': 'Auto', 'Yakınlaştırma': 'Zoom', 'Tıklamalara Göre Otomatik': 'Auto From Clicks',
+    'İmleç': 'Pointer', 'Yumuşak İmleç': 'Smooth Pointer', 'İmleç Boyutu': 'Pointer Size', 'Tıklama Halkaları': 'Click Ripples',
+    'İmleç kayda işlendi. Yumuşak imleç için bir dahaki sefere İmleci Göster kapalıyken kaydet.': 'The pointer is baked into this recording. For a smooth pointer, record with Show Pointer off next time.',
+    'Bu kayıtta imleç hareketi yok.': 'This recording has no pointer movement.',
+    'İmleç kayda işlenmedi; düzenleyici onu hareket yolundan pürüzsüz çizer.': 'The pointer is not baked in; the editor draws it smoothly along its path.',
+    'Oynat': 'Play', 'Duraklat': 'Pause', 'Parça Hızı': 'Clip Speed', '1,5×': '1.5×', 'Kırp': 'Trim',
+    'Oynatma Başlığına Yakınlaştırma Ekle': 'Add Zoom at Playhead', 'Oynatma Başlığında Böl': 'Split at Playhead',
+    'Seçili Parçayı ya da Bölümü Sil': 'Delete Selected Clip or Segment', 'Seçili Bölüm': 'Selected Segment', 'Yakınlık': 'Zoom Level',
+    'İmleci Takip Et': 'Follow Pointer', 'Bölümü Kapat': 'Turn Off', 'Bölümü Aç': 'Turn On',
+    'Ayarlamak için zaman çizelgesinde bir bölüm seç. Oynatma başlığına eklemek için': 'Select a segment on the timeline to adjust it. To add one at the playhead, press',
+    'Henüz yakınlaştırma yok. Oynatma başlığına eklemek için': 'No zoom yet. To add one at the playhead, press',
+    'Yakınlaştırma kapalı': 'Zoom is off', 'Yakınlaştırma bölümü yok · Z ile ekle': 'No zoom segments · press Z to add',
+    'Yakınlaştırma bölümü yok': 'No zoom segments', 'Z ile ekle': 'press Z to add',
+    'Parçanın kenarına çok yakın': 'Too close to the edge of the clip', 'Son parça silinemez; uçlarından kırp': 'The last clip cannot be deleted; trim its ends',
+    'Ham kayıt saklandı': 'Raw recording saved', 'Kayıt açılamadı': 'Could not open the recording',
+    'Düzenlediğin video gerçek zamanlı işlenir; süre kadar sürer.': 'Your edit renders in real time; it takes as long as the video.',
+    'Biçim': 'Format', 'Çözünürlük': 'Resolution', 'Kare Hızı': 'Frame Rate', 'En fazla 960 px': 'Up to 960 px',
+    'Bu sistem MP4 kaydedemiyor; video WebM olarak kaydedilir.': 'This system cannot write MP4; the video is saved as WebM.',
+    'Bu sistemde video dışa aktarılamıyor. Ham kaydı saklayabilirsin.': 'Video export is not available on this system. You can save the raw recording.',
+    'Dışa Aktarılıyor': 'Exporting', 'Pencereyi açık tut; video oynatılarak işleniyor.': 'Keep the window open; the video is rendered as it plays.',
+    'Kayıt Hazırlanıyor': 'Preparing Recording', 'GIF İçin İşleniyor': 'Rendering for GIF', 'Kalan Süre': 'Time Left', 'Kaydediliyor…': 'Saving…',
+    'GIF Hazırlanıyor': 'Making GIF', 'Birkaç saniye': 'A few seconds', 'Dışa Aktarılamadı': 'Export Failed',
+    'Dışa aktarma tamamlanamadı. Ham kaydı saklayabilirsin.': 'The export could not finish. You can save the raw recording.',
+    'Dosya yazılamadı. Ham kaydı saklayabilirsin.': 'The file could not be written. You can save the raw recording.',
+    'Kayıt Kapatılsın mı?': 'Close the Recording?', 'Dışa aktarmadığın düzenlemeler kaybolur. Ham kaydı olduğu gibi saklayabilirsin.': 'Edits you have not exported are lost. You can keep the raw recording as it is.',
+    'Sil ve Kapat': 'Delete and Close', 'Sakla ve Kapat': 'Keep and Close', 'GIF Kaydedildi': 'GIF Saved', 'Video Kaydedildi': 'Video Saved',
+    'Dosya panoya da kopyalandı; istediğin yere yapıştırabilirsin.': 'The file is on the clipboard too; paste it wherever you like.',
+    'Düzenlemeye Dön': 'Back to Editing', 'Finder’da Göster': 'Show in Finder', 'Bitti': 'Done',
+    'Gök': 'Sky', 'Şafak': 'Dawn', 'Nane': 'Mint', 'Leylak': 'Lilac', 'Kum': 'Sand', 'Şeftali': 'Peach', 'Okyanus': 'Ocean', 'Gece': 'Night',
+    'Alacakaranlık': 'Dusk', 'Orman': 'Forest', 'Grafit': 'Graphite', 'Gök Mavisi': 'Sky Blue', 'Bulanık': 'Blurred', 'Porselen': 'Porcelain',
+    'Mürekkep': 'Ink', 'Yok': 'None',
+
     // Pulstia hub (pulstia.html, status.lua, claude.lua)
     'Günlük Durum Paneli': 'Daily Status Panel', 'Her Zaman Uyanık': 'Always Awake', 'Daralt': 'Collapse', 'Genişlet': 'Expand', 'Geliştirme Sunucuları': 'Dev Servers', 'Daha Az Göster': 'Show Less', 'Durdur': 'Stop',
     'Koyu Görünüm': 'Dark Mode', 'Ekran Koruyucu': 'Screen Saver', 'Açık Görünüm': 'Light Mode', 'Sıfırlanma': 'Resets', 'Son kontrol': 'Checked', 'Son Kontrol': 'Checked', 'Çevrimiçi': 'Online', 'Her Şey Yolunda': 'All Good',
@@ -189,6 +226,12 @@
     'Ekranı Kilitle': 'Lock Screen', '@ Yazar (Basılı Tut: Uygulamayı Kapatır)': 'Types @ (Hold: Quits the App)',
     'Ekrandan Metin Oku': 'Read Text from Screen', 'Metni Dönüştür (JSON, Base64, Tarih…)': 'Transform Text (JSON, Base64, Date…)',
     'Şablon Seç (ya da ;anahtar)': 'Pick Snippet (or ;key)', 'Jira Anahtarını Aç': 'Open Jira Key',
+    // Pastia, Repostia, Panestia (studio round)
+    'Seç': 'Select', 'VS Code’da aç': 'Open in VS Code', 'Net Değişim': 'Net Change',
+    'Yalnız bu Mac’te duruyor; push edince GitHub’a gider. Listede “push edilmedi” ile işaretli.': 'Only on this Mac; pushing sends it to GitHub. Marked “not pushed” in the list.',
+    'Henüz hiçbir commit’e girmedi. Satır farkı aşağıda.': 'Not in any commit yet. Line changes below.',
+    'Bu dal GitHub’a hiç push edilmedi': 'This branch was never pushed to GitHub',
+    'Push edilene kadar karşılaştırılacak bir uzak dal yok.': 'Until it is pushed there is no remote branch to compare with.',
   };
   // Same Turkish word, different meaning per panel.
   var PAGE_EN = {
@@ -198,6 +241,36 @@
   };
   // Extra strings (e.g. new hub copy): add them here, or call window.NB_I18N.add({ 'Türkçe': 'English' }).
   var EXTRA = {
+    // hub: shortcut manager, battery view, calmer header (studio round)
+    'Pencereler': 'Windows', 'Uygulamalar': 'Apps', 'Değiştirmek için satıra tıkla': 'Click a row to change it',
+    'Kısayol ara…': 'Search shortcuts…', 'Kısayol ara': 'Search shortcuts', 'Temizle': 'Clear', 'Tuşlara Bas…': 'Press Keys…',
+    'Kaldır': 'Remove', 'Atanmadı': 'Not Assigned', 'Varsayılana Döndür': 'Reset to Default', 'şu an kullanılıyor:': 'is in use by',
+    'Yine de Ata': 'Assign Anyway', 'Diğeri atanmamış olur': 'The other one is unassigned', 'Eşleşen Kısayol Yok': 'No Matching Shortcuts',
+    'Başka bir kelime dene ya da tuş adı yaz: Ctrl, Cmd, Space…': 'Try another word or a key name: Ctrl, Cmd, Space…',
+    'Tümünü Varsayılana Döndür': 'Reset All to Defaults', 'Bütün Kısayollar Sıfırlanır': 'Every Shortcut Is Reset', 'Onayla': 'Confirm',
+    'Sola Yasla (Tekrar Bas: ⅓ · ⅔)': 'Snap Left (Press Again: ⅓ · ⅔)', 'Sağa Yasla (Tekrar Bas: ⅓ · ⅔)': 'Snap Right (Press Again: ⅓ · ⅔)',
+    'Sonraki Ekrana Taşı': 'Move to Next Screen', 'Önceki Ekrana Taşı': 'Move to Previous Screen', 'İkinci Kısayol': 'Second Shortcut',
+    'Ekran Kaydı': 'Screen Recording', 'Başlat / Durdur': 'Start / Stop',
+    'Spotlight bu kısayolu kullanır': 'Spotlight uses this shortcut', 'Uygulama değiştirici bu kısayolu kullanır': 'The app switcher uses this shortcut',
+    'Kopyala kısayolu, uygulamalarda çalışmaz olur': 'The Copy shortcut, it stops working in apps',
+    'Yapıştır kısayolu, uygulamalarda çalışmaz olur': 'The Paste shortcut, it stops working in apps',
+    'Kes kısayolu, uygulamalarda çalışmaz olur': 'The Cut shortcut, it stops working in apps',
+    'Geri Al kısayolu, uygulamalarda çalışmaz olur': 'The Undo shortcut, it stops working in apps',
+    "macOS giriş kaynağı kısayolu: Klavye Ayarları'nda kapatılmalı": 'macOS input source shortcut: switch it off in Keyboard Settings',
+    'macOS ekran görüntüsü kısayolu': 'macOS screenshot shortcut',
+    'Enerji': 'Energy', 'Her 10 saniyede yenilenir': 'Refreshes every 10 seconds', 'Okunuyor…': 'Reading…', 'Yenile': 'Refresh',
+    'Şarj Oluyor': 'Charging', 'Pilde': 'On Battery', 'Tam Dolu': 'Fully Charged', 'Adaptörde': 'On Adapter',
+    'Dolmasına': 'Full In', 'Dolma süresi hesaplanıyor…': 'Estimating time to full…', 'Kalan Süre': 'Time Left',
+    'Kalan süre hesaplanıyor…': 'Estimating time left…', 'Şarj aleti takılı': 'Charger connected', 'Şarj aleti takılı, şarj beklemede': 'Charger connected, charging on hold',
+    'Güç Kaynağı': 'Power Source', 'Güç Adaptörü': 'Power Adapter', 'W Adaptör': 'W Adapter', 'Anlık Güç': 'Power Now',
+    'Pilden Harcanıyor': 'Drawn from Battery', 'Pile Giriyor': 'Going into Battery', 'Pil Sağlığı': 'Battery Health', 'Bakım Önerilir': 'Service Recommended',
+    'Tam kapasiteye göre': 'Of design capacity', 'Şarj Döngüsü': 'Charge Cycles', 'Sıcaklık': 'Temperature', 'Sıcak': 'Hot', 'Normal': 'Normal',
+    'Şarjdan Çıkalı': 'Off Charger For', 'Açık Kalma Süresi': 'Uptime', 'Son yeniden başlatmadan beri': 'Since the last restart', 'Son Uyanma': 'Last Wake',
+    'Enerji Kullanan Uygulamalar': 'Apps Using Energy', 'Enerji Etkisi': 'Energy Impact',
+    'Şu an belirgin enerji kullanan bir uygulama yok.': 'No app is using notable energy right now.', 'Etkinlik İzleyicisi': 'Activity Monitor',
+    'gün': 'd', 'Pil ve enerji ayrıntıları': 'Battery and energy details', 'boşalır': 'to free',
+    'Açık kalma': 'Uptime', 'Enerji ve açık kalma süresi': 'Energy and uptime',
+    'Yanıt Yok': 'No Reply',
   };
 
   var DAYS = { 'Pazar': 'Sunday', 'Pazartesi': 'Monday', 'Salı': 'Tuesday', 'Çarşamba': 'Wednesday', 'Perşembe': 'Thursday', 'Cuma': 'Friday', 'Cumartesi': 'Saturday', 'Bugün': 'Today', 'Yarın': 'Tomorrow', 'Dün': 'Yesterday' };
@@ -212,6 +285,9 @@
   var R = function (src, fn) { return [new RegExp(src), fn]; };
   // Dynamic strings: [pattern, replacement(match) -> string]. Tried after the exact table.
   var RULES = [
+    // Pastia, Repostia, Panestia (studio round)
+    R('^' + NUM + ' commit GitHub’a push edilmedi$', function (m) { return pl(m[1], 'commit', 'commits') + ' not pushed to GitHub'; }),
+    R('^' + NUM + ' dosyada commit’lenmemiş değişiklik$', function (m) { return 'Uncommitted changes in ' + pl(m[1], 'file', 'files'); }),
     R('^(\\d+) sn önce$', function (m) { return m[1] + ' s ago'; }),
     R('^(\\d+) dk önce$', function (m) { return m[1] + ' min ago'; }),
     R('^(\\d+) sa önce$', function (m) { return m[1] + ' h ago'; }),

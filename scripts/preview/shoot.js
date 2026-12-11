@@ -2,7 +2,7 @@
 //   npm i -D playwright && npx playwright install chromium   (once)
 //   node scripts/preview/shoot.js [outdir] [panel...]        -> <outdir>/<panel>-<light|dark>.png
 //   node scripts/preview/shoot.js --readme                   -> regenerates assets/screens/*.png + hero
-// Panels: clipboard projects layouts pulstia shot. The webkit message bridge is stubbed; messages a
+// Panels: clipboard projects layouts pulstia shot shot-video shot-dock rec. The webkit message bridge is stubbed; messages a
 // panel posts are collected in window.__msgs. Pages load theme.css straight from the repo.
 const path = require('path'), fs = require('fs');
 const { chromium } = require('playwright');
@@ -35,6 +35,28 @@ const PANELS = {
   pulstia: { w: 500, h: 1000, file: 'popover', run: `Pulse.set(${JSON.stringify(D.POP)});Pulse.open();`, fit: true },
   shot: { w: 1440, h: 900, file: 'screenshot', desktop: true, clip: { x: 205, y: 68, width: 1060, height: 740 },
     run: `Shot.begin({w:1440,h:900,hint:false});Shot.setSrc(__desk);setTimeout(()=>Shot.test(${JSON.stringify(WIN)},{objs:${JSON.stringify(OBJS)}}),300);` },
+  // hub sub views: the shortcut manager (normal, capturing, conflict) and the battery detail
+  'pulstia-keys': { page: 'pulstia', w: 500, h: 1000, fit: true, run: `Pulse.set(${JSON.stringify(D.POP)});Pulse.open();Pulse.go('keys');` },
+  'pulstia-keys-capture': { page: 'pulstia', w: 500, h: 1000, fit: true, run: `Pulse.set(${JSON.stringify(D.POP)});Pulse.open();Pulse.go('keys');document.querySelector('[data-act="kcap"][data-id="clipstia"]').click();` },
+  'pulstia-keys-conflict': { page: 'pulstia', w: 500, h: 1000, fit: true, run: `Pulse.set(${JSON.stringify(D.POP)});Pulse.open();Pulse.go('keys');Pulse.keyResult(${JSON.stringify(D.KEY_CONFLICT)});` },
+  'pulstia-battery': { page: 'pulstia', w: 500, h: 1000, fit: true, run: `Pulse.set(${JSON.stringify(D.POP)});Pulse.open();Pulse.go('battery');Pulse.setBattery(${JSON.stringify(D.BATT)});` },
+  'pulstia-battery-desktop': { page: 'pulstia', w: 500, h: 1000, fit: true, run: `Pulse.set(${JSON.stringify(D.POP)});Pulse.open();Pulse.go('battery');Pulse.setBattery(${JSON.stringify(D.BATT_DESKTOP)});` },
+  // Clipstia in video mode: the same selection, the recording bar under it (rec.lua takes over from here).
+  'shot-video': { readme: false, page: 'shot', w: 1440, h: 900, desktop: true, clip: { x: 205, y: 68, width: 1060, height: 780 },
+    run: `Shot.begin({w:1440,h:900,hint:false,video:true,mode:'video',rec:{mic:false,cursor:false,countdown:true}});Shot.setSrc(__desk);setTimeout(()=>Shot.test(${JSON.stringify(WIN)},{objs:[]}),300);` },
+  // the video editor on a real in-page movie (demo.js REC_DEMO), paused inside the second zoom
+  rec: { readme: false, w: 1212, h: 792, desktop: true, run: `(${D.REC_DEMO})(__desk).then(o=>Rec.load(o))`, wait: 'window.__recReady === true',
+    after: 'Rec.seek(4.5);Rec.select({zoom:1})' },
+  // the look tab, a frame just after a click (ripple), on a darker background preset
+  'rec-look': { readme: false, page: 'rec', w: 1212, h: 792, desktop: true, run: `(${D.REC_DEMO})(__desk).then(o=>Rec.load(o))`, wait: 'window.__recReady === true',
+    after: "var k=Rec.state().clicks;Rec.seek((k[1]||k[0]||{t:2}).t+.12);Rec.select({tab:'look'});document.querySelector('#bgs [data-id=night]').click()" },
+  'rec-close': { readme: false, page: 'rec', w: 1212, h: 792, desktop: true, run: `(${D.REC_DEMO})(__desk).then(o=>Rec.load(o))`, wait: 'window.__recReady === true',
+    after: "Rec.seek(1.2);Rec.sheet('close')" },
+  'rec-export': { readme: false, page: 'rec', w: 1212, h: 792, desktop: true, run: `(${D.REC_DEMO})(__desk).then(o=>Rec.load(o))`, wait: 'window.__recReady === true',
+    after: "Rec.seek(4.5);Rec.sheet('export')" },
+  // no selection yet: the dock offers the switch and Tüm Ekran
+  'shot-dock': { readme: false, page: 'shot', w: 1440, h: 900, desktop: true,
+    run: `Shot.begin({w:1440,h:900,hint:false,video:true,mode:'video',rec:{}});Shot.setSrc(__desk);` },
 };
 
 (async () => {
@@ -43,6 +65,7 @@ const PANELS = {
   let desk = null;
   for (const [name, P] of Object.entries(PANELS)) {
     if (only.length && !only.includes(name)) continue;
+    if (readme && P.readme === false) continue; // working states, not README pictures
     if (P.desktop && !desk) {
       const pg = await b.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: scale });
       await pg.goto('file://' + path.join(__dirname, 'desktop.html'));
@@ -59,9 +82,11 @@ const PANELS = {
         const h = { postMessage: m => window.__msgs.push(m) };
         window.webkit = { messageHandlers: new Proxy({}, { get: () => h }) };
       }, [desk, lang]);
-      await pg.goto('file://' + path.join(ROOT, name + '.html'));
+      await pg.goto('file://' + path.join(ROOT, (P.page || name) + '.html'));
       await pg.evaluate(t => { document.documentElement.dataset.theme = t; }, theme);
       await pg.evaluate(P.run);
+      if (P.wait) { await pg.waitForFunction(P.wait, null, { timeout: 60000 }); await pg.waitForTimeout(900); }
+      if (P.after) await pg.evaluate(P.after);
       await pg.waitForTimeout(1100);
       if (P.fit) {
         const h = await pg.evaluate(() => Math.ceil(document.getElementById('app').getBoundingClientRect().bottom + 10));

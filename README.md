@@ -6,7 +6,7 @@
 
 <p align="center">
   <b>A calm, keyboard-first workbench for macOS.</b><br>
-  Clipboard history, Lightshot-style screenshots, window layouts, a project opener and a status hub —<br>
+  Clipboard history, Lightshot-style screenshots and screen recording, window layouts, a project opener and a status hub —<br>
   one Hammerspoon config, native on Apple Silicon, private by default.
 </p>
 
@@ -54,6 +54,8 @@ Click the mark in the menu bar. Everything about your day sits in one popover: w
 - **Dev servers** — every local server that is listening right now (`npm run dev`, Vite, Django, Ollama…) with its port and project folder; open it in the browser or stop it in one click. Handy when coding agents leave servers running.
 - **Quick switches** — keep the Mac awake <kbd>Ctrl</kbd> <kbd>Opt</kbd> <kbd>K</kbd>, mute the microphone <kbd>Ctrl</kbd> <kbd>Opt</kbd> <kbd>M</kbd>, a screen saver that keeps the Mac awake (Claude sessions and the browser keep working behind it; styled like the lock screen, it fades out on any key or a deliberate mouse move, not a nudge), and opt-in meeting alerts from macOS Calendar.
 - **System** — CPU and memory (tap either for the apps using it), battery and free disk at a glance.
+- **Battery** — tap the battery tile: which apps are drawing the most energy right now, how long the Mac has been up and since its last wake, time on battery since you unplugged, charge cycles, health and the charger's wattage.
+- **Shortcuts** — every shortcut in one searchable list, grouped by tools, windows, apps and system. Click a row and press the new keys to reassign it; a clash with another Nimbstia shortcut is shown before anything changes, and each row resets to its default. Changes apply at once, no reload.
 
 ## The tools
 
@@ -63,11 +65,13 @@ Click the mark in the menu bar. Everything about your day sits in one popover: w
 
 Text, links, colours, copied images and your screenshots folder — grouped by kind (text first, then screenshots, links and images; one click switches to days), newest first inside each group. Code is shown with syntax colours. Filter by kind and time, search, pin, edit in place, copy without closing (<kbd>Cmd</kbd> <kbd>C</kbd>) or paste (<kbd>↩</kbd>). Screenshots you have not pinned move to the Trash after 30 days.
 
-### Clipstia · screenshots — <kbd>Cmd</kbd> <kbd>.</kbd>
+### Clipstia · screenshots and screen recording — <kbd>Cmd</kbd> <kbd>.</kbd>
 
 <img src="assets/screens/screenshot-dark.png" width="720" alt="Clipstia screenshot editor">
 
 Freezes the screen — even with a menu open — then you drag the region and mark it up: pen, line, arrow, box, ellipse, marker, text, blur, numbered steps. <kbd>Ctrl</kbd> <kbd>C</kbd> saves **and** copies, <kbd>Cmd</kbd> <kbd>S</kbd> only saves.
+
+**Record instead of shoot.** Switch the same overlay to video, pick a region or the whole screen, choose microphone and cursor, and an optional 3-2-1 countdown starts it. A thin outline marks the area (never in the movie) and a red dot with the elapsed time sits in the menu bar. Press <kbd>Cmd</kbd> <kbd>.</kbd> again to stop. The editor opens on the recording: trim, add zooms that follow your clicks, click ripples and a smooth cursor, a background and padding, then export MP4 (or GIF with `ffmpeg`) to `~/Movies/Nimbstia`. Recordings stop on their own after `recordMaxMinutes` (30).
 
 ### Panestia · window layouts — <kbd>Ctrl</kbd> <kbd>Space</kbd>
 
@@ -128,9 +132,14 @@ step by step. Ask me before backing up my current Hammerspoon config and before 
 personal settings, then walk me through the macOS permissions and verify that everything loaded.
 ```
 
-[`AGENTS.md`](AGENTS.md) is a short runbook written for agents: prerequisite checks, the installer, which
-optional settings to ask you about, the two permissions you switch on yourself, a verification step and
-fixes for common problems.
+[`AGENTS.md`](AGENTS.md) is a runbook written for agents. The agent first runs `bin/setup.py detect`, which looks
+at this Mac and reports what is there: VPN services and clients (FortiClient, Cisco, GlobalProtect, WireGuard,
+Tailscale, Tunnelblick, OpenVPN, NordVPN), Claude Code and its status line, other apps that own the same
+shortcuts. Then it interviews you with that in hand: which language, which VPN and how to reach your dev host,
+whether to show your Claude limits, which shortcuts to change. Say "FortiClient" and it wires the hub's connect
+button to FortiClient; say a key combination and it is assigned. `bin/setup.py apply` writes the answers into a
+marked block of `config.local.lua` (with a backup) and never asks for or stores a password, token or VPN
+credential. Then come the permissions you switch on yourself, a verification step and fixes for common problems.
 
 ### With one command
 
@@ -150,7 +159,7 @@ open -a Hammerspoon
 
 It also builds **Nimbstia.app** in Applications — keep it in the Dock and one click opens the hub (`scripts/build-app.sh` rebuilds it).
 
-Then give Hammerspoon two permissions in **System Settings › Privacy & Security**: **Accessibility** (hotkeys, windows, snippets) and **Screen Recording** (screenshots, text recognition). Nimbstia starts with your Mac.
+Then give Hammerspoon its permissions in **System Settings › Privacy & Security**: **Accessibility** (hotkeys, windows, snippets), **Screen Recording** (screenshots, recordings, text recognition) and, only if you record your voice, **Microphone**. Nimbstia starts with your Mac.
 
 ## Configure
 
@@ -160,11 +169,14 @@ Personal values live in `config.local.lua` (git-ignored). Every key is optional 
 return {
   jiraBase = "https://your-company.atlassian.net/browse/",          -- Ctrl Opt J
   jiraProjects = { "ABC", "OPS" },                                    -- only these key prefixes
-  devCheck = { name = "DEV", host = "10.0.0.10", port = 22 },          -- connection card
+  devCheck = { name = "DEV", host = "10.0.0.10", port = 22,           -- connection card
+               vpn = { client = "forticlient" } },                    -- or "Office VPN", wireguard, tailscale…
   language = "en",                                                    -- interface language ("tr" by default)
   screenshotDir = os.getenv("HOME") .. "/Documents/Screenshots",
   batteryClamshell = true,                                            -- closed lid + external display on battery
   saverIdleMinutes = 10,                                              -- start the screen saver after 10 idle minutes
+  recordingDir = os.getenv("HOME") .. "/Movies/Nimbstia",            -- where recordings are exported
+  hotkeys = { rec = "ctrl+shift+5", ["app.teams"] = false },          -- reassign or switch off any shortcut
 }
 ```
 
@@ -172,7 +184,8 @@ return {
 - **Layouts and app keys:** the tables at the top of `layouts.lua` and `tools.lua`.
 - **Closed lid:** run `scripts/clamshell-setup.sh` once: it installs a sudoers rule that allows only `pmset disablesleep 0|1` (`--uninstall` removes it). Then **Her Zaman Uyanık** (<kbd>Ctrl</kbd> <kbd>Opt</kbd> <kbd>K</kbd>) keeps the Mac running with the lid closed too, with or without a display, on AC and on battery, so Remote Control, the VPN and long jobs survive. It never switches itself off; a notification asks every `awakeRemindHours` (2) whether it is still needed, every 30 minutes on battery with the lid closed and no display, and it lets go at 20% battery (`awakeBatteryFloor`, with a warning 5 points earlier). An optional `awakeMaxHours` limit switches it off after that many hours (warning 10 minutes before). With `batteryClamshell = true`, Nimbstia also disables sleep while an external display is connected (macOS allows a closed lid with a display only on AC). Sleep comes back the moment neither applies, or within 15 seconds after Hammerspoon quits or crashes (`scripts/sleep-guard.sh`), so the Mac still sleeps in a bag. When a USB-C → DisplayPort adapter is plugged in, Nimbstia wakes the display pipeline so the screen comes up without opening the lid.
 - **Theme:** the sun/moon button in the header of every panel and of the hub.
-- **Shortcut clashes:** <kbd>Ctrl</kbd> <kbd>V</kbd> replaces Vim's visual-block key and <kbd>Ctrl</kbd> <kbd>Space</kbd> replaces macOS "previous input source". Change the bindings in `init.lua` if you rely on them.
+- **Shortcuts:** change them in the hub's **Kısayollar** view, or with `hotkeys` above (ids in [`AGENTS.md`](AGENTS.md)). Keys set in the hub win over the file. <kbd>Ctrl</kbd> <kbd>V</kbd> replaces Vim's visual-block key and <kbd>Ctrl</kbd> <kbd>Space</kbd> replaces macOS "previous input source": the setup interview checks for both.
+- **Claude limits:** `bin/setup.py statusline` adds a small status line to Claude Code that saves your plan limits locally for the hub (your existing status line keeps working, chained behind it).
 
 ## Privacy
 
@@ -185,7 +198,8 @@ return {
 ## Project layout
 
 ```
-init.lua            entry point: loads every module safely and binds the global shortcuts
+init.lua            entry point: loads every module safely and registers the shortcuts
+keys.lua            shortcut registry: defaults, config hotkeys, changes made in the hub, clash check
 config.lua          defaults + config.local.lua override
 panel.lua           shared floating webview panel (focus, theme switch, inlines theme.css + i18n.js + motion.js)
 i18n.js             English interface (language = "en"): one DOM translation table for every panel
@@ -198,11 +212,13 @@ status.lua          Nimbstia hub: menu bar icon + status popover (pulstia.html)
 claude.lua          Claude plan usage and open Claude Code sessions (read-only)
 clipboard.lua/.html Pastia: clipboard history
 shot.lua/.html      Clipstia: screenshot overlay and annotation editor
+rec.lua/.html       Clipstia screen recording and the video editor
+vpn.lua             VPN clients: macOS services, FortiClient, Tailscale, Tunnelblick and app-based clients
 layouts.lua/.html   Panestia: window layouts
 projects.lua/.html  Repostia: project opener (+ bin/projects-scan.py)
 tools.lua           Hopstia app keys, Lexstia OCR, Twistia transforms, Snipstia snippets, Jira
-bin/                small helpers (OCR and Calendar via JavaScript for Automation, transforms)
-scripts/            maintenance (README screenshots and hero image, demo data only)
+bin/                small helpers (OCR and Calendar via JavaScript for Automation, transforms, setup.py for agents)
+scripts/            maintenance (README screenshots and hero image, demo data only, Claude status line bridge)
 scripts/preview/    browser preview of every panel with demo data (no Mac needed)
 assets/fonts/       Inter + Geist Mono (SIL Open Font License)
 AGENTS.md           install runbook for AI coding agents

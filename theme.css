@@ -43,6 +43,15 @@
   /* radii */
   --r-xs:6px; --r-sm:8px; --r-md:12px; --r-lg:16px; --r-xl:24px; --r-pill:999px;
 
+  /* Studio round: one type scale, one 4px spacing rhythm, one control height. Panels use these
+     instead of one-off sizes; nothing smaller than --fs-key, and that only on keycaps and badges. */
+  --fs-key:11px; --fs-cap:11.5px; --fs-sm:12px; --fs-ui:12.5px; --fs-body:13px; --fs-row:13.5px;
+  --fs-lg:15px; --fs-title:17px; --fs-search:19px; --fs-h:24px; --fs-display:28px;
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:20px; --sp-6:24px; --sp-8:32px;
+  --ctl-h:32px; --ctl-h-sm:28px; --row-h:56px; --icon:16px; --icon-lg:18px;
+  --focus-ring:0 0 0 3px color-mix(in srgb,var(--accent) 34%,transparent);
+  --num-up:var(--ok); --num-down:var(--danger);
+
   /* surfaces (light): cool porcelain page, white cards (faint #626675 is 5.3:1 on --bg) */
   --bg:#f2f3f7; --bg2:#e9ebf1; --top:#fafbfd; --pane:#ffffff; --ctl:#ffffff; --card:#ffffff;
   --group-bg:#f6f7fa; --pv-bg:#eef0f5; --pv-card:#ffffff;
@@ -78,12 +87,21 @@
   --c-key:#9333ea; --c-str:#0f7b4f; --c-num:#b45309; --c-com:#727685; --c-fn:#0369a1; --c-punc:#626675; --c-prop:#be185d;
 
   /* depth */
-  --card-lift:0 0 0 1px rgba(22,26,45,.07),0 1px 2px rgba(22,26,45,.05),0 10px 24px -16px rgba(22,26,45,.22);
+  --card-lift:0 0 0 .5px rgba(22,26,45,.13),0 0 0 1px rgba(22,26,45,.025),0 1px 2px rgba(22,26,45,.05),0 10px 24px -16px rgba(22,26,45,.22);
   --card-shadow:0 1px 2px rgba(20,24,40,.05);
   --ctl-shadow:0 1px 1px rgba(20,24,40,.05);
   --shadow:0 0 0 .5px rgba(20,24,40,.18),0 1px 1px rgba(20,24,40,.04),0 12px 24px -8px rgba(20,24,40,.14),0 36px 72px -18px rgba(20,24,40,.3);
   --pop-shadow:0 0 0 .5px rgba(20,24,40,.14),0 12px 32px -6px rgba(20,24,40,.22);
   --rim:inset 0 1px 0 rgba(255,255,255,.9);
+  /* Studio round: crisp half-pixel edges (one device pixel on Retina) under short soft shadows */
+  --hairline:0 0 0 .5px rgba(22,26,45,.16);
+  --elev-1:0 0 0 .5px rgba(22,26,45,.13),0 1px 2px rgba(22,26,45,.05),0 10px 24px -16px rgba(22,26,45,.22);
+  --elev-2:0 0 0 .5px rgba(22,26,45,.15),0 2px 4px rgba(22,26,45,.06),0 18px 34px -18px rgba(22,26,45,.3);
+  --elev-3:0 0 0 .5px rgba(20,24,40,.14),0 12px 32px -6px rgba(20,24,40,.22);
+  /* neutral icon tile: the glyph may carry a kind colour, the tile never does */
+  --tile-bg:linear-gradient(180deg,#ffffff 0%,#f4f5f9 100%); --tile-line:rgba(22,26,45,.11);
+  --danger-fill:#d0193a; --on-danger:#ffffff; --danger-soft:rgba(208,25,58,.08);
+  --count-bg:rgba(22,26,45,.06);
 
   /* window canvas + how much of the tool colour the header glow takes */
   --app-bg:linear-gradient(180deg,#f4f5f9 0,#eceef4 100%);
@@ -124,6 +142,13 @@
   --shadow:0 0 0 .5px rgba(255,255,255,.17),inset 0 1px 0 rgba(255,255,255,.08),0 24px 60px -12px rgba(0,0,0,.65),0 8px 20px -8px rgba(0,0,0,.45);
   --pop-shadow:0 0 0 .5px rgba(255,255,255,.16),0 16px 40px -8px rgba(0,0,0,.55);
   --rim:inset 0 1px 0 rgba(255,255,255,.06);
+  --hairline:0 0 0 .5px rgba(255,255,255,.16);
+  --elev-1:0 0 0 .5px rgba(255,255,255,.1),inset 0 1px 0 rgba(255,255,255,.05),0 12px 26px -18px rgba(0,0,0,.8);
+  --elev-2:0 0 0 .5px rgba(255,255,255,.14),inset 0 1px 0 rgba(255,255,255,.06),0 20px 38px -18px rgba(0,0,0,.85);
+  --elev-3:0 0 0 .5px rgba(255,255,255,.16),0 16px 40px -8px rgba(0,0,0,.55);
+  --tile-bg:linear-gradient(180deg,rgba(255,255,255,.085) 0%,rgba(255,255,255,.045) 100%); --tile-line:rgba(255,255,255,.09);
+  --danger-fill:#e5484d; --on-danger:#ffffff; --danger-soft:rgba(255,122,138,.12);
+  --count-bg:rgba(255,255,255,.07);
   --app-bg:linear-gradient(180deg,#14151b 0,#0d0e12 100%);
   --wash:none;
   --wash-1:24%; --tool-halo:18%;
@@ -157,6 +182,13 @@
   --shadow:0 0 0 .5px rgba(255,255,255,.17),inset 0 1px 0 rgba(255,255,255,.08),0 24px 60px -12px rgba(0,0,0,.65),0 8px 20px -8px rgba(0,0,0,.45);
   --pop-shadow:0 0 0 .5px rgba(255,255,255,.16),0 16px 40px -8px rgba(0,0,0,.55);
   --rim:inset 0 1px 0 rgba(255,255,255,.06);
+  --hairline:0 0 0 .5px rgba(255,255,255,.16);
+  --elev-1:0 0 0 .5px rgba(255,255,255,.1),inset 0 1px 0 rgba(255,255,255,.05),0 12px 26px -18px rgba(0,0,0,.8);
+  --elev-2:0 0 0 .5px rgba(255,255,255,.14),inset 0 1px 0 rgba(255,255,255,.06),0 20px 38px -18px rgba(0,0,0,.85);
+  --elev-3:0 0 0 .5px rgba(255,255,255,.16),0 16px 40px -8px rgba(0,0,0,.55);
+  --tile-bg:linear-gradient(180deg,rgba(255,255,255,.085) 0%,rgba(255,255,255,.045) 100%); --tile-line:rgba(255,255,255,.09);
+  --danger-fill:#e5484d; --on-danger:#ffffff; --danger-soft:rgba(255,122,138,.12);
+  --count-bg:rgba(255,255,255,.07);
   --app-bg:linear-gradient(180deg,#14151b 0,#0d0e12 100%);
   --wash:none;
   --wash-1:24%; --tool-halo:18%;
@@ -217,7 +249,7 @@ html{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;font-o
 body{font-family:var(--font-ui);letter-spacing:-.006em}
 ::selection{background:color-mix(in srgb,var(--accent) 26%,transparent)}
 input::placeholder,textarea::placeholder{color:var(--faint);opacity:.85}
-::-webkit-scrollbar{width:11px;height:11px}
+::-webkit-scrollbar{width:10px;height:10px}
 ::-webkit-scrollbar-track{background:transparent}
 ::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--text) 16%,transparent);border-radius:8px;border:3px solid transparent;background-clip:content-box}
 ::-webkit-scrollbar-thumb:hover{background:color-mix(in srgb,var(--text) 28%,transparent);background-clip:content-box}
@@ -235,7 +267,7 @@ input::placeholder,textarea::placeholder{color:var(--faint);opacity:.85}
 /* Keycap: a small lit cap with a hairline; also used inline in hint text. */
 kbd,.kbd{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;border-radius:6px;
   font:600 11px/1 var(--font-ui);letter-spacing:.01em;color:var(--muted);white-space:nowrap;
-  background:var(--kbd-bg);box-shadow:inset 0 0 0 1px var(--kbd-line),0 1px 0 rgba(22,26,45,.08)}
+  background:var(--kbd-bg);box-shadow:inset 0 0 0 1px var(--kbd-line),inset 0 -1px 0 var(--kbd-line),0 1px 0 rgba(22,26,45,.06);font-variant-numeric:tabular-nums}
 p kbd,.hint kbd,.empty kbd{vertical-align:1px;margin:0 1px}
 
 /* Tooltip on icon buttons (.tb, .ib) with data-tip: appears after a short rest, so sweeping the pointer shows nothing. */
@@ -262,6 +294,61 @@ p kbd,.hint kbd,.empty kbd{vertical-align:1px;margin:0 1px}
 .ink-btn:active{transform:scale(.97)}
 .ink-btn .go{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:rgba(255,255,255,.22);color:#fff}
 .ink-btn .go svg{width:11px;height:11px}
+
+/* STUDIO PIECES --------------------------------------------------------------------------
+   Shared recipes for new UI (older panels keep their own .btn/.seg and only borrow the tokens).
+   One rule each: hierarchy comes from weight, size and tone; colour only where it means something. */
+.tnum{font-variant-numeric:tabular-nums}
+.nb-trunc{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* a quiet count beside a label: plain tabular digits, no pill */
+.nb-count{font:600 var(--fs-cap)/1 var(--font-ui);color:var(--faint);font-variant-numeric:tabular-nums}
+
+/* Buttons: primary (sky, one per view), secondary (white control with a hairline), ghost (no
+   chrome until hover), danger (quiet until hover, then red; .solid for a confirm sheet). */
+.nb-btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-2);height:var(--ctl-h);padding:0 14px;border:0;border-radius:var(--r-pill);
+  font:550 var(--fs-ui)/1 var(--font-ui);letter-spacing:-.005em;white-space:nowrap;color:var(--text);background:var(--ctl);box-shadow:inset 0 0 0 1px var(--line2),var(--ctl-shadow);cursor:default;
+  transition:background var(--dur-1),color var(--dur-1),box-shadow var(--dur-1),transform var(--dur-1) var(--ease-out),filter var(--dur-1)}
+.nb-btn svg{width:var(--icon);height:var(--icon);flex:none;color:var(--muted)}
+.nb-btn:hover{background:var(--hover);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--text) 20%,transparent)}
+.nb-btn:hover svg{color:var(--text)}
+.nb-btn:active{transform:scale(.97)}
+.nb-btn.sm{height:var(--ctl-h-sm);padding:0 11px;font-size:var(--fs-sm)}
+.nb-btn.primary{color:var(--on-primary);background:var(--primary);box-shadow:var(--primary-shadow);font-weight:600}
+.nb-btn.primary svg{color:var(--on-primary)}
+.nb-btn.primary:hover{background:var(--primary);box-shadow:var(--primary-shadow);filter:brightness(1.06)}
+.nb-btn.ghost{background:none;box-shadow:none;color:var(--muted)}
+.nb-btn.ghost:hover{background:var(--hover);color:var(--text)}
+.nb-btn.danger:hover{color:var(--danger);background:var(--danger-soft);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--danger) 30%,transparent)}
+.nb-btn.danger:hover svg{color:var(--danger)}
+.nb-btn.danger.solid{color:var(--on-danger);background:var(--danger-fill);box-shadow:0 1px 0 rgba(255,255,255,.18) inset,0 6px 14px -8px var(--danger-fill)}
+.nb-btn.danger.solid svg{color:var(--on-danger)}
+.nb-btn[disabled],.nb-btn.dim{opacity:.45;pointer-events:none}
+
+/* Segmented control: a recessed track, the active item a raised white chip (or the sliding .seg-thumb). */
+.nb-seg{display:inline-flex;gap:2px;padding:3px;border-radius:var(--r-pill);background:var(--count-bg);box-shadow:inset 0 0 0 1px var(--line)}
+.nb-seg>*{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 12px;border:0;border-radius:var(--r-pill);background:none;
+  font:500 var(--fs-ui)/1 var(--font-ui);color:var(--muted);white-space:nowrap;transition:color var(--dur-1),background var(--dur-1)}
+.nb-seg>*:hover{color:var(--text)}
+.nb-seg>.on{color:var(--text);font-weight:600;background:var(--seg-on);box-shadow:0 0 0 .5px var(--line2),0 1px 2px rgba(12,12,16,.08)}
+.nb-seg.has-thumb>.on{background:none;box-shadow:none}
+
+/* List row: hover is a whisper, selection is the shared sky recipe (or the gliding .nb-glide). */
+.nb-row{position:relative;display:flex;align-items:center;gap:var(--sp-3);min-height:var(--row-h);padding:0 var(--sp-3) 0 10px;border-radius:var(--r-md);transition:background var(--dur-1)}
+.nb-row:hover{background:var(--hover)}
+.nb-row.sel{background:var(--sel-bg);box-shadow:inset 0 0 0 1px var(--sel-line)}
+.nb-tile{flex:none;width:36px;height:36px;border-radius:11px;display:grid;place-items:center;color:var(--muted);background:var(--tile-bg);box-shadow:inset 0 0 0 1px var(--tile-line)}
+.nb-tile svg{width:var(--icon-lg);height:var(--icon-lg)}
+
+/* Empty / no-results: one neutral icon tile, a Title Case line, a sentence-case hint, maybe a key. */
+.nb-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:40px 28px;text-align:center;color:var(--muted);animation:nb-rise var(--dur-2) var(--ease-out) both}
+.nb-empty>svg,.nb-empty>.nb-tile{width:48px;height:48px;padding:14px;margin-bottom:10px;border-radius:15px;color:var(--muted);background:var(--tile-bg);box-shadow:inset 0 0 0 1px var(--tile-line),0 10px 22px -14px rgba(12,12,16,.3)}
+.nb-empty b{font:620 var(--fs-lg)/1.35 var(--font-display);letter-spacing:var(--track-title);color:var(--text)}
+.nb-empty p,.nb-empty span{margin:0;max-width:300px;font:400 var(--fs-ui)/1.5 var(--font-ui);color:var(--faint)}
+
+/* Footer keycap legend: caps carry the key, a quieter label says what it does. */
+.nb-legend{display:flex;align-items:center;gap:var(--sp-4);font:500 var(--fs-sm)/1 var(--font-ui);color:var(--faint);white-space:nowrap}
+.nb-legend>span{display:inline-flex;align-items:center;gap:6px}
+.nb-legend kbd+kbd{margin-left:-2px}
 
 /* MOTION SYSTEM ------------------------------------------------------------------------
    Every motion says one thing; nothing moves for decoration. Only transform, opacity and filter are

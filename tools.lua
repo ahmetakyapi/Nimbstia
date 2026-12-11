@@ -1,5 +1,6 @@
 -- Small productivity tools: app hotkeys, OCR, text transforms, snippets (⌃⌥S), Jira opener.
--- Call M.start() once from init.lua; every hotkey is listed in M.HELP (shown in the status menu).
+-- Call M.start() once from init.lua; every hotkey goes through the registry (keys.lua), so the hub lists it
+-- and can rebind it.
 local Keep = require("keep")
 local PB = require("pb")
 local UI = require("ui")
@@ -10,16 +11,16 @@ local HOME = os.getenv("HOME")
 local BIN = HOME .. "/.hammerspoon/bin"
 local TMP = HOME .. "/.hammerspoon/clipdata"
 local PY = "/usr/bin/python3"
-local HYPER = { "ctrl", "alt", "cmd" }
-local MOD = { "ctrl", "alt" }
 
-M.HELP = {}
-local function bind(mods, key, label, fn)
-  hs.hotkey.bind(mods, key, fn)
-  local names = { cmd = "⌘", ctrl = "⌃", alt = "⌥", shift = "⇧" }
-  local order, s = { "ctrl", "alt", "shift", "cmd" }, ""
-  for _, m in ipairs(order) do for _, x in ipairs(mods) do if x == m then s = s .. names[m] end end end
-  table.insert(M.HELP, { keys = s .. (key:len() == 1 and key:upper() or key), label = label })
+-- Registers a shortcut with the registry (Keys, keys.lua); with no registry the default is bound directly.
+local function bind(id, group, spec, label, fn)
+  if Keys and Keys.define then
+    Keys.define({ id = id, group = group, label = label, default = spec, fn = fn })
+  else
+    local mods = {}
+    for m in spec:gmatch("([^+]+)%+") do table.insert(mods, m) end
+    pcall(hs.hotkey.bind, mods, spec:match("([^+]+)$"), fn)
+  end
 end
 
 local function pausedClip(sec) if Clip and Clip.pause then Clip.pause(sec) end end
@@ -49,15 +50,15 @@ end
 -- ---------------------------------------------------------------- app hotkeys (⌃⌥⌘ + letter)
 
 M.APPS = {
-  { key = "v", bid = "com.microsoft.VSCode",           name = "VS Code" },
-  { key = "c", bid = "com.google.Chrome",              name = "Chrome" },
-  { key = "a", bid = "com.anthropic.claudefordesktop", name = "Claude" },
-  { key = "t", bid = "com.microsoft.teams2",           name = "Teams" },
-  { key = "x", bid = "com.apple.Terminal",             name = "Terminal" },
-  { key = "o", bid = "com.microsoft.Outlook",          name = "Outlook" },
-  { key = "w", bid = "net.whatsapp.WhatsApp",          name = "WhatsApp" },
-  { key = "g", bid = "com.github.GitHubClient",        name = "GitHub Desktop" },
-  { key = "f", bid = "com.apple.finder",               name = "Finder" },
+  { id = "app.vscode",   key = "v", bid = "com.microsoft.VSCode",           name = "VS Code" },
+  { id = "app.chrome",   key = "c", bid = "com.google.Chrome",              name = "Chrome" },
+  { id = "app.claude",   key = "a", bid = "com.anthropic.claudefordesktop", name = "Claude" },
+  { id = "app.teams",    key = "t", bid = "com.microsoft.teams2",           name = "Teams" },
+  { id = "app.terminal", key = "x", bid = "com.apple.Terminal",             name = "Terminal" },
+  { id = "app.outlook",  key = "o", bid = "com.microsoft.Outlook",          name = "Outlook" },
+  { id = "app.whatsapp", key = "w", bid = "net.whatsapp.WhatsApp",          name = "WhatsApp" },
+  { id = "app.github",   key = "g", bid = "com.github.GitHubClient",        name = "GitHub Desktop" },
+  { id = "app.finder",   key = "f", bid = "com.apple.finder",               name = "Finder" },
 }
 
 -- First press brings the app forward; pressing again while it is in front cycles its windows.
@@ -283,11 +284,11 @@ function M.start()
     end
   end):searchSubText(true):rows(10):width(36):placeholderText("Şablon seç…")
 
-  for _, a in ipairs(M.APPS) do bind(HYPER, a.key, "Hopstia · " .. a.name, focusApp(a)) end
-  bind({ "ctrl", "shift" }, "o", "Lexstia · Ekrandan Metin Oku", ocr)
-  bind(MOD, "t", "Twistia · Metni Dönüştür (JSON, Base64, Tarih…)", transform)
-  bind(MOD, "s", "Snipstia · Şablon Seç (ya da ;anahtar)", pickSnippet)
-  bind(MOD, "j", "Jira Anahtarını Aç", openJira)
+  for _, a in ipairs(M.APPS) do bind(a.id, "Uygulamalar", "ctrl+alt+cmd+" .. a.key, "Hopstia · " .. a.name, focusApp(a)) end
+  bind("lexstia", "Araçlar", "ctrl+shift+o", "Lexstia · Ekrandan Metin Oku", ocr)
+  bind("twistia", "Araçlar", "ctrl+alt+t", "Twistia · Metni Dönüştür (JSON, Base64, Tarih…)", transform)
+  bind("snipstia", "Araçlar", "ctrl+alt+s", "Snipstia · Şablon Seç (ya da ;anahtar)", pickSnippet)
+  bind("jira", "Araçlar", "ctrl+alt+j", "Jira Anahtarını Aç", openJira)
   M.snipTap:start()
 end
 

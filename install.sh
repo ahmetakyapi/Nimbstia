@@ -48,7 +48,11 @@ cat <<'MSG'
 
 Almost done. macOS will ask for two permissions for Hammerspoon:
   • Accessibility      (System Settings › Privacy & Security › Accessibility)  — hotkeys, window moves, snippets
-  • Screen Recording   (System Settings › Privacy & Security › Screen Recording) — ⌃. screenshots, ⌃⇧O text recognition
+  • Screen Recording   (System Settings › Privacy & Security › Screen Recording) — ⌘. screenshots and recordings, ⌃⇧O text recognition
+  • Microphone         (asked the first time) — only for your voice in screen recordings
 Turn on "Launch Hammerspoon at login" in its preferences (Nimbstia also asks for it).
 Click the Nimbstia icon in the menu bar for status, Claude usage, tools and every shortcut.
+
+Set up VPN, Claude usage and shortcuts with a coding agent ("install Nimbstia, follow AGENTS.md"),
+or see what this Mac has yourself:  python3 ~/.hammerspoon/bin/setup.py detect
 MSG

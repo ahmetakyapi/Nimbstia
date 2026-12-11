@@ -614,6 +614,68 @@ footer span em{font-style:normal;margin-left:7px}
   .pv-actions .btn:not(.primary):not(.sq) .bl{display:none}
 }
 @container (max-width:400px){.pv-actions .btn.primary .k{display:none}.pv-actions .btn.primary{padding-right:13px}}
+/* ---------------------------------------------------------------- Studio round
+   Calmer chrome: the numbers speak one neutral language (only + and − are coloured), filter icons
+   and repo tiles go quiet, nothing glows, every control is 32px. #app raises specificity over the
+   theme-variant rules above without touching them. */
+.f svg,.f:hover:not(.on) svg{color:var(--faint)}
+.f:hover:not(.on) svg{color:var(--muted)}
+.f.on svg{color:var(--accent)}
+.f b{color:var(--faint)}
+.f.on b{color:var(--muted);background:var(--count-bg)}
+/* today strip + history summary */
+#app .gs b{background:none;-webkit-text-fill-color:currentColor;color:var(--text);font-weight:600}
+#app .gs.add b{color:var(--num-up)}
+#app .gs.del b{color:var(--num-down)}
+#app .gs.top b{font-weight:600}
+.gs{color:var(--faint)}
+.bars i{background:color-mix(in srgb,var(--accent) 42%,transparent)}
+.bars i.b-today{background:var(--accent)}
+.gb{height:var(--ctl-h);background:var(--ctl);box-shadow:inset 0 0 0 1px var(--line2),var(--ctl-shadow)}
+#app .gb b{color:var(--muted);background:var(--count-bg);box-shadow:none}
+#app .gb.hot b{color:var(--accent-ink);background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent-line)}
+/* repo monogram: the project's hue as a flat tint, no coloured shadow */
+#app .rid{background:oklch(.95 .035 var(--h));color:oklch(.42 .11 var(--h));box-shadow:inset 0 0 0 1px oklch(.55 .1 var(--h) / .2)}
+:root[data-theme="dark"] #app .rid{background:oklch(.34 .055 var(--h));color:oklch(.9 .07 var(--h));box-shadow:inset 0 0 0 1px oklch(.8 .1 var(--h) / .16)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) #app .rid{background:oklch(.34 .055 var(--h));color:oklch(.9 .07 var(--h));box-shadow:inset 0 0 0 1px oklch(.8 .1 var(--h) / .16)}}
+.row.sel .rid{box-shadow:inset 0 0 0 1px oklch(.55 .1 var(--h) / .32)}
+/* hero: one soft light of the project's hue, no second glow */
+#app .pv-head::before{background:radial-gradient(70% 160% at 0% 0%,oklch(.8 .1 var(--h) / .16),transparent 62%)}
+:root[data-theme="dark"] #app .pv-head::before{background:radial-gradient(70% 160% at 0% 0%,oklch(.6 .12 var(--h) / .22),transparent 62%)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) #app .pv-head::before{background:radial-gradient(70% 160% at 0% 0%,oklch(.6 .12 var(--h) / .22),transparent 62%)}}
+.pv-head{padding:16px 20px}
+/* diff bars and ratio: flat status colours */
+.wt-ratio .a{background:var(--ok-bar);box-shadow:none}
+.wt-ratio .d{background:var(--bad-bar);box-shadow:none}
+.dbar i.a{background:var(--ok-bar)}
+.dbar i.d{background:var(--bad-bar)}
+.commit .w code{color:var(--muted);background:var(--count-bg)}
+.stl .tx{font-size:var(--fs-row)}
+/* controls: one height, 16px icons */
+.btn{height:var(--ctl-h);gap:7px;padding:0 13px 0 11px;font-weight:550}
+.btn svg{width:var(--icon);height:var(--icon)}
+.btn.primary{height:var(--ctl-h);padding:0 5px 0 13px}
+.btn.primary.has-aic{padding-left:10px}
+.btn.has-aic{padding-left:8px}
+.btn.sq{width:var(--ctl-h);padding:0}
+.btn.danger:hover{background:var(--danger-soft)}
+.shf .shok,.shf .shok:hover{color:var(--on-danger);background:var(--danger-fill);box-shadow:0 1px 0 rgba(255,255,255,.18) inset,0 6px 14px -8px var(--danger-fill)}
+#closeBtn:hover{background:var(--danger-fill);color:var(--on-danger)}
+/* list */
+.row{height:var(--row-h)}
+.ti{font-size:var(--fs-row)}
+.su{font-size:var(--fs-sm)}
+.group span{min-width:0;height:auto;padding:0;background:none;color:var(--faint)}
+.empty>div>svg{background:var(--tile-bg);box-shadow:inset 0 0 0 1px var(--tile-line),0 10px 22px -14px rgba(12,12,16,.3)}
+/* footer legend: caps for keys, a quiet "+", labels a step quieter than the caps */
+footer{gap:16px;color:var(--faint)}
+footer>span{gap:0}
+footer span i{margin:0 4px;font-size:var(--fs-key);opacity:.8}
+footer span em{margin-left:6px}
+/* scroll edges fade instead of slicing a line of text in half (the padding sits inside the fade) */
+#list::after{content:"";position:sticky;z-index:2;bottom:-14px;display:block;height:20px;margin:-6px -10px -14px;pointer-events:none;background:linear-gradient(180deg,color-mix(in srgb,var(--pane) 0%,transparent),var(--pane))}
+.pv-body{-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 20px),transparent);mask-image:linear-gradient(180deg,#000 calc(100% - 20px),transparent)}
+.empty .hint{max-width:320px;text-wrap:balance}
 </style>
 </head>
 <body>

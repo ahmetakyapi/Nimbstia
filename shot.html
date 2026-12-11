@@ -220,6 +220,39 @@
   .sw.active { box-shadow: inset 0 0 0 1px var(--sw-ring), 0 0 0 2px var(--bar-bg), 0 0 0 3.5px var(--sw-active), 0 4px 10px -2px var(--sw-active); }
   #tip { border-radius: 10px; height: 28px; }
   .h { box-shadow: 0 1px 3px rgba(0, 0, 0, .35), 0 0 0 .5px rgba(0, 0, 0, .12), 0 0 0 3px rgba(14, 165, 233, .22); }
+
+  /* ---- Studio round: Fotoğraf / Video. One switch at the head of every bar; in video mode the
+     annotation tools step aside and the bar holds the recording options. */
+  .mode { position: relative; display: flex; flex: none; padding: 2px; border-radius: 12px; background: var(--btn-hover); }
+  .mode button { position: relative; z-index: 1; display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px 0 10px;
+    border: 0; border-radius: 10px; background: transparent; color: var(--fg-dim); cursor: default;
+    font: 600 12.5px/1 var(--font-ui); letter-spacing: -.005em; transition: color var(--dur-1) var(--ease-out); }
+  .mode button:hover { color: var(--fg); }
+  .mode button.on { color: var(--fg); }
+  .mode button svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+  .mode button span { pointer-events: none; }
+  .mode .seg-thumb { border-radius: 10px; background: var(--chip-bg); box-shadow: var(--chip-ring), 0 1px 2px rgba(12, 12, 16, .1), 0 4px 10px -4px rgba(12, 12, 16, .18); }
+  .mode:not(.has-thumb) button.on { background: var(--chip-bg); box-shadow: var(--chip-ring); }
+  #vbar, #dock { flex-direction: row; align-items: center; }
+  #vbar .sep, #dock .sep, #actions .mode + .sep { width: 1px; height: 18px; margin: 0 6px; }
+  .vsize { padding: 0 6px; min-width: 92px; text-align: center; font: 600 12.5px/1 var(--font-ui); color: var(--fg-dim);
+    font-variant-numeric: tabular-nums; letter-spacing: 0; white-space: nowrap; }
+  .vsize i { font-style: normal; opacity: .55; padding: 0 3px; }
+  .btn.tg.on, .btn.tg.on:hover { background: var(--tool-on-bg); color: var(--tool-on-fg); box-shadow: inset 0 0 0 1px var(--tool-on-ring); }
+  .btn.tg.off { color: var(--fg-dim); }
+  #vbar .btn.primary, #dock .btn.wide { width: auto; display: flex; gap: 7px; padding: 0 15px 0 12px; height: 34px; border-radius: 11px;
+    font: 600 12.5px/1 var(--font-ui); letter-spacing: -.005em; }
+  #vbar .btn.primary { background: var(--primary-bg); color: var(--primary-fg); box-shadow: var(--primary-shadow); margin-left: 2px;
+    transition: filter var(--dur-1), transform var(--dur-1) var(--ease-out); }
+  #vbar .btn.primary:hover { filter: brightness(1.07); }
+  #vbar .btn.primary:active { filter: brightness(.95); transform: scale(.96); }
+  #vbar .btn.primary svg { width: 14px; height: 14px; }
+  #vbar .btn.primary.disabled { opacity: .45; }
+  #dock { left: 50%; bottom: 40px; transform: translateX(-50%); }
+  #dock.on { animation: dock-in var(--dur-2) var(--ease-spring) both; }
+  @keyframes dock-in { from { opacity: 0; transform: translateX(-50%) translateY(6px) scale(.97); } to { opacity: 1; transform: translateX(-50%); } }
+  #dock .dtext { padding: 0 6px 0 4px; font: 500 12.5px/1 var(--font-ui); color: var(--fg-dim); white-space: nowrap; }
+  #dock .btn.wide { color: var(--fg); }
 </style>
 </head>
 <body>
@@ -233,6 +266,8 @@
   <div id="hint"><svg viewBox="0 0 24 24"><path d="M4 9V5a1 1 0 011-1h4M15 4h4a1 1 0 011 1v4M20 15v4a1 1 0 01-1 1h-4M9 20H5a1 1 0 01-1-1v-4"/></svg>Alan seçmek için sürükle<span class="hs"></span><span class="hk"><span class="k">Esc</span>Kapat</span></div>
   <div id="tools" class="bar"></div>
   <div id="actions" class="bar"></div>
+  <div id="vbar" class="bar"></div>
+  <div id="dock" class="bar"></div>
   <div id="editor" contenteditable="plaintext-only" spellcheck="false"></div>
   <div id="tip"></div>
 </div>
@@ -256,7 +291,15 @@
     redo: '<path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 000 12h3"/>',
     copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 012-2h9"/>',
     save: '<path d="M12 4v11"/><path d="M7 11l5 5 5-5"/><path d="M5 20h14"/>',
-    close: '<path d="M6 6l12 12M18 6L6 18"/>'
+    close: '<path d="M6 6l12 12M18 6L6 18"/>',
+    photo: '<rect x="3.5" y="6.5" width="17" height="12.5" rx="2.8"/><path d="M8.6 6.5l1.2-2.1h4.4l1.2 2.1"/><circle cx="12" cy="12.6" r="3.2"/>',
+    video: '<rect x="3" y="6.5" width="12.5" height="11" rx="2.6"/><path d="M15.5 10.6l5-2.9v8.6l-5-2.9"/>',
+    full: '<path d="M4 9V5a1 1 0 011-1h4M15 4h4a1 1 0 011 1v4M20 15v4a1 1 0 01-1 1h-4M9 20H5a1 1 0 01-1-1v-4"/>',
+    mic: '<rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0013 0M12 18v2.5"/>',
+    micOff: '<rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0013 0M12 18v2.5M4.5 4.5l15 15"/>',
+    cursor: '<path d="M6.5 4.5l11.5 6.6-5.1 1.4-2.5 5z"/>',
+    timer: '<circle cx="12" cy="13.2" r="7.3"/><path d="M12 9.6v3.6l2.3 1.5M9.6 3.4h4.8"/>',
+    rec: '<circle cx="12" cy="12" r="5.5" fill="currentColor" stroke="none"/>'
   };
   var TOOLS = [
     { id: 'pen', label: 'Kalem', key: 'P' }, { id: 'line', label: 'Çizgi', key: 'L' },
@@ -274,13 +317,16 @@
 
   var stage = $('#stage'), bg = $('#bg'), dim = $('#dim'), selEl = $('#sel'), ann = $('#ann'), pill = $('#pill');
   var toolsEl = $('#tools'), actionsEl = $('#actions'), editor = $('#editor'), tip = $('#tip');
+  var vbarEl = $('#vbar'), dockEl = $('#dock');
   var actx = ann.getContext('2d');
 
   var hint = $('#hint');
   var S = null; // session state, null while closed
   function fresh(o) {
     return { w: o.w, h: o.h, sel: null, tool: null, color: COLORS[0], size: 1, objs: [], redo: [], cur: null,
-      drag: null, editing: null, imgScale: 1, raf: 0, busy: false };
+      drag: null, editing: null, imgScale: 1, raf: 0, busy: false,
+      video: !!o.video, mode: o.video && o.mode === 'video' ? 'video' : 'photo',
+      rec: { mic: !!(o.rec && o.rec.mic), cursor: !!(o.rec && o.rec.cursor), countdown: !(o.rec && o.rec.countdown === false) } };
   }
 
   // ---------- toolbar construction ----------
@@ -318,6 +364,43 @@
   actionsEl.appendChild(mkBtn('copy', 'Kopyala', '⌘C · Enter', 'primary'));
   sep(actionsEl);
   actionsEl.appendChild(mkBtn('close', 'Kapat', 'Esc', ''));
+
+  // Fotoğraf / Video switch: the same control heads the action bar, the video bar and the dock.
+  function mkMode() {
+    var m = document.createElement('div'); m.className = 'mode';
+    [['photo', 'Fotoğraf', 'F'], ['video', 'Video', 'V']].forEach(function (d) {
+      var b = document.createElement('button'); b.dataset.mode = d[0];
+      b.dataset.label = d[1]; b.dataset.keys = d[2]; b.dataset.tip = d[1] + ' (' + d[2] + ')';
+      b.innerHTML = '<svg viewBox="0 0 24 24">' + ICON[d[0]] + '</svg><span>' + d[1] + '</span>';
+      m.appendChild(b);
+    });
+    return m;
+  }
+  var modeA = mkMode();
+  actionsEl.insertBefore(modeA, actionsEl.firstChild);
+  actionsEl.insertBefore(document.createElement('div'), modeA.nextSibling).className = 'sep';
+  var modeV = mkMode(), modeD = mkMode();
+  vbarEl.appendChild(modeV); sep(vbarEl);
+  var vsize = document.createElement('div'); vsize.className = 'vsize'; vbarEl.appendChild(vsize);
+  sep(vbarEl);
+  function mkTg(id, icon, label, keys) {
+    var b = mkBtn(icon, label, keys, 'tg'); b.dataset.id = id; return b;
+  }
+  vbarEl.appendChild(mkTg('full', 'full', 'Tüm Ekran', 'A'));
+  vbarEl.appendChild(mkTg('mic', 'mic', 'Mikrofon', 'M'));
+  vbarEl.appendChild(mkTg('cursor', 'cursor', 'İmleci Göster', 'I'));
+  vbarEl.appendChild(mkTg('countdown', 'timer', 'Geri Sayım: 3 sn', 'G'));
+  sep(vbarEl);
+  var recBtn = mkBtn('rec', 'Kaydı Başlat', 'Enter', 'primary'); recBtn.dataset.id = 'record';
+  vbarEl.appendChild(recBtn);
+  sep(vbarEl);
+  vbarEl.appendChild(mkBtn('close', 'Kapat', 'Esc', ''));
+  dockEl.appendChild(modeD);
+  var dockSep = document.createElement('div'); dockSep.className = 'sep'; dockEl.appendChild(dockSep);
+  var dockText = document.createElement('div'); dockText.className = 'dtext'; dockText.textContent = 'Kaydedilecek alanı sürükle ya da'; dockEl.appendChild(dockText);
+  var dockFull = mkBtn('full', 'Tüm Ekran', 'A', 'wide'); dockFull.dataset.id = 'fullNow';
+  dockFull.innerHTML = '<svg viewBox="0 0 24 24">' + ICON.full + '</svg><span class="lbl">Tüm Ekran</span>';
+  dockEl.appendChild(dockFull);
 
   ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'].forEach(function (h) {
     var d = document.createElement('div'); d.className = 'h'; d.dataset.h = h; selEl.appendChild(d);
@@ -423,7 +506,7 @@
     if (ann.width !== W || ann.height !== H) { ann.width = W; ann.height = H; }
     actx.setTransform(1, 0, 0, 1, 0, 0);
     actx.clearRect(0, 0, W, H);
-    if (!S.sel) return;
+    if (!S.sel || S.mode === 'video') return;
     actx.setTransform(dpr, 0, 0, dpr, 0, 0);
     actx.save();
     actx.beginPath(); actx.rect(S.sel.x, S.sel.y, S.sel.w, S.sel.h); actx.clip();
@@ -453,12 +536,37 @@
     var py = s.y - ph - 6;
     pill.style.left = clamp(s.x, 4, S.w - pw - 4) + 'px';
     pill.style.top = (py < 4 ? s.y + 6 : py) + 'px';
+    if (S.mode === 'video' && !S.drag) pill.style.display = 'none'; // the video bar shows the size
   }
-  function hideBars() { toolsEl.classList.remove('on'); actionsEl.classList.remove('on'); }
+  function hideBars() { toolsEl.classList.remove('on'); actionsEl.classList.remove('on'); vbarEl.classList.remove('on'); }
   function overlap(a, b) { return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h; }
+  function isFull() { var s = S.sel; return !!s && s.x <= 0 && s.y <= 0 && s.w >= S.w && s.h >= S.h; }
+  // Video bar: under the selection (else above, else inside), centred on it.
+  function layoutVideoBar() {
+    var s = S.sel, gap = 10, M = 6;
+    vbarEl.classList.add('on');
+    vsize.innerHTML = Math.round(s.w) + '<i>×</i>' + Math.round(s.h);
+    var w = vbarEl.offsetWidth, h = vbarEl.offsetHeight, y, side = 'below';
+    if (s.y + s.h + gap + h <= S.h - M) y = s.y + s.h + gap;
+    else if (s.y - gap - h >= M) { y = s.y - gap - h; side = 'above'; }
+    else y = s.y + s.h - h - gap - 24;
+    vbarEl.style.left = clamp(s.x + (s.w - w) / 2, M, Math.max(M, S.w - w - M)) + 'px';
+    vbarEl.style.top = y + 'px';
+    vbarEl.dataset.side = side;
+  }
+  function layoutDock() {
+    var show = S.video && !S.sel && !S.drag && !S.busy;
+    dockEl.classList.toggle('on', show);
+    var v = S.mode === 'video';
+    dockSep.style.display = dockText.style.display = dockFull.style.display = v ? '' : 'none';
+    dockEl.dataset.side = 'above';
+  }
   function layoutBars() {
     var s = S.sel;
+    layoutDock();
     if (!s || S.drag && S.drag.mode !== 'draw') { hideBars(); return; }
+    if (S.mode === 'video') { toolsEl.classList.remove('on'); actionsEl.classList.remove('on'); layoutVideoBar(); return; }
+    vbarEl.classList.remove('on');
     toolsEl.classList.add('on'); actionsEl.classList.add('on');
     var gap = 8, M = 6;
     var tw = toolsEl.offsetWidth, th = toolsEl.offsetHeight, aw = actionsEl.offsetWidth, ah = actionsEl.offsetHeight;
@@ -491,9 +599,24 @@
     Array.prototype.forEach.call(toolsEl.querySelectorAll('.sw'), function (b) { b.classList.toggle('active', b.dataset.color === S.color); });
     Array.prototype.forEach.call(toolsEl.querySelectorAll('.sz'), function (b) { b.classList.toggle('active', +b.dataset.size === S.size); });
     if (window.NB) NB.glide(toolsEl, toolsEl.querySelector('.btn.active'), { radius: '9px' });
+    syncVideo();
     actionsEl.querySelector('[data-id=undo]').classList.toggle('disabled', !S.objs.length);
     actionsEl.querySelector('[data-id=redo]').classList.toggle('disabled', !S.redo.length);
     stage.style.cursor = cursorFor(null);
+  }
+  function syncVideo() {
+    modeA.style.display = S.video ? '' : 'none'; modeA.nextSibling.style.display = S.video ? '' : 'none';
+    [modeA, modeV, modeD].forEach(function (m) {
+      Array.prototype.forEach.call(m.children, function (b) { if (b.dataset.mode) b.classList.toggle('on', b.dataset.mode === S.mode); });
+      if (window.NB && m.offsetParent) NB.thumb(m, true);
+    });
+    var tg = { full: isFull(), mic: S.rec.mic, cursor: S.rec.cursor, countdown: S.rec.countdown };
+    Array.prototype.forEach.call(vbarEl.querySelectorAll('.tg'), function (b) {
+      var on = !!tg[b.dataset.id];
+      b.classList.toggle('on', on); b.classList.toggle('off', !on);
+      if (b.dataset.id === 'mic') b.firstChild.innerHTML = on ? ICON.mic : ICON.micOff;
+    });
+    recBtn.classList.toggle('disabled', !S.sel || S.sel.w < 32 || S.sel.h < 32);
   }
   function cursorFor(p) {
     if (!S.sel || !p || !inSel(p)) return 'crosshair';
@@ -692,6 +815,42 @@
     else if (sw) { S.color = sw.dataset.color; if (S.editing) { S.editing.color = S.color; editor.style.color = S.color; } syncButtons(); }
     else if (sz) { S.size = +sz.dataset.size; syncButtons(); }
   });
+  function setMode(m) {
+    if (!S || !S.video || S.busy || S.mode === m) return;
+    if (S.editing) commitText();
+    S.mode = m; S.tool = null;
+    tip.style.display = 'none';
+    savePrefs(); syncButtons(); layout(); schedule();
+  }
+  function savePrefs() { post({ action: 'recPrefs', mode: S.mode, mic: S.rec.mic, cursor: S.rec.cursor, countdown: S.rec.countdown }); }
+  function toggleRec(k) { S.rec[k] = !S.rec[k]; savePrefs(); syncButtons(); }
+  function toggleFull() {
+    if (isFull()) { S.sel = S.prevSel || null; S.prevSel = null; }
+    else { S.prevSel = S.sel; S.sel = { x: 0, y: 0, w: S.w, h: S.h }; }
+    hideHint(true); syncButtons(); layout();
+  }
+  function startRec() {
+    if (!S || !S.sel || S.busy || S.sel.w < 32 || S.sel.h < 32) return;
+    S.busy = true;
+    post({ action: 'record', x: S.sel.x, y: S.sel.y, w: S.sel.w, h: S.sel.h, full: isFull(),
+      mic: S.rec.mic, cursor: S.rec.cursor, countdown: S.rec.countdown });
+  }
+  document.addEventListener('click', function (e) {
+    var m = e.target.closest && e.target.closest('.mode button');
+    if (m && S) setMode(m.dataset.mode);
+  });
+  vbarEl.addEventListener('click', function (e) {
+    var b = e.target.closest('.btn'); if (!b || !S) return;
+    var id = b.dataset.id;
+    if (id === 'full') toggleFull();
+    else if (id === 'mic' || id === 'cursor' || id === 'countdown') toggleRec(id);
+    else if (id === 'record') startRec();
+    else if (id === 'close') post({ action: 'close' });
+  });
+  dockEl.addEventListener('click', function (e) {
+    var b = e.target.closest('.btn'); if (!b || !S) return;
+    if (b.dataset.id === 'fullNow') toggleFull();
+  });
   actionsEl.addEventListener('click', function (e) {
     var b = e.target.closest('.btn'); if (!b) return;
     var id = b.dataset.id;
@@ -746,6 +905,17 @@
       return;
     }
     if (key === 'Escape') { e.preventDefault(); post({ action: 'close' }); return; }
+    var plain = !meta && !e.ctrlKey && !e.altKey, lk = key.toLowerCase();
+    if (plain && S.video && lk === 'v') { e.preventDefault(); setMode(S.mode === 'video' ? 'photo' : 'video'); return; }
+    if (plain && S.video && lk === 'f') { e.preventDefault(); setMode('photo'); return; }
+    if (S.mode === 'video') { // recording options; the annotation shortcuts sleep in this mode
+      if (key === 'Enter') { e.preventDefault(); startRec(); }
+      else if (plain && lk === 'a') { e.preventDefault(); toggleFull(); }
+      else if (plain && lk === 'm') { e.preventDefault(); toggleRec('mic'); }
+      else if (plain && lk === 'i') { e.preventDefault(); toggleRec('cursor'); }
+      else if (plain && lk === 'g') { e.preventDefault(); toggleRec('countdown'); }
+      return;
+    }
     if (meta && key.toLowerCase() === 'z') { e.preventDefault(); if (e.shiftKey) redo(); else undo(); return; }
     if ((meta || e.ctrlKey) && key.toLowerCase() === 'c') { e.preventDefault(); finish(true); return; }
     if (meta && key.toLowerCase() === 's') { e.preventDefault(); finish(false); return; }
@@ -790,7 +960,7 @@
     bg.src = src;
   };
   Shot.reset = function () {
-    S = null; stage.classList.remove('on'); editor.style.display = 'none'; hideBars();
+    S = null; stage.classList.remove('on'); editor.style.display = 'none'; hideBars(); dockEl.classList.remove('on');
     selEl.classList.remove('on'); pill.style.display = 'none'; tip.style.display = 'none';
     hideHint(true); dim.classList.remove('in');
     Array.prototype.forEach.call(document.querySelectorAll('.dm'), function (d) { d.classList.remove('on'); });

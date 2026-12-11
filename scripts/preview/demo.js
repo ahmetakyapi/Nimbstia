@@ -69,3 +69,82 @@ exports.LAYOUTS = { apps, aspect: 1.6, last: 'code', canUndo: true, win: { app: 
     L('dev', 'Üç Uygulama', 'Geliştirme', ms('code', 'chrome', 'terminal', .5), .5), L('ai', 'Üç Uygulama', 'Kod · Tarayıcı · Claude', [{ app: 'code', rect: [0, 0, .42, 1] }, { app: 'chrome', rect: [.42, 0, .32, 1] }, { app: 'claude', rect: [.74, 0, .26, 1] }], .42), L('comms', 'Üç Uygulama', 'İletişim', ms('outlook', 'teams', 'whatsapp', .5), .5),
     L('focusCode', 'Odak', 'Odak: VS Code', [{ app: 'code', rect: [.08, .04, .84, .92] }], null, { hideOthers: true }), L('focusChrome', 'Odak', 'Odak: Chrome', [{ app: 'chrome', rect: [.08, .04, .84, .92] }], null, { hideOthers: true })],
   actions: [['left', 'Sol Yarı', [0, 0, .5, 1]], ['right', 'Sağ Yarı', [.5, 0, .5, 1]], ['top', 'Üst Yarı', [0, 0, 1, .5]], ['bottom', 'Alt Yarı', [0, .5, 1, .5]], ['max', 'Tam Ekran', [0, 0, 1, 1]], ['center', 'Ortala', [.15, .08, .7, .84]], ['l3', 'Sol Üçte Bir', [0, 0, 1 / 3, 1]], ['c3', 'Orta Üçte Bir', [1 / 3, 0, 1 / 3, 1]], ['r3', 'Sağ Üçte Bir', [2 / 3, 0, 1 / 3, 1]], ['l23', 'Sol Üçte İki', [0, 0, 2 / 3, 1]], ['r23', 'Sağ Üçte İki', [1 / 3, 0, 2 / 3, 1]], ['tl', 'Sol Üst', [0, 0, .5, .5]], ['tr', 'Sağ Üst', [.5, 0, .5, .5]], ['bl', 'Sol Alt', [0, .5, .5, .5]], ['br', 'Sağ Alt', [.5, .5, .5, .5]]].map(([id, name, rect]) => ({ id, name, rect, nextScreen: false })) };
+// hub: the shortcut registry (keys.lua Keys.list()) and the battery detail (status.lua fetchBattery)
+const SYM = { ctrl: '⌃', alt: '⌥', shift: '⇧', cmd: '⌘' }, KN = { space: 'Space', return: '↩', left: '←', right: '→', up: '↑', down: '↓' };
+const disp = s => s ? s.split('+').map(p => SYM[p] || KN[p] || (p.length === 1 ? p.toUpperCase() : p)).join('') : '';
+const K = (id, group, label, def, cur, note) => { const spec = cur === undefined ? def : cur; return { id, group, label, spec, keys: disp(spec), default: def, defaultKeys: disp(def), isDefault: spec === def, note }; };
+exports.POP.keys = [
+  K('pastia', 'Araçlar', 'Pastia · Pano Geçmişi', 'ctrl+v'),
+  K('panestia', 'Araçlar', 'Panestia · Pencere Düzenleri', 'ctrl+space', undefined, "macOS giriş kaynağı kısayolu: Klavye Ayarları'nda kapatılmalı"),
+  K('clipstia', 'Araçlar', 'Clipstia · Ekran Görüntüsü (⌘S Kaydet, ⌃C Kopyala)', 'cmd+.'),
+  K('clipstiaAlt', 'Araçlar', 'Clipstia · İkinci Kısayol', 'ctrl+.'),
+  K('rec', 'Araçlar', 'Ekran Kaydı · Başlat / Durdur', false, 'ctrl+shift+r'),
+  K('repostia', 'Araçlar', 'Repostia · Projeler', 'ctrl+shift+p'),
+  K('lexstia', 'Araçlar', 'Lexstia · Ekrandan Metin Oku', 'ctrl+shift+o'),
+  K('twistia', 'Araçlar', 'Twistia · Metni Dönüştür (JSON, Base64, Tarih…)', 'ctrl+alt+t'),
+  K('snipstia', 'Araçlar', 'Snipstia · Şablon Seç (ya da ;anahtar)', 'ctrl+alt+s'),
+  K('jira', 'Araçlar', 'Jira Anahtarını Aç', 'ctrl+alt+j', false),
+  K('snapLeft', 'Pencereler', 'Sola Yasla (Tekrar Bas: ⅓ · ⅔)', 'ctrl+alt+left'),
+  K('snapRight', 'Pencereler', 'Sağa Yasla (Tekrar Bas: ⅓ · ⅔)', 'ctrl+alt+right'),
+  K('snapTop', 'Pencereler', 'Üst Yarı', 'ctrl+alt+up'),
+  K('snapBottom', 'Pencereler', 'Alt Yarı', 'ctrl+alt+down'),
+  K('snapFull', 'Pencereler', 'Tam Ekran', 'ctrl+alt+return'),
+  K('snapCenter', 'Pencereler', 'Ortala', 'ctrl+alt+c'),
+  K('snapUndo', 'Pencereler', 'Son Yerleşimi Geri Al', 'ctrl+alt+z'),
+  K('screenNext', 'Pencereler', 'Sonraki Ekrana Taşı', 'ctrl+alt+cmd+right'),
+  K('screenPrev', 'Pencereler', 'Önceki Ekrana Taşı', 'ctrl+alt+cmd+left'),
+  ...[['vscode', 'VS Code', 'v'], ['chrome', 'Chrome', 'c'], ['claude', 'Claude', 'a'], ['teams', 'Teams', 't'], ['terminal', 'Terminal', 'x'], ['outlook', 'Outlook', 'o'], ['whatsapp', 'WhatsApp', 'w'], ['github', 'GitHub Desktop', 'g'], ['finder', 'Finder', 'f']]
+    .map(([id, n, k]) => K('app.' + id, 'Uygulamalar', 'Hopstia · ' + n, 'ctrl+alt+cmd+' + k)),
+  K('quitHold', 'Sistem', '@ Yazar (Basılı Tut: Uygulamayı Kapatır)', 'cmd+q'),
+  K('lock', 'Sistem', 'Ekranı Kilitle', 'cmd+l'),
+  K('lockAlt', 'Sistem', 'Ekranı Kilitle · İkinci Kısayol', 'ctrl+cmd+l'),
+  K('awake', 'Sistem', "Pulstia · Mac'i Uyanık Tut", 'ctrl+alt+k'),
+  K('mic', 'Sistem', 'Pulstia · Mikrofonu Kapat / Aç', 'ctrl+alt+m'),
+];
+exports.KEY_CONFLICT = { id: 'pastia', spec: 'ctrl+space', keys: '⌃Space', conflict: { id: 'panestia', label: 'Panestia · Pencere Düzenleri' } };
+// app icons: plain squircles so the preview needs no real app bundles
+const ico = c => 'data:image/svg+xml;utf8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect x="4" y="4" width="56" height="56" rx="14" fill="${c}"/><circle cx="32" cy="32" r="12" fill="#fff" fill-opacity=".85"/></svg>`);
+const APPS_E = [{ name: 'Google Chrome', power: 29.9, icon: ico('#f2b100') }, { name: 'Code', power: 14.6, icon: ico('#2f80ed') }, { name: 'kernel_task', power: 11.2 },
+  { name: 'Microsoft Teams', power: 8.4, icon: ico('#6264a7') }, { name: 'WindowServer', power: 6.1 }, { name: 'Claude', power: 3.2, icon: ico('#d97757') }, { name: 'Spotify', power: 1.4, icon: ico('#1db954') }];
+exports.BATT = { pct: 82, source: 'battery', charging: false, charged: false, remaining: 252, cycles: 187, health: 91, watts: -8.4, temp: 30.1,
+  adapterW: null, unpluggedAt: now - 5100, bootAt: now - 3 * DAY - 4 * 3600, wokeAt: now - 6 * 3600 - 720, now, apps: APPS_E };
+exports.BATT_DESKTOP = { none: true, bootAt: now - 9 * DAY - 2 * 3600, wokeAt: now - 3 * 3600, now, apps: APPS_E.slice(0, 5) };
+// Clipstia video editor (rec.html): a real 7.5 s movie made in the page from the demo desktop. The report
+// window is "recorded" with a few UI reactions at the click moments; clicks and pointer samples are what
+// rec.lua's eventtap would log (rect units, seconds); like rec.lua's data they line up with the movie by its end (span).
+exports.REC_DEMO = `async function (desk) {
+  const img = new Image(); img.src = desk; await img.decode();
+  const W = 1424, H = 972, k = W / 950, D = 7.5, LAG = 0;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d');
+  const P = (X, Y) => ({ x: (X - 245) / 950, y: (Y - 108) / 648 });
+  const clicks = [{ t: 1.6, ...P(320, 210) }, { t: 3.6, ...P(1010, 480) }, { t: 4.4, ...P(1012, 470) }, { t: 6.0, ...P(1050, 268) }];
+  const way = [{ t: 0, ...P(700, 560) }, { t: 1.45, ...P(320, 210) }, { t: 2.2, ...P(360, 260) }, { t: 3.45, ...P(1010, 480) }, { t: 4.3, ...P(1012, 470) }, { t: 5.85, ...P(1050, 268) }, { t: 7.5, ...P(900, 520) }];
+  const sm = t => t * t * (3 - 2 * t);
+  const at = t => { for (let i = 1; i < way.length; i++) if (t <= way[i].t) { const a = way[i - 1], b = way[i], q = sm((t - a.t) / (b.t - a.t)); return { x: a.x + (b.x - a.x) * q, y: a.y + (b.y - a.y) * q }; } return way[way.length - 1]; };
+  const moves = []; for (let t = 0; t <= D; t += 1 / 15) { const p = at(t); moves.push({ t: +(t + LAG).toFixed(3), x: +p.x.toFixed(4), y: +p.y.toFixed(4) }); }
+  const rr = (X, Y, w, h, r) => { x.beginPath(); x.roundRect(X, Y, w, h, r); };
+  const S = v => v * k, X = v => (v - 245) * k, Y = v => (v - 108) * k;
+  function frame(t) {
+    x.drawImage(img, 245, 108, 950, 648, 0, 0, W, H);
+    if (t > 1.6) { x.fillStyle = 'rgba(14,165,233,.14)'; rr(X(257), Y(195), S(210), S(30), S(8)); x.fill(); }
+    if (t > 3.6) { const a = Math.min(1, (t - 3.6) / .25); x.globalAlpha = a; x.fillStyle = 'rgba(17,19,28,.92)'; rr(X(955), Y(352) - S(8) * (1 - a), S(112), S(34), S(9)); x.fill();
+      x.fillStyle = '#fff'; x.font = '600 ' + S(14) + 'px Inter, sans-serif'; x.fillText('$31,420 · Sat', X(966), Y(374)); x.globalAlpha = 1; }
+    if (t > 4.4) { x.fillStyle = 'rgba(255,255,255,.18)'; rr(X(978), Y(397), S(65), S(272), S(6)); x.fill(); }
+    if (t > 6.0) { x.strokeStyle = '#0ea5e9'; x.lineWidth = S(2.5); rr(X(953), Y(214), S(206), S(112), S(12)); x.stroke(); }
+    const live = .5 + .5 * Math.sin(t * 4); x.fillStyle = 'rgba(34,197,94,' + (.35 + .65 * live) + ')'; x.beginPath(); x.arc(X(1170), Y(150), S(5), 0, 7); x.fill();
+  }
+  frame(0);
+  // fragmented MP4 (VP9) with frequent keyframes: seekable like a real .mov, which a MediaRecorder WebM is not
+  const mime = MediaRecorder.isTypeSupported('video/mp4;codecs=vp9') ? 'video/mp4;codecs=vp9' : 'video/webm;codecs=vp8';
+  const st = c.captureStream(30), mr = new MediaRecorder(st, { mimeType: mime, videoBitsPerSecond: 8e6, videoKeyFrameIntervalDuration: 250 }), parts = [];
+  mr.ondataavailable = e => e.data.size && parts.push(e.data);
+  const done = new Promise(r => mr.onstop = r);
+  mr.start(250);
+  const t0 = performance.now();
+  await new Promise(res => { (function tick() { const t = (performance.now() - t0) / 1000; frame(Math.min(t, D)); if (t >= D) { mr.stop(); res(); } else requestAnimationFrame(tick); })(); });
+  await done;
+  const src = URL.createObjectURL(new Blob(parts, { type: mime.split(';')[0] }));
+  return { src, w: 950, h: 648, scale: 1.5, span: D + LAG, mic: false, cursorBaked: false, gif: true,
+    clicks: clicks.map(c => ({ t: +(c.t + LAG).toFixed(3), x: +c.x.toFixed(4), y: +c.y.toFixed(4), b: 1 })), moves };
+}`;
