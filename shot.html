@@ -298,6 +298,16 @@
   .cap .stopcap { color: var(--fg); }
   .cap .stopcap .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--rec-red); box-shadow: 0 0 0 3px color-mix(in srgb, var(--rec-red) 22%, transparent); }
   #vbar .drow .btn.primary { background: var(--rec-red); color: #fff; box-shadow: 0 6px 14px -6px var(--rec-red); }
+  /* Calm round: every bar is ONE row like the photo bar. Options are icon toggles with a tooltip;
+     format, folder, Doğrudan Al and the keycap caption are not shown (defaults: MP4, recordingDir). */
+  #dock, #vbar { flex-direction: row; align-items: center; gap: 4px; padding: 6px; }
+  #dock .drow.opts, #vbar .drow.opts, .cap, .where, .lbl2, .fmt, .opt[data-opt="direct"] { display: none !important; }
+  #dock .opt[data-opt="direct"] + .sep, .drow .drow > .sep, #dock .shapes + .sep { display: none !important; }
+  .bar .opt { width: 34px; height: 34px; padding: 0; justify-content: center; border-radius: 10px; }
+  .bar .opt span, .bar .opt i { display: none; }
+  .shapes button span, .shapes button b { display: none; }
+  .shapes button { width: 34px; padding: 0; justify-content: center; }
+  .vsize { font: 600 12px/1 var(--font-mono); color: var(--fg-dim); padding: 0 6px; font-variant-numeric: tabular-nums; }
   /* window mode: the window under the pointer lights up, its app name in a chip */
   #hov { position: absolute; display: none; pointer-events: none; border-radius: 10px; outline: 2px solid var(--accent-sel);
     background: color-mix(in srgb, var(--accent-sel) 12%, transparent); box-shadow: 0 0 0 9999px var(--dim); }
@@ -507,6 +517,10 @@
   grow(vr2);
   var vwhere = mkWhere(); vr2.appendChild(vwhere);
   var vcap = mkCap(); vbarEl.appendChild(vcap);
+  // One row: the options move next to the capture modes as icons; format, folder, Doğrudan Al and the
+  // caption stay hidden (tooltips name each icon). Kept in the DOM so the existing sync code still runs.
+  Array.prototype.slice.call(vr2.querySelectorAll('.opt')).forEach(function (o) { if (o.dataset.opt !== 'direct') vr1.insertBefore(o, vsize); });
+  vr1.insertBefore(document.createElement('div'), vsize).className = 'sep';
 
   // dock (no region yet), both modes: switch, capture modes, Doğrudan Al; the defaults; the caption
   var dr1 = row(dockEl);
@@ -525,6 +539,7 @@
   grow(dr2);
   var dwhere = mkWhere(); dr2.appendChild(dwhere);
   var dcap = mkCap(); dockEl.appendChild(dcap);
+  sepIn(dr1); dr1.appendChild(dvOpts);
 
   ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'].forEach(function (h) {
     var d = document.createElement('div'); d.className = 'h'; d.dataset.h = h; selEl.appendChild(d);
@@ -695,7 +710,7 @@
     var show = !S.sel && !S.drag && !S.busy && !S.editRect;
     dockEl.classList.toggle('on', show);
     modeD.style.display = dockSep.style.display = S.video ? '' : 'none';
-    dvOpts.style.display = S.mode === 'video' ? '' : 'none';
+    dvOpts.style.display = dvOpts.previousSibling.style.display = S.mode === 'video' ? '' : 'none';
     dockEl.dataset.side = 'above';
     if (show && S.hov) { // never cover the window that is lit: move to the top edge instead
       var r = dockEl.getBoundingClientRect(), h = S.hov;
