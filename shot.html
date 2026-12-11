@@ -772,7 +772,7 @@
     var v = S.mode === 'video', go = v ? 'Kaydı Başlat' : 'Kopyala ve Kaydet', parts = [];
     var sh = S.shape;
     if (withSel) {
-      parts.push('<span>' + kc('↩') + go + '</span>');
+      parts.push('<span>' + kc('⌘C') + go + '</span>');
       if (!v) parts.push('<span>' + kc('⌘S') + 'Yalnız Kaydet</span>');
       parts.push('<span>' + kc('1') + '…' + kc('5') + 'Yakalama Biçimi</span>');
     } else if (sh === 'full') parts.push('<span>' + kc('↩') + go + '</span>');
@@ -1151,14 +1151,14 @@
     if (plain && /^[1-5]$/.test(key)) { e.preventDefault(); setShape(SHAPES[+key - 1].id); return; }
     if (plain && lk === 'd') { e.preventDefault(); toggleDirect(); return; }
     if (S.mode === 'video') { // recording options; the annotation shortcuts sleep in this mode
-      if (key === 'Enter') { e.preventDefault(); startRec(); }
+      if (key === 'Enter' || ((meta || e.ctrlKey) && (lk === 'c' || lk === 's'))) { e.preventDefault(); startRec(); } // ⌘C / ⌃C: same key as a photo, it saves (records)
       else if (plain && lk === 'm') { e.preventDefault(); toggleRec('mic'); }
       else if (plain && lk === 'i') { e.preventDefault(); toggleRec('cursor'); }
       else if (plain && lk === 'g') { e.preventDefault(); toggleRec('countdown'); }
       return;
     }
     if (meta && key.toLowerCase() === 'z') { e.preventDefault(); if (e.shiftKey) redo(); else undo(); return; }
-    if ((meta || e.ctrlKey) && key.toLowerCase() === 'c') { e.preventDefault(); finish(true); return; }
+    if ((meta || e.ctrlKey) && key.toLowerCase() === 'c') { e.preventDefault(); if (!S.sel && S.shape === 'full') setShape('full', false); finish(true); return; }
     if (meta && key.toLowerCase() === 's') { e.preventDefault(); finish(false); return; }
     if (key === 'Enter') { e.preventDefault(); if (!S.sel && S.shape === 'full') setShape('full', false); finish(true); return; }
     if (!meta && !e.ctrlKey && !e.altKey && S.sel) {

@@ -355,10 +355,10 @@ function M.start(opts)
     rp = type(rp) == "table" and rp or {}
     local video = (Rec ~= nil) and not opts.noFreeze
     local rec = { mic = rp.mic == true, cursor = rp.cursor == true, countdown = rp.countdown ~= false, fmt = rp.fmt == "gif" and "gif" or "mp4" }
-    local modeName = video and (opts.mode or rp.mode) == "video" and "video" or "photo"
-    local sp = hs.settings.get("shot.prefs")
-    sp = type(sp) == "table" and sp or {}
-    local shape = opts.noFreeze and "area" or (opts.shape or (SHAPES[sp.shape] and sp.shape) or "area")
+    -- Every open starts as a plain photo (area, confirm step), exactly like before video existed: video,
+    -- shapes and Doğrudan Al only apply when chosen in this session or asked for (the rec hotkey passes mode).
+    local modeName = video and opts.mode == "video" and "video" or "photo"
+    local shape = opts.noFreeze and "area" or (opts.shape or "area")
     local stopKeys = "⌘."
     if Keys and Keys.keys then
       local okr, kr = pcall(Keys.keys, "rec")
@@ -367,7 +367,7 @@ function M.start(opts)
     end
     local cfgOk, C = pcall(require, "config")
     local init = { w = math.floor(f.w), h = math.floor(f.h), hint = showHint, video = video, mode = modeName, rec = rec,
-      shape = shape, direct = sp.direct == true, gif = Rec ~= nil and Rec.hasGif ~= nil and Rec.hasGif() or false, stopKeys = stopKeys,
+      shape = shape, direct = opts.direct == true, gif = Rec ~= nil and Rec.hasGif ~= nil and Rec.hasGif() or false, stopKeys = stopKeys,
       dirs = { photo = tilde(OUT_DIR), video = tilde(cfgOk and type(C) == "table" and C.recordingDir or nil) } }
     js("Shot.begin(" .. hs.json.encode(init) .. ")")
     -- window mode: the frames are read right after the overlay is up (Hammerspoon's own windows are
