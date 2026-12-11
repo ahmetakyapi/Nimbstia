@@ -295,6 +295,14 @@
     'Yeniden Adlandır · ⌘R': 'Rename · ⌘R', 'Sil · ⌘⌫': 'Delete · ⌘⌫', 'Kopyalanamadı': 'Could not copy',
     'Ekran Kaydı · Tüm Ekranı Hemen Kaydet': 'Screen Recording · Record the Whole Screen Now',
     'Pastia · Videolar (Ekran Kayıtları)': 'Pastia · Videos (Screen Recordings)', 'menü çubuğundaki ● ile durdur': 'or ● in the menu bar to stop',
+    // ---- recorder pause / resume, saving and failure (rec.hud.html; rec round, Aralık 2026) BEGIN
+    'Duraklat': 'Pause', 'Devam Et': 'Resume', 'Bitir ve Kaydet': 'Finish and Save', 'Duraklatıldı': 'Paused',
+    'Kaydediliyor…': 'Saving…', 'Kaydı Sil': 'Delete Recording', 'Silmek için tekrar bas': 'Press again to delete',
+    'Kayıt Kaydedilemedi': 'Recording Not Saved', 'Kayıt Birleştirilemedi': 'Recording Not Joined', 'Günlüğü Kopyala': 'Copy Log',
+    'Film dosyası boş kaldı. Ayrıntılar günlükte.': 'The movie file stayed empty. The log has the details.',
+    "Kayıt başlamadı. Hammerspoon'un Ekran Kaydı iznini kontrol et.": "Recording did not start. Check Hammerspoon's Screen Recording permission.",
+    'Bölümler Ayrı Kaydedildi': 'Parts Saved Separately',
+    // ---- recorder pause / resume END
   };
 
   var DAYS = { 'Pazar': 'Sunday', 'Pazartesi': 'Monday', 'Salı': 'Tuesday', 'Çarşamba': 'Wednesday', 'Perşembe': 'Thursday', 'Cuma': 'Friday', 'Cumartesi': 'Saturday', 'Bugün': 'Today', 'Yarın': 'Tomorrow', 'Dün': 'Yesterday' };
