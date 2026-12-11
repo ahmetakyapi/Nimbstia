@@ -170,7 +170,7 @@
     'aktif': 'active', 'oturum': 'session', 'boşta': 'idle', 'Başlat': 'Start', 'Başlatıcıyı Çalıştır': 'Run Launcher',
     'Araçlar': 'Tools', 'Pano': 'Clipboard', 'Ekran Al': 'Screenshot', 'Düzen': 'Layouts', 'Projeler': 'Projects',
     'Metin Oku': 'Read Text', 'Hızlı Ayarlar': 'Quick Settings', 'Uyanık Tut': 'Keep Awake', 'Mikrofon': 'Microphone',
-    'Toplantılar': 'Meetings', 'Açık': 'On', 'Kapalı': 'Off', 'Sessiz': 'Muted', 'Sistem': 'System',
+    'Toplantılar': 'Meetings', 'Kilitle': 'Lock', 'Kilit Ekranı': 'Lock Screen', 'Açık': 'On', 'Kapalı': 'Off', 'Sessiz': 'Muted', 'Sistem': 'System',
     'Pil': 'Battery', 'Şarj': 'Charging', 'Şarjda': 'Charging', 'Bellek': 'Memory', 'Boş Disk': 'Free Disk', 'Disk': 'Disk', 'Kullanılan': 'Used', 'Kalan': 'Left',
     'Pil Ayarları': 'Battery Settings', 'Depolama Ayarları': 'Storage Settings',
     'Disk Temizliği': 'Disk Cleanup', 'Güvenle Silinebilir · Yeniden Oluşur': 'Safe to Remove · Rebuilt When Needed', 'Gözden Geçir': 'Review', 'Çöp Kutusu': 'Trash',

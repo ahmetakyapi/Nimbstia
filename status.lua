@@ -1131,6 +1131,9 @@ local function onPopMessage(p, msg)
     if msg.id == "awake" then M.toggleAwake()
     elseif msg.id == "mic" then M.toggleMic()
     elseif msg.id == "meetings" then toggleMeetings()
+    elseif msg.id == "lock" then
+      after(hs.caffeinate.lockScreen, 0.2)
+      return
     elseif msg.id == "saver" then
       after(Saver.start, 0.3)
       return
