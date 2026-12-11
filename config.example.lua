@@ -8,11 +8,20 @@ return {
 
   -- Status menu shows VPN + a reachability check for one host (TCP connect).
   -- devCheck = { name = "DEV", title = "Office VPN", host = "10.0.0.10", port = 22 },  -- title: card heading (optional)
+  -- vpn: which app the hub's Connect / Disconnect button drives. client is one of forticlient, wireguard, openvpn,
+  -- system (scutil service), tailscale, tunnelblick (+ profile = "<configuration>"), cisco, globalprotect, nordvpn
+  -- (these open their app for sign-in) or none. `python3 bin/setup.py detect` lists what this Mac has.
+  -- devCheck = { name = "DEV", host = "10.0.0.10", port = 22, vpn = { client = "forticlient", service = "Office" } },
 
   -- Only count commits and PRs from one GitHub organisation in the hub and Repostia (work only).
   -- githubOrg = "your-org",
 
   -- screenshotDir = os.getenv("HOME") .. "/Documents/Screenshots",
+  -- recordingDir = os.getenv("HOME") .. "/Movies/Nimbstia",   -- Clipstia screen recordings
+  -- recordMaxMinutes = 30,                                     -- a forgotten recording stops itself
+
+  -- Shortcuts: id = "mods+key" or false to unassign. The hub (Kısayollar) changes them live and wins over this.
+  -- hotkeys = { panestia = "ctrl+alt+space", rec = "ctrl+shift+5", ["app.teams"] = false },  -- ids: AGENTS.md § 4d
 
   -- The hub offers a one-click update when origin/main has new commits (checked every 6 hours).
   -- updateCheck = false,   -- switch the check and the banner off

@@ -16,6 +16,20 @@ local function load(name)
   return nil
 end
 
+-- Every shortcut goes through the hotkey registry (keys.lua): ids, labels and defaults live in the
+-- Keys.define calls below and in tools.lua, and the hub's Kısayollar view rebinds them live.
+Keys = load("keys")
+if not Keys then
+  -- keys.lua failed: bind the defaults directly so the shortcuts still work (no rebinding, no tap ones).
+  Keys = { help = function() return {} end, list = function() return {} end, keys = function() return "" end }
+  function Keys.define(d)
+    if type(d.default) ~= "string" or d.tap then return end
+    local mods, key = {}, d.default:match("([^+]+)$")
+    for m in d.default:gmatch("([^+]+)%+") do table.insert(mods, m) end
+    pcall(hs.hotkey.bind, mods, key, d.fn, d.release)
+  end
+end
+
 -- ⌘Q: kısa basış "@" yazar (Windows'taki AltGr+Q gibi), ~1 sn basılı tutunca uygulamayı kapatır.
 -- (Windows'taki Alt alışkanlığı: Mac'te ⌘ aynı yerde duruyor.)
 local HOLD = 0.9
@@ -42,12 +56,14 @@ local function onRelease()
   end
 end
 
-hs.hotkey.bind({ "cmd" }, "q", onPress, onRelease)
+Keys.define({ id = "quitHold", group = "Sistem", label = "@ Yazar (Basılı Tut: Uygulamayı Kapatır)",
+  default = "cmd+q", fn = onPress, release = onRelease })
 
 -- ⌘L / ⌃⌘L: ekranı kilitle, şifre ekranı gelsin (Windows'taki Win+L gibi).
 -- ⌘L is taken globally, so apps no longer receive it (e.g. the browser address bar shortcut).
-hs.hotkey.bind({ "cmd" }, "l", hs.caffeinate.lockScreen)
-hs.hotkey.bind({ "ctrl", "cmd" }, "l", hs.caffeinate.lockScreen)
+local function lock() hs.caffeinate.lockScreen() end
+Keys.define({ id = "lock", group = "Sistem", label = "Ekranı Kilitle", default = "cmd+l", fn = lock })
+Keys.define({ id = "lockAlt", group = "Sistem", label = "Ekranı Kilitle · İkinci Kısayol", default = "ctrl+cmd+l", fn = lock })
 
 
 
@@ -58,18 +74,21 @@ UIStyle = load("ui")
 if UIStyle then pcall(UIStyle.start) end
 
 Clip = load("clipboard")
-if Clip then hs.hotkey.bind({ "ctrl" }, "v", Clip.toggle) end
+if Clip then
+  Keys.define({ id = "pastia", group = "Araçlar", label = "Pastia · Pano Geçmişi", default = "ctrl+v", fn = function() Clip.toggle() end })
+end
 
 -- ⌃Space: pencere düzeni paneli. Düzenler ve oranlar: layouts.lua (⌥←/⌥→ ya da kartın −/+ butonları; ⌘Z geri al).
 Layouts = load("layouts")
-if Layouts then hs.hotkey.bind({ "ctrl" }, "space", Layouts.toggle) end
+if Layouts then
+  Keys.define({ id = "panestia", group = "Araçlar", label = "Panestia · Pencere Düzenleri", default = "ctrl+space", fn = function() Layouts.toggle() end })
+end
 
 -- Window snapping (like Win+arrow): ⌃⌥← / ⌃⌥→ cycle the width ½ → ⅓ → ⅔ on repeated presses,
 -- ⌃⌥↑ top half, ⌃⌥↓ bottom half, ⌃⌥↩ full, ⌃⌥C center, ⌃⌥⌘←/→ other screen, ⌃⌥Z undo.
 hs.window.animationDuration = 0
 -- A hung app must not freeze ⌘. or ⌃Space while we ask it for its windows (Accessibility timeout, seconds).
 hs.window.timeout(0.5)
-local MOD = { "ctrl", "alt" }
 local WIDTHS = { 1 / 2, 1 / 3, 2 / 3 }
 local lastSnap = { key = nil, i = 0, at = 0, win = nil }
 
@@ -101,13 +120,14 @@ local function snap(x, y, w, h)
   end
 end
 
-hs.hotkey.bind(MOD, "left",   cycle("left"))
-hs.hotkey.bind(MOD, "right",  cycle("right"))
-hs.hotkey.bind(MOD, "up",     snap(0, 0, 1, 0.5))
-hs.hotkey.bind(MOD, "down",   snap(0, 0.5, 1, 0.5))
-hs.hotkey.bind(MOD, "return", snap(0, 0, 1, 1))
-hs.hotkey.bind(MOD, "c",      snap(0.15, 0.08, 0.7, 0.84))
-hs.hotkey.bind(MOD, "z",      function() if Layouts then Layouts.undo() end end)
+local function winKey(id, label, default, fn) Keys.define({ id = id, group = "Pencereler", label = label, default = default, fn = fn }) end
+winKey("snapLeft", "Sola Yasla (Tekrar Bas: ⅓ · ⅔)", "ctrl+alt+left", cycle("left"))
+winKey("snapRight", "Sağa Yasla (Tekrar Bas: ⅓ · ⅔)", "ctrl+alt+right", cycle("right"))
+winKey("snapTop", "Üst Yarı", "ctrl+alt+up", snap(0, 0, 1, 0.5))
+winKey("snapBottom", "Alt Yarı", "ctrl+alt+down", snap(0, 0.5, 1, 0.5))
+winKey("snapFull", "Tam Ekran", "ctrl+alt+return", snap(0, 0, 1, 1))
+winKey("snapCenter", "Ortala", "ctrl+alt+c", snap(0.15, 0.08, 0.7, 0.84))
+winKey("snapUndo", "Son Yerleşimi Geri Al", "ctrl+alt+z", function() if Layouts then Layouts.undo() end end)
 local function toScreen(dir)
   return function()
     local win = hs.window.focusedWindow()
@@ -118,27 +138,27 @@ local function toScreen(dir)
     win:moveToScreen(target, false, true)
   end
 end
-hs.hotkey.bind({ "ctrl", "alt", "cmd" }, "right", toScreen("next"))
-hs.hotkey.bind({ "ctrl", "alt", "cmd" }, "left",  toScreen("prev"))
+winKey("screenNext", "Sonraki Ekrana Taşı", "ctrl+alt+cmd+right", toScreen("next"))
+winKey("screenPrev", "Önceki Ekrana Taşı", "ctrl+alt+cmd+left", toScreen("prev"))
 
 
 
 -- ⌘.: ekran görüntüsü (Lightshot yerine, Apple Silicon'a yerel). Alan seç, çiz, ⌘S kaydet, ⌘C/⌃C/↩ kaydet + kopyala.
 -- Ayrıntı: shot.lua / shot.html. Görüntüler ~/Documents/Screenshots'a kaydedilir; ⌃V panelinde de görünür.
+Rec = load("rec") -- screen recording (rec.lua); Clipstia's hotkey also stops a running recording
 Shot = load("shot")
--- ⌘. (Cmd+period) opens Clipstia; ⌃. still works as the old shortcut. An event tap sees the key before
--- any app or open menu, so it also works while a menu is open (and the menu ends up in the shot).
--- This takes ⌘. away from apps (macOS cancel key, VS Code Quick Fix) — chosen on purpose.
+-- ⌘. (Cmd+period) opens Clipstia; ⌃. still works as the old shortcut. tap = true: the registry's shared
+-- event tap sees the key before any app or open menu, so it also works while a menu is open (and the
+-- menu ends up in the shot). This takes ⌘. away from apps (macOS cancel key, VS Code Quick Fix), on purpose.
 if Shot then
-  shotTap = hs.eventtap.new({ hs.eventtap.event.types.keyDown }, function(e)
-    if hs.keycodes.map[e:getKeyCode()] ~= "." then return false end
-    local f = e:getFlags()
-    if not (f:containExactly({ "cmd" }) or f:containExactly({ "ctrl" })) then return false end
-    local ok, err = pcall(Shot.trigger) -- heavy work runs after the tap returns
-    if not ok then print("shot: " .. tostring(err)) end
-    return true
-  end):start()
+  local function trigger() Shot.trigger() end
+  Keys.define({ id = "clipstia", group = "Araçlar", label = "Clipstia · Ekran Görüntüsü (⌘S Kaydet, ⌃C Kopyala)",
+    default = "cmd+.", tap = true, fn = trigger })
+  Keys.define({ id = "clipstiaAlt", group = "Araçlar", label = "Clipstia · İkinci Kısayol", default = "ctrl+.", tap = true, fn = trigger })
 end
+-- Recording has no shortcut of its own by default (the Clipstia one starts and stops it); users can assign one.
+Keys.define({ id = "rec", group = "Araçlar", label = (Rec and Rec.HELP_LABEL) or "Ekran Kaydı · Başlat / Durdur",
+  default = false, hidden = Rec == nil, fn = function() if Rec and Rec.toggle then Rec.toggle() end end })
 -- Lightshot (Intel) açılışta kendiliğinden başlarsa kapatılır; ekran görüntüsü artık Clipstia'da.
 local LIGHTSHOT = "com.skillbrains.lightshot"
 local function stopLightshot(app)
@@ -151,9 +171,12 @@ end):start()
 
 -- ⌃⇧P: proje açıcı (~/Projects altındaki repolar; ↩ VS Code, ⌘↩ Terminal). Ayrıntı: projects.lua / projects.html.
 Projects = load("projects")
-if Projects then hs.hotkey.bind({ "ctrl", "shift" }, "p", Projects.toggle) end
+if Projects then
+  Keys.define({ id = "repostia", group = "Araçlar", label = "Repostia · Projeler", default = "ctrl+shift+p", fn = function() Projects.toggle() end })
+end
 
--- Terminal'de ⇧↩ = alt satır (Claude Code). Terminal.app ⇧↩'yu düz ↩ gibi gönderir; ⌃J'yi Claude Code yeni satır sayar.
+-- Terminal'de ⇧↩ = alt satır (Claude Code). Stays a plain event tap, not a registry shortcut: it only
+-- acts inside Terminal and lets the key through everywhere else. Terminal.app ⇧↩'yu düz ↩ gibi gönderir; ⌃J'yi Claude Code yeni satır sayar.
 newlineTap = hs.eventtap.new({ hs.eventtap.event.types.keyDown }, function(e)
   if hs.keycodes.map[e:getKeyCode()] ~= "return" or not e:getFlags():containExactly({ "shift" }) then return false end
   local app = hs.application.frontmostApplication()
@@ -173,28 +196,10 @@ end
 -- Pulstia (menü çubuğu simgesi): DEV bağlantısı, Claude kullanımı, araçlar, ⌃⌥K uyanık tut, ⌃⌥M mikrofon. Ayrıntı: status.lua + pulstia.html.
 Status = load("status")
 if Status then
-  hs.hotkey.bind(MOD, "k", Status.toggleAwake)
-  hs.hotkey.bind(MOD, "m", Status.toggleMic)
-end
-
-local HELP = {
-  { keys = "⌃V", label = "Pastia · Pano Geçmişi" },
-  { keys = "⌃Space", label = "Panestia · Pencere Düzenleri" },
-  { keys = "⌘.", label = "Clipstia · Ekran Görüntüsü (⌘S Kaydet, ⌃C Kopyala)" },
-  { keys = "⌃⇧P", label = "Repostia · Projeler" },
-  { keys = "⌃⌥← / →", label = "Sola / Sağa Yasla (Tekrar Bas: ⅓ · ⅔)" },
-  { keys = "⌃⌥↑ / ↓ / ↩", label = "Üst Yarı / Alt Yarı / Tam Ekran" },
-  { keys = "⌃⌥C", label = "Ortala" },
-  { keys = "⌃⌥Z", label = "Son Yerleşimi Geri Al" },
-  { keys = "⌃⌥⌘← / →", label = "Diğer Ekrana Taşı" },
-  { keys = "⌃⌥K", label = "Pulstia · Mac'i Uyanık Tut" },
-  { keys = "⌃⌥M", label = "Pulstia · Mikrofonu Kapat / Aç" },
-  { keys = "⌘L / ⌃⌘L", label = "Ekranı Kilitle" },
-  { keys = "⌘Q", label = "@ Yazar (Basılı Tut: Uygulamayı Kapatır)" },
-}
-for _, h in ipairs(Tools and Tools.HELP or {}) do table.insert(HELP, h) end
-if Status then
-  local ok, err = pcall(Status.start, HELP)
+  Keys.define({ id = "awake", group = "Sistem", label = "Pulstia · Mac'i Uyanık Tut", default = "ctrl+alt+k", fn = function() Status.toggleAwake() end })
+  Keys.define({ id = "mic", group = "Sistem", label = "Pulstia · Mikrofonu Kapat / Aç", default = "ctrl+alt+m", fn = function() Status.toggleMic() end })
+  -- The hub reads Keys.list() / Keys.help() live; this list only seeds it.
+  local ok, err = pcall(Status.start, Keys.help())
   if not ok then table.insert(LOAD_ERRORS, "status.start: " .. tostring(err)) end
 end
 

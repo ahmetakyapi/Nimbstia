@@ -213,6 +213,32 @@ h2.eyebrow{font-size:13.5px}
 header{border-bottom:0}
 footer{border-top:1px solid var(--line);background:color-mix(in srgb,var(--bg2) 62%,transparent);-webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5)}
 .card{background:color-mix(in srgb,var(--card) 84%,transparent)}
+/* ---------------------------------------------------------------- Studio round
+   The sky means "selected" only: the last-used badge goes neutral. Section counts are plain digits,
+   hover lifts 1px (the gliding ring does the moving), the footer caps get their own spacing. */
+.last{color:var(--muted);background:color-mix(in srgb,var(--card) 80%,transparent);box-shadow:inset 0 0 0 1px var(--line2);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.card.sel .last{color:var(--accent-ink);background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent-line)}
+h2.eyebrow{font:620 var(--fs-row)/1.2 var(--font-ui)}
+h2 small{min-width:0;height:auto;padding:0;background:none;color:var(--faint);font-size:var(--fs-cap)}
+h2 em{font-size:var(--fs-sm)}
+.card:hover{transform:translateY(-1px)}
+.card{box-shadow:var(--elev-1)}
+.card:hover{box-shadow:var(--elev-2)}
+.has-glide .card.sel{box-shadow:var(--elev-1)}
+.has-glide .card.sel:hover{box-shadow:var(--elev-2)}
+.name{font-size:var(--fs-lg)}
+.desc{font-size:var(--fs-sm)}
+.adj span{min-width:76px}
+#closeBtn:hover{background:var(--danger-fill);color:var(--on-danger)}
+.empty{gap:6px}
+.empty svg{width:48px;height:48px;padding:12px;margin-bottom:10px;border-radius:15px;color:var(--muted);background:var(--tile-bg);box-shadow:inset 0 0 0 1px var(--tile-line),0 10px 22px -14px rgba(12,12,16,.3)}
+.empty span{max-width:300px;color:var(--faint)}
+footer{gap:16px;color:var(--faint)}
+footer>span{gap:6px}
+footer kbd+kbd{margin-left:-2px}
+.ratio{font-size:var(--fs-sm)}
+/* the scroll edge fades instead of slicing the next row's text in half */
+#content{-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 10px,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(180deg,transparent 0,#000 10px,#000 calc(100% - 22px),transparent)}
 </style>
 </head>
 <body>

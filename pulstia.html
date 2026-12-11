@@ -250,19 +250,22 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent-rin
 .mrow span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .muted{font-size:12px;color:var(--faint);padding:8px 0 0}
 
-/* system: meter tiles */
+/* system: meter tiles in one neutral language; only a threshold (or charging) colours the bar */
 .sw4{display:grid;grid-template-columns:repeat(var(--n),1fr);gap:8px}
-.sc{display:flex;flex-direction:column;align-items:stretch;gap:6px;min-width:0;padding:10px 10px 9px;border-radius:14px;text-align:left;background:color-mix(in srgb,var(--s) 5%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--s) 11%,transparent);transition:background var(--dur-1),box-shadow var(--dur-1)}
-.sc:hover{background:color-mix(in srgb,var(--s) 10%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--s) 22%,transparent)}
-.sc .sh{display:flex;align-items:center;gap:6px;min-width:0;font-size:11.5px;font-weight:600;color:var(--muted);white-space:nowrap}
-.sc .gi{display:grid;place-items:center;flex:none;width:18px;height:18px;border-radius:6px;color:var(--s);background:color-mix(in srgb,var(--s) 16%,transparent)}
-.sc .gi svg{width:11px;height:11px}
-.sc b{font:560 19px/1 var(--font-display);letter-spacing:-.03em;font-variant-numeric:tabular-nums;white-space:nowrap;margin-top:2px}
-.sc b em{font-style:normal;font-size:11.5px;font-weight:600;letter-spacing:0;color:var(--faint);margin-left:3px}
-.sbar{position:relative;display:block;height:4px;border-radius:99px;overflow:hidden;background:color-mix(in srgb,var(--s) 15%,transparent)}
-.sbar i{position:absolute;inset:0 auto 0 0;border-radius:inherit;background:var(--s);box-shadow:0 0 8px color-mix(in srgb,var(--s) 55%,transparent);transform-origin:left;animation:grow var(--dur-4) var(--ease-out) both .12s}
-.sc small{font-size:10.5px;font-weight:500;color:var(--faint);white-space:nowrap}
-.sc.alert{--s:var(--bad-bar)!important} .sc.alert b{color:var(--danger)}
+.sc{--s:color-mix(in srgb,var(--text) 42%,transparent);display:flex;flex-direction:column;align-items:stretch;gap:7px;min-width:0;padding:10px 11px 10px;border-radius:var(--r-md);text-align:left;background:var(--group-bg);box-shadow:inset 0 0 0 1px var(--line);transition:background var(--dur-1),box-shadow var(--dur-1),transform var(--dur-1) var(--ease-out)}
+.sc:hover{background:var(--hover);box-shadow:inset 0 0 0 1px var(--line2)}
+.sc:active{transform:scale(.97)}
+.sc.ok{--s:var(--ok-bar)} .sc.warn{--s:var(--warn-bar)} .sc.bad{--s:var(--bad-bar)}
+.sc .sh{display:flex;align-items:center;gap:6px;min-width:0;font-size:12px;font-weight:600;color:var(--muted);white-space:nowrap}
+.sc .gi{display:grid;place-items:center;flex:none;width:16px;height:16px;color:var(--faint)}
+.sc .gi svg{width:16px;height:16px}
+.sc b{font:600 20px/1 var(--font-display);letter-spacing:-.03em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sc b em{font-style:normal;font-size:12px;font-weight:600;letter-spacing:0;color:var(--faint);margin-left:3px}
+.sbar{position:relative;display:block;height:4px;border-radius:99px;overflow:hidden;background:var(--chip)}
+.sbar i{position:absolute;inset:0 auto 0 0;border-radius:inherit;background:var(--s);transform-origin:left;animation:grow var(--dur-4) var(--ease-out) both .12s}
+.sbar.none{background:none}
+.sc small{font-size:11.5px;font-weight:500;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sc.warn b{color:var(--warn)} .sc.bad b{color:var(--danger)}
 
 /* ---------------------------------------------------------------- footer */
 .foot{flex:none;display:flex;align-items:center;gap:4px;padding:10px 12px 12px}
@@ -448,22 +451,25 @@ button.ss:hover .go{color:var(--text);transform:translate(2px,-2px)}
 .scroll>*{flex:none}
 .hero{display:flex;flex-direction:column;gap:14px;padding:16px 4px 4px 6px}
 .hero .mark{width:44px;height:44px;filter:drop-shadow(0 6px 12px rgba(2,132,199,.35))}
-.hbar{display:flex;align-items:flex-start;gap:4px}
-.hbar .hchips{flex:1;min-width:0}
-.hbar .ib{margin-top:-1px;flex:none}
+.hbar{display:flex;align-items:center;gap:2px;min-width:0;margin-top:-2px}
+.hbar .sp{flex:1}
 .hrow{display:flex;align-items:center;gap:12px}
 .hgreet{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
 .hgreet b{font:700 26px/1.05 var(--font-display);letter-spacing:-.035em;color:var(--text)}
 .hgreet small{font-size:12.5px;font-weight:500;color:var(--muted)}
 .hclock{font:650 36px/1 var(--font-display);letter-spacing:-.04em;padding-right:6px;color:var(--text);font-variant-numeric:tabular-nums;flex:none}
 .hclock i{font-style:normal;opacity:.45;margin:0 2px;position:relative;top:-3px;animation:hero-blink 2s steps(1) infinite}
-.hchips{display:flex;flex-wrap:wrap;gap:6px}
-.hchip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 11px 0 9px;border-radius:var(--r-pill);font-size:12px;font-weight:600;color:var(--text);background:color-mix(in srgb,var(--card) 78%,transparent);box-shadow:inset 0 0 0 1px var(--line);white-space:nowrap;max-width:100%}
-.hchip svg{width:13px;height:13px;color:var(--muted);flex:none}
-.hchip span{overflow:hidden;text-overflow:ellipsis}
-.hchip .hd{width:7px;height:7px;margin:0 2px;border-radius:50%;background:var(--ok-bar);box-shadow:0 0 0 3px color-mix(in srgb,var(--ok-bar) 22%,transparent);flex:none}
-.hero .pill{box-shadow:inset 0 0 0 1px color-mix(in srgb,currentColor 22%,transparent)}
-.hero .pill.ok i::after{animation:ping 2.4s var(--ease-out) infinite}
+/* status line: a dot and a sentence, coloured only when something needs attention */
+.hstat{flex:none;display:inline-flex;align-items:center;gap:8px;max-width:100%;height:30px;padding-left:2px;font-size:13px;font-weight:550;color:var(--muted);white-space:nowrap;--hs:var(--ok-bar)}
+.hstat span{overflow:hidden;text-overflow:ellipsis}
+.hstat i{position:relative;flex:none;width:8px;height:8px;border-radius:50%;background:var(--hs)}
+.hstat.ok i::after{content:"";position:absolute;inset:-3px;border-radius:50%;border:1.5px solid var(--hs);opacity:0;animation:ping 1.6s var(--ease-out) .3s 2}
+.hstat.warn{--hs:var(--warn-bar);color:var(--warn);font-weight:600}
+.hstat.bad{--hs:var(--bad-bar);color:var(--danger);font-weight:600}
+.hmeet{flex:0 1 auto;display:inline-flex;align-items:center;gap:6px;min-width:0;margin-left:10px;padding-left:10px;font-size:12.5px;color:var(--faint);white-space:nowrap;box-shadow:inset 1px 0 0 var(--line2)}
+.hmeet svg{width:14px;height:14px;flex:none}
+.hmeet time{font-weight:650;color:var(--accent-ink);font-variant-numeric:tabular-nums}
+.hmeet span{overflow:hidden;text-overflow:ellipsis}
 @keyframes hero-blink{50%{opacity:.12}}
 /* cards float on the light: a little translucent at rest, a hair of top light */
 .card{background:color-mix(in srgb,var(--card) 88%,transparent)}
@@ -474,7 +480,7 @@ button.ss:hover .go{color:var(--text);transform:translate(2px,-2px)}
 .ti .ico::before{content:"";position:absolute;inset:0;border-radius:inherit;background:radial-gradient(80% 60% at 28% 8%,rgba(255,255,255,.36),transparent 70%)}
 .ti .ico svg{filter:drop-shadow(0 1px 1px rgba(0,0,0,.2))}
 .ti:hover .ico{transform:translateY(-3px) scale(1.05);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 0 0 .5px rgba(0,0,0,.14),0 16px 24px -10px color-mix(in srgb,var(--k) 95%,transparent)}
-@media (prefers-reduced-motion:reduce){.amb i,.hclock i,.hero .pill.ok i::after{animation:none}}
+@media (prefers-reduced-motion:reduce){.amb i,.hclock i,.hstat i::after{animation:none}}
 /* tight: the screen is shorter than the hub (render() adds it) */
 .app.tight .scroll{gap:8px}
 .app.tight .hero{padding-top:12px;gap:10px}
@@ -493,7 +499,7 @@ button.ss:hover .go{color:var(--text);transform:translate(2px,-2px)}
 .app.tighter .rt .rc{width:30px;height:30px}
 .app.tighter .hero{padding-top:8px;gap:8px}
 .app.tighter .vbtn{margin-top:8px!important;height:30px!important}
-.app.tighter .sc{padding:8px 9px 7px;gap:5px}
+.app.tighter .sc{padding:8px 10px;gap:5px}
 /* Disk Temizliği */
 .dsum{display:flex;align-items:baseline;gap:8px;padding:10px 0 8px}
 .dsum b{font:600 26px/1 var(--font-display);letter-spacing:var(--track-display);font-variant-numeric:tabular-nums}
@@ -520,6 +526,115 @@ button.ss:hover .go{color:var(--text);transform:translate(2px,-2px)}
 .fb.wide[disabled]{opacity:.5;pointer-events:none}
 .dnote{font-size:12px;color:var(--faint);padding:2px 2px 0;line-height:1.45}
 .dok{font-size:12.5px;font-weight:600;color:var(--ok);padding:10px 0 2px}
+/* ---------------------------------------------------------------- Studio round: calmer chrome
+   Hierarchy from type weight and tone instead of outlined pills: status chips keep their dot and lose
+   the fill, small labels (plan, pace, port) become plain text, header glyphs drop their lit badges and
+   the tool tiles wear their identity colour as a quiet tint. */
+.vtr .vchip,.vchip{height:auto;padding:0;gap:6px;background:none;font-size:12px;font-weight:600;color:color-mix(in srgb,var(--vc) 62%,var(--text))}
+.w.claude .plan,.cwide .plan{padding:0;background:none;font-size:12px;font-weight:600;color:var(--faint)}
+.cbx .td,.cbx .td.hot,.cbx .td.ok{padding:0;background:none;font-size:11.5px;font-weight:600}
+.cbx .td.hot{color:var(--warn)}
+.pp .ppt{padding:0 2px;background:none;color:var(--faint);font-weight:500}
+.wh .wi{background:var(--chip);box-shadow:none;color:var(--muted)}
+.w.claude .wh .wi,.cwide .wh .wi{background:color-mix(in srgb,#d97757 14%,transparent);color:#d97757}
+.ti .ico{color:color-mix(in srgb,var(--k) 82%,var(--text));background:color-mix(in srgb,var(--k) 13%,var(--card));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--k) 22%,transparent)}
+.ti .ico::before{display:none}
+.ti .ico svg{width:22px;height:22px;filter:none}
+.ti:hover .ico{transform:translateY(-2px);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--k) 36%,transparent),0 8px 16px -10px color-mix(in srgb,var(--k) 70%,transparent)}
+.ti:active .ico{transform:scale(.95)}
+.ti:focus-visible{outline-offset:-2px}
+.rt:focus-visible,.sc:focus-visible,.pp:focus-visible,.slink:focus-visible{outline-offset:-2px}
+.ti .ky{font-size:10.5px}
+.fb[aria-current="page"]{color:var(--text);background:var(--hover)}
+
+/* ---------------------------------------------------------------- Kısayollar (editable) */
+.vhead .sp{flex:1}
+.ksearch{position:relative;display:flex;align-items:center;gap:8px;height:38px;padding:0 10px 0 12px;border-radius:var(--r-md);background:var(--card);box-shadow:var(--card-lift);color:var(--faint);flex:none;transition:box-shadow var(--dur-1)}
+.ksearch svg{width:16px;height:16px;flex:none}
+.ksearch input{flex:1;min-width:0;height:100%;border:0;outline:0;background:none;font:500 13.5px/1 var(--font-ui);color:var(--text);-webkit-user-select:text}
+.ksearch:focus-within{box-shadow:var(--card-lift),0 0 0 2px var(--accent-ring)}
+.kclr{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:15px;line-height:1;color:var(--muted);background:var(--chip)}
+.kclr:hover{color:var(--text)}
+.klist{padding:4px 6px}
+.kr{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:0 2px;border-top:1px solid var(--line)}
+.kr:first-child{border-top:0}
+.kmain{flex:1;min-width:0;display:flex;align-items:center;gap:12px;min-height:44px;padding:7px 8px;border-radius:var(--r-sm);text-align:left;transition:background var(--dur-1),transform var(--dur-1) var(--ease-out)}
+.kmain:hover{background:var(--hover)}
+.kmain:active{transform:scale(.99)}
+.kmain:focus-visible{outline-offset:-2px}
+.kl{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;font-size:13px;font-weight:550;letter-spacing:-.005em}
+.kl > span{overflow-wrap:anywhere}
+.kl small{font-size:11.5px;font-weight:500;color:var(--faint);line-height:1.35}
+.kl .knote{color:var(--warn)}
+.kl .khint kbd{height:18px;min-width:18px;padding:0 5px;font-size:10.5px;margin:0 2px 0 0}
+.kr .kbds{flex:none;display:inline-flex;gap:3px}
+.kbds.hit kbd{animation:nb-key var(--dur-2) var(--ease-out);color:var(--accent-ink);background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent-line)}
+.knone{flex:none;font-size:12px;font-weight:550;color:var(--faint)}
+.kr.off .kl > span{color:var(--muted)}
+.kwait{flex:none;display:inline-flex;align-items:center;gap:7px;height:24px;padding:0 10px;border-radius:var(--r-sm);font-size:12px;font-weight:650;color:var(--accent-ink);background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent-line)}
+.kwait i{width:6px;height:6px;border-radius:50%;background:var(--accent);animation:kblink 1s ease-in-out infinite}
+@keyframes kblink{50%{opacity:.25}}
+.kr.cap .kmain{background:var(--sel-bg);box-shadow:inset 0 0 0 1px var(--sel-line)}
+.kreset{width:28px;height:28px;flex:none;color:var(--faint)}
+.kreset svg{width:15px;height:15px}
+.kconf{flex-basis:100%;margin:2px 0 8px;padding:10px 12px;border-radius:var(--r-md);background:var(--warn-soft);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--warn-bar) 30%,transparent);animation:nb-rise var(--dur-2) var(--ease-out) both}
+.kconf p{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0;font-size:12.5px;color:var(--muted);line-height:1.5}
+.kconf p b{font-weight:650;color:var(--text)}
+.kca{display:flex;align-items:center;gap:8px;margin-top:10px}
+.kca .sp{flex:1}
+.kca small{font-size:11.5px;color:var(--faint)}
+.kbtn{height:30px;padding:0 12px;border-radius:var(--r-sm);font-size:12.5px;font-weight:600;color:var(--text);background:var(--card);box-shadow:inset 0 0 0 1px var(--line2);transition:filter var(--dur-1),transform var(--dur-1) var(--ease-out)}
+.kbtn.solid{color:var(--on-primary);background:var(--primary);box-shadow:var(--primary-shadow)}
+.kbtn:hover{filter:brightness(1.05)}
+.kbtn:active{transform:scale(.97)}
+.kempty{display:flex;flex-direction:column;gap:4px;padding:18px 4px;text-align:center}
+.kempty b{font-size:13.5px;font-weight:650}
+.kempty small{font-size:12.5px;color:var(--faint)}
+.fb.wide.danger{color:var(--danger);box-shadow:var(--card-lift),inset 0 0 0 1px color-mix(in srgb,var(--bad-bar) 40%,transparent)}
+@media (prefers-reduced-motion:reduce){.kwait i,.kconf{animation:none}}
+
+/* ---------------------------------------------------------------- Pil */
+.ib.busy svg{animation:upd-spin 1s linear infinite}
+.bhero{padding:16px 16px 16px;--bt:color-mix(in srgb,var(--text) 55%,transparent)}
+.bhero.ok{--bt:var(--ok-bar)} .bhero.warn{--bt:var(--warn-bar)} .bhero.bad{--bt:var(--bad-bar)}
+.bh{display:flex;align-items:flex-end;gap:16px}
+.bbig{display:flex;align-items:baseline;gap:2px;font:600 44px/.9 var(--font-display);letter-spacing:-.045em;font-variant-numeric:tabular-nums}
+.bbig small{font-size:20px;font-weight:650;letter-spacing:-.02em;color:var(--faint)}
+.bhero.warn .bbig{color:var(--warn)} .bhero.bad .bbig{color:var(--danger)}
+.bst{display:flex;flex-direction:column;gap:4px;min-width:0;padding-bottom:2px}
+.bst > b{font-size:14px;font-weight:650;letter-spacing:-.01em}
+.bwhen{font-size:12.5px;color:var(--faint);white-space:nowrap}
+.bwhen b{font-weight:600;color:var(--text);font-variant-numeric:tabular-nums}
+.bwhen em,.bc em{font-style:normal;margin:0 1px 0 2px}
+.bbar{height:8px;margin-top:16px;border-radius:var(--r-pill);background:var(--chip);overflow:hidden}
+.bbar i{display:block;height:100%;border-radius:inherit;background:var(--bt);transform-origin:left;animation:grow var(--dur-4) var(--ease-out) both .1s}
+.bload{display:flex;flex-direction:column}
+.bgrid{display:grid;grid-template-columns:1fr 1fr;padding:4px 0}
+.bc:last-child:nth-child(odd){grid-column:1/-1}
+.bc{display:flex;flex-direction:column;gap:3px;min-width:0;padding:10px 16px}
+.bc:nth-child(n+3){box-shadow:inset 0 1px 0 var(--line)}
+.bc:nth-child(even){box-shadow:inset 1px 0 0 var(--line)}
+.bc:nth-child(even):nth-child(n+3){box-shadow:inset 1px 0 0 var(--line),inset 0 1px 0 var(--line)}
+.bc small{font-size:12px;font-weight:550;color:var(--faint)}
+.bc b{font:600 17px/1.2 var(--font-display);letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bc b em{font-size:12px;font-weight:600;color:var(--faint);letter-spacing:0}
+.bc > span{font-size:11.5px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.bc.warn b{color:var(--warn)}
+.ehd{display:flex;align-items:center}
+.ehd .sp{flex:1}
+.elist{padding:6px 14px;transition:opacity var(--dur-2)}
+.elist.stale{opacity:.72}
+.er{display:grid;grid-template-columns:22px minmax(0,1fr) 34% 40px;align-items:center;gap:10px;min-height:38px;border-top:1px solid var(--line)}
+.er:first-child{border-top:0}
+.er.sk{grid-template-columns:22px 1fr}
+.eic{width:22px;height:22px;display:grid;place-items:center}
+.eic img{width:22px;height:22px;display:block}
+.eic i{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:700;color:var(--muted);background:var(--chip)}
+.en{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.eb{height:5px;border-radius:var(--r-pill);background:var(--chip);overflow:hidden}
+.eb i{display:block;height:100%;border-radius:inherit;background:color-mix(in srgb,var(--text) 45%,transparent);transform-origin:left;animation:grow var(--dur-4) var(--ease-out) both}
+.ev{font-size:12.5px;font-weight:650;text-align:right;font-variant-numeric:tabular-nums}
+.scroll.still .bbar i,.scroll.still .eb i{animation:none!important}
 </style>
 </head>
 <body>
@@ -634,14 +749,12 @@ function renderMain() {
   const now = new Date(), hr = now.getHours();
   const greet = hr >= 5 && hr < 11 ? 'Günaydın' : hr < 17 ? 'İyi Günler' : hr < 22 ? 'İyi Akşamlar' : 'İyi Geceler';
   const two = n => String(n).padStart(2, '0');
-  const chips = [`<span class="pill ${st.tone}"><i></i><span>${esc(st.text)}</span></span>`];
-  const nPorts = Array.isArray(d.ports) ? d.ports.length : 0;
-  if (nPorts) chips.push(`<span class="hchip">${ICONS.term}<span>${nPorts} Sunucu</span></span>`);
-  const nBusy = d.claude && Array.isArray(d.claude.sessions) ? d.claude.sessions.filter(x => x.busy).length : 0;
-  if (nBusy) chips.push(`<span class="hchip"><i class="hd"></i><span>${nBusy} Aktif Oturum</span></span>`);
+  // One quiet status line under the greeting: a dot and a sentence. Colour only when something needs
+  // attention; servers and sessions already have their own cards below, so they are not repeated here.
   const nextM = Array.isArray(d.meetings) && d.meetings[0];
-  if (nextM) chips.push(`<span class="hchip">${ICONS.cal || ''}<span>${esc(nextM.time + ' · ' + nextM.title)}</span></span>`);
-  out.push(`<div class="hero"><div class="hrow">${MARK}<div class="hgreet"><b>${greet}</b><small>${esc(today())}</small></div><div class="hclock" aria-label="${two(hr)}:${two(now.getMinutes())}">${two(hr)}<i>:</i>${two(now.getMinutes())}</div></div><div class="hbar"><div class="hchips">${chips.join('')}</div><button class="ib flip" data-act="flip" type="button"></button><button class="ib" data-act="close" type="button" aria-label="Kapat" data-tip="Kapat · Esc"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg></button></div></div>`);
+  const meet = nextM ? `<span class="hmeet">${ICONS.cal}<time>${esc(nextM.time)}</time><span>${esc(nextM.title)}</span></span>` : '';
+  const close = `<button class="ib" data-act="close" type="button" aria-label="Kapat" data-tip="Kapat · Esc"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg></button>`;
+  out.push(`<div class="hero"><div class="hrow">${MARK}<div class="hgreet"><b>${greet}</b><small>${esc(today())}</small></div><div class="hclock" aria-label="${two(hr)}:${two(now.getMinutes())}">${two(hr)}<i>:</i>${two(now.getMinutes())}</div></div><div class="hbar"><span class="hstat ${st.tone}" role="status"><i></i><span>${esc(st.text)}</span></span>${meet}<span class="sp"></span><button class="ib flip" data-act="flip" type="button"></button>${close}</div></div>`);
 
   const errs = Array.isArray(d.errors) ? d.errors : [];
   if (errs.length) out.push(`<button class="banner" data-act="console">${ICONS.warn}<span>${errs.length} modül yüklenemedi</span><span class="go">Konsol</span></button>`);
@@ -686,7 +799,9 @@ function renderMain() {
     // How long the tunnel has been up; macOS reports the moment it connected.
     const upMin = v && v.connected && !v.busy && typeof v.since === 'number' ? Math.max(1, Math.floor((Date.now() / 1000 - v.since) / 60)) : null;
     const upVal = upMin == null ? '' : upMin < 60 ? `${upMin}<em>dk</em>` : `${Math.floor(upMin / 60)}<em>sa</em> ${upMin % 60}<em>dk</em>`;
-    const vTitle = esc(dev.title || 'VPN Bağlantısı'), vChip = `<span class="vchip"><i></i>${esc(label)}</span>`;
+    // the card head is narrow: a short state word there, the full sentence stays in the header line
+    const chipWord = v && v.busy ? v.busy : tone === 'warn' ? 'Yanıt Yok' : label;
+    const vTitle = esc(dev.title || 'VPN Bağlantısı'), vChip = `<span class="vchip" title="${esc(label)}"><i></i>${esc(chipWord)}</span>`;
     const vMeta = `${dev.host ? `<span class="mono">${esc(dev.host)}</span>` : ''}${tone === 'ok' && ms != null ? `<span>${ms} ms</span>` : ''}${dev.checkedAgo ? `<span>${esc(dev.checkedAgo)}</span>` : ''}`;
     const vRefresh = `<button class="ib sm" data-act="check" type="button" data-tip="${esc(tip)}" aria-label="Yeniden Kontrol Et">${ICONS.refresh}</button>`;
     const vMetaShort = `${dev.host ? `<span class="mono">${esc(dev.host)}</span>` : ''}${tone === 'ok' && ms != null ? `<span>${ms} ms</span>` : (dev.checkedAgo ? `<span>${esc(dev.checkedAgo)}</span>` : '')}`;
@@ -767,7 +882,7 @@ function renderMain() {
   const tools = Array.isArray(d.tools) ? d.tools : [];
   if (tools.length) {
     out.push(`<section class="w tools"><div class="tw" style="--n:${Math.min(tools.length, 5)}">` + tools.map(t =>
-      `<button class="ti" data-act="tool" data-id="${esc(t.id)}" style="--k:${TOOL_COLOR[t.id] || '#64748b'}" aria-label="${esc(t.name + ' · ' + t.what)}"><span class="ico">${ICONS[TOOL_ICON[t.id]] || ICONS.clip}</span><span class="nm">${esc(t.name)}</span><span class="wt">${esc(t.what)}</span><kbd class="ky">${esc(t.keys || '')}</kbd></button>`).join('') + `</div></section>`);
+      `<button class="ti" data-act="tool" data-id="${esc(t.id)}" style="--k:${TOOL_COLOR[t.id] || '#64748b'}" aria-label="${esc(t.name + ' · ' + t.what)}"><span class="ico">${ICONS[TOOL_ICON[t.id]] || ICONS.clip}</span><span class="nm">${esc(t.name)}</span><span class="wt">${esc(t.what)}</span>${t.keys ? `<kbd class="ky">${esc(t.keys)}</kbd>` : ''}</button>`).join('') + `</div></section>`);
   }
 
   // ---- quick toggles
@@ -792,15 +907,25 @@ function renderMain() {
   const sy = d.system || {};
     // Meter tile: icon + name, the value, a thin fill bar and a quiet caption saying what the number is
   // (used / charging / left). Nothing is truncated: names stay one short word, the caption sits on its own line.
-  const gauge = (id, icon, color, value, unit, label, alert, tip, fill, sub) => `<button class="sc${alert ? ' alert' : ''}" data-act="${id === 'mem' ? 'memory' : id === 'cpu' ? 'cpu' : id === 'disk' ? 'disk' : 'sys'}" data-id="${id}" type="button" style="--s:${color}" aria-label="${esc(tip)}"><span class="sh"><span class="gi">${ICONS[icon]}</span><span>${label}</span></span><b><span data-roll="${id}">${value}</span><em>${unit}</em></b><span class="sbar"><i style="width:${Math.max(3, Math.min(100, fill || 0))}%"></i></span>${sub ? `<small>${sub}</small>` : ''}</button>`;
+  // One neutral language for all four: the bar is graphite until a threshold colours it (warn / bad);
+  // a charging battery is the one "ok" state worth a colour.
+  const gauge = (id, icon, tone, value, unit, label, tip, fill, sub) => `<button class="sc${tone ? ' ' + tone : ''}" data-act="${id === 'mem' ? 'memory' : id === 'cpu' ? 'cpu' : id === 'disk' ? 'disk' : id === 'battery' ? 'battery' : 'sys'}" data-id="${id}" type="button" aria-label="${esc(tip)}"><span class="sh"><span class="gi">${ICONS[icon]}</span><span>${label}</span></span><b><span data-roll="${id}">${value}</span><em>${unit}</em></b>${fill == null ? '<span class="sbar none"></span>' : `<span class="sbar"><i style="width:${Math.max(3, Math.min(100, fill || 0))}%"></i></span>`}${sub ? `<small>${sub}</small>` : ''}</button>`;
+  const level = (v, warn, bad) => v >= bad ? 'bad' : v >= warn ? 'warn' : '';
   const cols = [];
-  if (typeof sy.cpu === 'number') cols.push(gauge('cpu', 'cpu', '#f97316', sy.cpu, '%', 'İşlemci', sy.cpu >= 90, 'Neyin ne kadar işlemci kullandığını gör', sy.cpu, 'Kullanılan'));
-  else if (sy.cores) cols.push(gauge('cpu', 'cpu', '#f97316', '–', '', 'İşlemci', false, 'Neyin ne kadar işlemci kullandığını gör', 0, 'Kullanılan'));
-  if (typeof sy.mem === 'number') cols.push(gauge('mem', 'memo', '#3b82f6', sy.mem, '%', 'Bellek', sy.mem >= 85, 'Neyin ne kadar kullandığını gör', sy.mem, 'Kullanılan'));
-  if (sy.battery) cols.push(gauge('battery', 'bat', '#22c55e', sy.battery.pct, '%', 'Pil', sy.battery.pct < 20 && !sy.battery.charging, 'Pil Ayarları', sy.battery.pct, sy.battery.charging ? 'Şarjda' : 'Kalan'));
+  if (typeof sy.cpu === 'number') cols.push(gauge('cpu', 'cpu', level(sy.cpu, 75, 90), sy.cpu, '%', 'İşlemci', 'Neyin ne kadar işlemci kullandığını gör', sy.cpu, 'Kullanılan'));
+  else if (sy.cores) cols.push(gauge('cpu', 'cpu', '', '–', '', 'İşlemci', 'Neyin ne kadar işlemci kullandığını gör', 0, 'Kullanılan'));
+  if (typeof sy.mem === 'number') cols.push(gauge('mem', 'memo', level(sy.mem, 75, 85), sy.mem, '%', 'Bellek', 'Neyin ne kadar kullandığını gör', sy.mem, 'Kullanılan'));
+  if (sy.battery) {
+    const bt = sy.battery, bTone = bt.charging ? 'ok' : bt.pct < 20 ? 'bad' : bt.pct < 35 ? 'warn' : '';
+    cols.push(gauge('battery', 'bat', bTone, bt.pct, '%', 'Pil', 'Pil ve enerji ayrıntıları', bt.pct, bt.charging ? 'Şarjda' : 'Kalan'));
+  }
+  else if (sy.bootAt && d.now) { // a desktop: how long the Mac has been up, opening the Enerji view
+    const up = Math.max(0, Math.floor((d.now - sy.bootAt) / 60)), days = Math.floor(up / 1440);
+    cols.push(gauge('battery', 'cup', '', days ? days : Math.max(1, Math.floor(up / 60)), days ? 'gün' : 'sa', 'Enerji', 'Enerji ve açık kalma süresi', null, 'Açık kalma'));
+  }
   // Used space, like the other gauges; free space stays behind the alert (under 20 GB) and the tooltip.
   const dk = typeof sy.diskUsedGB === 'number' ? sy.diskUsedGB : null;
-  if (typeof sy.disk === 'number' && dk !== null) cols.push(gauge('disk', 'disk', '#8b5cf6', dk >= 1000 ? (dk / 1000).toFixed(1).replace('.', ',') : dk, dk >= 1000 ? 'TB' : 'GB', 'Disk', sy.disk < 20 || sy.diskUsed >= 90, 'Disk Temizliği', sy.diskUsed, diskCan() || 'Kullanılan'));
+  if (typeof sy.disk === 'number' && dk !== null) cols.push(gauge('disk', 'disk', sy.disk < 20 || sy.diskUsed >= 90 ? 'bad' : sy.diskUsed >= 80 ? 'warn' : '', dk >= 1000 ? (dk / 1000).toFixed(1).replace('.', ',') : dk, dk >= 1000 ? 'TB' : 'GB', 'Disk', 'Disk Temizliği', sy.diskUsed, diskCan() || 'Kullanılan'));
   if (cols.length) out.push(`<section class="w sys"><div class="sw4${cols.length >= 4 ? ' four' : ''}" style="--n:${cols.length}">${cols.join('')}</div></section>`);
   return out.join('');
 }
@@ -872,7 +997,7 @@ function renderMemory() {
 let diskSel = null, diskConfirm = false;
 const gbTxt = b => { const g = (b || 0) / 1e9; return (g >= 10 ? Math.round(g) : g >= 0.1 ? g.toFixed(1) : '<0,1').toString().replace('.', ',') + ' GB'; };
 // The gauge's caption: how much can go, when a scan found at least 1 GB.
-function diskCan() { const c = data.diskCare; return c && c.reclaim >= 1e9 ? gbTxt(c.reclaim) + ' açılabilir' : ''; }
+function diskCan() { const c = data.diskCare; return c && c.reclaim >= 1e9 ? `<span>${gbTxt(c.reclaim)}</span> <span>boşalır</span>` : ''; }
 function diskSyncSel() {
   const c = data.diskCare || {}, items = c.items || [];
   if (!diskSel) diskSel = new Set(items.filter(i => i.on).map(i => i.id));
@@ -923,15 +1048,120 @@ function renderSessions() {
     <section class="card ss-list">${rows || '<div class="empty">Açık oturum yok.</div>'}</section>`;
 }
 
+// ---- Kısayollar: the hotkey registry (keys.lua) made editable. A click (or Enter) on a row asks Lua to
+// capture the next combo; Lua answers through Pulse.keyResult: done, cancel or a conflict to settle here.
+let keyQuery = '', keyState = null, keyFlash = null, keyResetAsk = false;
+const KEY_GROUPS = ['Araçlar', 'Pencereler', 'Uygulamalar', 'Sistem'];
+const RESET = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2.8 8a5.2 5.2 0 1 0 1.6-3.7"/><path d="M2.6 2.4v2.6h2.6"/></svg>';
+const SEARCH = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="7.2" cy="7.2" r="4.4"/><path d="m10.5 10.5 3 3"/></svg>';
+const trText = t => (window.NB_I18N && NB_I18N.t) ? NB_I18N.t(t) : t;
+function keyMatches(k, q) {
+  if (!q) return true;
+  const hay = [k.label, trText(k.label), k.keys, keyText(k.keys), k.group, trText(k.group)].join(' ').toLocaleLowerCase('tr');
+  return q.toLocaleLowerCase('tr').split(/\s+/).filter(Boolean).every(w => hay.includes(w));
+}
+function keyRow(k) {
+  const st = keyState && keyState.id === k.id ? keyState : null, cap = st && st.mode === 'capture', conf = st && st.mode === 'conflict';
+  const caps = cap ? `<span class="kwait"><i></i>Tuşlara Bas…</span>`
+    : k.spec ? `<span class="kbds${keyFlash === k.id ? ' hit' : ''}">${keycaps(k.keys)}</span>` : `<span class="knone">Atanmadı</span>`;
+  const sub = cap ? `<small class="khint"><kbd>Esc</kbd> Vazgeç · <kbd>⌫</kbd> Kaldır</small>`
+    : k.note ? `<small class="knote">${esc(k.note)}</small>` : '';
+  const reset = !k.isDefault && !cap ? `<button class="ib kreset" data-act="kreset" data-id="${esc(k.id)}" type="button" data-tip="Varsayılana Döndür${k.defaultKeys ? ' · ' + esc(k.defaultKeys) : ''}" aria-label="Varsayılana Döndür">${RESET}</button>` : '';
+  const conflict = conf ? `<div class="kconf" role="alert"><p><span class="kbds">${keycaps(st.keys)}</span><span>şu an kullanılıyor:</span> <b>${esc(st.other.label)}</b></p>
+      <div class="kca"><button class="kbtn solid" data-act="kforce" type="button">Yine de Ata</button><button class="kbtn" data-act="kcancel" type="button">Vazgeç</button><span class="sp"></span><small>Diğeri atanmamış olur</small></div></div>` : '';
+  return `<div class="kr${cap ? ' cap' : ''}${conf ? ' conf' : ''}${k.spec ? '' : ' off'}"><button class="kmain" data-act="kcap" data-id="${esc(k.id)}" data-fk="k:${esc(k.id)}" type="button" aria-label="${esc(k.label)}"${cap ? ' aria-busy="true"' : ''}><span class="kl"><span>${esc(k.label)}</span>${sub}</span>${caps}</button>${reset}${conflict}</div>`;
+}
 function renderKeys() {
-  const list = Array.isArray(data.shortcuts) ? data.shortcuts : [];
-  return `<div class="vhead"><button class="ib ring" data-act="back" aria-label="Geri">${ICONS.back}</button><div class="vht"><h2>Kısayollar</h2></div></div>
-    <section class="card">${list.length ? list.map(s => `<div class="krow"><span>${esc(s.label)}</span><span class="kbds">${keycaps(s.keys)}</span></div>`).join('') : '<div class="empty">Henüz kısayol yok.</div>'}</section>`;
+  const list = Array.isArray(data.keys) ? data.keys : null;
+  const head = (sub, right) => `<div class="vhead"><button class="ib ring" data-act="back" aria-label="Geri" data-fk="back">${ICONS.back}</button><div class="vht"><h2>Kısayollar</h2>${sub}</div><span class="sp"></span>${right || ''}</div>`;
+  if (!list) { // an older status.lua without the registry: the read-only list
+    const old = Array.isArray(data.shortcuts) ? data.shortcuts : [];
+    return head('') + `<section class="card">${old.length ? old.map(s => `<div class="krow"><span>${esc(s.label)}</span><span class="kbds">${keycaps(s.keys)}</span></div>`).join('') : '<div class="empty">Henüz kısayol yok.</div>'}</section>`;
+  }
+  const shown = list.filter(k => keyMatches(k, keyQuery));
+  const groups = KEY_GROUPS.concat([...new Set(list.map(k => k.group))].filter(g => !KEY_GROUPS.includes(g)));
+  let body = '';
+  for (const g of groups) {
+    const rows = shown.filter(k => k.group === g);
+    if (rows.length) body += `<div class="dgh">${esc(g)}</div><section class="card klist">${rows.map(keyRow).join('')}</section>`;
+  }
+  if (!body) body = `<div class="kempty"><b>Eşleşen Kısayol Yok</b><small>Başka bir kelime dene ya da tuş adı yaz: Ctrl, Cmd, Space…</small></div>`;
+  const changed = list.filter(k => !k.isDefault).length;
+  const resetAll = changed ? `<button class="fb wide${keyResetAsk ? ' danger' : ''}" data-act="kresetall" type="button" data-fk="kresetall">${RESET}<span>${keyResetAsk ? 'Bütün Kısayollar Sıfırlanır · Onayla' : 'Tümünü Varsayılana Döndür'}</span></button>` : '';
+  return head(`<small><span>${list.length} kısayol</span> · <span>Değiştirmek için satıra tıkla</span></small>`) +
+    `<label class="ksearch">${SEARCH}<input id="kq" data-fk="kq" type="text" value="${esc(keyQuery)}" placeholder="Kısayol ara…" autocomplete="off" spellcheck="false" aria-label="Kısayol ara">${keyQuery ? `<button class="kclr" data-act="kclear" type="button" aria-label="Temizle">×</button>` : ''}</label>` +
+    body + resetAll;
+}
+// the keycaps of a row that just changed dip once ("that key did this"), then rest
+function flashKey(id) { keyFlash = id; setTimeout(() => { if (keyFlash === id) { keyFlash = null; if (view === 'keys') render(); } }, 900); }
+function keyCancelLocal() { if (keyState && keyState.mode === 'capture') post({ action: 'keyCancel' }); keyState = null; }
+
+// ---- Pil: battery, power and energy users (status.lua fetchBattery). Refreshes every 10 s while open.
+let batt = null, battTimer = null;
+const n1 = v => (Math.round(v * 10) / 10).toString().replace('.', ',');
+// minutes -> "4 sa 12 dk" with the units in their own nodes (i18n translates sa / dk / gün)
+function dur(min) {
+  min = Math.max(0, Math.round(min));
+  const d = Math.floor(min / 1440), h = Math.floor(min % 1440 / 60), m = min % 60;
+  const u = (v, unit) => `<span class="nv">${v}</span><em>${unit}</em>`;
+  if (d) return u(d, 'gün') + (h ? ' ' + u(h, 'sa') : '');
+  if (h) return u(h, 'sa') + (m ? ' ' + u(m, 'dk') : '');
+  return u(Math.max(1, m), 'dk');
+}
+const fmtP = v => v == null ? '–' : (pctAfter() ? v + '%' : '%' + v);
+function openBattery() {
+  view = 'battery'; scrollEl.scrollTop = 0; render(); post({ action: 'battery' });
+  clearInterval(battTimer);
+  battTimer = setInterval(() => { if (view !== 'battery') { clearInterval(battTimer); battTimer = null; return; } if (!document.hidden) post({ action: 'battery' }); }, 10000);
+}
+function renderBattery() {
+  const b = batt, now = (b && b.now) || Math.floor(Date.now() / 1000);
+  const refresh = `<button class="ib ring${b && b.appsBusy ? ' busy' : ''}" data-act="battery" type="button" data-tip="Yenile" aria-label="Yenile" data-fk="brefresh">${ICONS.refresh}</button>`;
+  const head = `<div class="vhead"><button class="ib ring" data-act="back" aria-label="Geri" data-fk="back">${ICONS.back}</button><div class="vht"><h2>${b && b.none ? 'Enerji' : 'Pil'}</h2><small>${b ? 'Her 10 saniyede yenilenir' : 'Okunuyor…'}</small></div><span class="sp"></span>${refresh}</div>`;
+  if (!b) return head + `<section class="card bhero bload" aria-busy="true"><span class="nb-skel" style="width:46%;height:40px"></span><span class="nb-skel" style="width:70%;height:12px;margin-top:14px"></span><span class="nb-skel" style="width:100%;height:8px;margin-top:16px"></span></section>`;
+  const cell = (label, value, cap, tone) => `<div class="bc${tone ? ' ' + tone : ''}"><small>${label}</small><b>${value}</b>${cap ? `<span>${cap}</span>` : ''}</div>`;
+  let hero = '', cells = [];
+  if (!b.none) {
+    const low = b.source === 'battery' && b.pct < 20, warn = b.source === 'battery' && b.pct < 35;
+    const stateTxt = b.charging ? 'Şarj Oluyor' : b.source === 'battery' ? 'Pilde' : b.charged ? 'Tam Dolu' : 'Adaptörde';
+    const when = b.charging ? (b.toFull ? `<span>Dolmasına</span> <b>${dur(b.toFull)}</b>` : '<span>Dolma süresi hesaplanıyor…</span>')
+      : b.source === 'battery' ? (b.remaining ? `<span>Kalan Süre</span> <b>${dur(b.remaining)}</b>` : '<span>Kalan süre hesaplanıyor…</span>')
+      : b.charged ? '<span>Şarj aleti takılı</span>' : '<span>Şarj aleti takılı, şarj beklemede</span>';
+    const tone = low ? 'bad' : warn ? 'warn' : b.charging ? 'ok' : '';
+    hero = `<section class="card bhero ${tone}"><div class="bh"><div class="bbig"><span data-roll="bpct">${b.pct}</span><small>%</small></div><div class="bst"><b>${stateTxt}</b><div class="bwhen">${when}</div></div></div>
+      <div class="bbar"><i style="width:${Math.max(2, Math.min(100, b.pct))}%"></i></div></section>`;
+    const src = b.source === 'battery' ? 'Pil' : 'Güç Adaptörü';
+    cells.push(cell('Güç Kaynağı', esc(src), b.source !== 'battery' && b.adapterW ? `<span class="nv">${b.adapterW}</span> W Adaptör` : ''));
+    if (typeof b.watts === 'number' && b.watts !== 0) cells.push(cell('Anlık Güç', `<span class="nv">${n1(Math.abs(b.watts))}</span><em>W</em>`, b.watts < 0 ? 'Pilden Harcanıyor' : 'Pile Giriyor'));
+    if (typeof b.health === 'number') cells.push(cell('Pil Sağlığı', `<span class="nv">${fmtP(b.health)}</span>`, b.condition ? 'Bakım Önerilir' : 'Tam kapasiteye göre', b.condition ? 'warn' : ''));
+    if (typeof b.cycles === 'number') cells.push(cell('Şarj Döngüsü', `<span class="nv">${b.cycles}</span>`, ''));
+    if (typeof b.temp === 'number') cells.push(cell('Sıcaklık', `<span class="nv">${n1(b.temp)}</span><em>°C</em>`, b.temp >= 40 ? 'Sıcak' : 'Normal', b.temp >= 40 ? 'warn' : ''));
+    if (b.source === 'battery' && b.unpluggedAt) cells.push(cell('Şarjdan Çıkalı', dur((now - b.unpluggedAt) / 60), ''));
+  }
+  if (b.bootAt) cells.push(cell('Açık Kalma Süresi', dur((now - b.bootAt) / 60), 'Son yeniden başlatmadan beri'));
+  if (b.wokeAt) {
+    const t = new Date(b.wokeAt * 1000), two = x => String(x).padStart(2, '0'), ago = Math.max(0, Math.floor((now - b.wokeAt) / 60));
+    cells.push(cell('Son Uyanma', `<span class="nv">${two(t.getHours())}:${two(t.getMinutes())}</span>`, ago < 60 ? `${Math.max(1, ago)} dk önce` : ago < 1440 ? `${Math.floor(ago / 60)} sa önce` : `${Math.floor(ago / 1440)} gün önce`));
+  }
+  const grid = cells.length ? `<section class="card bgrid">${cells.join('')}</section>` : '';
+  // energy users: relative bars against the busiest app; a skeleton until the first sample lands
+  // hs.json may send an empty list as {}: a finished sample with nothing in it is still "no apps", not loading
+  const apps = Array.isArray(b.apps) ? b.apps : b.apps && !b.appsBusy ? [] : null;
+  let rows;
+  if (!apps) rows = [0, 1, 2, 3].map(i => `<div class="er sk"><span class="nb-skel" style="width:22px;height:22px;border-radius:7px"></span><span class="nb-skel" style="width:${[52, 40, 46, 34][i]}%;height:11px"></span></div>`).join('');
+  else if (!apps.length) rows = '<div class="empty">Şu an belirgin enerji kullanan bir uygulama yok.</div>';
+  else {
+    const max = Math.max(...apps.map(a => a.power), 1);
+    rows = apps.map((a, i) => `<div class="er"><span class="eic">${a.icon ? `<img src="${esc(a.icon)}" alt="">` : `<i>${esc(String(a.name || '?').charAt(0).toLocaleUpperCase('tr'))}</i>`}</span><span class="en">${esc(a.name)}</span><span class="eb"><i style="width:${Math.max(3, a.power / max * 100)}%;animation-delay:${i * 30}ms"></i></span><span class="ev">${n1(a.power)}</span></div>`).join('');
+  }
+  const energy = `<div class="dgh ehd"><span>Enerji Kullanan Uygulamalar</span><span class="sp"></span><span>Enerji Etkisi</span></div><section class="card elist${b.appsBusy && apps ? ' stale' : ''}">${rows}</section>`;
+  const btns = `<div class="dact">${b.none ? '' : `<button class="fb wide" data-act="sys" data-id="battery" type="button">${ICONS.bat}<span>Pil Ayarları</span></button>`}<button class="fb wide" data-act="sys" data-id="activity" type="button">${ICONS.cpu}<span>Etkinlik İzleyicisi</span></button></div>`;
+  return head + hero + grid + energy + btns;
 }
 
 function renderFoot() {
   // Labelled actions: what each one does is written on it (the theme switch lives in the header).
-  return `<button class="fb" data-act="keys" type="button">${ICONS.keys}<span>Kısayollar</span></button>
+  return `<button class="fb" data-act="keys" type="button"${view === 'keys' ? ' aria-current="page"' : ''}>${ICONS.keys}<span>Kısayollar</span></button>
     <button class="fb" data-act="console" type="button">${ICONS.term}<span>Konsol</span></button>
     <span class="sp"></span>
     <button class="fb ring" data-act="reload" type="button">${ICONS.reload}<span>Yeniden Yükle</span></button>`;
@@ -955,14 +1185,20 @@ darkMQ.addEventListener('change', syncFlip);
 
 function render() {
   const top = scrollEl.scrollTop;
-  const html = view === 'keys' ? renderKeys() : view === 'sessions' ? renderSessions() : view === 'memory' ? renderMemory() : view === 'cpu' ? renderCpu() : view === 'disk' ? renderDisk() : renderMain();
+  const html = view === 'keys' ? renderKeys() : view === 'battery' ? renderBattery() : view === 'sessions' ? renderSessions() : view === 'memory' ? renderMemory() : view === 'cpu' ? renderCpu() : view === 'disk' ? renderDisk() : renderMain();
   // Live updates that change nothing visible leave the DOM (and a running entrance) alone; a new view
   // plays the entrance, a data change within the same view just swaps in place.
   if (html === lastHTML && lastView === view) return;
   scrollEl.classList.toggle('still', lastView === view);
   app.dataset.tone = overall().tone;
   lastView = view; lastHTML = html;
+  // keep keyboard focus (and the caret in the search field) across a live re-render
+  const ae = document.activeElement, fk = ae && ae.dataset ? ae.dataset.fk : null, caret = ae && ae.selectionStart != null ? ae.selectionStart : null;
   scrollEl.innerHTML = html;
+  if (fk) {
+    const el = scrollEl.querySelector(`[data-fk="${CSS.escape(fk)}"]`);
+    if (el) { el.focus({ preventScroll: true }); if (caret != null && el.setSelectionRange) try { el.setSelectionRange(caret, caret); } catch (e) {} }
+  }
   justToggled = null; // its pop has been rendered once
   footEl.innerHTML = renderFoot();
   syncFlip();
@@ -1005,9 +1241,23 @@ let portsMore = false;
 
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]');
+  // a click anywhere else ends a capture in progress (Lua swallows keys, not clicks)
+  if (keyState && keyState.mode === 'capture' && !(el && el.dataset.act === 'kcap' && el.dataset.id === keyState.id)) { keyCancelLocal(); if (!el) render(); }
   if (!el) return;
   const a = el.dataset.act;
+  if (a !== 'kresetall' && keyResetAsk) { keyResetAsk = false; if (a !== 'kcap') render(); }
   switch (a) {
+    case 'kcap': {
+      const id = el.dataset.id;
+      if (keyState && keyState.id === id && keyState.mode === 'capture') break;
+      keyState = { id, mode: 'capture' }; keyFlash = null; render(); post({ action: 'keyCapture', id }); break;
+    }
+    case 'kforce': if (keyState && keyState.mode === 'conflict') { post({ action: 'keySet', id: keyState.id, spec: keyState.spec, force: true }); flashKey(keyState.id); keyState = null; render(); } break;
+    case 'kcancel': keyState = null; render(); break;
+    case 'kreset': post({ action: 'keyReset', id: el.dataset.id }); flashKey(el.dataset.id); break;
+    case 'kresetall': if (!keyResetAsk) { keyResetAsk = true; render(); } else { keyResetAsk = false; post({ action: 'keyResetAll' }); render(); } break;
+    case 'kclear': keyQuery = ''; render(); { const q = document.getElementById('kq'); if (q) q.focus(); } break;
+    case 'battery': if (view === 'battery') post({ action: 'battery' }); else openBattery(); break;
     case 'url': if (el.dataset.url) post({ action: 'url', url: el.dataset.url }); break;
     case 'vpn': post({ action: 'vpn', v: el.dataset.v }); break;
     case 'port': post({ action: 'port', v: el.dataset.v, port: +el.dataset.port }); break;
@@ -1019,7 +1269,7 @@ document.addEventListener('click', e => {
     case 'flip': post({ action: 'toggleTheme' }); break;
     case 'close': post({ action: 'close' }); break;
     case 'more': sessionsOpen = !sessionsOpen; render(); break;
-    case 'keys': view = 'keys'; scrollEl.scrollTop = 0; render(); break;
+    case 'keys': view = 'keys'; keyState = null; keyResetAsk = false; scrollEl.scrollTop = 0; render(); break;
     case 'sessions': view = 'sessions'; scrollEl.scrollTop = 0; render(); break;
     case 'memory': case 'cpu': view = el.dataset.act; procs = null; scrollEl.scrollTop = 0; render(); post({ action: 'procs' }); break;
     case 'sys': post({ action: 'sys', id: el.dataset.id }); break;
@@ -1032,7 +1282,7 @@ document.addEventListener('click', e => {
       if (items.some(i => i.kind === 'bin' && diskSel.has(i.id)) && !diskConfirm) { diskConfirm = true; render(); break; }
       diskConfirm = false; post({ action: 'diskClean', ids }); break;
     }
-    case 'back': view = 'main'; diskConfirm = false; render(); break;
+    case 'back': keyCancelLocal(); view = 'main'; diskConfirm = false; render(); break;
     case 'later': updFolded = true; render(); break;
     default: post({ action: a });
   }
@@ -1046,8 +1296,27 @@ document.addEventListener('mouseover', e => {
   card.querySelectorAll('[data-i]').forEach(el => el.classList.toggle('on', !!i && el.dataset.i === i));
 });
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') { e.preventDefault(); if (view !== 'main') { view = 'main'; render(); } else post({ action: 'close' }); }
+  const inSearch = e.target && e.target.id === 'kq';
+  if (e.key === 'Escape') {
+    e.preventDefault();
+    if (keyState) { keyCancelLocal(); render(); return; }
+    if (keyResetAsk) { keyResetAsk = false; render(); return; }
+    if (view === 'keys' && keyQuery) { keyQuery = ''; render(); return; }
+    if (view !== 'main') { view = 'main'; render(); } else post({ action: 'close' });
+    return;
+  }
+  if (view !== 'keys') return;
+  // ↑/↓ walk the search field and the rows; typing anywhere goes to the search field
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    const items = [document.getElementById('kq'), ...scrollEl.querySelectorAll('[data-act="kcap"]')].filter(Boolean);
+    const i = items.indexOf(document.activeElement);
+    const next = items[Math.max(0, Math.min(items.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1)))];
+    if (next) { e.preventDefault(); next.focus(); next.scrollIntoView({ block: 'nearest' }); }
+  } else if (!inSearch && e.key.length === 1 && !e.metaKey && !e.ctrlKey && !e.altKey && e.key !== ' ') {
+    const q = document.getElementById('kq'); if (q) q.focus();
+  }
 });
+document.addEventListener('input', e => { if (e.target && e.target.id === 'kq') { keyQuery = e.target.value; render(); } });
 
 function openDisk() {
   view = 'disk'; diskSel = null; diskConfirm = false; scrollEl.scrollTop = 0; render();
@@ -1057,7 +1326,16 @@ function openDisk() {
 }
 
 window.Pulse = {
-  go(v) { if (v === 'disk') openDisk(); },
+  go(v) { if (v === 'disk') openDisk(); else if (v === 'battery') openBattery(); else if (v === 'keys') { view = 'keys'; keyState = null; render(); } },
+  // shortcut manager: what Lua made of a capture or a set (status.lua keyResult)
+  keyResult(r) {
+    r = r || {};
+    if (keyState && r.id && r.id !== keyState.id) return; // a late answer for a row the user already left
+    if (r.conflict) keyState = { id: r.id, mode: 'conflict', spec: r.spec, keys: r.keys, other: r.conflict };
+    else { if (r.done && r.id) flashKey(r.id); keyState = null; }
+    if (view === 'keys') render();
+  },
+  setBattery(b) { batt = b || null; if (view === 'battery') render(); },
   setProcs(p) {
     procs = p && Array.isArray(p.list) ? p : { list: [] };
     // the gauges show the same fresh numbers when going back
@@ -1068,8 +1346,13 @@ window.Pulse = {
     if (view === 'memory' || view === 'cpu') render();
   },
   set(d) { data = d || {}; applyTheme(); render(); },
-  open() { view = 'main'; lastView = null; lastHTML = ''; updAuto = false; app.classList.remove('tight', 'tighter'); render(); app.classList.remove('show'); void app.offsetWidth; requestAnimationFrame(() => app.classList.add('show')); try { app.focus({ preventScroll: true }); } catch (e) {} },
-  close() { app.classList.remove('show'); },
+  open() { view = 'main'; keyQuery = ''; keyState = null; keyResetAsk = false; lastView = null; lastHTML = ''; updAuto = false; app.classList.remove('tight', 'tighter'); render(); app.classList.remove('show'); void app.offsetWidth; requestAnimationFrame(() => app.classList.add('show')); try { app.focus({ preventScroll: true }); } catch (e) {} },
+  close() {
+    app.classList.remove('show');
+    // the hub is going away: a capture must not keep every shortcut switched off, nor the battery poll run
+    if (keyState && keyState.mode === 'capture') post({ action: 'keyCancel' });
+    keyState = null; clearInterval(battTimer); battTimer = null;
+  },
 };
 window.Panel = window.Pulse;
 render();

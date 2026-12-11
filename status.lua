@@ -99,8 +99,12 @@ local checking = false
 -- The VPN service as macOS knows it (FortiClient and most VPN apps register a NetworkExtension
 -- service). config devCheck.vpnService names it explicitly; otherwise the first VPN service wins.
 local vpnName
+local Vpn = require("vpn") -- which app the Connect / Disconnect button drives (devCheck.vpn.client)
 local function vpnService()
-  if DEV and DEV.vpnService then return DEV.vpnService end
+  if Vpn.kind(DEV) == "none" then return nil end
+  local named = Vpn.service(DEV)
+  if named then return named end
+  if Vpn.kind(DEV) ~= "nc" and Vpn.kind(DEV) ~= "forti" then return nil end -- tailscale/tunnelblick/app: no scutil service
   if vpnName ~= nil then return vpnName or nil end
   local out = hs.execute("/usr/sbin/scutil --nc list") or ""
   vpnName = false
@@ -202,16 +206,41 @@ local function settle(svc, connect)
 end
 
 -- Connect or disconnect, then follow the service until it settles.
+-- Clients without a scutil service (Tailscale CLI, Tunnelblick, apps that sign in themselves): vpn.lua runs
+-- the button, then the regular route + TCP check tells whether the tunnel is really up.
+local function vpnViaClient(connect)
+  local kind = Vpn.kind(DEV)
+  if kind == "app" then
+    Vpn.run(DEV, connect, function(_, msg) if msg then hs.alert.show(msg, 2) end end)
+    return
+  end
+  state.vpnBusy = connect and "Bağlanıyor…" or "Bağlantı Kesiliyor…"
+  if M.pushPopover then M.pushPopover() end
+  Vpn.run(DEV, connect, function(ok, msg)
+    if not ok and msg then hs.alert.show(msg, 2.5) end
+    -- the tunnel takes a moment to carry traffic; check twice before giving up on the new state
+    Keep.after(ok and 2.5 or 0, function()
+      state.vpnBusy = nil
+      M.check(true)
+      Keep.after(4, function() M.check(false) end)
+      if M.pushPopover then M.pushPopover() end
+    end)
+  end)
+end
+
 function M.vpn(connect)
+  if state.vpnBusy then return end
+  local kind = Vpn.kind(DEV)
+  if kind == "none" then return end
+  if kind == "app" or kind == "cli" or kind == "script" then return vpnViaClient(connect) end
   local svc = vpnService()
   if not svc then hs.alert.show("VPN hizmeti bulunamadı", 1.5); return end
-  if state.vpnBusy then return end
   state.vpnBusy = connect and "Bağlanıyor…" or "Bağlantı Kesiliyor…"
   if M.pushPopover then M.pushPopover() end
   local function viaScutil()
     Keep.task("/usr/sbin/scutil", function() settle(svc, connect) end, { "--nc", connect and "start" or "stop", svc })
   end
-  if connect and isForti(svc) then
+  if connect and (kind == "forti" or isForti(svc)) then
     -- FortiTray's menu takes focus and the hub closes on focus loss; bring it back to show progress.
     local wasOpen = M.popover and M.popover.visible
     fortiConnect(function(pressed)
@@ -439,6 +468,7 @@ local Panel = require("panel")
 local Update = require("update")
 local POP_W = 500 -- 480 px card + 10 px transparent inset on each side for the shadow
 local pop
+local onKeyMessage -- the Kısayollar view's messages, defined with the battery helpers below
 
 local function ago(t)
   local s = os.time() - t
@@ -463,12 +493,13 @@ local function overall(claudePeak)
   return { text = "Her Şey Yolunda", tone = "ok" }
 end
 
+-- key: the registry id (keys.lua) whose current shortcut the tile shows.
 local TOOLS = {
-  { id = "clip",   name = "Pastia",   what = "Pano",      keys = "⌃V",     ok = function() return Clip end,    run = function() Clip.toggle() end },
-  { id = "shot",   name = "Clipstia", what = "Ekran Görüntüsü", keys = "⌘.",     ok = function() return Shot end,    run = function() Shot.start() end, delay = 0.3 },
-  { id = "layout", name = "Panestia", what = "Düzen", keys = "⌃Space", ok = function() return Layouts end, run = function() Layouts.toggle() end },
-  { id = "repo",   name = "Repostia", what = "Projeler",          keys = "⌃⇧P",    ok = function() return Projects end, run = function() Projects.toggle() end },
-  { id = "text",   name = "Lexstia",  what = "Metin Oku",    keys = "⌃⇧O",    ok = function() return Tools and Tools.ocr end, run = function() Tools.ocr() end, delay = 0.3 },
+  { id = "clip",   name = "Pastia",   what = "Pano",      key = "pastia",   ok = function() return Clip end,    run = function() Clip.toggle() end },
+  { id = "shot",   name = "Clipstia", what = "Ekran Görüntüsü", key = "clipstia", ok = function() return Shot end,    run = function() Shot.start() end, delay = 0.3 },
+  { id = "layout", name = "Panestia", what = "Düzen", key = "panestia", ok = function() return Layouts end, run = function() Layouts.toggle() end },
+  { id = "repo",   name = "Repostia", what = "Projeler",          key = "repostia", ok = function() return Projects end, run = function() Projects.toggle() end },
+  { id = "text",   name = "Lexstia",  what = "Metin Oku",    key = "lexstia",  ok = function() return Tools and Tools.ocr end, run = function() Tools.ocr() end, delay = 0.3 },
 }
 
 -- ---------------------------------------------------------------- system strip (CPU, memory, battery, disk)
@@ -558,6 +589,8 @@ local function systemData()
   end)
   local mem = memUsage()
   if mem then sys.mem = mem.pct end
+  -- desktops have no battery tile: an uptime tile opens the same Pil / Enerji view instead
+  if not sys.battery and M.bootAt then sys.bootAt = M.bootAt end
   pcall(function()
     local root = hs.fs.volume.allVolumes()["/"]
     local free = root and (root.NSURLVolumeAvailableCapacityForImportantUsageKey or root.NSURLVolumeAvailableCapacityKey)
@@ -571,7 +604,9 @@ end
 
 local githubData -- defined with the GitHub numbers below; popoverData only runs after start-up
 local function popoverData()
-  local d = { errors = LOAD_ERRORS or {}, theme = Panel.theme(), shortcuts = M.help or {},
+  local d = { errors = LOAD_ERRORS or {}, theme = Panel.theme(),
+    shortcuts = (Keys and Keys.help and Keys.help()) or M.help or {},
+    keys = Keys and Keys.list and Keys.list() or nil,
     toggles = { awake = awakeOn(), mic = micMuted(), meetings = meetingsEnabled(),
       saver = Saver.active },
     awakeSince = awakeOn() and hs.settings.get(AWAKE_SINCE_KEY) or nil, now = os.time() }
@@ -590,7 +625,8 @@ local function popoverData()
       checkedAgo = state.checkedAt > 0 and ago(state.checkedAt) or "", ms = state.devMs,
       state = state.vpnBusy and "busy" or h }
     d.forti = hs.application.pathForBundleID("com.fortinet.FortiClient") ~= nil
-    if vpnService() then d.vpn = { connected = state.vpn == true, busy = state.vpnBusy, since = state.vpn and state.vpnSince or nil } end
+    local vk = Vpn.kind(DEV)
+    if vpnService() or vk == "app" or vk == "cli" or vk == "script" then d.vpn = { app = Vpn.appName(DEV), connected = state.vpn == true, busy = state.vpnBusy, since = state.vpn and state.vpnSince or nil } end
   end
   local u = Claude.usage()
   local peak
@@ -628,7 +664,7 @@ local function popoverData()
   end
   d.tools = {}
   for _, t in ipairs(TOOLS) do
-    if t.ok() then table.insert(d.tools, { id = t.id, name = t.name, what = t.what, keys = t.keys }) end
+    if t.ok() then table.insert(d.tools, { id = t.id, name = t.name, what = t.what, keys = Keys and Keys.keys and Keys.keys(t.key) or "" }) end
   end
   if d.toggles.meetings then
     d.meetErr = state.meetErr and ("Takvim izni yok · Sistem Ayarları › Gizlilik › Takvimler") or nil
@@ -816,6 +852,219 @@ local function pushPopover()
 end
 M.pushPopover = pushPopover
 
+-- ---------------------------------------------------------------- battery detail (the hub's Pil view)
+
+-- When the Mac came off the charger, kept across reloads; only a real AC -> battery switch sets it, so
+-- after a start on battery it stays unknown rather than wrong.
+local UNPLUG_KEY = "nimbstia.unpluggedAt"
+local lastSource
+local function trackPower()
+  local ok, src = pcall(hs.battery.powerSource)
+  if not ok or not src then return end
+  if src == "Battery Power" then
+    if lastSource and lastSource ~= src then hs.settings.set(UNPLUG_KEY, os.time()) end
+  else
+    hs.settings.clear(UNPLUG_KEY)
+  end
+  lastSource = src
+end
+
+local batt = {} -- the last reading, merged as the helpers report back; the view keeps it between refreshes
+local function pushBattery()
+  if pop and pop.visible then pop:js("Pulse.setBattery(" .. hs.json.encode(batt) .. ")") end
+end
+
+-- What hs.battery answers right away (IOPowerSources). nil fields stay out of the JSON.
+local function batteryNow()
+  local b = {}
+  pcall(function()
+    local pct = hs.battery.percentage()
+    if not pct then return end
+    local src = hs.battery.powerSource()
+    b.pct = math.floor(pct + 0.5)
+    b.source = src == "Battery Power" and "battery" or "ac"
+    b.charging = hs.battery.isCharging() == true
+    b.charged = hs.battery.isCharged() == true or (src == "AC Power" and not b.charging and b.pct >= 99)
+    local left = hs.battery.timeRemaining() -- minutes; -1 while macOS is still estimating, -2 on AC
+    if type(left) == "number" and left > 0 and b.source == "battery" then b.remaining = math.floor(left) end
+    local full = hs.battery.timeToFullCharge()
+    if type(full) == "number" and full > 0 and b.charging then b.toFull = math.floor(full) end
+    local cyc = hs.battery.cycles()
+    if type(cyc) == "number" and cyc >= 0 then b.cycles = cyc end
+    -- IOPowerSources reports MaxCapacity in mAh on Intel but as a percentage (100) on Apple silicon;
+    -- ioreg's AppleRawMaxCapacity below replaces it where it exists.
+    local maxC, design = hs.battery.maxCapacity(), hs.battery.designCapacity()
+    if type(maxC) == "number" and type(design) == "number" and design > 0 and maxC > 100 then
+      b.health = math.min(100, math.floor(maxC / design * 100 + 0.5))
+    end
+    local w = hs.battery.watts and hs.battery.watts() or nil
+    if type(w) ~= "number" or w == 0 then
+      local amp, volt = hs.battery.amperage(), hs.battery.voltage()
+      if type(amp) == "number" and type(volt) == "number" then w = amp * volt / 1e6 end
+    end
+    if type(w) == "number" then b.watts = math.floor(w * 10 + 0.5) / 10 end
+    local cond = hs.battery.healthCondition()
+    if type(cond) == "string" and cond ~= "" then b.condition = cond end
+  end)
+  return b.pct and b or nil
+end
+
+-- ioreg's AppleSmartBattery entry: the real capacity in mAh, temperature (hundredths of a °C) and the
+-- adapter's wattage. Absent on desktops, which is fine: those rows hide.
+local function parseIoreg(out)
+  local num = function(k) return tonumber((out or ""):match('"' .. k .. '" = (%d+)')) end
+  local r = {}
+  local raw, design = num("AppleRawMaxCapacity"), num("DesignCapacity")
+  if raw and design and design > 0 then r.health = math.min(100, math.floor(raw / design * 100 + 0.5)) end
+  local t = num("Temperature")
+  if t and t > 0 then r.temp = math.floor(t / 10 + 0.5) / 10 end
+  r.cycles = num("CycleCount")
+  r.adapterW = tonumber((out or ""):match('"AdapterDetails" = {[^}]-"Watts"=(%d+)'))
+  return r
+end
+
+-- "{ sec = 1702200000, usec = 1 } Mon Dec 11 …" per line: boot time, then wake time (0 = never slept).
+local function parseSysctl(out)
+  local secs = {}
+  for line in (out or ""):gmatch("[^\n]+") do local v = tonumber(line:match("sec = (%d+)")); if v then table.insert(secs, v) end end
+  return secs[1], (secs[2] and secs[2] > 0) and secs[2] or nil
+end
+
+-- Energy impact per app from top's second sample (the first one has no deltas). Helpers count towards
+-- their app: by pid when macOS knows the process as an app, else by name ("Google Chrome He…" -> Chrome).
+local function parseTop(out)
+  local lines, start = {}, nil
+  for line in (out or ""):gmatch("[^\n]+") do
+    table.insert(lines, line)
+    if line:match("^%s*PID%s+COMMAND") then start = #lines end
+  end
+  local rows = {}
+  if not start then return rows end
+  for i = start + 1, #lines do
+    local pid, cmd, power = lines[i]:match("^%s*(%d+)%s+(.-)%s+([%d%.,]+)%s*$")
+    if pid then table.insert(rows, { pid = tonumber(pid), cmd = cmd, power = tonumber((power:gsub(",", "."))) or 0 }) end
+  end
+  return rows
+end
+
+local function energyApps(rows)
+  local apps = {}
+  pcall(function()
+    for _, a in ipairs(hs.application.runningApplications()) do
+      local n = a:name()
+      if n and n ~= "" and a:bundleID() then table.insert(apps, { name = n, bid = a:bundleID() }) end
+    end
+  end)
+  local function resolve(r)
+    local ok, app = pcall(hs.application.applicationForPID, r.pid)
+    if ok and app and app:bundleID() and app:name() then return app:name(), app:bundleID() end
+    -- top cuts names at 16 characters: drop a helper suffix, even a cut one ("Code Helper (Re", "Chrome He")
+    local n = r.cmd:gsub("%s+Helper.*$", ""):gsub("%s+H[elpr]*$", ""):gsub("%s+%(.*$", ""):gsub("%s+WebView$", "")
+    for _, a in ipairs(apps) do if a.name == n then return a.name, a.bid end end
+    if #n >= 4 then
+      for _, a in ipairs(apps) do
+        if a.name:sub(1, #n) == n or n:sub(1, #a.name) == a.name then return a.name, a.bid end
+      end
+    end
+    return n, nil
+  end
+  local groups, list = {}, {}
+  for _, r in ipairs(rows) do
+    if r.power > 0 then
+      local name, bid = resolve(r)
+      local g = groups[name]
+      if not g then g = { name = name, bid = bid, power = 0 }; groups[name] = g; table.insert(list, g) end
+      g.power = g.power + r.power
+    end
+  end
+  table.sort(list, function(a, b) return a.power > b.power end)
+  local out = {}
+  for i = 1, math.min(8, #list) do
+    local g = list[i]
+    table.insert(out, { name = g.name, power = math.floor(g.power * 10 + 0.5) / 10, icon = g.bid and Panel.appIcon(g.bid) or nil })
+  end
+  return out
+end
+
+-- One refresh of the Pil view. The hub asks every 10 s while the view is open; a run still going (top
+-- takes about two seconds) makes the next ask a no-op, so runs never overlap.
+local battBusy, battStarted = false, 0
+function M.fetchBattery()
+  if battBusy and os.time() - battStarted < 20 then return end
+  battBusy, battStarted = true, os.time()
+  local now = batteryNow()
+  local prev = batt
+  batt = now or { none = true }
+  -- the slower readings stay on screen until their helper answers again
+  for _, k in ipairs({ "health", "temp", "adapterW", "bootAt", "wokeAt", "apps" }) do if batt[k] == nil then batt[k] = prev[k] end end
+  if now and prev.health and not now.health then batt.health = prev.health end
+  batt.unpluggedAt = now and now.source == "battery" and hs.settings.get(UNPLUG_KEY) or nil
+  batt.now = os.time()
+  batt.appsBusy = true
+  pushBattery()
+  if now then
+    Keep.task("/usr/sbin/ioreg", function(_, out)
+      local r = parseIoreg(out)
+      for k, v in pairs(r) do batt[k] = v end
+      pushBattery()
+    end, { "-rn", "AppleSmartBattery" })
+  end
+  Keep.task("/usr/sbin/sysctl", function(_, out)
+    local boot, wake = parseSysctl(out)
+    batt.bootAt = boot
+    batt.wokeAt = wake or state.wokeAt
+    pushBattery()
+  end, { "-n", "kern.boottime", "kern.waketime" })
+  local started = Keep.task("/usr/bin/top", function(code, out)
+    battBusy = false
+    batt.appsBusy = nil
+    if code == 0 then batt.apps = energyApps(parseTop(out)) elseif not batt.apps then batt.apps = {} end
+    batt.now = os.time()
+    pushBattery()
+  end, { "-l", "2", "-s", "1", "-o", "power", "-stats", "pid,command,power", "-n", "12" })
+  if not started then battBusy = false; batt.appsBusy = nil; batt.apps = batt.apps or {}; pushBattery() end
+end
+M._parseTop, M._parseIoreg, M._parseSysctl, M._energyApps = parseTop, parseIoreg, parseSysctl, energyApps -- exposed for tests
+
+-- ---------------------------------------------------------------- shortcut manager (the hub's Kısayollar view)
+
+local function keyResult(res)
+  if pop and pop.visible then pop:js("Pulse.keyResult(" .. hs.json.encode(res) .. ")") end
+end
+local function keyLabel(id) local d = Keys and Keys.defs and Keys.defs[id]; return d and d.label or id end
+
+-- keyCapture: the next combo is read in Lua (keys.lua), never in the page, so a shortcut that is bound
+-- right now (⌃V, ⌘.) can be captured too. A combo another shortcut uses comes back as a conflict; the
+-- page then offers "Yine de Ata" (keySet with force: the other one is unassigned) or "Vazgeç".
+onKeyMessage = function(msg)
+  if not Keys or not Keys.set then return end
+  local a, id = msg.action, type(msg.id) == "string" and msg.id or nil
+  if a == "keyCapture" and id and Keys.defs[id] then
+    Keys.capture(function(r)
+      if r.cancel then return keyResult({ id = id, cancel = true, timeout = r.timeout }) end
+      if r.clear then Keys.set(id, false); return keyResult({ id = id, done = true }) end
+      if r.spec == Keys.spec(id) then return keyResult({ id = id, done = true }) end
+      local other = Keys.conflict(id, r.spec)
+      if other then
+        return keyResult({ id = id, spec = r.spec, keys = r.keys, conflict = { id = other, label = keyLabel(other) } })
+      end
+      Keys.set(id, r.spec)
+      keyResult({ id = id, done = true, keys = r.keys })
+    end)
+  elseif a == "keyCancel" then
+    Keys.cancelCapture()
+  elseif a == "keySet" and id then
+    local spec = type(msg.spec) == "string" and msg.spec or false
+    local ok, other = Keys.set(id, spec, msg.force == true)
+    if ok then keyResult({ id = id, done = true })
+    elseif other then keyResult({ id = id, spec = spec, keys = Keys.display(spec), conflict = { id = other, label = keyLabel(other) } }) end
+  elseif a == "keyReset" and id then
+    Keys.reset(id); keyResult({ id = id, done = true })
+  elseif a == "keyResetAll" then
+    Keys.resetAll(); keyResult({ done = true })
+  end
+end
+
 -- Right under the menu bar icon, kept inside the screen.
 local function popPosition(_, w, h)
   local f = bar and bar:frame()
@@ -846,6 +1095,10 @@ local function onPopMessage(p, msg)
     M.check(true)
   elseif a == "procs" then
     M.fetchProcs()
+  elseif a == "battery" then
+    M.fetchBattery()
+  elseif type(a) == "string" and a:match("^key") then
+    onKeyMessage(msg)
   elseif a == "sys" then
     local targets = {
       battery = function() hs.urlevent.openURL("x-apple.systempreferences:com.apple.Battery-Settings.extension") end,
@@ -956,12 +1209,19 @@ function M.start(help)
   -- Her Zaman Uyanık survives a reload; on battery it lets go at the floor.
   if hs.settings.get(AWAKE_KEY) == true and not awakeOn() then setAwake(true); render() end
   M.remindTimer = hs.timer.doEvery(60, function() checkAwakeLimits(); remindAwake() end)
-  M.batteryWatch = hs.battery.watcher.new(checkAwakeLimits):start()
+  trackPower()
+  Keep.task("/usr/sbin/sysctl", function(_, out) M.bootAt = parseSysctl(out) end, { "-n", "kern.boottime" })
+  M.batteryWatch = hs.battery.watcher.new(function() trackPower(); checkAwakeLimits() end):start()
+  -- a rebinding in the hub (or anywhere) shows at once: tool tiles and the shortcut list
+  if Keys then Keys.onChange = function() pushPopover() end end
   checkAwakeLimits()
   Saver.watchIdle(Config.saverIdleMinutes)
   -- Re-check right away after wake or a network change instead of waiting for the next tick.
   M.wake = hs.caffeinate.watcher.new(function(ev)
-    if ev == hs.caffeinate.watcher.systemDidWake then Keep.after(4, function() M.check(false) end) end
+    if ev == hs.caffeinate.watcher.systemDidWake then
+      state.wokeAt = os.time() -- the Pil view's "Son uyanma" when sysctl has no kern.waketime
+      Keep.after(4, function() M.check(false) end)
+    end
   end):start()
   M.net = hs.network.configuration.open()
   M.net:setCallback(function() Keep.after(2, function() M.check(false) end) end)

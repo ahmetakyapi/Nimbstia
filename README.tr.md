@@ -6,7 +6,7 @@
 
 <p align="center">
   <b>macOS için sakin, klavye öncelikli bir çalışma tezgâhı.</b><br>
-  Pano geçmişi, Lightshot tarzı ekran görüntüsü, pencere düzenleri, proje açıcı ve bir durum panosu —<br>
+  Pano geçmişi, Lightshot tarzı ekran görüntüsü ve ekran kaydı, pencere düzenleri, proje açıcı ve bir durum panosu —<br>
   tek bir Hammerspoon yapılandırması, Apple Silicon'da yerel, varsayılan olarak gizli.
 </p>
 
@@ -47,6 +47,8 @@ Menü çubuğundaki işarete tıkla. Günün her şeyi tek bir panoda: VPN ve ge
 - **Geliştirme sunucuları** — şu an dinleyen her yerel sunucu (`npm run dev`, Vite, Django, Ollama…) portu ve proje klasörüyle; tek tıkla tarayıcıda aç ya da durdur. Kodlama ajanlarının açık bıraktığı sunucular için birebir.
 - **Hızlı ayarlar** — Mac'i uyanık tut <kbd>Ctrl</kbd> <kbd>Opt</kbd> <kbd>K</kbd>, mikrofonu kapat <kbd>Ctrl</kbd> <kbd>Opt</kbd> <kbd>M</kbd>, ekran koruyucu (Mac uyumaz, Claude oturumları ve tarayıcı arkada çalışmaya devam eder; kilit ekranı görünümünde, herhangi bir tuşla ya da fareyi biraz hareket ettirince yumuşakça kapanır) ve macOS Takvim'den isteğe bağlı toplantı uyarısı.
 - **Sistem** — işlemci ve bellek (dokununca onları kullanan uygulamalar), pil ve boş disk bir bakışta.
+- **Pil** — pil kutucuğuna dokun: şu an en çok enerjiyi hangi uygulamalar çekiyor, Mac ne zamandır açık ve son uyanmadan beri ne kadar geçti, fişten çektiğinden beri pilde geçen süre, şarj döngüsü, pil sağlığı ve adaptörün gücü.
+- **Kısayollar** — bütün kısayollar araçlar, pencereler, uygulamalar ve sistem diye gruplu, aranabilir tek listede. Satıra tıkla, yeni tuşlara bas, atanır; başka bir Nimbstia kısayoluyla çakışma varsa değişmeden önce gösterilir, her satır varsayılanına döner. Değişiklik anında geçerli olur, yeniden yükleme gerekmez.
 - **Dil** — arayüz varsayılan olarak Türkçe; `config.local.lua` içinde `language = "en"` ile tamamen İngilizce.
 
 ## Araçlar
@@ -57,11 +59,13 @@ Menü çubuğundaki işarete tıkla. Günün her şeyi tek bir panoda: VPN ve ge
 
 Metin, bağlantı, renk, kopyalanan görseller ve ekran görüntüleri klasörü — türe göre gruplu (önce metin, sonra ekran görüntüsü, bağlantı ve görsel; tek tıkla günlere göre gruplamaya geçilir), her grupta en yeni üstte. Kod, sözdizimi renkleriyle gösterilir. Tür ve zamana göre filtrele, ara, sabitle, yerinde düzenle; paneli kapatmadan kopyala (<kbd>Cmd</kbd> <kbd>C</kbd>) ya da yapıştır (<kbd>↩</kbd>). Sabitlemediğin ekran görüntüleri 30 gün sonra Çöp Sepeti'ne taşınır.
 
-### Clipstia · ekran görüntüsü — <kbd>Cmd</kbd> <kbd>.</kbd>
+### Clipstia · ekran görüntüsü ve ekran kaydı — <kbd>Cmd</kbd> <kbd>.</kbd>
 
 <img src="assets/screens/screenshot-dark.png" width="720" alt="Clipstia ekran görüntüsü düzenleyicisi">
 
 Ekranı dondurur — açık bir menü varken bile — sonra alanı sürükleyip işaretlersin: kalem, çizgi, ok, kutu, elips, işaretleyici, metin, bulanıklaştırma, numaralı adımlar. <kbd>Ctrl</kbd> <kbd>C</kbd> kaydeder **ve** kopyalar, <kbd>Cmd</kbd> <kbd>S</kbd> yalnız kaydeder.
+
+**Fotoğraf yerine video.** Aynı katmanı videoya çevir, bir alan ya da bütün ekranı seç, mikrofonu ve imleci belirle; isteğe bağlı 3-2-1 geri sayımla kayıt başlar. İnce bir çerçeve alanı gösterir (videoya girmez), menü çubuğunda kırmızı nokta ve geçen süre durur. Durdurmak için yine <kbd>Cmd</kbd> <kbd>.</kbd>. Ardından düzenleyici açılır: kırp, tıklamalarını izleyen yakınlaştırmalar, tıklama halkaları ve yumuşak imleç ekle, zemin ve boşluk ver, MP4 (`ffmpeg` varsa GIF) olarak `~/Movies/Nimbstia` klasörüne aktar. Kayıt `recordMaxMinutes` (30) dakikada kendiliğinden biter.
 
 ### Panestia · pencere düzenleri — <kbd>Ctrl</kbd> <kbd>Space</kbd>
 
@@ -123,7 +127,7 @@ personal settings, then walk me through the macOS permissions and verify that ev
 Talk to me in Turkish.
 ```
 
-[`AGENTS.md`](AGENTS.md) ajanlar için yazılmış kısa bir kurulum kılavuzudur: ön koşul denetimi, kurulum betiği, sana sorulacak isteğe bağlı ayarlar, senin açacağın iki macOS izni, doğrulama adımı ve sık görülen sorunların çözümü.
+[`AGENTS.md`](AGENTS.md) ajanlar için yazılmış bir kurulum kılavuzudur. Ajan önce `bin/setup.py detect` çalıştırır ve bu Mac'te ne olduğunu görür: VPN servisleri ve istemcileri (FortiClient, Cisco, GlobalProtect, WireGuard, Tailscale, Tunnelblick, OpenVPN, NordVPN), Claude Code ve durum satırı, aynı kısayolları kullanan başka uygulamalar. Sonra bunlarla seni kısaca sorguya çeker: hangi dil, hangi VPN ve geliştirme sunucusuna nasıl ulaşılıyor, Claude limitlerin görünsün mü, hangi kısayollar değişsin. "FortiClient" dersen merkezdeki bağlan düğmesi FortiClient'a bağlanır; bir tuş birleşimi söylersen atanır. `bin/setup.py apply` cevapları `config.local.lua` içinde işaretli bir bloğa yazar (yedekle) ve hiçbir zaman parola, belirteç ya da VPN kimlik bilgisi istemez, saklamaz. Ardından senin açacağın izinler, doğrulama adımı ve sık görülen sorunların çözümü gelir.
 
 ### Tek komutla
 
@@ -143,7 +147,7 @@ open -a Hammerspoon
 
 Kurulum Applications klasörüne **Nimbstia.app** de ekler; Dock'ta tutarsan tek tıkla merkezi açar (`scripts/build-app.sh` yeniden üretir).
 
-Ardından **Sistem Ayarları › Gizlilik ve Güvenlik** altında Hammerspoon'a iki izin ver: **Erişilebilirlik** (kısayollar, pencereler, şablonlar) ve **Ekran Kaydı** (ekran görüntüsü, metin tanıma). Nimbstia Mac açılınca kendiliğinden başlar.
+Ardından **Sistem Ayarları › Gizlilik ve Güvenlik** altında Hammerspoon'a izin ver: **Erişilebilirlik** (kısayollar, pencereler, şablonlar), **Ekran Kaydı** (ekran görüntüsü, kayıt, metin tanıma) ve yalnız sesini kaydedeceksen **Mikrofon**. Nimbstia Mac açılınca kendiliğinden başlar.
 
 ## Ayarlar
 
@@ -153,11 +157,14 @@ Kişisel değerler `config.local.lua` dosyasında durur (git'e girmez). Hepsi is
 return {
   jiraBase = "https://sirketin.atlassian.net/browse/",              -- Ctrl Opt J
   jiraProjects = { "ABC", "OPS" },                                    -- yalnız bu önekler
-  devCheck = { name = "DEV", host = "10.0.0.10", port = 22 },          -- bağlantı kartı
+  devCheck = { name = "DEV", host = "10.0.0.10", port = 22,           -- bağlantı kartı
+               vpn = { client = "forticlient" } },                    -- ya da "Ofis VPN", wireguard, tailscale…
   language = "en",                                                    -- arayüz dili (varsayılan "tr")
   screenshotDir = os.getenv("HOME") .. "/Documents/Screenshots",
   batteryClamshell = true,                                            -- pilde kapalı kapak + harici ekran
   saverIdleMinutes = 10,                                              -- 10 dakika boşta kalınca ekran koruyucuyu başlat
+  recordingDir = os.getenv("HOME") .. "/Movies/Nimbstia",            -- kayıtların aktarıldığı klasör
+  hotkeys = { rec = "ctrl+shift+5", ["app.teams"] = false },          -- herhangi bir kısayolu değiştir ya da kapat
 }
 ```
 
@@ -165,7 +172,8 @@ return {
 - **Düzenler ve uygulama tuşları:** `layouts.lua` ve `tools.lua` dosyalarının başındaki tablolar.
 - **Kapalı kapak:** bir kez `scripts/clamshell-setup.sh` çalıştır: yalnız `pmset disablesleep 0|1` komutuna izin veren bir sudoers kuralı kurar (`--uninstall` kaldırır). Sonra **Her Zaman Uyanık** (<kbd>Ctrl</kbd> <kbd>Opt</kbd> <kbd>K</kbd>) Mac'i kapak kapalıyken de çalışır tutar; ekran olsun olmasın, şarjda da pilde de. Remote Control, VPN ve uzun işler kesilmez. Kendiliğinden kapanmaz; her `awakeRemindHours` (2) saatte bir, pilde kapak kapalı ve ekran yokken 30 dakikada bir bildirimle hâlâ gerekip gerekmediğini sorar, pil %20'ye inince (`awakeBatteryFloor`, 5 puan önce uyarıyla) bırakır. İsteğe bağlı `awakeMaxHours` ile belirli süre sonra kendiliğinden kapanır (10 dk önce uyarır). `batteryClamshell = true` ile harici ekran bağlıyken de uyku kapanır (macOS kapalı kapak + ekrana yalnız şarjda izin verir). İkisi de geçerli değilse uyku hemen, Hammerspoon kapanır ya da çökerse 15 saniye içinde geri açılır (`scripts/sleep-guard.sh`); Mac çantada yine uyur. USB-C → DisplayPort adaptörü takılınca Nimbstia ekran hattını uyandırır, görüntü kapağı açmadan gelir.
 - **Tema:** her panelin ve merkezin başlığındaki güneş/ay butonu.
-- **Kısayol çakışmaları:** <kbd>Ctrl</kbd> <kbd>V</kbd> Vim'in blok seçim tuşunun, <kbd>Ctrl</kbd> <kbd>Space</kbd> macOS'un "önceki giriş kaynağı" kısayolunun yerini alır. Bunlara ihtiyacın varsa `init.lua` içindeki atamaları değiştir.
+- **Kısayollar:** merkezdeki **Kısayollar** görünümünden ya da yukarıdaki `hotkeys` ile değiştir (kimlikler [`AGENTS.md`](AGENTS.md) içinde). Merkezde atanan tuş dosyadakinin önüne geçer. <kbd>Ctrl</kbd> <kbd>V</kbd> Vim'in blok seçim tuşunun, <kbd>Ctrl</kbd> <kbd>Space</kbd> macOS'un "önceki giriş kaynağı" kısayolunun yerini alır; kurulum görüşmesi ikisini de denetler.
+- **Claude limitleri:** `bin/setup.py statusline`, Claude Code'a plan limitlerini merkez için yerelde saklayan küçük bir durum satırı ekler (var olan durum satırın arkasına zincirlenip çalışmaya devam eder).
 
 ## Gizlilik
 

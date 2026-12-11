@@ -1,6 +1,8 @@
 -- Clipstia: Lightshot-style screenshot tool. Freezes the screen under the mouse, the user drags a region
 -- and annotates it (shot.html does all UI/drawing), then a full-resolution PNG is saved and optionally copied.
 -- API: M.trigger() (⌘.), M.start() (toggle), M.close(), M.webview, M.visible, M.lastOpenMs, M.destroy()
+-- Video: the overlay has a Fotoğraf / Video switch (shot.html). In video mode the selection is handed to
+-- rec.lua (global Rec) which records it; the same hotkey stops a running recording (M.trigger / M.start).
 --
 -- Memory: encoding a full-screen hs.image (saveToFile / encodeAsURLString) leaks ~270 MB of native memory
 -- per call in Hammerspoon 1.1, and loading a full-screen TIFF with hs.image.imageFromPath leaks ~58 MB.
@@ -189,6 +191,20 @@ local function onMessage(msg)
     js("window.Shot && Shot.reset()")
     os.remove(TMP_IMG)
     Keep.after(1.5, function() if not M.visible then collectgarbage("collect") end end)
+  elseif a == "recPrefs" then
+    -- the overlay remembers its last mode and the recording toggles
+    hs.settings.set("rec.prefs", { mode = body.mode == "video" and "video" or "photo", mic = body.mic == true,
+      cursor = body.cursor == true, countdown = body.countdown ~= false })
+  elseif a == "record" then
+    local screen = cur and cur.screen
+    local rect = { x = tonumber(body.x) or 0, y = tonumber(body.y) or 0, w = tonumber(body.w) or 0, h = tonumber(body.h) or 0 }
+    local opts = { mic = body.mic == true, cursor = body.cursor == true, countdown = body.countdown ~= false }
+    M.close(true)
+    -- start once the overlay window is gone, so not even its fade is in the first frame
+    Keep.after(0.12, function()
+      if not Rec then return end
+      if body.full then Rec.startFull(screen, opts) else Rec.startRegion(rect, screen, opts) end
+    end)
   elseif a == "error" then
     pcall(print, "shot: page error: " .. tostring(body.message))
     if M.debugLog then local f = io.open(M.debugLog, "a"); if f then f:write("ERR " .. tostring(body.message) .. "\n"); f:close() end end
@@ -235,6 +251,7 @@ end
 -- shot), close the menu with Escape and open the editor a moment later, so that Escape can
 -- never reach the overlay.
 function M.trigger()
+  if Rec and Rec.active then return Rec.stop() end -- the same hotkey stops a recording
   if M.visible or exporting or not M.menuOpen() then return Keep.after(0, M.start) end
   local screen = hs.mouse.getCurrentScreen() or hs.screen.mainScreen()
   local snap = screen:snapshot()
@@ -245,6 +262,7 @@ end
 
 -- opts.captured / opts.snap / opts.screen: the screen was already frozen (see M.trigger).
 function M.start(opts)
+  if Rec and Rec.active then return Rec.stop() end
   opts = type(opts) == "table" and opts or {}
   if M.visible then return M.close(true) end
   -- A previous capture is still being saved (≤ ~0.4 s): open right after it instead of
@@ -262,7 +280,7 @@ function M.start(opts)
   if not (opts.captured or captureToFile(screen)) or not img then hs.alert.show("Ekran görüntüsü alınamadı", 1.5); return end
   local f = screen:fullFrame()
   local mode = screen:currentMode()
-  cur = { scale = (mode and mode.scale) or 2, editRect = opts.editRect }
+  cur = { scale = (mode and mode.scale) or 2, editRect = opts.editRect, screen = screen }
   local t1 = hs.timer.secondsSinceEpoch()
 
   session = session + 1
@@ -296,7 +314,14 @@ function M.start(opts)
     local n = hs.settings.get("shot.hintCount") or 0
     local showHint = n < 3
     if showHint then hs.settings.set("shot.hintCount", n + 1) end
-    js(string.format("Shot.begin({w:%d,h:%d,hint:%s,wins:[]})", math.floor(f.w), math.floor(f.h), tostring(showHint)))
+    -- video mode: offered when the recorder is loaded and this is a live screen (not an image being edited)
+    local rp = hs.settings.get("rec.prefs")
+    rp = type(rp) == "table" and rp or {}
+    local video = (Rec ~= nil) and not opts.noFreeze
+    local rec = { mic = rp.mic == true, cursor = rp.cursor == true, countdown = rp.countdown ~= false }
+    local modeName = video and (opts.mode or rp.mode) == "video" and "video" or "photo"
+    js(string.format("Shot.begin({w:%d,h:%d,hint:%s,wins:[],video:%s,mode:%s,rec:%s})", math.floor(f.w), math.floor(f.h),
+      tostring(showHint), tostring(video), jsonStr(modeName), hs.json.encode(rec)))
   end
   if M.ready then begin() else pendingStart = begin end
 
