@@ -253,6 +253,66 @@
   @keyframes dock-in { from { opacity: 0; transform: translateX(-50%) translateY(6px) scale(.97); } to { opacity: 1; transform: translateX(-50%); } }
   #dock .dtext { padding: 0 6px 0 4px; font: 500 12.5px/1 var(--font-ui); color: var(--fg-dim); white-space: nowrap; }
   #dock .btn.wide { color: var(--fg); }
+
+  /* ---- Capture round: how to take it (Alan, Tam Ekran, Pencere, Kare, Daire), Doğrudan Al, and the
+     defaults in plain sight. Before a selection the dock holds everything with labels; once a region
+     exists the bars carry the same capture modes as a compact icon row. */
+  :root { --rec-red: var(--rec-accent, #ff453a); }
+  #dock, #vbar { flex-direction: column; align-items: stretch; gap: 6px; padding: 8px; width: max-content; }
+  .drow { display: flex; align-items: center; gap: 4px; }
+  .drow .sep { width: 1px; height: 18px; margin: 0 6px; background: var(--sep); flex: none; }
+  .drow .grow { flex: 1; }
+  .shapes { position: relative; display: flex; flex: none; padding: 2px; border-radius: 12px; background: var(--btn-hover); }
+  .shapes button { position: relative; z-index: 1; display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 11px 0 9px;
+    border: 0; border-radius: 10px; background: transparent; color: var(--fg-dim); cursor: default;
+    font: 600 12.5px/1 var(--font-ui); letter-spacing: -.005em; transition: color var(--dur-1) var(--ease-out); }
+  .shapes button:hover { color: var(--fg); }
+  .shapes button.on { color: var(--fg); }
+  .shapes button svg, .opt svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; flex: none; }
+  .shapes button span, .opt span { pointer-events: none; }
+  .shapes button b { font: 600 10.5px/1 var(--font-ui); color: var(--key-fg); opacity: .8; pointer-events: none; }
+  .shapes .seg-thumb { border-radius: 10px; background: var(--chip-bg); box-shadow: var(--chip-ring), 0 1px 2px rgba(12, 12, 16, .1), 0 4px 10px -4px rgba(12, 12, 16, .18); }
+  .shapes:not(.has-thumb) button.on { background: var(--chip-bg); box-shadow: var(--chip-ring); }
+  .shapes.compact button { width: 34px; padding: 0; justify-content: center; }
+  .shapes.compact button span, .shapes.compact button b { display: none; }
+  /* option chips: an icon, a label and its state, so the defaults read without hovering */
+  .opt { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px 0 8px; border: 0; border-radius: 10px; background: transparent;
+    color: var(--fg-dim); font: 550 12.5px/1 var(--font-ui); white-space: nowrap; cursor: default;
+    transition: background var(--dur-1), color var(--dur-1), box-shadow var(--dur-1); }
+  .opt:hover { background: var(--btn-hover); color: var(--fg); }
+  .opt.on { color: var(--tool-on-fg); background: var(--tool-on-bg); box-shadow: inset 0 0 0 1px var(--tool-on-ring); }
+  .opt i { font-style: normal; font: 600 11px/1 var(--font-ui); opacity: .75; }
+  .opt.dis { opacity: .4; }
+  .fmt { display: flex; padding: 2px; border-radius: 10px; background: var(--btn-hover); }
+  .fmt button { height: 26px; padding: 0 9px; border: 0; border-radius: 8px; background: transparent; color: var(--fg-dim); font: 650 11.5px/1 var(--font-ui); cursor: default; }
+  .fmt button.on { background: var(--chip-bg); color: var(--fg); box-shadow: var(--chip-ring); }
+  .fmt button.dis { opacity: .4; }
+  .lbl2 { padding: 0 4px 0 6px; font: 500 12px/1 var(--font-ui); color: var(--fg-dim); white-space: nowrap; }
+  .where { display: inline-flex; align-items: center; gap: 6px; min-width: 0; padding: 0 6px; font: 500 12px/1 var(--font-mono); color: var(--fg-dim); white-space: nowrap; overflow: hidden; }
+  .where svg { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .where em { font-style: normal; font-family: var(--font-ui); opacity: .8; }
+  /* caption: what the current mode does, as keycaps; for video also how a recording stops */
+  .cap { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; padding: 4px 6px 2px; border-top: 1px solid var(--sep);
+    font: 500 12px/1.2 var(--font-ui); color: var(--fg-dim); white-space: nowrap; }
+  .cap > span { display: inline-flex; align-items: center; gap: 5px; }
+  .cap .stopcap { color: var(--fg); }
+  .cap .stopcap .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--rec-red); box-shadow: 0 0 0 3px color-mix(in srgb, var(--rec-red) 22%, transparent); }
+  #vbar .drow .btn.primary { background: var(--rec-red); color: #fff; box-shadow: 0 6px 14px -6px var(--rec-red); }
+  /* window mode: the window under the pointer lights up, its app name in a chip */
+  #hov { position: absolute; display: none; pointer-events: none; border-radius: 10px; outline: 2px solid var(--accent-sel);
+    background: color-mix(in srgb, var(--accent-sel) 12%, transparent); box-shadow: 0 0 0 9999px var(--dim); }
+  #hov.on { display: block; }
+  #hov b { position: absolute; left: 10px; top: 10px; max-width: calc(100% - 20px); height: 24px; padding: 0 10px; border-radius: 999px; display: flex; align-items: center;
+    font: 600 12px/1 var(--font-ui); color: var(--chip-fg); background: var(--chip-bg); box-shadow: var(--chip-ring), 0 4px 12px -4px rgba(0, 0, 0, .35);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #dim.hovering { opacity: 0; }
+  /* square and circle: only corner handles (the side stays 1:1); circle shows the round cut */
+  #sel.sq .h[data-h=n], #sel.sq .h[data-h=e], #sel.sq .h[data-h=s], #sel.sq .h[data-h=w] { display: none; }
+  #sel.round { border-radius: 50%; outline-offset: 0; }
+  #cm { position: absolute; display: none; pointer-events: none; background: radial-gradient(closest-side, transparent calc(100% - 1px), var(--dim) 100%); }
+  #cm.on { display: block; }
+  .sz.active i, .sz.active:hover i { background: var(--accent); }
+  #dock.top { top: 40px; bottom: auto; }
 </style>
 </head>
 <body>
@@ -260,7 +320,9 @@
   <img id="bg" alt="">
   <div id="dim"></div>
   <div class="dm" id="d1"></div><div class="dm" id="d2"></div><div class="dm" id="d3"></div><div class="dm" id="d4"></div>
+  <div id="hov"><b></b></div>
   <div id="sel"></div>
+  <div id="cm"></div>
   <canvas id="ann"></canvas>
   <div id="pill"></div>
   <div id="hint"><svg viewBox="0 0 24 24"><path d="M4 9V5a1 1 0 011-1h4M15 4h4a1 1 0 011 1v4M20 15v4a1 1 0 01-1 1h-4M9 20H5a1 1 0 01-1-1v-4"/></svg>Alan seçmek için sürükle<span class="hs"></span><span class="hk"><span class="k">Esc</span>Kapat</span></div>
@@ -299,8 +361,20 @@
     micOff: '<rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0013 0M12 18v2.5M4.5 4.5l15 15"/>',
     cursor: '<path d="M6.5 4.5l11.5 6.6-5.1 1.4-2.5 5z"/>',
     timer: '<circle cx="12" cy="13.2" r="7.3"/><path d="M12 9.6v3.6l2.3 1.5M9.6 3.4h4.8"/>',
-    rec: '<circle cx="12" cy="12" r="5.5" fill="currentColor" stroke="none"/>'
+    rec: '<circle cx="12" cy="12" r="5.5" fill="currentColor" stroke="none"/>',
+    area: '<path d="M4 8V5.5A1.5 1.5 0 015.5 4H8M16 4h2.5A1.5 1.5 0 0120 5.5V8M20 16v2.5a1.5 1.5 0 01-1.5 1.5H16M8 20H5.5A1.5 1.5 0 014 18.5V16"/><path d="M11 4h2M11 20h2M4 11v2M20 11v2" opacity=".55"/>',
+    screen: '<rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M9 20h6M12 16.5V20"/>',
+    window: '<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path d="M3.5 9h17"/><path d="M6.4 7h.01M8.6 7h.01"/>',
+    square: '<rect x="5" y="5" width="14" height="14" rx="2.2"/>',
+    circle: '<circle cx="12" cy="12" r="7.6"/>',
+    bolt: '<path d="M13.2 3.5L5.5 13.4h5.6l-.9 7.1 7.8-10h-5.7z"/>',
+    folder: '<path d="M3.5 7.5a2 2 0 012-2h4l2 2.2h7a2 2 0 012 2v7.8a2 2 0 01-2 2h-13a2 2 0 01-2-2z"/>'
   };
+  // Capture modes, keys 1-5 (free in both modes: the annotation tools use letters).
+  var SHAPES = [
+    { id: 'area', label: 'Alan', key: '1' }, { id: 'full', icon: 'screen', label: 'Tam Ekran', key: '2' },
+    { id: 'window', label: 'Pencere', key: '3' }, { id: 'square', label: 'Kare', key: '4' }, { id: 'circle', label: 'Daire', key: '5' }
+  ];
   var TOOLS = [
     { id: 'pen', label: 'Kalem', key: 'P' }, { id: 'line', label: 'Çizgi', key: 'L' },
     { id: 'arrow', label: 'Ok', key: 'A' }, { id: 'rect', label: 'Dikdörtgen', key: 'R' },
@@ -326,7 +400,11 @@
     return { w: o.w, h: o.h, sel: null, tool: null, color: COLORS[0], size: 1, objs: [], redo: [], cur: null,
       drag: null, editing: null, imgScale: 1, raf: 0, busy: false,
       video: !!o.video, mode: o.video && o.mode === 'video' ? 'video' : 'photo',
-      rec: { mic: !!(o.rec && o.rec.mic), cursor: !!(o.rec && o.rec.cursor), countdown: !(o.rec && o.rec.countdown === false) } };
+      rec: { mic: !!(o.rec && o.rec.mic), cursor: !!(o.rec && o.rec.cursor), countdown: !(o.rec && o.rec.countdown === false),
+        fmt: o.rec && o.rec.fmt === 'gif' && o.gif ? 'gif' : 'mp4' },
+      shape: SHAPES.some(function (x) { return x.id === o.shape; }) ? o.shape : 'area', direct: !!o.direct,
+      wins: Array.isArray(o.wins) ? o.wins : [], hov: null, gif: !!o.gif, stopKeys: o.stopKeys == null ? '⌘.' : o.stopKeys,
+      dirs: o.dirs || {} };
   }
 
   // ---------- toolbar construction ----------
@@ -379,28 +457,74 @@
   var modeA = mkMode();
   actionsEl.insertBefore(modeA, actionsEl.firstChild);
   actionsEl.insertBefore(document.createElement('div'), modeA.nextSibling).className = 'sep';
-  var modeV = mkMode(), modeD = mkMode();
-  vbarEl.appendChild(modeV); sep(vbarEl);
-  var vsize = document.createElement('div'); vsize.className = 'vsize'; vbarEl.appendChild(vsize);
-  sep(vbarEl);
-  function mkTg(id, icon, label, keys) {
-    var b = mkBtn(icon, label, keys, 'tg'); b.dataset.id = id; return b;
+  // capture-mode segment: labelled in the dock, icons only (with tooltips) in the bars
+  function mkShapes(compact) {
+    var m = document.createElement('div'); m.className = 'shapes' + (compact ? ' compact' : '');
+    SHAPES.forEach(function (d) {
+      var b = document.createElement('button'); b.dataset.shape = d.id;
+      b.dataset.label = d.label; b.dataset.keys = d.key; b.dataset.tip = d.label + ' (' + d.key + ')';
+      b.innerHTML = '<svg viewBox="0 0 24 24">' + ICON[d.icon || d.id] + '</svg><span>' + d.label + '</span><b>' + d.key + '</b>';
+      m.appendChild(b);
+    });
+    return m;
   }
-  vbarEl.appendChild(mkTg('full', 'full', 'Tüm Ekran', 'A'));
-  vbarEl.appendChild(mkTg('mic', 'mic', 'Mikrofon', 'M'));
-  vbarEl.appendChild(mkTg('cursor', 'cursor', 'İmleci Göster', 'I'));
-  vbarEl.appendChild(mkTg('countdown', 'timer', 'Geri Sayım: 3 sn', 'G'));
-  sep(vbarEl);
+  function row(p, cls) { var r = document.createElement('div'); r.className = 'drow' + (cls ? ' ' + cls : ''); p.appendChild(r); return r; }
+  function sepIn(p) { var s = document.createElement('div'); s.className = 'sep'; p.appendChild(s); return s; }
+  function grow(p) { var g = document.createElement('div'); g.className = 'grow'; p.appendChild(g); }
+  // option chip: icon + label + its state, so the default is readable without hovering
+  function mkOpt(id, icon, label, keys) {
+    var b = document.createElement('button'); b.className = 'opt'; b.dataset.opt = id;
+    b.dataset.label = label; if (keys) b.dataset.keys = keys;
+    b.innerHTML = '<svg viewBox="0 0 24 24">' + ICON[icon] + '</svg><span>' + label + '</span>';
+    return b;
+  }
+  function mkFmt() {
+    var f = document.createElement('div'); f.className = 'fmt';
+    f.innerHTML = '<button data-fmt="mp4">MP4</button><button data-fmt="gif">GIF</button>';
+    return f;
+  }
+  function mkWhere() { var w = document.createElement('span'); w.className = 'where'; return w; }
+  function mkCap() { var c = document.createElement('div'); c.className = 'cap'; return c; }
+
+  // video bar (a region exists): switch, modes, size, options, format, Kaydı Başlat; the caption says how it stops
+  var modeV = mkMode(), modeD = mkMode(), shapesA = mkShapes(true), shapesV = mkShapes(true), shapesD = mkShapes(false);
+  actionsEl.insertBefore(shapesA, modeA.nextSibling.nextSibling);
+  actionsEl.insertBefore(document.createElement('div'), shapesA.nextSibling).className = 'sep';
+  var vr1 = row(vbarEl);
+  vr1.appendChild(modeV); sepIn(vr1); vr1.appendChild(shapesV); sepIn(vr1);
+  var vsize = document.createElement('div'); vsize.className = 'vsize'; vr1.appendChild(vsize);
+  sepIn(vr1);
   var recBtn = mkBtn('rec', 'Kaydı Başlat', 'Enter', 'primary'); recBtn.dataset.id = 'record';
-  vbarEl.appendChild(recBtn);
-  sep(vbarEl);
-  vbarEl.appendChild(mkBtn('close', 'Kapat', 'Esc', ''));
-  dockEl.appendChild(modeD);
-  var dockSep = document.createElement('div'); dockSep.className = 'sep'; dockEl.appendChild(dockSep);
-  var dockText = document.createElement('div'); dockText.className = 'dtext'; dockText.textContent = 'Kaydedilecek alanı sürükle ya da'; dockEl.appendChild(dockText);
-  var dockFull = mkBtn('full', 'Tüm Ekran', 'A', 'wide'); dockFull.dataset.id = 'fullNow';
-  dockFull.innerHTML = '<svg viewBox="0 0 24 24">' + ICON.full + '</svg><span class="lbl">Tüm Ekran</span>';
-  dockEl.appendChild(dockFull);
+  vr1.appendChild(recBtn);
+  vr1.appendChild(mkBtn('close', 'Kapat', 'Esc', ''));
+  var vr2 = row(vbarEl, 'opts');
+  vr2.appendChild(mkOpt('mic', 'mic', 'Mikrofon', 'M'));
+  vr2.appendChild(mkOpt('cursor', 'cursor', 'İmleç', 'I'));
+  vr2.appendChild(mkOpt('countdown', 'timer', 'Geri Sayım', 'G'));
+  vr2.appendChild(mkOpt('direct', 'bolt', 'Doğrudan Al', 'D'));
+  sepIn(vr2);
+  var vfmt = mkFmt(); vr2.appendChild(vfmt);
+  grow(vr2);
+  var vwhere = mkWhere(); vr2.appendChild(vwhere);
+  var vcap = mkCap(); vbarEl.appendChild(vcap);
+
+  // dock (no region yet), both modes: switch, capture modes, Doğrudan Al; the defaults; the caption
+  var dr1 = row(dockEl);
+  dr1.appendChild(modeD);
+  var dockSep = sepIn(dr1);
+  dr1.appendChild(shapesD); sepIn(dr1);
+  dr1.appendChild(mkOpt('direct', 'bolt', 'Doğrudan Al', 'D'));
+  var dr2 = row(dockEl, 'opts');
+  var dvOpts = document.createElement('div'); dvOpts.className = 'drow'; dr2.appendChild(dvOpts);
+  dvOpts.appendChild(mkOpt('mic', 'mic', 'Mikrofon', 'M'));
+  dvOpts.appendChild(mkOpt('cursor', 'cursor', 'İmleç', 'I'));
+  dvOpts.appendChild(mkOpt('countdown', 'timer', 'Geri Sayım', 'G'));
+  sepIn(dvOpts);
+  var dl = document.createElement('span'); dl.className = 'lbl2'; dl.textContent = 'Dışa Aktarma'; dvOpts.appendChild(dl);
+  var dfmt = mkFmt(); dvOpts.appendChild(dfmt);
+  grow(dr2);
+  var dwhere = mkWhere(); dr2.appendChild(dwhere);
+  var dcap = mkCap(); dockEl.appendChild(dcap);
 
   ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'].forEach(function (h) {
     var d = document.createElement('div'); d.className = 'h'; d.dataset.h = h; selEl.appendChild(d);
@@ -415,6 +539,13 @@
     return { x: x, y: y, w: Math.abs(a.x - b.x), h: Math.abs(a.y - b.y) };
   }
   function lineWidth() { return STROKE[S.size]; }
+  // a square from the anchor towards p, side = the longer drag, kept on screen
+  function squareFrom(a, p) {
+    var dx = p.x - a.x, dy = p.y - a.y, sx = dx < 0 ? -1 : 1, sy = dy < 0 ? -1 : 1;
+    var m = Math.max(Math.abs(dx), Math.abs(dy));
+    m = Math.min(m, sx > 0 ? S.w - a.x : a.x, sy > 0 ? S.h - a.y : a.y);
+    return norm(a, { x: a.x + sx * m, y: a.y + sy * m });
+  }
 
   // ---------- rendering ----------
   function drawObj(c, o, si) {
@@ -525,11 +656,17 @@
       var rects = [[0, 0, S.w, s.y], [0, b, S.w, S.h - b], [0, s.y, s.x, s.h], [r, s.y, S.w - r, s.h]];
       dms.forEach(function (d, i) { var q = rects[i]; d.classList.add('on'); d.style.left = q[0] + 'px'; d.style.top = q[1] + 'px'; d.style.width = q[2] + 'px'; d.style.height = q[3] + 'px'; });
     } else dms.forEach(function (d) { d.classList.remove('on'); });
-    if (!s) { selEl.classList.remove('on'); dim.classList.remove('off'); pill.style.display = 'none'; hideBars(); return; }
+    var cm = $('#cm'), round = S.shape === 'circle';
+    selEl.classList.toggle('sq', S.shape === 'square' || round);
+    selEl.classList.toggle('round', round);
+    if (!s) { selEl.classList.remove('on'); cm.classList.remove('on'); dim.classList.remove('off'); pill.style.display = 'none'; hideBars(); layoutHover(); return; }
+    hov.classList.remove('on'); dim.classList.remove('hovering');
     dim.classList.add('off');
     selEl.classList.add('on');
     selEl.style.left = s.x + 'px'; selEl.style.top = s.y + 'px';
     selEl.style.width = s.w + 'px'; selEl.style.height = s.h + 'px';
+    cm.classList.toggle('on', round);
+    if (round) { cm.style.left = s.x + 'px'; cm.style.top = s.y + 'px'; cm.style.width = s.w + 'px'; cm.style.height = s.h + 'px'; }
     pill.textContent = Math.round(s.w) + ' × ' + Math.round(s.h);
     pill.style.display = 'block';
     var pw = pill.offsetWidth, ph = pill.offsetHeight;
@@ -555,11 +692,35 @@
     vbarEl.dataset.side = side;
   }
   function layoutDock() {
-    var show = S.video && !S.sel && !S.drag && !S.busy;
+    var show = !S.sel && !S.drag && !S.busy && !S.editRect;
     dockEl.classList.toggle('on', show);
-    var v = S.mode === 'video';
-    dockSep.style.display = dockText.style.display = dockFull.style.display = v ? '' : 'none';
+    modeD.style.display = dockSep.style.display = S.video ? '' : 'none';
+    dvOpts.style.display = S.mode === 'video' ? '' : 'none';
     dockEl.dataset.side = 'above';
+    if (show && S.hov) { // never cover the window that is lit: move to the top edge instead
+      var r = dockEl.getBoundingClientRect(), h = S.hov;
+      var hit = r.top < h.y + h.h && h.y < r.bottom && r.left < h.x + h.w && h.x < r.right;
+      dockEl.classList.toggle('top', hit && h.y > r.height + 60);
+    } else dockEl.classList.remove('top');
+  }
+  // ---------- window mode: light the window under the pointer ----------
+  var hov = $('#hov');
+  function winAt(p) {
+    for (var i = 0; i < S.wins.length; i++) { var w = S.wins[i]; if (p.x >= w.x && p.x < w.x + w.w && p.y >= w.y && p.y < w.y + w.h) return w; }
+    return null;
+  }
+  function clipRect(w) {
+    var x = clamp(Math.round(w.x), 0, S.w), y = clamp(Math.round(w.y), 0, S.h);
+    return { x: x, y: y, w: clamp(Math.round(w.x + w.w), 0, S.w) - x, h: clamp(Math.round(w.y + w.h), 0, S.h) - y };
+  }
+  function layoutHover() {
+    var w = S.shape === 'window' && !S.sel && !S.drag ? S.hov : null;
+    hov.classList.toggle('on', !!w);
+    dim.classList.toggle('hovering', !!w);
+    if (!w) return;
+    var r = clipRect(w);
+    hov.style.left = r.x + 'px'; hov.style.top = r.y + 'px'; hov.style.width = r.w + 'px'; hov.style.height = r.h + 'px';
+    hov.firstChild.textContent = w.app ? w.app + (w.title ? ' · ' + w.title : '') : (w.title || 'Pencere');
   }
   function layoutBars() {
     var s = S.sel;
@@ -604,20 +765,59 @@
     actionsEl.querySelector('[data-id=redo]').classList.toggle('disabled', !S.redo.length);
     stage.style.cursor = cursorFor(null);
   }
+  var ON_OFF = { mic: ['Mikrofon Açık', 'Mikrofon Kapalı'], cursor: ['İmleç Kayıtta', 'İmleç Gizli'], countdown: ['Geri Sayım 3 sn', 'Geri Sayım Yok'], direct: ['Doğrudan Al Açık', 'Doğrudan Al Kapalı'] };
+  function kc(k) { return '<span class="k">' + k + '</span>'; }
+  // what the current capture mode does, as keycaps; video adds how a recording stops
+  function caption(withSel) {
+    var v = S.mode === 'video', go = v ? 'Kaydı Başlat' : 'Kopyala ve Kaydet', parts = [];
+    var sh = S.shape;
+    if (withSel) {
+      parts.push('<span>' + kc('↩') + go + '</span>');
+      if (!v) parts.push('<span>' + kc('⌘S') + 'Yalnız Kaydet</span>');
+      parts.push('<span>' + kc('1') + '…' + kc('5') + 'Yakalama Biçimi</span>');
+    } else if (sh === 'full') parts.push('<span>' + kc('↩') + go + '</span>');
+    else if (sh === 'window') { parts.push('<span>' + kc('Tıkla') + 'Pencereyi Seç</span>'); parts.push('<span>' + kc('Sürükle') + 'Alan Seç</span>'); }
+    else {
+      parts.push('<span>' + kc('Sürükle') + (sh === 'square' ? 'Kare Seç' : sh === 'circle' ? 'Daire Seç' : 'Alan Seç') + '</span>');
+      if (sh === 'area') parts.push('<span>' + kc('⇧') + 'Kare</span>');
+    }
+    if (!withSel && sh !== 'full') parts.push('<span>' + kc('⌥') + 'Bırakınca Hemen Al</span>');
+    parts.push('<span>' + kc('Esc') + 'Kapat</span>');
+    if (v) parts.push('<span class="stopcap"><i class="dot"></i>Kaydı durdurmak için ' + (S.stopKeys ? kc(S.stopKeys) + ' ya da ' : '') + 'kırmızı düğme</span>');
+    return parts.join('');
+  }
   function syncVideo() {
     modeA.style.display = S.video ? '' : 'none'; modeA.nextSibling.style.display = S.video ? '' : 'none';
     [modeA, modeV, modeD].forEach(function (m) {
       Array.prototype.forEach.call(m.children, function (b) { if (b.dataset.mode) b.classList.toggle('on', b.dataset.mode === S.mode); });
       if (window.NB && m.offsetParent) NB.thumb(m, true);
     });
-    var tg = { full: isFull(), mic: S.rec.mic, cursor: S.rec.cursor, countdown: S.rec.countdown };
-    Array.prototype.forEach.call(vbarEl.querySelectorAll('.tg'), function (b) {
-      var on = !!tg[b.dataset.id];
-      b.classList.toggle('on', on); b.classList.toggle('off', !on);
-      if (b.dataset.id === 'mic') b.firstChild.innerHTML = on ? ICON.mic : ICON.micOff;
+    [shapesA, shapesV, shapesD].forEach(function (m) {
+      Array.prototype.forEach.call(m.children, function (b) { if (b.dataset.shape) b.classList.toggle('on', b.dataset.shape === S.shape); });
+      if (window.NB && m.offsetParent) NB.thumb(m, true);
     });
+    var st = { mic: S.rec.mic, cursor: S.rec.cursor, countdown: S.rec.countdown, direct: S.direct };
+    Array.prototype.forEach.call(document.querySelectorAll('.opt'), function (b) {
+      var id = b.dataset.opt, on = !!st[id];
+      b.classList.toggle('on', on);
+      b.querySelector('span').textContent = ON_OFF[id][on ? 0 : 1];
+      if (id === 'mic') b.firstChild.innerHTML = on ? ICON.mic : ICON.micOff;
+      b.dataset.label = ON_OFF[id][on ? 0 : 1];
+    });
+    [vfmt, dfmt].forEach(function (f) {
+      Array.prototype.forEach.call(f.children, function (b) {
+        b.classList.toggle('on', b.dataset.fmt === S.rec.fmt);
+        b.classList.toggle('dis', b.dataset.fmt === 'gif' && !S.gif);
+        b.dataset.label = b.dataset.fmt === 'gif' ? (S.gif ? 'Düzenleyici GIF Olarak Dışa Aktarır' : 'GIF İçin ffmpeg Gerekir') : 'Düzenleyici MP4 Olarak Dışa Aktarır';
+      });
+    });
+    var dir = S.mode === 'video' ? S.dirs.video : S.dirs.photo;
+    var wh = '<svg viewBox="0 0 24 24">' + ICON.folder + '</svg>' + (dir ? '<em>' + (S.mode === 'video' ? 'Ham kayıt otomatik:' : 'Kayıt Yeri:') + '</em>' + esc(dir) : '');
+    vwhere.innerHTML = wh; dwhere.innerHTML = wh; vwhere.dataset.label = dwhere.dataset.label = dir || '';
+    vcap.innerHTML = caption(true); dcap.innerHTML = caption(false);
     recBtn.classList.toggle('disabled', !S.sel || S.sel.w < 32 || S.sel.h < 32);
   }
+  function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function cursorFor(p) {
     if (!S.sel || !p || !inSel(p)) return 'crosshair';
     if (!S.tool) return 'move';
@@ -627,7 +827,8 @@
   // ---------- tooltips ----------
   var tipTimer = 0;
   document.addEventListener('mouseover', function (e) {
-    var el = e.target.closest && e.target.closest('[data-tip]');
+    var el = e.target.closest && e.target.closest('[data-tip],[data-label]');
+    if (el && !(el.dataset.tip || el.dataset.label)) el = null;
     clearTimeout(tipTimer); tip.style.display = 'none';
     if (!el || !S) return;
     tipTimer = setTimeout(function () { showTip(el); }, 500);
@@ -659,7 +860,7 @@
     }
     tip.style.left = clamp(x, 4, S.w - tw - 4) + 'px'; tip.style.top = clamp(y, 4, S.h - th - 4) + 'px';
   }
-  document.addEventListener('mouseout', function (e) { clearTimeout(tipTimer); if (!e.relatedTarget || !e.relatedTarget.closest || !e.relatedTarget.closest('[data-tip]')) tip.style.display = 'none'; });
+  document.addEventListener('mouseout', function (e) { clearTimeout(tipTimer); if (!e.relatedTarget || !e.relatedTarget.closest || !e.relatedTarget.closest('[data-tip],[data-label]')) tip.style.display = 'none'; });
 
   // ---------- hint (first few opens only; Lua decides) ----------
   var hintTimer = 0;
@@ -700,17 +901,23 @@
   document.addEventListener('mousemove', function (e) {
     if (!S) return;
     var p = pt(e), d = S.drag;
+    S.mouse = p;
     // WebKit sends a synthetic mousemove on open; only a real movement (> 6 px) dismisses the hint
     if (!S.m0) S.m0 = p;
     if (hint.classList.contains('on') && !hint.classList.contains('fade') && Math.hypot(p.x - S.m0.x, p.y - S.m0.y) > 6) hideHint(false);
     if (!d) {
       if (!e.target.closest('.bar') && !e.target.closest('.h')) stage.style.cursor = cursorFor(p);
+      if (S.shape === 'window' && !S.sel) {
+        var w = e.target.closest && e.target.closest('.bar') ? S.hov : winAt(p);
+        if (w !== S.hov) { S.hov = w; layoutHover(); layoutDock(); }
+      }
       return;
     }
     if (d.mode === 'new') {
       if (!d.moved && Math.hypot(p.x - d.p0.x, p.y - d.p0.y) < 4) return;
       d.moved = true;
-      S.sel = norm(d.p0, p); layout();
+      if (S.hov) { S.hov = null; layoutHover(); }
+      S.sel = (S.shape === 'square' || S.shape === 'circle' || (e.shiftKey && S.shape !== 'full')) ? squareFrom(d.p0, p) : norm(d.p0, p); layout();
     } else if (d.mode === 'move') {
       var o = d.orig;
       S.sel = { x: clamp(o.x + p.x - d.p0.x, 0, S.w - o.w), y: clamp(o.y + p.y - d.p0.y, 0, S.h - o.h), w: o.w, h: o.h };
@@ -721,7 +928,11 @@
       if (d.h.indexOf('e') >= 0) r = p.x;
       if (d.h.indexOf('n') >= 0) t = p.y;
       if (d.h.indexOf('s') >= 0) b = p.y;
-      S.sel = { x: Math.min(l, r), y: Math.min(t, b), w: Math.abs(r - l), h: Math.abs(b - t) };
+      if (S.shape === 'square' || S.shape === 'circle') {
+        // corners only: the opposite corner stays put, the side follows the longer drag
+        var ax = d.h.indexOf('w') >= 0 ? o2.x + o2.w : o2.x, ay = d.h.indexOf('n') >= 0 ? o2.y + o2.h : o2.y;
+        S.sel = squareFrom({ x: ax, y: ay }, p);
+      } else S.sel = { x: Math.min(l, r), y: Math.min(t, b), w: Math.abs(r - l), h: Math.abs(b - t) };
       layout();
     } else if (d.mode === 'draw') {
       updateDraw(p, e);
@@ -733,9 +944,13 @@
     if (!S || !S.drag) return;
     var d = S.drag; S.drag = null;
     if (d.mode === 'new') {
-      // A plain click selects nothing: regions are always dragged by hand. Tiny drags are ignored.
-      if (!d.moved || S.sel.w < 4 || S.sel.h < 4) S.sel = null;
+      // A plain click selects nothing (regions are dragged by hand), except in window mode where it takes
+      // the window under the pointer. Tiny drags are ignored.
+      if (!d.moved && S.shape === 'window') { var w = winAt(d.p0); S.sel = w ? clipRect(w) : null; S.hov = null; }
+      else if (!d.moved || !S.sel || S.sel.w < 4 || S.sel.h < 4) S.sel = null;
       if (S.sel) S.sel = { x: Math.round(S.sel.x), y: Math.round(S.sel.y), w: Math.round(S.sel.w), h: Math.round(S.sel.h) };
+      // Doğrudan Al (or ⌥ held on release): take it right away, no confirm step
+      if (S.sel && S.sel.w >= 4 && S.sel.h >= 4 && (S.direct || e.altKey)) { layout(); syncButtons(); takeNow(); return; }
     } else if (d.mode === 'draw') {
       finishDraw();
     } else if (S.sel) {
@@ -822,34 +1037,53 @@
     tip.style.display = 'none';
     savePrefs(); syncButtons(); layout(); schedule();
   }
-  function savePrefs() { post({ action: 'recPrefs', mode: S.mode, mic: S.rec.mic, cursor: S.rec.cursor, countdown: S.rec.countdown }); }
+  function savePrefs() {
+    post({ action: 'recPrefs', mode: S.mode, mic: S.rec.mic, cursor: S.rec.cursor, countdown: S.rec.countdown, fmt: S.rec.fmt,
+      shape: S.shape, direct: S.direct });
+  }
   function toggleRec(k) { S.rec[k] = !S.rec[k]; savePrefs(); syncButtons(); }
-  function toggleFull() {
-    if (isFull()) { S.sel = S.prevSel || null; S.prevSel = null; }
-    else { S.prevSel = S.sel; S.sel = { x: 0, y: 0, w: S.w, h: S.h }; }
-    hideHint(true); syncButtons(); layout();
+  function toggleDirect() { S.direct = !S.direct; savePrefs(); syncButtons(); }
+  function setFmt(f) { if (f === 'gif' && !S.gif) return; S.rec.fmt = f; savePrefs(); syncButtons(); }
+  // Capture mode. Full screen selects the screen at once; square and circle square up a region that
+  // exists; window mode clears it and lights the window under the pointer.
+  function setShape(id, viaKey) {
+    if (!S || S.busy) return;
+    if (S.editing) commitText();
+    var was = S.shape;
+    S.shape = id; tip.style.display = 'none';
+    if (id === 'full') { if (!isFull()) S.prevSel = S.sel; S.sel = { x: 0, y: 0, w: S.w, h: S.h }; S.objs = []; S.redo = []; }
+    else {
+      if (was === 'full' && isFull()) S.sel = S.prevSel || null;
+      if (id === 'window') { S.sel = null; S.objs = []; S.redo = []; S.tool = null; S.hov = S.mouse ? winAt(S.mouse) : null; }
+      if ((id === 'square' || id === 'circle') && S.sel) {
+        var m = Math.min(S.sel.w, S.sel.h);
+        S.sel = { x: Math.round(S.sel.x + (S.sel.w - m) / 2), y: Math.round(S.sel.y + (S.sel.h - m) / 2), w: m, h: m };
+      }
+    }
+    hideHint(true); savePrefs(); syncButtons(); layout(); schedule();
+    if (id === 'full' && S.direct && viaKey !== false) takeNow();
   }
   function startRec() {
     if (!S || !S.sel || S.busy || S.sel.w < 32 || S.sel.h < 32) return;
     S.busy = true;
     post({ action: 'record', x: S.sel.x, y: S.sel.y, w: S.sel.w, h: S.sel.h, full: isFull(),
-      mic: S.rec.mic, cursor: S.rec.cursor, countdown: S.rec.countdown });
+      mic: S.rec.mic, cursor: S.rec.cursor, countdown: S.rec.countdown, fmt: S.rec.fmt, shape: S.shape });
   }
+  // the selection is final: photo is copied and saved, video starts recording
+  function takeNow() { if (!S || !S.sel) return; if (S.mode === 'video') startRec(); else finish(true); }
   document.addEventListener('click', function (e) {
-    var m = e.target.closest && e.target.closest('.mode button');
-    if (m && S) setMode(m.dataset.mode);
+    if (!S || !e.target.closest) return;
+    var m = e.target.closest('.mode button'); if (m) { setMode(m.dataset.mode); return; }
+    var sh = e.target.closest('.shapes button'); if (sh) { setShape(sh.dataset.shape); return; }
+    var o = e.target.closest('.opt');
+    if (o) { if (o.dataset.opt === 'direct') toggleDirect(); else toggleRec(o.dataset.opt); return; }
+    var f = e.target.closest('.fmt button'); if (f) setFmt(f.dataset.fmt);
   });
   vbarEl.addEventListener('click', function (e) {
     var b = e.target.closest('.btn'); if (!b || !S) return;
     var id = b.dataset.id;
-    if (id === 'full') toggleFull();
-    else if (id === 'mic' || id === 'cursor' || id === 'countdown') toggleRec(id);
-    else if (id === 'record') startRec();
+    if (id === 'record') startRec();
     else if (id === 'close') post({ action: 'close' });
-  });
-  dockEl.addEventListener('click', function (e) {
-    var b = e.target.closest('.btn'); if (!b || !S) return;
-    if (b.dataset.id === 'fullNow') toggleFull();
   });
   actionsEl.addEventListener('click', function (e) {
     var b = e.target.closest('.btn'); if (!b) return;
@@ -872,6 +1106,12 @@
     x.setTransform(cw / s.w, 0, 0, ch / s.h, -s.x * cw / s.w, -s.y * ch / s.h);
     var si = { img: crop, k: k, ox: s.x, oy: s.y };
     S.objs.forEach(function (o) { drawObj(x, o, si); });
+    if (S.shape === 'circle') { // Daire: everything outside the circle becomes transparent in the PNG
+      x.setTransform(1, 0, 0, 1, 0, 0);
+      x.globalCompositeOperation = 'destination-in';
+      x.beginPath(); x.ellipse(cw / 2, ch / 2, cw / 2, ch / 2, 0, 0, Math.PI * 2); x.fill();
+      x.globalCompositeOperation = 'source-over';
+    }
     return c;
   }
   function finish(copy) {
@@ -908,9 +1148,10 @@
     var plain = !meta && !e.ctrlKey && !e.altKey, lk = key.toLowerCase();
     if (plain && S.video && lk === 'v') { e.preventDefault(); setMode(S.mode === 'video' ? 'photo' : 'video'); return; }
     if (plain && S.video && lk === 'f') { e.preventDefault(); setMode('photo'); return; }
+    if (plain && /^[1-5]$/.test(key)) { e.preventDefault(); setShape(SHAPES[+key - 1].id); return; }
+    if (plain && lk === 'd') { e.preventDefault(); toggleDirect(); return; }
     if (S.mode === 'video') { // recording options; the annotation shortcuts sleep in this mode
       if (key === 'Enter') { e.preventDefault(); startRec(); }
-      else if (plain && lk === 'a') { e.preventDefault(); toggleFull(); }
       else if (plain && lk === 'm') { e.preventDefault(); toggleRec('mic'); }
       else if (plain && lk === 'i') { e.preventDefault(); toggleRec('cursor'); }
       else if (plain && lk === 'g') { e.preventDefault(); toggleRec('countdown'); }
@@ -919,7 +1160,7 @@
     if (meta && key.toLowerCase() === 'z') { e.preventDefault(); if (e.shiftKey) redo(); else undo(); return; }
     if ((meta || e.ctrlKey) && key.toLowerCase() === 'c') { e.preventDefault(); finish(true); return; }
     if (meta && key.toLowerCase() === 's') { e.preventDefault(); finish(false); return; }
-    if (key === 'Enter') { e.preventDefault(); finish(true); return; }
+    if (key === 'Enter') { e.preventDefault(); if (!S.sel && S.shape === 'full') setShape('full', false); finish(true); return; }
     if (!meta && !e.ctrlKey && !e.altKey && S.sel) {
       var up = key.toUpperCase();
       for (var i = 0; i < TOOLS.length; i++) if (TOOLS[i].key === up) { e.preventDefault(); setTool(TOOLS[i].id); return; }
@@ -936,6 +1177,7 @@
   // begin(): show the interactive layer immediately (transparent: the native canvas under it shows the frozen screen).
   Shot.begin = function (o) {
     S = fresh(o);
+    if (S.shape === 'full') S.sel = { x: 0, y: 0, w: S.w, h: S.h };
     editor.style.display = 'none';
     hideHint(true);
     if (o.hint) showHint();
@@ -968,6 +1210,12 @@
     bg.removeAttribute('src');
   };
   Shot.setCrop = onCrop;
+  // window mode: visible windows, front to back, in screen points ({ x, y, w, h, app, title })
+  Shot.setWins = function (list) {
+    if (!S) return;
+    S.wins = Array.isArray(list) ? list : [];
+    if (S.shape === 'window' && S.mouse && !S.sel) { S.hov = winAt(S.mouse); layoutHover(); layoutDock(); }
+  };
   Shot.focus = function () { window.focus(); };
 
   // Test hook: build a selection plus a few annotations, optionally finish with save.

@@ -1,5 +1,11 @@
 -- Clipboard history panel (⌃V): copied text and images plus the screenshots folder,
 -- shown in a searchable webview with live previews.
+-- Videolar: every screen recording in config.recordingDir (newest first) as a poster grid with a detail
+-- rail and a lightbox player. Posters come from ffmpeg when installed (a frame at 10 %, plus a 10-frame
+-- strip for hover scrubbing), else from Quick Look (qlmanage -t); duration and size from ffprobe, else
+-- Spotlight (mdls), else from the player once the page has loaded the movie. All of it is cached in
+-- clipdata/vthumbs by inode + mtime + size, so a rename keeps its poster.
+-- API for rec.lua: M.openVideos(path?), M.videoInfo(path, cb({ poster, dur, w, h, size })).
 local Keep = require("keep")
 local M = {}
 
@@ -24,12 +30,18 @@ local THUMB_PX = 560
 local W, H = 1060, 660
 
 M.shotDir = require("config").screenshotDir
+M.recDir = require("config").recordingDir or (HOME .. "/Movies/Nimbstia")
+local VTHUMB_DIR = DATA_DIR .. "/vthumbs"
+local VLINK_DIR = DATA_DIR .. "/vlinks"
+local VMETA_FILE = VTHUMB_DIR .. "/meta.json"
+local VIDEO_EXT = { mov = true, mp4 = true, m4v = true, gif = true, webm = true }
+local VIDEO_MAX = 400
 
 local PB = require("pb") -- secret pasteboard types and password-manager apps live there
 local IMAGE_TYPES = { ["public.png"] = true, ["public.tiff"] = true, ["public.jpeg"] = true }
 local SHOT_EXT = { png = true, jpg = true, jpeg = true, heic = true }
 
-for _, d in ipairs({ DATA_DIR, IMG_DIR, THUMB_DIR }) do hs.fs.mkdir(d) end
+for _, d in ipairs({ DATA_DIR, IMG_DIR, THUMB_DIR, VTHUMB_DIR, VLINK_DIR }) do hs.fs.mkdir(d) end
 
 -- ---------------------------------------------------------------- helpers
 
@@ -232,6 +244,193 @@ local function pruneShots()
 end
 M.pruneShots = pruneShots
 
+-- ---------------------------------------------------------------- recordings folder (Videolar)
+
+local videos = {}
+local function findVideo(id) for _, v in ipairs(videos) do if v.id == id then return v end end end
+
+local vmeta = {}
+do
+  local ok, d = pcall(hs.json.read, VMETA_FILE)
+  if ok and type(d) == "table" then vmeta = d end
+end
+local vmetaTimer
+local function saveVmetaSoon()
+  if vmetaTimer then vmetaTimer:stop() end
+  vmetaTimer = hs.timer.doAfter(2, function() hs.json.write(vmeta, VMETA_FILE, false, true) end)
+end
+
+local function tool(name)
+  for _, d in ipairs({ "/opt/homebrew/bin/", "/usr/local/bin/" }) do
+    if hs.fs.attributes(d .. name) then return d .. name end
+  end
+  return nil
+end
+
+-- cache key: survives a rename (same inode), changes when the file is rewritten
+local function videoKey(path)
+  local a = hs.fs.attributes(path)
+  if not a then return nil end
+  return hs.hash.MD5(tostring(a.ino or path) .. ":" .. tostring(a.modification) .. ":" .. tostring(a.size))
+end
+
+local function sidecarOf(path)
+  if Rec and Rec.sidecar then return Rec.sidecar(path) end
+  local dir, name = path:match("^(.*)/([^/]+)$")
+  return dir and (dir .. "/." .. (name:gsub("%.[^.]+$", "")) .. ".nimbstia.json") or nil
+end
+
+local function scanVideos()
+  local list = {}
+  local ok, iter, dirObj = pcall(hs.fs.dir, M.recDir)
+  if ok and iter then
+    for f in iter, dirObj do
+      local ext = f:match("%.(%w+)$")
+      if f:sub(1, 1) ~= "." and ext and VIDEO_EXT[ext:lower()] then
+        local p = M.recDir .. "/" .. f
+        local a = hs.fs.attributes(p)
+        if a and a.mode == "file" and a.size > 0 then
+          table.insert(list, { id = "vid:" .. f, path = p, name = f, ext = ext:lower(), t = a.modification, size = a.size, key = videoKey(p) })
+        end
+      end
+    end
+  end
+  table.sort(list, function(a, b) if a.t ~= b.t then return a.t > b.t end return a.name < b.name end)
+  while #list > VIDEO_MAX do table.remove(list) end
+  videos = list
+end
+
+-- One background job per movie: duration and size, a poster and (with ffmpeg) a 10-frame strip.
+local VJOB = [[
+f="$1"; poster="$2"; strip="$3"; ff="$4"; fp="$5"; tmp="$6"
+if [ -n "$fp" ]; then "$fp" -v error -select_streams v:0 -show_entries stream=width,height:format=duration -of default=nw=1 "$f" 2>/dev/null
+else /usr/bin/mdls -name kMDItemDurationSeconds -name kMDItemPixelWidth -name kMDItemPixelHeight "$f" 2>/dev/null; fi
+if [ -n "$ff" ]; then
+  d=$("$ff" -i "$f" 2>&1 | sed -n 's/.*Duration: \([0-9]*\):\([0-9]*\):\([0-9.]*\).*/\1 \2 \3/p' | head -1 | awk '{printf "%.3f", $1*3600+$2*60+$3}')
+  echo "D=$d"
+  ss=$(awk -v d="$d" 'BEGIN{ if (d+0 > 1) printf "%.2f", d*0.1; else print 0 }')
+  "$ff" -y -loglevel error -ss "$ss" -i "$f" -frames:v 1 -vf "scale='min(640,iw)':-2" -q:v 4 "$poster" </dev/null
+  if [ -n "$d" ] && awk -v d="$d" 'BEGIN{exit !(d+0 > 0.5)}'; then
+    r=$(awk -v d="$d" 'BEGIN{printf "%.5f", 10/d}')
+    "$ff" -y -loglevel error -i "$f" -vf "fps=$r,scale=240:-2,tile=10x1" -frames:v 1 -q:v 5 "$strip" </dev/null && echo "S=10"
+  fi
+else
+  /usr/bin/qlmanage -t -s 640 -o "$tmp" "$f" >/dev/null 2>&1
+  png="$tmp/$(basename "$f").png"
+  [ -f "$png" ] && /usr/bin/sips -s format jpeg -s formatOptions 74 "$png" --out "$poster" >/dev/null 2>&1
+  rm -f "$png"
+fi
+]]
+
+local vQueue, vWaiting, vBusy = {}, {}, false -- vWaiting[key] = { callbacks }
+local onVideoReady -- set below, once the panel exists
+
+local function posterPath(key) return VTHUMB_DIR .. "/" .. key .. ".jpg" end
+local function stripPath(key) return VTHUMB_DIR .. "/" .. key .. ".strip.jpg" end
+
+local function parseMeta(out)
+  local m = {}
+  out = out or ""
+  m.w = tonumber(out:match("width=(%d+)")) or tonumber(out:match("kMDItemPixelWidth%s*=%s*(%d+)"))
+  m.h = tonumber(out:match("height=(%d+)")) or tonumber(out:match("kMDItemPixelHeight%s*=%s*(%d+)"))
+  m.dur = tonumber(out:match("duration=([%d.]+)")) or tonumber(out:match("D=([%d.]+)")) or tonumber(out:match("kMDItemDurationSeconds%s*=%s*([%d.]+)"))
+  m.frames = tonumber(out:match("S=(%d+)"))
+  return m
+end
+
+local function pumpVideos()
+  if vBusy then return end
+  local job = table.remove(vQueue, 1)
+  if not job then return end
+  vBusy = true
+  local tmp = VTHUMB_DIR .. "/ql"
+  hs.fs.mkdir(tmp)
+  local ff, fp = tool("ffmpeg"), tool("ffprobe")
+  M.videoTask = hs.task.new("/bin/sh", function(_, out)
+    vBusy = false
+    local m = parseMeta(out)
+    local old = vmeta[job.key] or {}
+    vmeta[job.key] = { dur = m.dur or old.dur, w = m.w or old.w, h = m.h or old.h, frames = m.frames, done = true }
+    saveVmetaSoon()
+    local cbs = vWaiting[job.key] or {}
+    vWaiting[job.key] = nil
+    for _, cb in ipairs(cbs) do pcall(cb) end
+    if onVideoReady then onVideoReady(job) end
+    pumpVideos()
+  end, { "-c", VJOB, "sh", job.path, posterPath(job.key), stripPath(job.key), ff or "", fp or "", tmp })
+  if not M.videoTask:start() then vBusy = false end
+end
+
+-- cb (optional) runs once the poster and the metadata exist
+local function queueVideo(path, key, cb)
+  if not key then return end
+  local m = vmeta[key]
+  if m and m.done and fileExists(posterPath(key)) then if cb then pcall(cb) end return end
+  if vWaiting[key] then if cb then table.insert(vWaiting[key], cb) end return end
+  vWaiting[key] = { cb }
+  table.insert(vQueue, { path = path, key = key })
+  pumpVideos()
+end
+
+local vUriCache = {}
+local function fileURI(p, mime)
+  local c = vUriCache[p]
+  if c then return c end
+  local d = readFile(p)
+  if not d then return nil end
+  c = "data:" .. mime .. ";base64," .. hs.base64.encode(d)
+  vUriCache[p] = c
+  return c
+end
+
+local function maskOf(path)
+  local raw = readFile(sidecarOf(path) or "")
+  if not raw then return nil end
+  local ok, d = pcall(hs.json.decode, raw)
+  return ok and type(d) == "table" and d.mask or nil
+end
+
+local function shortDir(path)
+  local d = path:match("^(.*)/[^/]+$") or path
+  if d:sub(1, #HOME) == HOME then d = "~" .. d:sub(#HOME + 1) end
+  return d
+end
+
+local function buildVideos()
+  local out = {}
+  for _, v in ipairs(videos) do
+    local m = v.key and vmeta[v.key] or {}
+    if v.mask == nil then v.mask = maskOf(v.path) or false end
+    table.insert(out, { id = v.id, name = v.name, ext = v.ext, t = v.t, size = v.size, dir = shortDir(v.path),
+      dur = m.dur, w = m.w, h = m.h, mask = v.mask or nil, frames = m.frames })
+  end
+  return out
+end
+
+-- Rec's result card: poster + metadata of one saved movie
+function M.videoInfo(path, cb)
+  local key = videoKey(path)
+  if not key then return end
+  queueVideo(path, key, function()
+    local m = vmeta[key] or {}
+    local a = hs.fs.attributes(path)
+    cb({ poster = fileURI(posterPath(key), "image/jpeg"), dur = m.dur, w = m.w, h = m.h, size = a and a.size })
+  end)
+end
+
+local function urlPath(p)
+  return (p:gsub("[^%w%-%._~/]", function(c) return string.format("%%%02X", c:byte()) end))
+end
+
+-- Move a file to the Trash under a free name; returns its new path (for undo) or nil.
+local function trashTo(path)
+  local name = path:match("[^/]+$")
+  local base, ext = name:match("^(.*)(%.[^.]+)$")
+  local dest, n = HOME .. "/.Trash/" .. name, 2
+  while hs.fs.attributes(dest) do dest = HOME .. "/.Trash/" .. (base or name) .. " " .. n .. (ext or ""); n = n + 1 end
+  return os.rename(path, dest) and dest or nil
+end
+
 -- ---------------------------------------------------------------- items sent to the page
 
 local currentItems = {}
@@ -328,14 +527,50 @@ local function sourceIcons()
   return out
 end
 
+-- Posters and scrub strips of the recordings, as data URIs, a few at a time.
+local vSent = {} -- id -> key already delivered
+local vPushTimer
+local function pushVideoThumbs()
+  if vPushTimer then vPushTimer:stop(); vPushTimer = nil end
+  local pending = {}
+  for _, v in ipairs(videos) do
+    if v.key and vSent[v.id] ~= v.key then
+      local m = vmeta[v.key]
+      if m and m.done then table.insert(pending, v) else queueVideo(v.path, v.key) end
+    end
+  end
+  local i = 1
+  local function step()
+    vPushTimer = nil
+    if not panel.visible then return end
+    local batch, n = {}, 0
+    while i <= #pending and n < 6 do
+      local v = pending[i]; i = i + 1
+      local m = vmeta[v.key] or {}
+      batch[v.id] = { p = fileURI(posterPath(v.key), "image/jpeg") or false,
+        s = m.frames and fileURI(stripPath(v.key), "image/jpeg") or nil, n = m.frames, dur = m.dur, w = m.w, h = m.h }
+      vSent[v.id] = v.key
+      n = n + 1
+    end
+    if n > 0 then panel:js("Clip.videoThumbs(" .. hs.json.encode(batch) .. ")") end
+    if i <= #pending then vPushTimer = hs.timer.doAfter(0.02, step) end
+  end
+  step()
+end
+
 local function pushItems(andOpen, selectId)
-  local json = hs.json.encode({ items = buildItems(), now = os.time(), select = selectId, apps = sourceIcons() })
+  local json = hs.json.encode({ items = buildItems(), videos = buildVideos(), recDir = shortDir(M.recDir .. "/x"), now = os.time(),
+    select = selectId, apps = sourceIcons(), gif = tool("ffmpeg") ~= nil })
   panel:js("Clip.setItems(" .. json .. ")" .. (andOpen and ";Clip.open()" or ""))
   pushThumbs()
+  pushVideoThumbs()
 end
 
 onThumbReady = function()
   if panel and panel.visible then pushThumbs() end
+end
+onVideoReady = function()
+  if panel and panel.visible then pushVideoThumbs() end
 end
 
 -- ---------------------------------------------------------------- actions from the page
@@ -368,8 +603,93 @@ local function bump(e, i)
   save()
 end
 
+-- Videolar actions (ids "vid:<file name>")
+local lastTrash = nil -- { from = original path, to = path in the Trash, side = sidecar pair } for Geri Al
+local function videoAction(p, msg)
+  local a = msg.action
+  if a == "vrecord" then
+    -- empty state: start a recording (Clipstia in video mode)
+    p:hide(false)
+    if Shot and Shot.start then Keep.after(0.2, function() Shot.start({ mode = "video" }) end) end
+    return
+  elseif a == "vundo" then
+    local t = lastTrash
+    lastTrash = nil
+    if t and not hs.fs.attributes(t.from) and os.rename(t.to, t.from) then
+      if t.sideTo then os.rename(t.sideTo, t.sideFrom) end
+      scanVideos(); pushItems(false, "vid:" .. t.from:match("[^/]+$"))
+      p:js("Clip.toast('Geri alındı')")
+    else
+      p:js("Clip.toast('Geri alınamadı')")
+    end
+    return
+  elseif a == "vfolder" then
+    hs.fs.mkdir(M.recDir); p:hide(false); hs.execute("open " .. shellQuote(M.recDir)); return
+  elseif a == "vmeta" then
+    -- the player read the duration / size the background job could not (no ffprobe, Spotlight not ready)
+    local v = findVideo(msg.id)
+    if v and v.key and tonumber(msg.dur) then
+      local m = vmeta[v.key] or {}
+      if not m.dur then m.dur = tonumber(msg.dur) end
+      if not m.w then m.w, m.h = tonumber(msg.w), tonumber(msg.h) end
+      vmeta[v.key] = m; saveVmetaSoon()
+    end
+    return
+  end
+  local v = findVideo(msg.id)
+  if not v or not hs.fs.attributes(v.path) then p:js("Clip.toast('Dosya bulunamadı')"); scanVideos(); pushItems(false); return end
+  if a == "vplay" then
+    -- the page plays file:// URLs below ~/.hammerspoon (its base URL): a hard link there, else the file itself
+    local link = VLINK_DIR .. "/" .. (v.key or hs.hash.MD5(v.path)) .. "." .. v.ext
+    local function send(path) p:js("Clip.vplay(" .. hs.json.encode({ id = v.id, src = "file://" .. urlPath(path) }) .. ")") end
+    if hs.fs.attributes(link) then return send(link) end
+    Keep.task("/bin/ln", function(code) send(code == 0 and link or v.path) end, { v.path, link })
+  elseif a == "vopen" then
+    p:hide(false); hs.execute("open " .. shellQuote(v.path))
+  elseif a == "vedit" then
+    if v.ext == "gif" then p:js("Clip.toast('GIF düzenlenemez: önce kaydı aç')"); return end
+    p:hide(false)
+    if Rec and Rec.openEditor then Keep.after(0.15, function() Rec.openEditor(v.path) end) end
+  elseif a == "vcopy" then
+    local ok = pcall(function()
+      local url = hs.sharing.fileURL(v.path)
+      if not url then error("no url") end
+      hs.pasteboard.writeObjects({ url })
+    end)
+    ownChange = hs.pasteboard.changeCount()
+    p:js(ok and "Clip.toast('Video panoya kopyalandı')" or "Clip.toast('Kopyalanamadı')")
+  elseif a == "vreveal" then
+    p:hide(false); hs.execute("open -R " .. shellQuote(v.path))
+  elseif a == "vrename" then
+    local name = type(msg.name) == "string" and msg.name or ""
+    name = name:gsub("[/:%c]", " "):gsub("^[%s%.]+", ""):gsub("%s+$", "")
+    name = name:gsub("%." .. v.ext .. "$", "")
+    if name == "" then p:js("Clip.toast('Ad boş olamaz')"); return end
+    if #name > 160 then name = name:sub(1, 160) end
+    local dest = M.recDir .. "/" .. name .. "." .. v.ext
+    if dest == v.path then return end
+    if hs.fs.attributes(dest) then p:js("Clip.toast('Bu adda bir video var')"); return end
+    local oldSide = sidecarOf(v.path)
+    if not os.rename(v.path, dest) then p:js("Clip.toast('Yeniden adlandırılamadı')"); return end
+    if oldSide and hs.fs.attributes(oldSide) then os.rename(oldSide, sidecarOf(dest)) end
+    scanVideos(); pushItems(false, "vid:" .. name .. "." .. v.ext)
+    p:js("Clip.toast('Yeniden adlandırıldı')")
+  elseif a == "vdelete" then
+    local side = sidecarOf(v.path)
+    local to = trashTo(v.path)
+    if not to then p:js("Clip.toast('Silinemedi')"); return end
+    local sideTo = side and hs.fs.attributes(side) and trashTo(side) or nil
+    lastTrash = { from = v.path, to = to, sideFrom = side, sideTo = sideTo }
+    scanVideos(); pushItems(false)
+    p:js("Clip.vdeleted(" .. hs.json.encode({ name = v.name }) .. ")")
+  end
+end
+
 local function handle(p, msg)
   local a, id = msg.action, msg.id
+  if type(a) == "string" and a:sub(1, 1) == "v" and (a == "vrecord" or a == "vundo" or a == "vfolder" or (type(id) == "string" and id:sub(1, 4) == "vid:")) then
+    return videoAction(p, msg)
+  end
   local e, idx = findEntry(id)
   if not e then e = findShot(id) end
   if not e then return end
@@ -436,14 +756,47 @@ local function handle(p, msg)
   end
 end
 
+local pendingVideo = nil -- Videolar'da Aç: the view (and the file) to show once the panel is up
 panel = Panel.new({
   name = "clip", html = HTML_FILE, w = W, h = H,
   onMessage = handle,
-  onShow = function() scanShots(); pushItems(true) end,
+  onShow = function()
+    scanShots(); scanVideos(); pushItems(true)
+    if pendingVideo then
+      local pv = pendingVideo
+      pendingVideo = nil
+      panel:js("Clip.openVideos(" .. hs.json.encode({ id = type(pv) == "string" and ("vid:" .. pv:match("[^/]+$")) or nil }) .. ")")
+    end
+  end,
 })
 M.panel = panel
+-- Reload the page with ~/.hammerspoon as its base URL: WebKit then lets it read file:// URLs below that
+-- folder, which is where the player's hard links to the recordings live (clipdata/vlinks).
+do
+  local page = readFile(HTML_FILE)
+  if page then pcall(function() panel.wv:html(Panel.inline(page), "file://" .. urlPath(BASE) .. "/") end) end
+end
 
 function M.toggle() panel:toggle() end
+
+-- path (optional): select that recording in the Videolar view
+function M.openVideos(path)
+  pendingVideo = path or true
+  if panel.visible then
+    panel.opts.onShow(panel)
+  else
+    panel:show()
+  end
+end
+
+-- Unassigned shortcut in the registry: open Pastia straight on Videolar.
+if Keys and Keys.define then
+  Keep.after(0, function()
+    Keys.define({ id = "videos", group = "Araçlar", label = "Pastia · Videolar (Ekran Kayıtları)", default = false, fn = function()
+      if panel.visible then panel:hide(true) else M.openVideos() end
+    end })
+  end)
+end
 
 -- ---------------------------------------------------------------- pasteboard watcher
 
@@ -518,6 +871,17 @@ M.shotWatcher = hs.pathwatcher.new(M.shotDir, function()
   end)
 end):start()
 
+-- Recordings folder: new recordings, exports, renames from Finder.
+hs.fs.mkdir(M.recDir)
+local vScanTimer
+M.recWatcher = hs.pathwatcher.new(M.recDir, function()
+  if vScanTimer then vScanTimer:stop() end
+  vScanTimer = hs.timer.doAfter(0.6, function()
+    scanVideos()
+    if panel.visible then pushItems(false) end
+  end)
+end):start()
+
 -- Clean up old unpinned screenshots at start and then a few times a day.
 M.pruneTimer = hs.timer.doEvery(6 * 3600, function()
   if pruneShots() > 0 then scanShots(); if panel.visible then pushItems(false) end end
@@ -540,6 +904,16 @@ Keep.after(1, function()
       dims[THUMB_DIR .. "/" .. f] = nil
     end
   end
+  -- recordings: posters for the newest, stale posters and player links go
+  scanVideos()
+  local vlive = {}
+  for i, v in ipairs(videos) do if v.key then vlive[v.key] = true; if i <= 24 then queueVideo(v.path, v.key) end end end
+  for f in hs.fs.dir(VTHUMB_DIR) do
+    local k = f:match("^(%x+)%.")
+    if k and not vlive[k] then os.remove(VTHUMB_DIR .. "/" .. f); vmeta[k] = nil end
+  end
+  for f in hs.fs.dir(VLINK_DIR) do if f:sub(1, 1) ~= "." then os.remove(VLINK_DIR .. "/" .. f) end end
+  saveVmetaSoon()
 end)
 
 save()

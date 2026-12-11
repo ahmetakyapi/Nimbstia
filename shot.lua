@@ -59,6 +59,40 @@ local function uniquePath()
   return path
 end
 
+local SHAPES = { area = true, full = true, window = true, square = true, circle = true }
+
+-- "/Users/a/Movies/Nimbstia" -> "~/Movies/Nimbstia"
+local function tilde(p)
+  if type(p) ~= "string" then return nil end
+  if p:sub(1, #HOME) == HOME then return "~" .. p:sub(#HOME + 1) end
+  return p
+end
+
+-- Visible standard windows on `screen`, front to back, in points relative to its top-left (window mode).
+-- Read before the overlay appears, so neither the overlay nor the freeze canvas is in the list.
+local function windowsOn(screen)
+  local out = {}
+  local f = screen:fullFrame()
+  local ok, list = pcall(hs.window.orderedWindows)
+  if not ok or type(list) ~= "table" then return out end
+  for _, w in ipairs(list) do
+    local okw, info = pcall(function()
+      if not w:isVisible() or w:isMinimized() then return nil end
+      local app = w:application()
+      if app and app:bundleID() == "org.hammerspoon.Hammerspoon" then return nil end
+      local wf = w:frame()
+      if not wf or wf.w < 40 or wf.h < 40 then return nil end
+      -- only windows that overlap this screen
+      if wf.x + wf.w <= f.x or wf.x >= f.x + f.w or wf.y + wf.h <= f.y or wf.y >= f.y + f.h then return nil end
+      return { x = math.floor(wf.x - f.x), y = math.floor(wf.y - f.y), w = math.floor(wf.w), h = math.floor(wf.h),
+        app = app and app:name() or "", title = (w:title() or ""):sub(1, 80) }
+    end)
+    if okw and info then table.insert(out, info) end
+    if #out >= 40 then break end
+  end
+  return out
+end
+
 local function restoreFocus()
   if prevWin and prevWin:application() then prevWin:focus()
   elseif prevApp then prevApp:activate() end
@@ -192,13 +226,15 @@ local function onMessage(msg)
     os.remove(TMP_IMG)
     Keep.after(1.5, function() if not M.visible then collectgarbage("collect") end end)
   elseif a == "recPrefs" then
-    -- the overlay remembers its last mode and the recording toggles
+    -- the overlay remembers its last mode, the capture mode, Doğrudan Al and the recording options
     hs.settings.set("rec.prefs", { mode = body.mode == "video" and "video" or "photo", mic = body.mic == true,
-      cursor = body.cursor == true, countdown = body.countdown ~= false })
+      cursor = body.cursor == true, countdown = body.countdown ~= false, fmt = body.fmt == "gif" and "gif" or "mp4" })
+    hs.settings.set("shot.prefs", { shape = SHAPES[body.shape] and body.shape or "area", direct = body.direct == true })
   elseif a == "record" then
     local screen = cur and cur.screen
     local rect = { x = tonumber(body.x) or 0, y = tonumber(body.y) or 0, w = tonumber(body.w) or 0, h = tonumber(body.h) or 0 }
-    local opts = { mic = body.mic == true, cursor = body.cursor == true, countdown = body.countdown ~= false }
+    local opts = { mic = body.mic == true, cursor = body.cursor == true, countdown = body.countdown ~= false,
+      mask = body.shape == "circle" and "circle" or nil }
     M.close(true)
     -- start once the overlay window is gone, so not even its fade is in the first frame
     Keep.after(0.12, function()
@@ -318,10 +354,31 @@ function M.start(opts)
     local rp = hs.settings.get("rec.prefs")
     rp = type(rp) == "table" and rp or {}
     local video = (Rec ~= nil) and not opts.noFreeze
-    local rec = { mic = rp.mic == true, cursor = rp.cursor == true, countdown = rp.countdown ~= false }
+    local rec = { mic = rp.mic == true, cursor = rp.cursor == true, countdown = rp.countdown ~= false, fmt = rp.fmt == "gif" and "gif" or "mp4" }
     local modeName = video and (opts.mode or rp.mode) == "video" and "video" or "photo"
-    js(string.format("Shot.begin({w:%d,h:%d,hint:%s,wins:[],video:%s,mode:%s,rec:%s})", math.floor(f.w), math.floor(f.h),
-      tostring(showHint), tostring(video), jsonStr(modeName), hs.json.encode(rec)))
+    local sp = hs.settings.get("shot.prefs")
+    sp = type(sp) == "table" and sp or {}
+    local shape = opts.noFreeze and "area" or (opts.shape or (SHAPES[sp.shape] and sp.shape) or "area")
+    local stopKeys = "⌘."
+    if Keys and Keys.keys then
+      local okr, kr = pcall(Keys.keys, "rec")
+      local okc, kc = pcall(Keys.keys, "clipstia")
+      stopKeys = (okr and kr ~= "" and kr) or (okc and kc ~= "" and kc) or ""
+    end
+    local cfgOk, C = pcall(require, "config")
+    local init = { w = math.floor(f.w), h = math.floor(f.h), hint = showHint, video = video, mode = modeName, rec = rec,
+      shape = shape, direct = sp.direct == true, gif = Rec ~= nil and Rec.hasGif ~= nil and Rec.hasGif() or false, stopKeys = stopKeys,
+      dirs = { photo = tilde(OUT_DIR), video = tilde(cfgOk and type(C) == "table" and C.recordingDir or nil) } }
+    js("Shot.begin(" .. hs.json.encode(init) .. ")")
+    -- window mode: the frames are read right after the overlay is up (Hammerspoon's own windows are
+    -- skipped), so listing them never delays the freeze
+    if not opts.noFreeze then
+      Keep.after(0.03, function()
+        if s ~= session or not M.visible then return end
+        local wins = windowsOn(screen)
+        if #wins > 0 then js("Shot.setWins(" .. hs.json.encode(wins) .. ")") end
+      end)
+    end
   end
   if M.ready then begin() else pendingStart = begin end
 

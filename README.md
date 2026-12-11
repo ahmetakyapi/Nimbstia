@@ -63,7 +63,7 @@ Click the mark in the menu bar. Everything about your day sits in one popover: w
 
 <img src="assets/screens/clipboard-dark.png" width="880" alt="Pastia clipboard history">
 
-Text, links, colours, copied images and your screenshots folder — grouped by kind (text first, then screenshots, links and images; one click switches to days), newest first inside each group. Code is shown with syntax colours. Filter by kind and time, search, pin, edit in place, copy without closing (<kbd>Cmd</kbd> <kbd>C</kbd>) or paste (<kbd>↩</kbd>). Screenshots you have not pinned move to the Trash after 30 days.
+Text, links, colours, copied images and your screenshots folder — grouped by kind (text first, then screenshots, links and images; one click switches to days), newest first inside each group. Code is shown with syntax colours. Filter by kind and time, search, pin, edit in place, copy without closing (<kbd>Cmd</kbd> <kbd>C</kbd>) or paste (<kbd>↩</kbd>). Screenshots you have not pinned move to the Trash after 30 days. **Videolar** lists every screen recording as a poster grid by day: play it in place, scrub on hover, rename, copy, edit or move it to the Trash (with undo).
 
 ### Clipstia · screenshots and screen recording — <kbd>Cmd</kbd> <kbd>.</kbd>
 
@@ -71,7 +71,9 @@ Text, links, colours, copied images and your screenshots folder — grouped by k
 
 Freezes the screen — even with a menu open — then you drag the region and mark it up: pen, line, arrow, box, ellipse, marker, text, blur, numbered steps. <kbd>Ctrl</kbd> <kbd>C</kbd> saves **and** copies, <kbd>Cmd</kbd> <kbd>S</kbd> only saves.
 
-**Record instead of shoot.** Switch the same overlay to video, pick a region or the whole screen, choose microphone and cursor, and an optional 3-2-1 countdown starts it. A thin outline marks the area (never in the movie) and a red dot with the elapsed time sits in the menu bar. Press <kbd>Cmd</kbd> <kbd>.</kbd> again to stop. The editor opens on the recording: trim, add zooms that follow your clicks, click ripples and a smooth cursor, a background and padding, then export MP4 (or GIF with `ffmpeg`) to `~/Movies/Nimbstia`. Recordings stop on their own after `recordMaxMinutes` (30).
+**Capture modes.** Area, Full Screen, Window, Square and Circle (a round cut-out), for photos and videos alike; **Direct** takes the area the moment you let go.
+
+**Record instead of shoot.** Switch the same overlay to video, pick a mode, choose microphone and cursor, and an optional 3-2-1 countdown starts it. A thin outline marks the area (never in the movie) and a red dot with the elapsed time sits in the menu bar. A small control sits beside the area with the time, **Stop** and **Discard** (it is never in the movie); <kbd>Cmd</kbd> <kbd>.</kbd> stops too. The raw recording is saved to `~/Movies/Nimbstia` at once and a card shows where, with Edit, Copy, Show in Finder and Open in Videos. The editor opens on the recording: trim, add zooms that follow your clicks, click ripples and a smooth cursor, a background and padding, then export MP4 (or GIF with `ffmpeg`) to `~/Movies/Nimbstia`. Recordings stop on their own after `recordMaxMinutes` (30).
 
 ### Panestia · window layouts — <kbd>Ctrl</kbd> <kbd>Space</kbd>
 
@@ -212,7 +214,7 @@ status.lua          Nimbstia hub: menu bar icon + status popover (pulstia.html)
 claude.lua          Claude plan usage and open Claude Code sessions (read-only)
 clipboard.lua/.html Pastia: clipboard history
 shot.lua/.html      Clipstia: screenshot overlay and annotation editor
-rec.lua/.html       Clipstia screen recording and the video editor
+rec.lua/.html       Clipstia screen recording, the video editor and the stop control (rec.hud.html)
 vpn.lua             VPN clients: macOS services, FortiClient, Tailscale, Tunnelblick and app-based clients
 layouts.lua/.html   Panestia: window layouts
 projects.lua/.html  Repostia: project opener (+ bin/projects-scan.py)

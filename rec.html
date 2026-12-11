@@ -249,6 +249,7 @@ footer{border-top:1px solid var(--line);background:color-mix(in srgb,var(--top) 
         <div class="slider"><label for="pad">Kenar Boşluğu</label><output id="padV"></output><input type="range" id="pad" min="0" max="20" step="1"></div>
         <div class="slider"><label for="rad">Köşe Yuvarlaklığı</label><output id="radV"></output><input type="range" id="rad" min="0" max="40" step="1"></div>
         <div class="slider"><label for="shd">Gölge</label><output id="shdV"></output><input type="range" id="shd" min="0" max="100" step="5"></div>
+        <div class="row" style="margin-top:10px"><label>Daire Maske</label><button class="switch" id="circ" aria-label="Daire Maske"></button></div>
       </section>
       <section class="sec">
         <h3>En Boy Oranı</h3>
@@ -382,7 +383,7 @@ footer{border-top:1px solid var(--line);background:color-mix(in srgb,var(--top) 
   }
 
   // ------------------------------------------------------------------ state
-  var DEF_STYLE = { bg: 'sky', pad: 8, rad: 14, shd: 60, aspect: 'auto', smooth: true, csize: 100, ripples: true, autoZ: true, res: 1080, fps: 60, fmt: 'mp4' };
+  var DEF_STYLE = { bg: 'sky', pad: 8, rad: 14, shd: 60, aspect: 'auto', smooth: true, csize: 100, ripples: true, autoZ: true, res: 1080, fps: 60, fmt: 'mp4', mask: 'none' };
   var S = null; // the open recording
   var vid = $('#vid'), cv = $('#cv'), cx = cv.getContext('2d'), view = $('#view');
   var ACCENT = '#0ea5e9';
@@ -536,7 +537,9 @@ footer{border-top:1px solid var(--line);background:color-mix(in srgb,var(--top) 
     var pad = none ? 0 : st.pad / 100 * m;
     var sc = Math.min((W - 2 * pad) / vw, (H - 2 * pad) / vh);
     var dw = vw * sc, dh = vh * sc;
-    return { k: k, vw: vw, vh: vh, dx: (W - dw) / 2, dy: (H - dh) / 2, dw: dw, dh: dh, r: none ? 0 : st.rad * k * 1.4, none: none, b: b };
+    // Daire Maske (Clipstia's circle mode): the frame is clipped to a centred circle (the recording itself is square)
+    var circ = st.mask === 'circle';
+    return { k: k, vw: vw, vh: vh, dx: (W - dw) / 2, dy: (H - dh) / 2, dw: dw, dh: dh, r: circ ? Math.min(dw, dh) / 2 : none ? 0 : st.rad * k * 1.4, none: none, b: b, circ: circ };
   }
   var ARROW = [[0, 0], [0, 17], [4.1, 13.1], [6.9, 19.6], [9.7, 18.4], [7, 12.2], [12.4, 12.2]];
   function drawCursor(x, X, Y, s, press) {
@@ -557,12 +560,13 @@ footer{border-top:1px solid var(--line);background:color-mix(in srgb,var(--top) 
     if (!g.none && st.shd > 0) {
       var s = st.shd / 100;
       x.save(); x.shadowColor = 'rgba(8,10,20,' + (.16 + .3 * s) + ')'; x.shadowBlur = (14 + 50 * s) * g.k; x.shadowOffsetY = (6 + 22 * s) * g.k;
-      rr(x, g.dx, g.dy, g.dw, g.dh, g.r); x.fillStyle = '#000'; x.fill(); x.restore();
+      if (g.circ) { x.beginPath(); x.ellipse(g.dx + g.dw / 2, g.dy + g.dh / 2, g.r, g.r, 0, 0, Math.PI * 2); } else rr(x, g.dx, g.dy, g.dw, g.dh, g.r);
+      x.fillStyle = '#000'; x.fill(); x.restore();
     }
     var cam = S.cam ? track(S.cam, 3, t) : [1, .5, .5];
     var z = cam[0], half = .5 / z, cX = clamp(cam[1], half, 1 - half), cY = clamp(cam[2], half, 1 - half);
     var sw = g.vw / z, sh = g.vh / z, sx = cX * g.vw - sw / 2, sy = cY * g.vh - sh / 2;
-    x.save(); rr(x, g.dx, g.dy, g.dw, g.dh, g.r); x.clip();
+    x.save(); if (g.circ) { x.beginPath(); x.ellipse(g.dx + g.dw / 2, g.dy + g.dh / 2, g.r, g.r, 0, 0, Math.PI * 2); } else rr(x, g.dx, g.dy, g.dw, g.dh, g.r); x.clip();
     x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
     try { x.drawImage(video, sx, sy, sw, sh, g.dx, g.dy, g.dw, g.dh); } catch (e) {}
     var map = function (px, py) { return [g.dx + (px * g.vw - sx) / sw * g.dw, g.dy + (py * g.vh - sy) / sh * g.dh]; };
@@ -590,7 +594,7 @@ footer{border-top:1px solid var(--line);background:color-mix(in srgb,var(--top) 
     }
     x.restore();
     if (!g.none && g.r > 0) { // a hairline rim so light content does not melt into light backgrounds
-      x.save(); rr(x, g.dx + .5, g.dy + .5, g.dw - 1, g.dh - 1, g.r); x.lineWidth = 1; x.strokeStyle = 'rgba(0,0,0,.08)'; x.stroke(); x.restore();
+      x.save(); if (g.circ) { x.beginPath(); x.ellipse(g.dx + g.dw / 2, g.dy + g.dh / 2, g.r - .5, g.r - .5, 0, 0, Math.PI * 2); } else rr(x, g.dx + .5, g.dy + .5, g.dw - 1, g.dh - 1, g.r); x.lineWidth = 1; x.strokeStyle = 'rgba(0,0,0,.08)'; x.stroke(); x.restore();
     }
   }
 
@@ -720,6 +724,8 @@ footer{border-top:1px solid var(--line);background:color-mix(in srgb,var(--top) 
     Array.prototype.forEach.call($('#bgs').children, function (b) { b.classList.toggle('on', b.dataset.id === st.bg); });
     setRange('pad', st.pad, st.pad + '%'); setRange('rad', st.rad, st.rad + ' px'); setRange('shd', st.shd, st.shd + '%');
     ['pad', 'rad', 'shd'].forEach(function (k) { $('#' + k).disabled = none; });
+    $('#rad').disabled = none || st.mask === 'circle';
+    $('#circ').classList.toggle('on', st.mask === 'circle');
     segOn($('#aspect'), st.aspect);
     $('#autoZ').classList.toggle('on', st.autoZ);
     $('#smooth').classList.toggle('on', S.canSmooth && st.smooth);
@@ -783,6 +789,7 @@ footer{border-top:1px solid var(--line);background:color-mix(in srgb,var(--top) 
     S.selZoom = null; changed(true);
   });
   $('#smooth').addEventListener('click', function () { commit(); S.style.smooth = !S.style.smooth; changed(false); });
+  $('#circ').addEventListener('click', function () { commit(); S.style.mask = S.style.mask === 'circle' ? 'none' : 'circle'; changed(false); });
   $('#ripples').addEventListener('click', function () { commit(); S.style.ripples = !S.style.ripples; changed(false); });
   $('#zbox').addEventListener('click', function (e) {
     var z = selZoom(); if (!z) return;
@@ -1215,6 +1222,12 @@ footer{border-top:1px solid var(--line);background:color-mix(in srgb,var(--top) 
   }
   function closeAsk() {
     if (!S) { post({ action: 'close', keep: false }); return; }
+    if (S.autoSaved && !S.saved && hist.length) {
+      vid.pause(); setPlayIcon();
+      openSheet('close', '<h2>Düzenlemeler Kaybolsun mu?</h2><p class="sub">Ham kayıt Videolar’da duruyor. Yalnız dışa aktarmadığın düzenlemeler kaybolur.</p>' +
+        '<div class="acts"><div class="grow"></div><button class="btn quiet" data-act="cancel" data-focus>Vazgeç</button><button class="btn primary" data-act="finish">Kapat</button></div>');
+      return;
+    }
     if (S.saved || S.rawSaved) { post({ action: 'close', keep: false }); return; }
     vid.pause(); setPlayIcon();
     openSheet('close', '<h2>Kayıt Kapatılsın mı?</h2><p class="sub">Dışa aktarmadığın düzenlemeler kaybolur. Ham kaydı olduğu gibi saklayabilirsin.</p>' +
@@ -1237,6 +1250,7 @@ footer{border-top:1px solid var(--line);background:color-mix(in srgb,var(--top) 
     else if (act === 'keep') post({ action: 'close', keep: true });
     else if (act === 'discard') post({ action: 'close', keep: false });
     else if (act === 'reveal') post({ action: 'reveal', path: S.saved });
+    else if (act === 'videos') post({ action: 'videos' });
     else if (act === 'finish') post({ action: 'close', keep: false });
     else if (act === 'raw') { closeSheet(); post({ action: 'saveRaw' }); }
   });
@@ -1321,10 +1335,16 @@ footer{border-top:1px solid var(--line);background:color-mix(in srgb,var(--top) 
   Rec.load = function (o) {
     readAccent();
     var st = Object.assign({}, DEF_STYLE, o.style || {});
+    // the mask belongs to the recording (Clipstia's circle mode), never to the remembered style;
+    // the format chosen in the Clipstia bar is the export default
+    st.mask = o.mask === 'circle' ? 'circle' : 'none';
+    if (o.fmt === 'gif' || o.fmt === 'mp4') st.fmt = o.fmt;
     S = { src: o.src, w: o.w || 0, h: o.h || 0, scale: o.scale || 2, span: o.span || 0, mic: !!o.mic, cursorBaked: !!o.cursorBaked,
       rawClicks: o.clicks || [], rawMoves: o.moves || [], gif: !!o.gif, style: st, clips: [], zooms: [], selClip: 0, selZoom: null,
-      playT: 0, loaded: false, dur: 0 };
+      playT: 0, loaded: false, dur: 0, autoSaved: o.autoSaved || null, rawSaved: o.autoSaved ? o.autoSaved.path : null };
     hist = []; fut = []; syncUndo();
+    // a saved recording: the raw movie is already in the recordings folder, so nothing to keep by hand
+    $('#raw').style.display = o.autoSaved ? 'none' : '';
     buildBgTiles();
     $('#meta').textContent = 'Yükleniyor…';
     $('#skel').style.display = ''; cv.style.opacity = 0;
@@ -1349,6 +1369,7 @@ footer{border-top:1px solid var(--line);background:color-mix(in srgb,var(--top) 
     buildTracks();
     var meta = fmt(D, false) + ' · ' + srcW() + ' × ' + srcH();
     if (S.mic) meta += ' · Mikrofon';
+    if (S.autoSaved) meta += ' · Ham kayıt: ' + S.autoSaved.dir;
     $('#meta').textContent = meta;
     $('#skel').style.display = 'none'; cv.style.opacity = 1;
     vid.currentTime = 0;
@@ -1373,7 +1394,7 @@ footer{border-top:1px solid var(--line);background:color-mix(in srgb,var(--top) 
     EX = null;
     openSheet('done', '<div class="done-ic nb-pop"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>' +
       '<h2>' + (gifDone ? 'GIF Kaydedildi' : 'Video Kaydedildi') + '</h2><div class="fname"></div><p class="sub">Dosya panoya da kopyalandı; istediğin yere yapıştırabilirsin.</p>' +
-      '<div class="acts"><button class="btn quiet" data-act="cancel">Düzenlemeye Dön</button><div class="grow"></div><button class="btn" data-act="reveal">Finder’da Göster</button><button class="btn primary" data-act="finish" data-focus>Bitti</button></div>');
+      '<div class="acts"><button class="btn quiet" data-act="cancel">Düzenlemeye Dön</button><div class="grow"></div><button class="btn" data-act="reveal">Finder’da Göster</button><button class="btn" data-act="videos">Videolar’da Aç</button><button class="btn primary" data-act="finish" data-focus>Bitti</button></div>');
     scrim.querySelector('.fname').textContent = o.name;
   };
   Rec.rawSaved = function (o) { S.rawSaved = o.path; if (window.NB) NB.confirm($('#raw')); toast('Ham kayıt saklandı · ' + o.name); };

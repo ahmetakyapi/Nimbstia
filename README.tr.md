@@ -57,7 +57,7 @@ Menü çubuğundaki işarete tıkla. Günün her şeyi tek bir panoda: VPN ve ge
 
 <img src="assets/screens/clipboard-dark.png" width="880" alt="Pastia pano geçmişi">
 
-Metin, bağlantı, renk, kopyalanan görseller ve ekran görüntüleri klasörü — türe göre gruplu (önce metin, sonra ekran görüntüsü, bağlantı ve görsel; tek tıkla günlere göre gruplamaya geçilir), her grupta en yeni üstte. Kod, sözdizimi renkleriyle gösterilir. Tür ve zamana göre filtrele, ara, sabitle, yerinde düzenle; paneli kapatmadan kopyala (<kbd>Cmd</kbd> <kbd>C</kbd>) ya da yapıştır (<kbd>↩</kbd>). Sabitlemediğin ekran görüntüleri 30 gün sonra Çöp Sepeti'ne taşınır.
+Metin, bağlantı, renk, kopyalanan görseller ve ekran görüntüleri klasörü — türe göre gruplu (önce metin, sonra ekran görüntüsü, bağlantı ve görsel; tek tıkla günlere göre gruplamaya geçilir), her grupta en yeni üstte. Kod, sözdizimi renkleriyle gösterilir. Tür ve zamana göre filtrele, ara, sabitle, yerinde düzenle; paneli kapatmadan kopyala (<kbd>Cmd</kbd> <kbd>C</kbd>) ya da yapıştır (<kbd>↩</kbd>). Sabitlemediğin ekran görüntüleri 30 gün sonra Çöp Sepeti'ne taşınır. **Videolar** bütün ekran kayıtlarını günlere göre kapak görselli bir ızgarada listeler: yerinde oynat, üzerinde gezinerek önizle, yeniden adlandır, kopyala, düzenle ya da Çöp Sepeti'ne taşı (geri alınabilir).
 
 ### Clipstia · ekran görüntüsü ve ekran kaydı — <kbd>Cmd</kbd> <kbd>.</kbd>
 
@@ -65,7 +65,9 @@ Metin, bağlantı, renk, kopyalanan görseller ve ekran görüntüleri klasörü
 
 Ekranı dondurur — açık bir menü varken bile — sonra alanı sürükleyip işaretlersin: kalem, çizgi, ok, kutu, elips, işaretleyici, metin, bulanıklaştırma, numaralı adımlar. <kbd>Ctrl</kbd> <kbd>C</kbd> kaydeder **ve** kopyalar, <kbd>Cmd</kbd> <kbd>S</kbd> yalnız kaydeder.
 
-**Fotoğraf yerine video.** Aynı katmanı videoya çevir, bir alan ya da bütün ekranı seç, mikrofonu ve imleci belirle; isteğe bağlı 3-2-1 geri sayımla kayıt başlar. İnce bir çerçeve alanı gösterir (videoya girmez), menü çubuğunda kırmızı nokta ve geçen süre durur. Durdurmak için yine <kbd>Cmd</kbd> <kbd>.</kbd>. Ardından düzenleyici açılır: kırp, tıklamalarını izleyen yakınlaştırmalar, tıklama halkaları ve yumuşak imleç ekle, zemin ve boşluk ver, MP4 (`ffmpeg` varsa GIF) olarak `~/Movies/Nimbstia` klasörüne aktar. Kayıt `recordMaxMinutes` (30) dakikada kendiliğinden biter.
+**Çekim biçimleri.** Alan, Tam Ekran, Pencere, Kare ve Daire (yuvarlak kesim), fotoğrafta da videoda da; **Doğrudan Al** alanı bırakır bırakmaz çeker.
+
+**Fotoğraf yerine video.** Aynı katmanı videoya çevir, bir biçim seç, mikrofonu ve imleci belirle; isteğe bağlı 3-2-1 geri sayımla kayıt başlar. İnce bir çerçeve alanı gösterir (videoya girmez), menü çubuğunda kırmızı nokta ve geçen süre durur. Alanın yanında süreyi, **Durdur** ve **Vazgeç** düğmelerini gösteren küçük bir kontrol durur (videoya girmez); <kbd>Cmd</kbd> <kbd>.</kbd> de durdurur. Ham kayıt hemen `~/Movies/Nimbstia` klasörüne kaydedilir, bir kart nereye kaydedildiğini gösterir: Düzenle, Kopyala, Finder'da Göster, Videolar'da Aç. Ardından düzenleyici açılır: kırp, tıklamalarını izleyen yakınlaştırmalar, tıklama halkaları ve yumuşak imleç ekle, zemin ve boşluk ver, MP4 (`ffmpeg` varsa GIF) olarak `~/Movies/Nimbstia` klasörüne aktar. Kayıt `recordMaxMinutes` (30) dakikada kendiliğinden biter.
 
 ### Panestia · pencere düzenleri — <kbd>Ctrl</kbd> <kbd>Space</kbd>
 
