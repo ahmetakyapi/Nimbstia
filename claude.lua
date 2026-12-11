@@ -2,6 +2,7 @@
 -- Claude Code itself keeps up to date (~/.claude.json → cachedUsageUtilization, ~/.claude/sessions/*.json).
 -- Read-only, local, no network. Parsing is cached by file modification time.
 local M = {}
+local Keep = require("keep")
 
 local HOME = os.getenv("HOME")
 local STATE = HOME .. "/.claude.json"
@@ -11,6 +12,7 @@ local SESSIONS = HOME .. "/.claude/sessions"
 local RATE_LIMITS = HOME .. "/.claude/cache/rate-limits.json"
 
 local cache = { mtime = nil, data = nil }
+local rateCache = {}
 
 local function parseTime(iso)
   if type(iso) ~= "string" then return nil end
@@ -53,7 +55,7 @@ local function pct(t)
   if type(t) ~= "table" then return nil end
   for _, k in ipairs({ "utilization", "percent", "used_percentage", "used_percent", "usedPercent", "percentUsed" }) do
     local v = tonumber(t[k])
-    if v then return v end
+    if v and v >= 0 and v < math.huge then return math.min(100, v) end
   end
   return nil
 end
@@ -65,30 +67,37 @@ local function resets(t)
 end
 
 local function readRateLimits()
-  if not hs.fs.attributes(RATE_LIMITS) then return nil end
+  local a = hs.fs.attributes(RATE_LIMITS)
+  if not a then return nil end
+  -- The bridge uses an atomic rename, so two writes in the same second have different inodes.
+  if rateCache.mtime == a.modification and rateCache.ino == a.ino then return rateCache.data end
   local ok, d = pcall(hs.json.read, RATE_LIMITS)
-  if ok and type(d) == "table" and type(d.rate_limits) == "table" then return d end
+  if ok and type(d) == "table" and type(d.rate_limits) == "table" and next(d.rate_limits) then
+    rateCache = { mtime = a.modification, ino = a.ino, data = d }
+    return d
+  end
   return nil
 end
 
 -- { plan, fetchedAt, limits = { { label, percent, resetsAt, severity, weekly } } } or nil
 function M.usage()
-  local d = readState()
-  if not d then return nil end
+  local d, rl = readState(), readRateLimits()
+  if not d and not rl then return nil end
+  d = d or {}
   -- Both sources can exist at once: ~/.claude.json is refreshed only now and then, while the status
   -- line rewrites rate-limits.json after every response. Take whichever was fetched last.
   local u = d.cachedUsageUtilization or d.cachedUsage or d.usageUtilization
   if type(u) ~= "table" then u = nil end
-  local rl = readRateLimits()
   if rl then
     local rlMs = (tonumber(rl.fetchedAt) or 0) * 1000
     local uMs = u and tonumber(u.fetchedAtMs or u.fetched_at_ms) or 0
     if not u or rlMs >= uMs then u = { utilization = rl.rate_limits, fetchedAtMs = rlMs > 0 and rlMs or nil } end
   end
-  local acc = d.oauthAccount or {}
+  local acc = type(d.oauthAccount) == "table" and d.oauthAccount or {}
   local out = { plan = acc.planDisplayName, limits = {},
     fetchedAt = type(u) == "table" and tonumber(u.fetchedAtMs or u.fetched_at_ms) and math.floor(tonumber(u.fetchedAtMs or u.fetched_at_ms) / 1000) or nil }
   local util = type(u) == "table" and (u.utilization or u) or {}
+  if type(util) ~= "table" then util = {} end
   -- the rolling session window first, then the weekly limits
   local fh = util.five_hour or util.fiveHour
   if pct(fh) then table.insert(out.limits, { label = "Oturum Limiti", percent = pct(fh), resetsAt = resets(fh) }) end
@@ -98,7 +107,7 @@ function M.usage()
     if p and (l.is_active ~= false or p > 0) then
       local all = l.kind == nil or l.kind == "weekly_all" or l.kind == "seven_day"
       local model = type(l.scope) == "table" and type(l.scope.model) == "table" and l.scope.model.display_name
-      local label = all and "Haftalık Limit" or (model and ("Haftalık · " .. model) or "Haftalık")
+      local label = all and "Haftalık Limit" or (type(model) == "string" and ("Haftalık · " .. model) or "Haftalık")
       table.insert(out.limits, { label = label, percent = p, resetsAt = resets(l), severity = l.severity, weekly = all })
       weeklySeen = weeklySeen or all
     end
@@ -128,8 +137,7 @@ end
 -- Shape of the usage block, for bug reports: key names and value types only, never values.
 --   hs -c 'return require("claude").debug()'
 function M.debug()
-  local d = readState()
-  if not d then return "~/.claude.json okunamadı" end
+  local d = readState() or {}
   local function shape(t, depth)
     if type(t) ~= "table" then return type(t) end
     if depth > 3 then return "{…}" end
@@ -141,7 +149,7 @@ function M.debug()
   local keys = {}
   for k in pairs(d) do if tostring(k):lower():match("usage") or tostring(k):lower():match("limit") then table.insert(keys, k) end end
   table.sort(keys)
-  local out = { "plan: " .. tostring((d.oauthAccount or {}).planDisplayName) }
+  local out = { "plan: " .. type(type(d.oauthAccount) == "table" and d.oauthAccount.planDisplayName or nil) }
   for _, k in ipairs(keys) do table.insert(out, k .. ": " .. shape(d[k], 0)) end
   local rl = readRateLimits()
   table.insert(out, "rate-limits.json: " .. (rl and shape(rl, 0) or "yok"))
@@ -160,7 +168,7 @@ local function midnight()
 end
 
 function M.record(percent, fetchedAt)
-  if not percent or not fetchedAt then return end
+  if not percent or not fetchedAt or fetchedAt < os.time() - 14 * 86400 then return end
   local log = hs.settings.get(LOG_KEY) or {}
   local last = log[#log]
   if last and last.t == fetchedAt then return end
@@ -194,7 +202,7 @@ local PACE_KEY = "nimbstia.claudePace"
 local PACE_SPAN, PACE_MIN = 45 * 60, 5 * 60
 
 function M.track(key, percent, resetsAt, fetchedAt)
-  if not key or not percent or not fetchedAt then return end
+  if not key or not percent or not fetchedAt or fetchedAt < os.time() - 6 * 3600 then return end
   local all = hs.settings.get(PACE_KEY) or {}
   local log = all[key] or {}
   local last = log[#log]
@@ -237,42 +245,52 @@ function M.peak()
   return best
 end
 
--- Open Claude Code sessions (processes that are still alive), busy ones first.
-function M.sessions()
+-- The hub can receive several updates per second. Avoid running ps on every repaint.
+local sessionsAt, recentSessions, reading = 0, {}, false
+function M.sessions(onChange)
+  local now = os.time()
+  if reading or (now >= sessionsAt and now - sessionsAt < 5) then return recentSessions end
   local list, pids = {}, {}
+  sessionsAt = now
   local ok, iter, dirObj = pcall(hs.fs.dir, SESSIONS)
-  if not ok or not iter then return list end
+  if not ok or not iter then recentSessions = {}; return recentSessions end
   for f in iter, dirObj do
     if f:match("^%d+%.json$") then
       local okj, s = pcall(hs.json.read, SESSIONS .. "/" .. f)
-      if okj and type(s) == "table" and s.pid then
+      if okj and type(s) == "table" and type(s.pid) == "number" and s.pid > 0 and s.pid % 1 == 0 then
         table.insert(list, s)
         table.insert(pids, tostring(math.floor(s.pid)))
       end
     end
   end
-  if #list == 0 then return list end
+  if #list == 0 then recentSessions = {}; return recentSessions end
   -- One ps call tells which of them are still running (session files of crashed processes linger).
-  local out = hs.execute("/bin/ps -o pid= -p " .. table.concat(pids, ",")) or ""
-  local alive = {}
-  for pid in out:gmatch("%d+") do alive[pid] = true end
-  local res = {}
-  for _, s in ipairs(list) do
-    if alive[tostring(math.floor(s.pid))] then
-      table.insert(res, {
-        name = s.name or ("oturum " .. s.pid),
-        busy = s.status == "busy",
-        cwd = s.cwd,
-        url = s.bridgeSessionId and ("https://claude.ai/code/" .. s.bridgeSessionId) or nil,
-        updated = s.statusUpdatedAt and math.floor(s.statusUpdatedAt / 1000) or nil,
-      })
+  reading = true
+  Keep.timedTask(3, "/bin/ps", function(code, out)
+    reading = false
+    if code ~= 0 and code ~= 1 then return end
+    local alive = {}
+    for pid in out:gmatch("%d+") do alive[pid] = true end
+    local res = {}
+    for _, s in ipairs(list) do
+      if alive[tostring(math.floor(s.pid))] then
+        table.insert(res, {
+          name = type(s.name) == "string" and s.name or ("oturum " .. s.pid),
+          busy = s.status == "busy",
+          cwd = type(s.cwd) == "string" and s.cwd or nil,
+          url = type(s.bridgeSessionId) == "string" and ("https://claude.ai/code/" .. s.bridgeSessionId) or nil,
+          updated = tonumber(s.statusUpdatedAt) and math.floor(tonumber(s.statusUpdatedAt) / 1000) or nil,
+        })
+      end
     end
-  end
-  table.sort(res, function(a, b)
-    if a.busy ~= b.busy then return a.busy end
-    return (a.updated or 0) > (b.updated or 0)
-  end)
-  return res
+    table.sort(res, function(a, b)
+      if a.busy ~= b.busy then return a.busy end
+      return (a.updated or 0) > (b.updated or 0)
+    end)
+    recentSessions = res
+    if onChange then onChange() end
+  end, { "-o", "pid=", "-p", table.concat(pids, ",") })
+  return recentSessions
 end
 
 return M

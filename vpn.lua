@@ -9,6 +9,7 @@
 --   none                   no button
 -- `python3 bin/setup.py detect` lists the clients and service names on a Mac.
 local M = {}
+local Keep = require("keep")
 
 local APPS = {
   forticlient = { name = "FortiClient", bid = "com.fortinet.FortiClient" },
@@ -92,16 +93,16 @@ function M.run(dev, connect, done)
   elseif kind == "cli" then
     local bin = tailscaleBin()
     if not bin then return done(false, "Tailscale komutu bulunamadı") end
-    local t = hs.task.new(bin, function(code, _, err)
+    Keep.timedTask(30, bin, function(code, _, err)
       if code == 0 then done(true) else done(false, "Tailscale: " .. ((err or ""):match("[^\n]+") or ("çıkış " .. code))) end
     end, { connect and "up" or "down" })
-    if not (t and t:start()) then done(false, "Tailscale başlatılamadı") end
   elseif kind == "script" then
     local profile = vpnCfg(dev).profile
     if type(profile) ~= "string" or profile == "" then return done(false, "Tunnelblick için profile ayarı gerekli") end
     local verb = connect and "connect" or "disconnect"
-    local ok, _, raw = hs.osascript.applescript('tell application "Tunnelblick" to ' .. verb .. " " .. asString(profile))
-    if ok then done(true) else done(false, "Tunnelblick yanıt vermedi" .. (raw and raw.NSAppleScriptErrorBriefMessage and (": " .. raw.NSAppleScriptErrorBriefMessage) or "")) end
+    Keep.timedTask(30, "/usr/bin/osascript", function(code)
+      if code == 0 then done(true) else done(false, "Tunnelblick yanıt vermedi") end
+    end, { "-e", 'tell application "Tunnelblick" to ' .. verb .. " " .. asString(profile) })
   else
     done(false, "bu istemci status.lua'da yürütülür") -- nc / forti / none never reach here
   end

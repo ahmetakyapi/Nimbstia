@@ -103,10 +103,20 @@ function Panel.inline(html)
   return html
 end
 
--- opts: name (JS message handler), html (file path), w, h, onMessage(panel, body), onShow(panel),
+-- opts: name (JS message handler), html (file path), baseURL?, lazy?, w, h, onMessage(panel, body), onShow(panel),
 --       position(panel, w, h) -> frame (optional; default: centred on the focused window's screen)
 function Panel.new(opts)
   local self = setmetatable({ opts = opts, ready = false, visible = false, pendingOpen = false }, Panel)
+  table.insert(all, self)
+  if not opts.lazy then self:_load() end
+  return self
+end
+
+-- A cold panel owns no WebKit window. Queue at most one open until its page is ready.
+function Panel:_load()
+  if self.wv then return end
+  local opts = self.opts
+  local page = assert(readFile(opts.html), "Missing panel: " .. opts.html)
   local uc = hs.webview.usercontent.new(opts.name)
   uc:setCallback(function(msg)
     local body = msg.body or {}
@@ -134,10 +144,8 @@ function Panel.new(opts)
     :windowCallback(function(action, _, state)
       if action == "focusChange" and state == false and self.visible then self:hide(false) end
     end)
-  local page = readFile(opts.html)
-  self.wv:html(page and Panel.inline(page) or ("<body>" .. opts.html .. " missing</body>"))
-  table.insert(all, self)
-  return self
+  if opts.baseURL then self.wv:html(Panel.inline(page), opts.baseURL)
+  else self.wv:html(Panel.inline(page)) end
 end
 
 function Panel:js(code)
@@ -169,6 +177,15 @@ function Panel:_present()
 end
 
 function Panel:show()
+  if not self.wv then
+    local ok, err = pcall(self._load, self)
+    if not ok then
+      self.wv, self.uc = nil, nil
+      print(self.opts.name .. ": " .. tostring(err))
+      hs.alert.show("Panel açılamadı · " .. self.opts.name, 2)
+      return
+    end
+  end
   self.prevWin = hs.window.focusedWindow()
   self.prevApp = hs.application.frontmostApplication()
   self.visible = true

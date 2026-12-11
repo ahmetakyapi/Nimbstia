@@ -15,7 +15,7 @@ local M = {}
 local DIR = os.getenv("HOME") .. "/.hammerspoon"
 local GIT = "/usr/bin/git"
 local CHECK_EVERY = 6 * 3600
-local CHECK_ON_OPEN_AFTER = 5 * 60
+local CHECK_ON_OPEN_AFTER = 30 * 60
 local GIT_TIMEOUT = { fetch = 40, pull = 90, default = 15 } -- seconds; a hung git must never block updates for good
 local MAX_SUBJECTS = 5
 
@@ -29,15 +29,16 @@ local function changed() if onChange then onChange() end end
 local function git(args, cb)
   local full = { "GIT_TERMINAL_PROMPT=0", GIT, "-C", DIR }
   for _, a in ipairs(args) do table.insert(full, a) end
-  local done = false
+  local done, watchdog = false, nil
   local function finish(ok, out, err)
     if done then return end
     done = true
+    Keep.cancel(watchdog)
     cb(ok, out or "", err or "")
   end
   local t = Keep.task("/usr/bin/env", function(code, out, err) finish(code == 0, out, err) end, full)
   if not t then return finish(false, "", "git could not start") end
-  Keep.after(GIT_TIMEOUT[args[1]] or GIT_TIMEOUT.default, function()
+  watchdog = Keep.after(GIT_TIMEOUT[args[1]] or GIT_TIMEOUT.default, function()
     if done then return end
     local pid = t:isRunning() and t:pid() or nil
     if pid then
@@ -49,6 +50,8 @@ local function git(args, cb)
 end
 
 local function trim(s) return (s:gsub("^%s+", ""):gsub("%s+$", "")) end
+
+function M.updating() return state.updating end
 
 function M.enabled()
   return Config.updateCheck ~= false and hs.fs.attributes(DIR .. "/.git", "mode") ~= nil
@@ -104,8 +107,16 @@ local function fail(msg)
   Keep.after(8, function() if state.error == msg then state.error = nil; changed() end end)
 end
 
+-- Never reload away a capture, an export or an editor with unsaved work.
+function M.canReload()
+  return not ((Rec and (Rec.active or (Rec.isEditorOpen and Rec.isEditorOpen())))
+    or (Shot and (Shot.visible or (Shot.isExporting and Shot.isExporting()))))
+end
+
 function M.apply()
   if not M.enabled() or state.updating then return end
+  if state.checking then return hs.alert.show("Güncelleme kontrolü sürüyor", 1.5) end
+  if not M.canReload() then return hs.alert.show("Önce Clipstia işlemini tamamla", 2) end
   state.updating, state.error = true, nil
   changed()
   git({ "rev-parse", "--abbrev-ref", "HEAD" }, function(ok, branch)
@@ -124,7 +135,12 @@ function M.apply()
             local n = state.behind
             -- shown once after the reload (see M.start)
             hs.settings.set("nimbstia.updated", n > 0 and n or 1)
-            local function reload() hs.reload() end
+            local function reload()
+              if M.canReload() then return hs.reload() end
+              state.updating, state.behind, state.subjects = false, 0, {}
+              changed()
+              hs.alert.show("Güncelleme hazır · Clipstia kapanınca Yeniden Yükle’ye bas", 3)
+            end
             -- the app icon is built from the logo: rebuild it only when its sources changed
             if files:find("assets/logo%.svg") or files:find("scripts/build%-app%.sh") or files:find("scripts/svg2png%.js") then
               local t = Keep.task("/bin/bash", reload, { DIR .. "/scripts/build-app.sh" })
@@ -147,8 +163,8 @@ function M.start(notify)
     hs.settings.clear("nimbstia.updated")
     hs.alert.show("Nimbstia Güncellendi · " .. tostring(n) .. " Değişiklik", 2.2)
   end
-  Keep.after(30, function() M.check(true) end)
-  M.timer = hs.timer.doEvery(CHECK_EVERY, function() M.check(true) end)
+  Keep.after(30, function() M.check(false) end)
+  M.timer = hs.timer.doEvery(CHECK_EVERY, function() M.check(false) end)
 end
 
 return M

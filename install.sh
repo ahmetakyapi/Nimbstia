@@ -8,6 +8,16 @@ DEST="$HOME/.hammerspoon"
 say() { printf '\033[1m▸ %s\033[0m\n' "$*"; }
 
 if [[ "$(uname -s)" != "Darwin" ]]; then echo "Nimbstia only runs on macOS." >&2; exit 1; fi
+version=$(sw_vers -productVersion)
+IFS=. read -r major minor _ <<< "$version"
+if (( major < 13 || (major == 13 && minor < 3) )); then
+  echo "Nimbstia requires macOS 13.3 or newer (found $version)." >&2
+  exit 1
+fi
+if ! git --version >/dev/null 2>&1 || ! /usr/bin/python3 --version >/dev/null 2>&1; then
+  echo "Install the Command Line Tools with xcode-select --install, then retry." >&2
+  exit 1
+fi
 
 if [[ ! -d "/Applications/Hammerspoon.app" && ! -d "$HOME/Applications/Hammerspoon.app" ]]; then
   if command -v brew >/dev/null 2>&1; then
@@ -19,17 +29,37 @@ if [[ ! -d "/Applications/Hammerspoon.app" && ! -d "$HOME/Applications/Hammerspo
   fi
 fi
 
-if [[ -d "$DEST/.git" ]] && git -C "$DEST" remote get-url origin 2>/dev/null | grep -qi "nimbstia"; then
+origin=$(git -C "$DEST" remote get-url origin 2>/dev/null || true)
+if [[ -d "$DEST/.git" ]] && [[ "$origin" =~ ^(https://github\.com/|git@github\.com:)ahmetakyapi/Nimbstia(\.git)?/?$ ]]; then
+  branch=$(git -C "$DEST" branch --show-current)
+  edits=$(git -C "$DEST" status --porcelain --untracked-files=no)
+  if [[ "$branch" != main || -n "$edits" ]]; then
+    echo "Local edits or a non-main branch in $DEST. No changes made." >&2
+    exit 1
+  fi
   say "Updating existing Nimbstia checkout"
-  git -C "$DEST" pull --ff-only
+  git -C "$DEST" pull --ff-only origin main
 else
-  if [[ -e "$DEST" ]]; then
+  # Stage on the same volume. A failed download must leave the running config in place.
+  stage=$(mktemp -d "$HOME/.nimbstia-install.XXXXXXXX")
+  say "Cloning Nimbstia"
+  if ! git clone --depth 1 --branch main "$REPO" "$stage"; then
+    rmdir "$stage" 2>/dev/null || true
+    exit 1
+  fi
+  test -f "$stage/init.lua"
+  cp "$stage/config.example.lua" "$stage/config.local.lua"
+  BACKUP=""
+  if [[ -e "$DEST" || -L "$DEST" ]]; then
     BACKUP="$DEST.backup-$(date +%Y%m%d-%H%M%S)"
+    if [[ -e "$BACKUP" || -L "$BACKUP" ]]; then echo "Backup already exists: $BACKUP" >&2; exit 1; fi
     say "Backing up current ~/.hammerspoon to $BACKUP"
     mv "$DEST" "$BACKUP"
   fi
-  say "Cloning Nimbstia"
-  git clone --depth 1 "$REPO" "$DEST"
+  if ! mv "$stage" "$DEST"; then
+    if [[ -n "$BACKUP" ]]; then mv "$BACKUP" "$DEST"; fi
+    exit 1
+  fi
 fi
 
 if [[ ! -f "$DEST/config.local.lua" ]]; then

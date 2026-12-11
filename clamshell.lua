@@ -106,12 +106,12 @@ function M.start()
   -- the flag on is not delayed: a lid closed right after plugging the cable must not win the race.
   local pending
   M.watcher = hs.screen.watcher.new(function()
-    if pending then pending:stop() end
+    Keep.cancel(pending)
     if M.wanted() and not M.applied then M.sync() end
     pending = Keep.after(1, M.sync)
   end):start()
   M.usb = hs.usb.watcher.new(function(dev)
-    if dev.eventType == "added" then nudgeDisplays() end
+    if dev.eventType == "added" and (M.enabled or awakeWanted()) then nudgeDisplays() end
   end):start()
   -- After a wake (lid opened, key pressed) re-check; macOS may have reset nothing, but displays may have changed.
   M.wake = hs.caffeinate.watcher.new(function(ev)

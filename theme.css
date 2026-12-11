@@ -2,9 +2,8 @@
    Panels link it with <link rel="stylesheet" href="theme.css">. Webview panels get it inlined by
    panel.lua (fonts as data URIs); file:// pages (shot.html, assets/*.html) load it as a file.
 
-   Direction: bright, friendly and glanceable, like good macOS widgets. Inter for everything people
-   read (built for screens, has Turkish and the ⌘⌥⌃⇧ key glyphs); Geist Mono only for code, hashes
-   and hosts.
+   Direction: bright, friendly and glanceable, like good macOS widgets. Use the native system family for UI and display, with the bundled variable face as a fallback.
+   Geist Mono is reserved for code, hashes and hosts.
 
    Aurora round (2026-11): the hub's light now reaches every panel.
      surfaces  light is a cool porcelain page with white cards that float on layered soft shadows;
@@ -24,8 +23,8 @@
 
 :root{
   /* type */
-  --font-ui:"Inter",-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",sans-serif;
-  --font-display:"Inter",-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",sans-serif;
+  --font-ui:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,"Inter",sans-serif;
+  --font-display:-apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,"Inter",sans-serif;
   --font-mono:"Geist Mono","SF Mono",ui-monospace,Menlo,monospace;
   --track-display:-.03em;   /* big numbers and titles */
   --track-title:-.014em;    /* card and row titles */
@@ -104,7 +103,7 @@
   --count-bg:rgba(22,26,45,.06);
 
   /* window canvas + how much of the tool colour the header glow takes */
-  --app-bg:linear-gradient(180deg,#f4f5f9 0,#eceef4 100%);
+  --app-bg:linear-gradient(155deg,#f7f9fc 0,#edf1f7 65%,#e8eef6 100%);
   --wash:none;
   --wash-1:20%; --tool-halo:16%;
 
@@ -116,19 +115,19 @@
 
 /* surfaces (dark): deep ink, light from above */
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#16171d; --bg2:#0f1014; --top:#1d1e26; --pane:#121318; --ctl:rgba(255,255,255,.07); --card:#1e2028;
+  --bg:#171b23; --bg2:#10151d; --top:#1e242f; --pane:#131820; --ctl:rgba(255,255,255,.07); --card:#202631;
   --group-bg:#191a21; --pv-bg:#0e0f13; --pv-card:#1c1e26;
   --line:rgba(255,255,255,.085); --line2:rgba(255,255,255,.15);
-  --text:#f4f5f9; --muted:#b6bac8; --faint:#8c91a3;
+  --text:#f4f5f9; --muted:#b6bac8; --faint:#a1a9ba;
   --hover:rgba(255,255,255,.055); --chip:rgba(255,255,255,.075); --seg-on:rgba(255,255,255,.14); --mark:rgba(255,196,0,.3);
   --ink:#333541; --on-ink:#ffffff; --ink-hover:#40434f; --ink-shadow:0 1px 0 rgba(255,255,255,.12) inset,0 6px 16px -4px rgba(0,0,0,.5);
   --tt-bg:var(--ink); --tt-fg:var(--on-ink); --tt-shadow:var(--ink-shadow),0 16px 36px -10px rgba(0,0,0,.45);
   --accent:#38bdf8; --accent-fill:#0273b6; --accent-hover:#0284c7; --accent-press:#0369a1; --accent-ink:#7dd3fc;
   --accent-soft:rgba(56,189,248,.13); --accent-line:rgba(56,189,248,.45); --accent-ring:rgba(56,189,248,.6); --on-accent:#ffffff;
-  --accent-grad:linear-gradient(180deg,#5ccbff 0%,#1ea7ee 100%);
-  --accent-shadow:0 1px 0 rgba(255,255,255,.4) inset,0 0 0 .5px rgba(125,211,252,.5),0 8px 22px -8px rgba(56,189,248,.65);
+  --accent-grad:linear-gradient(160deg,#94e0ff,#52bcf6 85%);
+  --accent-shadow:0 1px 0 rgba(255,255,255,.4) inset,0 0 0 .5px rgba(125,211,252,.5),0 6px 14px -8px rgba(56,189,248,.45);
   --sel-bg:linear-gradient(100deg,rgba(56,189,248,.2) 0%,rgba(56,189,248,.09) 60%,rgba(56,189,248,.06) 100%); --sel-line:rgba(56,189,248,.8);
-  --sel-glow:0 10px 26px -12px rgba(56,189,248,.6);
+  --sel-glow:0 7px 20px -12px rgba(56,189,248,.3);
   --kbd-bg:linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,.045)); --kbd-line:rgba(255,255,255,.15);
   --primary:var(--accent-grad); --on-primary:#03273b; --primary-shadow:var(--accent-shadow);
   --ok:#4ade80; --danger:#ff7a8a; --warn:#fbbf24; --warn-soft:rgba(251,191,36,.14);
@@ -149,26 +148,26 @@
   --tile-bg:linear-gradient(180deg,rgba(255,255,255,.085) 0%,rgba(255,255,255,.045) 100%); --tile-line:rgba(255,255,255,.09);
   --danger-fill:#e5484d; --on-danger:#ffffff; --danger-soft:rgba(255,122,138,.12);
   --count-bg:rgba(255,255,255,.07);
-  --app-bg:linear-gradient(180deg,#14151b 0,#0d0e12 100%);
+  --app-bg:linear-gradient(160deg,#19202c 0,#121721 55%,#10151e 100%);
   --wash:none;
   --wash-1:24%; --tool-halo:18%;
   --grain-op:.09;
   color-scheme:dark;
 }}
 :root[data-theme="dark"]{
-  --bg:#16171d; --bg2:#0f1014; --top:#1d1e26; --pane:#121318; --ctl:rgba(255,255,255,.07); --card:#1e2028;
+  --bg:#171b23; --bg2:#10151d; --top:#1e242f; --pane:#131820; --ctl:rgba(255,255,255,.07); --card:#202631;
   --group-bg:#191a21; --pv-bg:#0e0f13; --pv-card:#1c1e26;
   --line:rgba(255,255,255,.085); --line2:rgba(255,255,255,.15);
-  --text:#f4f5f9; --muted:#b6bac8; --faint:#8c91a3;
+  --text:#f4f5f9; --muted:#b6bac8; --faint:#a1a9ba;
   --hover:rgba(255,255,255,.055); --chip:rgba(255,255,255,.075); --seg-on:rgba(255,255,255,.14); --mark:rgba(255,196,0,.3);
   --ink:#333541; --on-ink:#ffffff; --ink-hover:#40434f; --ink-shadow:0 1px 0 rgba(255,255,255,.12) inset,0 6px 16px -4px rgba(0,0,0,.5);
   --tt-bg:var(--ink); --tt-fg:var(--on-ink); --tt-shadow:var(--ink-shadow),0 16px 36px -10px rgba(0,0,0,.45);
   --accent:#38bdf8; --accent-fill:#0273b6; --accent-hover:#0284c7; --accent-press:#0369a1; --accent-ink:#7dd3fc;
   --accent-soft:rgba(56,189,248,.13); --accent-line:rgba(56,189,248,.45); --accent-ring:rgba(56,189,248,.6); --on-accent:#ffffff;
-  --accent-grad:linear-gradient(180deg,#5ccbff 0%,#1ea7ee 100%);
-  --accent-shadow:0 1px 0 rgba(255,255,255,.4) inset,0 0 0 .5px rgba(125,211,252,.5),0 8px 22px -8px rgba(56,189,248,.65);
+  --accent-grad:linear-gradient(160deg,#94e0ff,#52bcf6 85%);
+  --accent-shadow:0 1px 0 rgba(255,255,255,.4) inset,0 0 0 .5px rgba(125,211,252,.5),0 6px 14px -8px rgba(56,189,248,.45);
   --sel-bg:linear-gradient(100deg,rgba(56,189,248,.2) 0%,rgba(56,189,248,.09) 60%,rgba(56,189,248,.06) 100%); --sel-line:rgba(56,189,248,.8);
-  --sel-glow:0 10px 26px -12px rgba(56,189,248,.6);
+  --sel-glow:0 7px 20px -12px rgba(56,189,248,.3);
   --kbd-bg:linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,.045)); --kbd-line:rgba(255,255,255,.15);
   --primary:var(--accent-grad); --on-primary:#03273b; --primary-shadow:var(--accent-shadow);
   --ok:#4ade80; --danger:#ff7a8a; --warn:#fbbf24; --warn-soft:rgba(251,191,36,.14);
@@ -189,7 +188,7 @@
   --tile-bg:linear-gradient(180deg,rgba(255,255,255,.085) 0%,rgba(255,255,255,.045) 100%); --tile-line:rgba(255,255,255,.09);
   --danger-fill:#e5484d; --on-danger:#ffffff; --danger-soft:rgba(255,122,138,.12);
   --count-bg:rgba(255,255,255,.07);
-  --app-bg:linear-gradient(180deg,#14151b 0,#0d0e12 100%);
+  --app-bg:linear-gradient(160deg,#19202c 0,#121721 55%,#10151e 100%);
   --wash:none;
   --wash-1:24%; --tool-halo:18%;
   --grain-op:.09;
@@ -407,7 +406,7 @@ p kbd,.hint kbd,.empty kbd{vertical-align:1px;margin:0 1px}
 .nb-glide{position:absolute;left:0;top:0;z-index:0;pointer-events:none;border-radius:var(--r-md);
   background:var(--sel-bg);box-shadow:inset 0 0 0 1px var(--sel-line),var(--sel-glow);
   transition:transform var(--glide-dur,.18s) var(--ease-glide);will-change:transform}
-.nb-glide.ring{z-index:3;background:none;box-shadow:0 0 0 2px var(--accent),0 14px 34px -14px var(--accent)}
+.nb-glide.ring{z-index:3;background:none;box-shadow:0 0 0 2px var(--accent),0 10px 26px -15px color-mix(in srgb,var(--accent) 55%,transparent)}
 
 /* Segmented control thumb (motion.js NB.thumb). */
 .seg-thumb{position:absolute;z-index:0;pointer-events:none;border-radius:var(--r-pill);transform-origin:0 50%;
@@ -435,4 +434,61 @@ kbd.hit,.kbd.hit{animation:nb-key var(--dur-2) var(--ease-out);color:var(--accen
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.001s!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.001s!important;transition-delay:0s!important}
   .nb-skel{animation:none;background:var(--chip)}
+}
+
+/* Command panels share a stable left edge and search target. Keep the keyboard in the
+   query field as the highlighted row moves through results. */
+.app .command-bar{display:flex;align-items:center;height:74px;gap:10px;padding:0 17px 0 20px}
+.command-bar .tool-name{font:680 19px/1.05 var(--font-display);letter-spacing:var(--track-display);margin-right:10px}
+.command-bar .query{display:flex;align-items:center;gap:9px;padding:0 11px 0 13px;
+  flex:1;min-width:0;height:40px;border-radius:13px;background:color-mix(in srgb,var(--card) 76%,transparent);
+  box-shadow:inset 0 0 0 1px var(--line2),var(--rim);transition:box-shadow var(--dur-2) var(--ease-out),background var(--dur-2)}
+.command-bar .query:focus-within{background:var(--card);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tool) 60%,var(--line2)),0 0 0 3px color-mix(in srgb,var(--tool) 11%,transparent),var(--elev-1)}
+.command-bar .query>svg{width:17px;height:17px;flex:none;color:var(--muted)}
+.command-bar .query:focus-within>svg{color:color-mix(in srgb,var(--tool) 70%,var(--text))}
+.command-bar .query #q{font:450 15px/1.25 var(--font-ui);letter-spacing:-.012em;width:100%}
+.command-bar .query #q::placeholder{opacity:1;color:var(--faint)}
+.command-bar .query kbd{flex:none}
+.command-bar #q:not(:placeholder-shown)~kbd{display:none}
+.command-bar .tb{background:color-mix(in srgb,var(--card) 66%,transparent);box-shadow:inset 0 0 0 1px var(--line);height:32px;width:32px}
+.command-bar .tb:hover{background:var(--card);box-shadow:var(--elev-1)}
+.command-bar #theme svg,.hbar .flip svg{animation:nb-turn .32s var(--ease-spring)}
+@keyframes nb-turn{from{opacity:.3;transform:rotate(-38deg) scale(.8)}}
+.app[data-tool] #preview,.app[data-tool] #list{box-shadow:var(--elev-1),var(--rim);border-radius:17px;-webkit-backdrop-filter:none;backdrop-filter:none}
+.app[data-tool] #preview{background:color-mix(in srgb,var(--card) 54%,var(--bg))}
+.app[data-tool] #list{padding-inline:9px}
+.app[data-tool] .pv-actions{padding:13px 17px;background:color-mix(in srgb,var(--card) 78%,transparent);flex-wrap:wrap;gap:7px}
+.app[data-tool] .pv-body{padding:18px}
+.app[data-tool] .pv-actions .btn.primary{border-radius:var(--r-pill)}
+.app[data-tool] .pv-actions .btn.primary .k{transition:transform .22s var(--ease-spring)}
+.app[data-tool] .pv-actions .btn.primary:hover .k{transform:translateX(1px) scale(1.06)}
+.app[data-tool] .bar .seg{border-radius:13px;background:var(--chip);box-shadow:inset 0 0 0 1px var(--line);backdrop-filter:none;-webkit-backdrop-filter:none}
+.app[data-tool] .bar .seg :is(.f,.t,.seg-thumb){border-radius:10px}
+.app[data-tool] .bar .seg .seg-thumb{background:var(--card);box-shadow:var(--hairline),var(--rim),0 2px 4px #14264414}
+.app[data-tool] .bar .seg .on{color:var(--text)}
+.app[data-tool] .bar .f.on svg{color:var(--accent-ink)}
+.app[data-tool] .bar .f.on b{background:var(--accent-soft);color:var(--accent-ink)}
+.app #list .group{letter-spacing:.006em;font-weight:620}
+.app #list .row.sel .su{color:var(--muted)}
+.app #list .row.sel .ti{font-weight:640}
+.app #list .nb-glide{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--sel-line) 54%,transparent),var(--sel-glow)}
+.app #list .nb-glide::before{content:"";position:absolute;left:0;top:15px;bottom:15px;border-radius:2px;width:3px;background:var(--accent)}
+.app #list .row .cp:hover{color:var(--accent-ink);background:var(--accent-soft)}
+.app #list .row.sel .cp{color:var(--accent-ink);background:color-mix(in srgb,var(--card) 80%,transparent)}
+.app[data-tool] main:has(>#list:only-child),.app[data-tool] main:has(>#preview:empty):not(.vmode){grid-template-columns:1fr}
+.app[data-tool] #preview:empty{display:none}
+.app[data-tool] footer{font-variant-numeric:tabular-nums}
+.app[data-tool] .empty{max-width:100%}
+@media(max-width:960px){
+  .app .command-bar{height:64px;padding-inline:14px;gap:8px}
+  .command-bar .tool-name,.command-bar .query kbd{display:none}
+  .command-bar .target{max-width:32%}
+  .app[data-tool] main:has(>#list){grid-template-columns:minmax(250px,36%) minmax(0,1fr)}
+  .app[data-tool] .pv-actions{padding:10px;gap:5px}
+  .app[data-tool] .pv-body{padding:14px}
+  .app[data-tool] footer{gap:10px;overflow-x:auto}
+}
+@media(prefers-contrast:more){
+  :root{--faint:var(--muted);--line:color-mix(in srgb,var(--text) 24%,transparent);--line2:color-mix(in srgb,var(--text) 38%,transparent)}
+  .app[data-tool] #list .row.sel{outline:2px solid var(--accent-ink);outline-offset:-2px}
 }

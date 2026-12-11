@@ -16,6 +16,7 @@ import uuid
 import zoneinfo
 
 TZ = zoneinfo.ZoneInfo("Europe/Istanbul")
+TR_CODE = str.maketrans("çğıöşüÇĞİÖŞÜ", "cgiosuCGIOSU")
 TR_UPPER = str.maketrans({"i": "İ", "ı": "I"})
 TR_LOWER = str.maketrans({"I": "ı", "İ": "i"})
 
@@ -117,9 +118,12 @@ def main():
             add("uniq", "Tekrarlanan satırları sil", lambda: "\n".join(dict.fromkeys(s.splitlines())))
             add("csv", "Satırları virgülle birleştir", lambda: ", ".join(l.strip() for l in s.splitlines() if l.strip()))
             add("sqlin", "SQL IN listesi", lambda: "(" + ", ".join("'" + l.strip().replace("'", "''") + "'" for l in s.splitlines() if l.strip()) + ")")
-        add("camel", "camelCase", lambda: (lambda w: w[0].lower() + "".join(x.capitalize() for x in w[1:]))(re.findall(r"[A-Za-z0-9]+", s)))
-        add("snake", "snake_case", lambda: "_".join(x.lower() for x in re.findall(r"[A-Z]?[a-z0-9]+|[A-Z]+(?![a-z])", s)))
-        add("kebab", "kebab-case", lambda: "-".join(x.lower() for x in re.findall(r"[A-Z]?[a-z0-9]+|[A-Z]+(?![a-z])", s)))
+        # Preserve Turkish letters in ASCII identifiers and keep acronym boundaries consistent.
+        words = re.findall(r"[A-Z]+(?=[A-Z][a-z]|[^a-zA-Z]|$)|[A-Z]?[a-z]+|[0-9]+", s.translate(TR_CODE))
+        if words:
+            add("camel", "camelCase", lambda: words[0].lower() + "".join(x.capitalize() for x in words[1:]))
+            add("snake", "snake_case", lambda: "_".join(x.lower() for x in words))
+            add("kebab", "kebab-case", lambda: "-".join(x.lower() for x in words))
         add("count", "Say: karakter / kelime / satır",
             lambda: f"{len(text)} karakter · {len(text.split())} kelime · {len(text.splitlines()) or 1} satır")
 

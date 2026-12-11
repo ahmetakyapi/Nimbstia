@@ -214,6 +214,22 @@ footer{border-top:1px solid var(--line);background:color-mix(in srgb,var(--top) 
 .done-ic{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--ok-bar) 16%,transparent);color:var(--ok);margin-bottom:14px}
 .done-ic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .fname{margin-top:8px;font:600 13px/1.35 var(--font-ui);word-break:break-all}
+/* Keep the stage still when switching inspectors. */
+header .ttl b{font-size:15px}
+header .btn,#tabs button{border-radius:9px}
+#tabs{padding:3px;border-radius:12px}
+#tabs button.on{color:var(--accent-ink)}
+#tabs .seg-thumb{border-radius:9px}
+#insp .tab:not([hidden]){animation:inspector-in var(--dur-2) var(--ease-out) both}
+@keyframes inspector-in{from{opacity:0;transform:translateY(5px)}}
+#play{background:var(--primary);color:var(--on-primary);box-shadow:var(--primary-shadow)}
+#play:hover{filter:brightness(1.1)}
+#time{font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+#cv{border-radius:10px;box-shadow:0 0 0 1px var(--line),0 16px 36px -12px rgba(12,20,38,.34)}
+#view{background-image:radial-gradient(color-mix(in srgb,var(--text) 8%,transparent) 1px,transparent 1.2px),radial-gradient(ellipse at center,var(--accent-soft),transparent 79%);background-size:16px 16px,100% 100%}
+.zseg.sel:not(.off){box-shadow:inset 0 1px 0 rgba(255,255,255,.26),0 0 0 2px var(--accent-line),0 5px 12px -6px var(--accent)}
+.sheet{border:1px solid var(--line2)}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 </style>
 </head>
 <body>
