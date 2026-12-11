@@ -21,6 +21,7 @@ local C = {
   recordingDir = HOME .. "/Movies/Nimbstia",
   -- A recording someone forgot stops itself after this many minutes.
   recordMaxMinutes = 30,
+  diskGauge = "free",  -- hub disk tile: "free" (space left) or "used"
   -- Keep a closed MacBook driving the external display on battery too (needs scripts/clamshell-setup.sh).
   batteryClamshell = false,
   -- While Her Zaman Uyanık is on, ask every this many hours whether it is still needed. 0 = never.

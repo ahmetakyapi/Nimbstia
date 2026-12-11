@@ -166,6 +166,7 @@ return {
   batteryClamshell = true,                                            -- pilde kapalı kapak + harici ekran
   saverIdleMinutes = 10,                                              -- 10 dakika boşta kalınca ekran koruyucuyu başlat
   recordingDir = os.getenv("HOME") .. "/Movies/Nimbstia",            -- kayıtların aktarıldığı klasör
+  diskGauge = "used",                                                 -- disk kutucuğu: boş yer yerine kullanılan
   hotkeys = { rec = "ctrl+shift+5", ["app.teams"] = false },          -- herhangi bir kısayolu değiştir ya da kapat
 }
 ```

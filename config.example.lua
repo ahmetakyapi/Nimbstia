@@ -19,6 +19,7 @@ return {
   -- screenshotDir = os.getenv("HOME") .. "/Documents/Screenshots",
   -- recordingDir = os.getenv("HOME") .. "/Movies/Nimbstia",   -- Clipstia screen recordings
   -- recordMaxMinutes = 30,                                     -- a forgotten recording stops itself
+  -- diskGauge = "used",                                       -- hub disk tile: space used instead of space left
 
   -- Shortcuts: id = "mods+key" or false to unassign. The hub (Kısayollar) changes them live and wins over this.
   -- hotkeys = { panestia = "ctrl+alt+space", rec = "ctrl+shift+5", ["app.teams"] = false },  -- ids: AGENTS.md § 4d
