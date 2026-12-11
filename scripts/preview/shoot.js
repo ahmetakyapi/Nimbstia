@@ -2,7 +2,7 @@
 //   npm i -D playwright && npx playwright install chromium   (once)
 //   node scripts/preview/shoot.js [outdir] [panel...]        -> <outdir>/<panel>-<light|dark>.png
 //   node scripts/preview/shoot.js --readme                   -> regenerates assets/screens/*.png + hero
-// Panels: clipboard projects layouts pulstia shot shot-video shot-dock rec. The webkit message bridge is stubbed; messages a
+// Panels: clipboard projects layouts pulstia shot shot-video shot-dock rec rec-pill rec-card clipboard-videos (and the working states below). The webkit message bridge is stubbed; messages a
 // panel posts are collected in window.__msgs. Pages load theme.css straight from the repo.
 const path = require('path'), fs = require('fs');
 const { chromium } = require('playwright');
@@ -42,8 +42,8 @@ const PANELS = {
   'pulstia-battery': { page: 'pulstia', w: 500, h: 1000, fit: true, run: `Pulse.set(${JSON.stringify(D.POP)});Pulse.open();Pulse.go('battery');Pulse.setBattery(${JSON.stringify(D.BATT)});` },
   'pulstia-battery-desktop': { page: 'pulstia', w: 500, h: 1000, fit: true, run: `Pulse.set(${JSON.stringify(D.POP)});Pulse.open();Pulse.go('battery');Pulse.setBattery(${JSON.stringify(D.BATT_DESKTOP)});` },
   // Clipstia in video mode: the same selection, the recording bar under it (rec.lua takes over from here).
-  'shot-video': { readme: false, page: 'shot', w: 1440, h: 900, desktop: true, clip: { x: 205, y: 68, width: 1060, height: 780 },
-    run: `Shot.begin({w:1440,h:900,hint:false,video:true,mode:'video',rec:{mic:false,cursor:false,countdown:true}});Shot.setSrc(__desk);setTimeout(()=>Shot.test(${JSON.stringify(WIN)},{objs:[]}),300);` },
+  'shot-video': { readme: false, page: 'shot', w: 1440, h: 900, desktop: true, clip: { x: 165, y: 68, width: 1140, height: 832 },
+    run: `Shot.begin(${JSON.stringify(D.SHOT_INIT)});Shot.setSrc(__desk);setTimeout(()=>Shot.test(${JSON.stringify(WIN)},{objs:[]}),300);` },
   // the video editor on a real in-page movie (demo.js REC_DEMO), paused inside the second zoom
   rec: { readme: false, w: 1212, h: 792, desktop: true, run: `(${D.REC_DEMO})(__desk).then(o=>Rec.load(o))`, wait: 'window.__recReady === true',
     after: 'Rec.seek(4.5);Rec.select({zoom:1})' },
@@ -54,9 +54,38 @@ const PANELS = {
     after: "Rec.seek(1.2);Rec.sheet('close')" },
   'rec-export': { readme: false, page: 'rec', w: 1212, h: 792, desktop: true, run: `(${D.REC_DEMO})(__desk).then(o=>Rec.load(o))`, wait: 'window.__recReady === true',
     after: "Rec.seek(4.5);Rec.sheet('export')" },
-  // no selection yet: the dock offers the switch and Tüm Ekran
+  // no selection yet: the dock holds the switch, the capture modes, Doğrudan Al, the defaults and the keycaps
   'shot-dock': { readme: false, page: 'shot', w: 1440, h: 900, desktop: true,
-    run: `Shot.begin({w:1440,h:900,hint:false,video:true,mode:'video',rec:{}});Shot.setSrc(__desk);` },
+    run: `Shot.begin(${JSON.stringify(Object.assign({}, D.SHOT_INIT, { mode: 'photo' }))});Shot.setSrc(__desk);` },
+  'shot-dock-video': { readme: false, page: 'shot', w: 1440, h: 900, desktop: true,
+    run: `Shot.begin(${JSON.stringify(D.SHOT_INIT)});Shot.setSrc(__desk);` },
+  // capture modes: window (the report window lit under the pointer), square, circle, full screen (video)
+  'shot-window': { readme: false, page: 'shot', w: 1440, h: 900, desktop: true,
+    run: `Shot.begin(${JSON.stringify(Object.assign({}, D.SHOT_INIT, { mode: 'photo', shape: 'window' }))});Shot.setSrc(__desk);Shot.setWins(${JSON.stringify(D.SHOT_WINS)});document.elementFromPoint(640,420).dispatchEvent(new MouseEvent('mousemove',{clientX:640,clientY:420,bubbles:true}));` },
+  'shot-square': { readme: false, page: 'shot', w: 1440, h: 900, desktop: true, clip: { x: 205, y: 68, width: 1060, height: 780 },
+    run: `Shot.begin(${JSON.stringify(Object.assign({}, D.SHOT_INIT, { mode: 'photo', shape: 'square' }))});Shot.setSrc(__desk);setTimeout(()=>Shot.test({x:470,y:200,w:420,h:420},{objs:[]}),300);` },
+  'shot-circle': { readme: false, page: 'shot', w: 1440, h: 900, desktop: true, clip: { x: 205, y: 68, width: 1060, height: 780 },
+    run: `Shot.begin(${JSON.stringify(Object.assign({}, D.SHOT_INIT, { mode: 'photo', shape: 'circle' }))});Shot.setSrc(__desk);setTimeout(()=>Shot.test({x:470,y:200,w:420,h:420},{objs:[]}),300);` },
+  'shot-circle-video': { readme: false, page: 'shot', w: 1440, h: 900, desktop: true, clip: { x: 165, y: 68, width: 1140, height: 832 },
+    run: `Shot.begin(${JSON.stringify(Object.assign({}, D.SHOT_INIT, { shape: 'circle' }))});Shot.setSrc(__desk);setTimeout(()=>Shot.test({x:470,y:200,w:420,h:420},{objs:[]}),300);` },
+  'shot-full-video': { readme: false, page: 'shot', w: 1440, h: 900, desktop: true,
+    run: `Shot.begin(${JSON.stringify(Object.assign({}, D.SHOT_INIT, { shape: 'full' }))});Shot.setSrc(__desk);` },
+  // the recording HUD (rec.hud.html, own borderless windows): the control pill and the card after stop
+  'rec-pill': { readme: false, page: 'rec.hud', query: '?view=pill', w: 480, h: 72, run: `Hud.pill(${JSON.stringify(D.REC_PILL)})` },
+  'rec-card': { readme: false, page: 'rec.hud', query: '?view=card', w: 580, h: 200, desktop: true,
+    run: `Hud.card(${JSON.stringify(D.REC_CARD)});(()=>{const i=new Image();i.onload=()=>{const c=document.createElement('canvas');c.width=360;c.height=246;c.getContext('2d').drawImage(i,245,108,950,648,0,0,360,246);Hud.update({poster:c.toDataURL('image/jpeg',.85),dur:42.5,w:1900,h:1296,size:18.4e6})};i.src=__desk})()` },
+  // the editor with the circle mask (a circle recording opens like this)
+  'rec-circle': { readme: false, page: 'rec', w: 1212, h: 792, desktop: true, run: `(${D.REC_DEMO})(__desk).then(o=>Rec.load(Object.assign(o,{mask:'circle'})))`, wait: 'window.__recReady === true',
+    after: "Rec.seek(2.5)" },
+  // Pastia Videolar: the grid with the detail rail, a card being scrubbed, the empty state, the player
+  'clipboard-videos': { readme: false, page: 'clipboard', w: 1060, h: 660, desktop: true,
+    run: `window.__clip=${JSON.stringify(D.CLIP)};(${D.VIDEO_DEMO})(__desk,${JSON.stringify(D.VIDEOS)},false)`,
+    after: "(()=>{const p=document.querySelectorAll('.vpo')[1].getBoundingClientRect();const x=p.left+p.width*.62,y=p.top+p.height/2;document.elementFromPoint(x,y).dispatchEvent(new MouseEvent('mousemove',{clientX:x,clientY:y,bubbles:true}))})()" },
+  'clipboard-videos-empty': { readme: false, page: 'clipboard', w: 1060, h: 660,
+    run: `Clip.setItems(Object.assign(${JSON.stringify(D.CLIP)},{videos:[],recDir:'~/Movies/Nimbstia'}));Clip.open();Clip.openVideos();` },
+  'clipboard-videos-lightbox': { readme: false, page: 'clipboard', w: 1060, h: 660, desktop: true,
+    run: `window.__clip=${JSON.stringify(D.CLIP)};(${D.VIDEO_DEMO})(__desk,${JSON.stringify(D.VIDEOS)},true).then(()=>(${D.REC_DEMO})(__desk)).then(o=>{window.__vsrc=o.src;document.querySelector('.vcard.sel .vplay').dispatchEvent(new MouseEvent('mousedown',{bubbles:true}));Clip.vplay({id:${JSON.stringify(D.VIDEOS[0].id)},src:o.src});window.__recReady=true})`,
+    wait: 'window.__recReady === true', after: "(()=>{const v=document.querySelector('#vlb video');if(v){v.pause();v.currentTime=4.2}})()" },
 };
 
 (async () => {
@@ -82,7 +111,7 @@ const PANELS = {
         const h = { postMessage: m => window.__msgs.push(m) };
         window.webkit = { messageHandlers: new Proxy({}, { get: () => h }) };
       }, [desk, lang]);
-      await pg.goto('file://' + path.join(ROOT, (P.page || name) + '.html'));
+      await pg.goto('file://' + path.join(ROOT, (P.page || name) + '.html') + (P.query || ''));
       await pg.evaluate(t => { document.documentElement.dataset.theme = t; }, theme);
       await pg.evaluate(P.run);
       if (P.wait) { await pg.waitForFunction(P.wait, null, { timeout: 60000 }); await pg.waitForTimeout(900); }

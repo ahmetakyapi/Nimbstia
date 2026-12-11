@@ -213,6 +213,9 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent-rin
 .rt .rc{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:var(--muted);background:var(--card);box-shadow:0 1px 2px rgba(20,24,40,.08);transition:background var(--dur-2),color var(--dur-2),transform var(--dur-2) var(--ease-spring)}
 .rt > span:last-child{min-width:0}
 .rt .rc svg{width:18px;height:18px}
+/* Off: the glyph keeps its own hue on a faint wash, so each switch is recognisable at a glance; on fills it. */
+.rt:not(.on) .rc{color:color-mix(in srgb,var(--q) 82%,var(--text));background:color-mix(in srgb,var(--q) 11%,var(--card))}
+.rt[data-id="mic"]:not(.on) .rc{color:var(--muted);background:var(--card)} /* live mic: red would read as muted */
 .rt:active .rc{transform:scale(.92)}
 .rt .rn{display:block;font-size:13px;font-weight:650;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .rt small{display:block;margin-top:2px;font-size:11.5px;font-weight:550;color:var(--faint)}
@@ -252,12 +255,14 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent-rin
 
 /* system: meter tiles in one neutral language; only a threshold (or charging) colours the bar */
 .sw4{display:grid;grid-template-columns:repeat(var(--n),1fr);gap:8px}
-.sc{--s:color-mix(in srgb,var(--text) 42%,transparent);display:flex;flex-direction:column;align-items:stretch;gap:7px;min-width:0;padding:10px 11px 10px;border-radius:var(--r-md);text-align:left;background:var(--group-bg);box-shadow:inset 0 0 0 1px var(--line);transition:background var(--dur-1),box-shadow var(--dur-1),transform var(--dur-1) var(--ease-out)}
+.sc{--g:var(--text);--s:color-mix(in srgb,var(--g) 62%,transparent);display:flex;flex-direction:column;align-items:stretch;gap:7px;min-width:0;padding:10px 11px 10px;border-radius:var(--r-md);text-align:left;background:var(--group-bg);box-shadow:inset 0 0 0 1px var(--line);transition:background var(--dur-1),box-shadow var(--dur-1),transform var(--dur-1) var(--ease-out)}
 .sc:hover{background:var(--hover);box-shadow:inset 0 0 0 1px var(--line2)}
 .sc:active{transform:scale(.97)}
 .sc.ok{--s:var(--ok-bar)} .sc.warn{--s:var(--warn-bar)} .sc.bad{--s:var(--bad-bar)}
 .sc .sh{display:flex;align-items:center;gap:6px;min-width:0;font-size:12px;font-weight:600;color:var(--muted);white-space:nowrap}
-.sc .gi{display:grid;place-items:center;flex:none;width:16px;height:16px;color:var(--faint)}
+.sc .gi{display:grid;place-items:center;flex:none;width:16px;height:16px;color:color-mix(in srgb,var(--g) 78%,var(--text))}
+/* One soft hue per metric (bar + icon only); warn / bad / charging below still override it. */
+.sc[data-id="cpu"]{--g:#3b82f6} .sc[data-id="mem"]{--g:#8b5cf6} .sc[data-id="battery"]{--g:#22c55e} .sc[data-id="disk"]{--g:#14b8a6}
 .sc .gi svg{width:16px;height:16px}
 .sc b{font:600 20px/1 var(--font-display);letter-spacing:-.03em;font-variant-numeric:tabular-nums;white-space:nowrap}
 .sc b em{font-style:normal;font-size:12px;font-weight:600;letter-spacing:0;color:var(--faint);margin-left:3px}
@@ -449,24 +454,29 @@ button.ss:hover .go{color:var(--text);transform:translate(2px,-2px)}
 @keyframes amb-b{to{transform:translate(-80px,46px) scale(.9)}}
 @keyframes amb-c{to{transform:translate(-60px,-30px) scale(1.2)}}
 .scroll>*{flex:none}
-.hero{display:flex;flex-direction:column;gap:14px;padding:16px 4px 4px 6px}
-.hero .mark{width:44px;height:44px;filter:drop-shadow(0 6px 12px rgba(2,132,199,.35))}
-.hbar{display:flex;align-items:center;gap:2px;min-width:0;margin-top:-2px}
+/* Hero sits on the cards' edges: mark flush with their left side, clock and buttons with their right,
+   and a little more air before the first card than between cards. */
+.hero{display:flex;flex-direction:column;gap:20px;padding:14px 2px 16px}
+.hero .mark{width:30px;height:30px;margin-right:4px;filter:drop-shadow(0 3px 6px rgba(2,132,199,.3))}
+.hbar{display:flex;align-items:center;gap:4px;min-width:0}
+.hbar .ib{background:color-mix(in srgb,var(--card) 55%,transparent);box-shadow:inset 0 0 0 1px var(--line);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+/* header tips open to the left, on the light, instead of dropping over the first card */
+.hbar .ib[data-tip]:hover::after{top:50%;right:calc(100% + 8px);transform:translateY(-50%)}
 .hbar .sp{flex:1}
-.hrow{display:flex;align-items:center;gap:12px}
-.hgreet{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
-.hgreet b{font:700 26px/1.05 var(--font-display);letter-spacing:-.035em;color:var(--text)}
-.hgreet small{font-size:12.5px;font-weight:500;color:var(--muted)}
-.hclock{font:650 36px/1 var(--font-display);letter-spacing:-.04em;padding-right:6px;color:var(--text);font-variant-numeric:tabular-nums;flex:none}
+.hrow{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;padding:0 2px}
+.hgreet{display:flex;flex-direction:column;gap:6px;min-width:0;flex:1}
+.hgreet b{font:700 28px/1 var(--font-display);letter-spacing:-.035em;color:var(--text)}
+.hgreet small{font-size:13px;font-weight:500;line-height:1;color:var(--muted)}
+.hclock{font:600 44px/1 var(--font-display);margin-bottom:-2px;letter-spacing:-.04em;color:var(--text);font-variant-numeric:tabular-nums;flex:none}
 .hclock i{font-style:normal;opacity:.45;margin:0 2px;position:relative;top:-3px;animation:hero-blink 2s steps(1) infinite}
 /* status line: a dot and a sentence, coloured only when something needs attention */
-.hstat{flex:none;display:inline-flex;align-items:center;gap:8px;max-width:100%;height:30px;padding-left:2px;font-size:13px;font-weight:550;color:var(--muted);white-space:nowrap;--hs:var(--ok-bar)}
+.hstat{flex:0 1 auto;min-width:0;display:inline-flex;align-items:center;gap:8px;max-width:100%;height:30px;padding:0 12px 0 11px;border-radius:99px;background:color-mix(in srgb,var(--card) 55%,transparent);box-shadow:inset 0 0 0 1px var(--line);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);font-size:13px;font-weight:550;color:var(--muted);white-space:nowrap;--hs:var(--ok-bar)}
 .hstat span{overflow:hidden;text-overflow:ellipsis}
 .hstat i{position:relative;flex:none;width:8px;height:8px;border-radius:50%;background:var(--hs)}
 .hstat.ok i::after{content:"";position:absolute;inset:-3px;border-radius:50%;border:1.5px solid var(--hs);opacity:0;animation:ping 1.6s var(--ease-out) .3s 2}
 .hstat.warn{--hs:var(--warn-bar);color:var(--warn);font-weight:600}
 .hstat.bad{--hs:var(--bad-bar);color:var(--danger);font-weight:600}
-.hmeet{flex:0 1 auto;display:inline-flex;align-items:center;gap:6px;min-width:0;margin-left:10px;padding-left:10px;font-size:12.5px;color:var(--faint);white-space:nowrap;box-shadow:inset 1px 0 0 var(--line2)}
+.hmeet{flex:0 1 auto;display:inline-flex;align-items:center;gap:6px;min-width:0;margin-left:8px;padding-left:10px;font-size:12.5px;color:var(--faint);white-space:nowrap;box-shadow:inset 1px 0 0 var(--line2)}
 .hmeet svg{width:14px;height:14px;flex:none}
 .hmeet time{font-weight:650;color:var(--accent-ink);font-variant-numeric:tabular-nums}
 .hmeet span{overflow:hidden;text-overflow:ellipsis}
@@ -484,9 +494,9 @@ button.ss:hover .go{color:var(--text);transform:translate(2px,-2px)}
 /* tight: the screen is shorter than the hub (render() adds it) */
 .app.tight .scroll{gap:8px}
 .app.tight .hero{padding-top:12px;gap:10px}
-.app.tight .hero .mark{width:38px;height:38px}
+.app.tight .hero .mark{width:28px;height:28px}
 .app.tight .hgreet b{font-size:22px}
-.app.tight .hclock{font-size:30px}
+.app.tight .hclock{font-size:38px}
 .app.tight .ti{padding-bottom:6px}
 .app.tight .ti .ky{display:none}
 .app.tight .wh{margin-bottom:8px}
@@ -754,7 +764,8 @@ function renderMain() {
   const nextM = Array.isArray(d.meetings) && d.meetings[0];
   const meet = nextM ? `<span class="hmeet">${ICONS.cal}<time>${esc(nextM.time)}</time><span>${esc(nextM.title)}</span></span>` : '';
   const close = `<button class="ib" data-act="close" type="button" aria-label="Kapat" data-tip="Kapat · Esc"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg></button>`;
-  out.push(`<div class="hero"><div class="hrow">${MARK}<div class="hgreet"><b>${greet}</b><small>${esc(today())}</small></div><div class="hclock" aria-label="${two(hr)}:${two(now.getMinutes())}">${two(hr)}<i>:</i>${two(now.getMinutes())}</div></div><div class="hbar"><span class="hstat ${st.tone}" role="status"><i></i><span>${esc(st.text)}</span></span>${meet}<span class="sp"></span><button class="ib flip" data-act="flip" type="button"></button>${close}</div></div>`);
+  // Two rows: a slim toolbar (mark, status, theme, close), then greeting and clock on one baseline.
+  out.push(`<div class="hero"><div class="hbar">${MARK}<span class="hstat ${st.tone}" role="status"><i></i><span>${esc(st.text)}</span></span>${meet}<span class="sp"></span><button class="ib flip" data-act="flip" type="button"></button>${close}</div><div class="hrow"><div class="hgreet"><b>${greet}</b><small>${esc(today())}</small></div><div class="hclock" aria-label="${two(hr)}:${two(now.getMinutes())}">${two(hr)}<i>:</i>${two(now.getMinutes())}</div></div></div>`);
 
   const errs = Array.isArray(d.errors) ? d.errors : [];
   if (errs.length) out.push(`<button class="banner" data-act="console">${ICONS.warn}<span>${errs.length} modül yüklenemedi</span><span class="go">Konsol</span></button>`);

@@ -148,3 +148,35 @@ exports.REC_DEMO = `async function (desk) {
   return { src, w: 950, h: 648, scale: 1.5, span: D + LAG, mic: false, cursorBaked: false, gif: true,
     clicks: clicks.map(c => ({ t: +(c.t + LAG).toFixed(3), x: +c.x.toFixed(4), y: +c.y.toFixed(4), b: 1 })), moves };
 }`;
+// Clipstia capture settings as shot.lua sends them (Shot.begin) and the window frames of desktop.html.
+exports.SHOT_INIT = { w: 1440, h: 900, hint: false, video: true, mode: 'video', rec: { mic: false, cursor: false, countdown: true, fmt: 'mp4' },
+  shape: 'area', direct: false, gif: true, stopKeys: '⌘.', dirs: { photo: '~/Documents/Screenshots', video: '~/Movies/Nimbstia' } };
+exports.SHOT_WINS = [{ x: 245, y: 108, w: 950, h: 648, app: 'Report', title: 'Weekly Report' }, { x: 0, y: 0, w: 1440, h: 28, app: 'Menu Bar', title: '' }];
+// Pastia Videolar: recordings as clipboard.lua lists them; posters and scrub strips are cut in the page
+// from the demo desktop (clipboard.lua sends file URLs of ffmpeg/qlmanage thumbnails instead).
+const vid = (name, ago, size, dur, w, h, mask) => ({ id: 'vid:' + name, name, ext: name.split('.').pop(), t: now - ago, size, dir: '~/Movies/Nimbstia', dur, w, h, mask: mask || 'none' });
+exports.VIDEOS = [
+  vid('Kayıt 2026-12-11 14.02.11.mov', 300, 18.4e6, 42.5, 1900, 1296),
+  vid('Kayıt 2026-12-11 11.40.52.mp4', 9800, 6.1e6, 12.2, 1424, 972),
+  vid('Ürün Turu.mov', 12600, 92.7e6, 214, 2880, 1800),
+  vid('Kayıt 2026-12-10 18.21.07.mov', DAY + 2400, 3.2e6, 8.4, 840, 840, 'circle'),
+  vid('Hata Adımları.gif', DAY + 8200, 2.4e6, 6.1, 960, 640),
+  vid('Kayıt 2026-12-08 09.12.44.mov', 3 * DAY, 41.9e6, 95, 1920, 1080),
+];
+exports.VIDEO_DEMO = `function (desk, vids, open) {
+  return new Promise(res => { const img = new Image(); img.onload = () => {
+    const crops = [[245,108,950,648],[600,200,420,286],[0,0,1440,900],[470,200,420,420],[245,108,700,466],[300,300,800,450]];
+    const cut = (r, w, h, dx) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d');
+      const s = Math.max(w / r[2], h / r[3]); x.drawImage(img, r[0] + dx, r[1], r[2], r[3], (w - r[2] * s) / 2, (h - r[3] * s) / 2, r[2] * s, r[3] * s); return c; };
+    const th = {};
+    vids.forEach((v, i) => { const r = crops[i % crops.length], ph = Math.round(480 * r[3] / r[2]);
+      const s = document.createElement('canvas'); s.width = 2400; s.height = Math.round(240 * r[3] / r[2]);
+      for (let k = 0; k < 10; k++) s.getContext('2d').drawImage(cut(r, 240, s.height, k * 14), k * 240, 0);
+      th[v.id] = { p: cut(r, 480, ph, 0).toDataURL('image/jpeg', .85), s: s.toDataURL('image/jpeg', .7), n: 10, dur: v.dur, w: v.w, h: v.h }; });
+    Clip.setItems(Object.assign({}, window.__clip, { videos: vids, recDir: '~/Movies/Nimbstia' })); Clip.open();
+    Clip.openVideos(open ? { id: vids[0].id } : null); Clip.videoThumbs(th); res(); }; img.src = desk; });
+}`;
+// Clipstia recording HUD (rec.hud.html): the control pill while recording and the card after stop.
+exports.REC_PILL = { elapsed: 74, max: 1800, keys: '⌘.', mic: true, mask: false };
+exports.REC_CARD = { name: 'Kayıt 2026-12-11 14.02.11.mov', path: '/Users/demo/Movies/Nimbstia/Kayıt 2026-12-11 14.02.11.mov', dir: '~/Movies/Nimbstia',
+  dur: 42.5, size: 18.4e6, w: 1900, h: 1296, mask: false, life: 16 };

@@ -271,6 +271,30 @@
     'gün': 'd', 'Pil ve enerji ayrıntıları': 'Battery and energy details', 'boşalır': 'to free',
     'Açık kalma': 'Uptime', 'Enerji ve açık kalma süresi': 'Energy and uptime',
     'Yanıt Yok': 'No Reply',
+    // ---- Clipstia capture + recorder + Videolar (capture round: shot.html, rec.hud.html, rec.html, clipboard.html Videolar)
+    'Alan': 'Area', 'Pencere': 'Window', 'Kare': 'Square', 'Daire': 'Circle', 'Yakalama Biçimi': 'Capture Mode',
+    'Doğrudan Al': 'Take Directly', 'Doğrudan Al Açık': 'Take Directly On', 'Doğrudan Al Kapalı': 'Take Directly Off',
+    'Mikrofon': 'Microphone', 'Mikrofon Açık': 'Microphone On', 'Mikrofon Kapalı': 'Microphone Off',
+    'İmleç': 'Pointer', 'İmleç Kayıtta': 'Pointer Recorded', 'İmleç Gizli': 'Pointer Hidden',
+    'Geri Sayım': 'Countdown', 'Geri Sayım 3 sn': 'Countdown 3 s', 'Geri Sayım Yok': 'No Countdown',
+    'Dışa Aktarma': 'Export', 'Ham kayıt otomatik:': 'Raw recording saved to:', 'Kayıt Yeri:': 'Saved to:',
+    'Sürükle': 'Drag', 'Tıkla': 'Click', 'Alan Seç': 'Select Area', 'Kare Seç': 'Select Square', 'Daire Seç': 'Select Circle',
+    'Pencereyi Seç': 'Select Window', 'Bırakınca Hemen Al': 'Take on Release', 'Kaydı Başlat': 'Start Recording',
+    'Kopyala ve Kaydet': 'Copy and Save', 'Yalnız Kaydet': 'Save Only', 'Kaydı durdurmak için': 'To stop recording, press',
+    'ya da kırmızı düğme': 'or the red button', 'Düzenleyici MP4 Olarak Dışa Aktarır': 'The editor exports MP4',
+    'Düzenleyici GIF Olarak Dışa Aktarır': 'The editor exports GIF', 'GIF İçin ffmpeg Gerekir': 'GIF needs ffmpeg',
+    'Durdur': 'Stop', 'Silinsin mi?': 'Delete It?', 'ile durdur': 'to stop', 'Taşı': 'Move', 'Kayıt Kaydedildi': 'Recording Saved',
+    'Finder’da Göster': 'Show in Finder', 'Videolar’da Aç': 'Open in Videos', 'Daire Maske': 'Circle Mask',
+    'Düzenlemeler Kaybolsun mu?': 'Discard Your Edits?', 'Düzenlemeye Dön': 'Back to Editing', 'Bitti': 'Done',
+    'Ham kayıt Videolar’da duruyor. Yalnız dışa aktarmadığın düzenlemeler kaybolur.': 'The raw recording stays in Videos. Only the edits you have not exported are lost.',
+    'Videolar': 'Videos', 'Video': 'Video', 'Kaydedildi': 'Saved', 'Konum': 'Location', 'Süre': 'Duration',
+    'Henüz Ekran Kaydı Yok': 'No Screen Recordings Yet', 'Kayda Başla': 'Start Recording', 'Klasörü Aç': 'Open Folder',
+    'Bu Aralıkta Video Yok': 'No Videos in This Range', 'Filtreleri Kaldır': 'Clear Filters', 'Seçili video yok': 'No video selected',
+    'Yeniden Adlandır': 'Rename', 'Varsayılan Oynatıcıda Aç': 'Open in the Default Player', 'Bu video panelde oynatılamadı.': 'This video cannot play in the panel.',
+    '↩ Kaydet · Esc Vazgeç': '↩ Save · Esc Cancel', 'Kopyala · ⌘C': 'Copy · ⌘C', 'Finder’da Göster · ⌘O': 'Show in Finder · ⌘O',
+    'Yeniden Adlandır · ⌘R': 'Rename · ⌘R', 'Sil · ⌘⌫': 'Delete · ⌘⌫', 'Kopyalanamadı': 'Could not copy',
+    'Ekran Kaydı · Tüm Ekranı Hemen Kaydet': 'Screen Recording · Record the Whole Screen Now',
+    'Pastia · Videolar (Ekran Kayıtları)': 'Pastia · Videos (Screen Recordings)', 'menü çubuğundaki ● ile durdur': 'or ● in the menu bar to stop',
   };
 
   var DAYS = { 'Pazar': 'Sunday', 'Pazartesi': 'Monday', 'Salı': 'Tuesday', 'Çarşamba': 'Wednesday', 'Perşembe': 'Thursday', 'Cuma': 'Friday', 'Cumartesi': 'Saturday', 'Bugün': 'Today', 'Yarın': 'Tomorrow', 'Dün': 'Yesterday' };
@@ -367,6 +391,10 @@
     R('^/ ([^·]+) kullanımda$', function (m) { return '/ ' + m[1] + ' in use'; }),
     R('^([^A-Za-zÀ-ɏ\\d]*)(\\d+),(\\d+) (B|KB|MB|GB|TB)$', function (m) { return m[1] + m[2] + '.' + m[3] + ' ' + m[4]; }), // "1,5 MB", "/ 16,0 GB"
     R('^(\\d+),(\\d)$', function (m) { return m[1] + '.' + m[2]; }), // decimal comma (free disk "0,4 TB")
+    R('^' + NUM + ' kayıt var; filtreleri kaldırınca görünür\\.$', function (m) { return pl(m[1], 'recording', 'recordings') + ' without filters.'; }),
+    R('^“([\\s\\S]*)” için Video Yok$', function (m) { return 'No Videos for “' + m[1] + '”'; }),
+    R('^“([\\s\\S]*)” Çöp Kutusu’na taşındı$', function (m) { return '“' + m[1] + '” moved to the Trash'; }),
+    R('^Durdurduğun her kayıt kendiliğinden (.+?) klasörüne kaydedilir ve burada görünür\\.$', function (m) { return 'Every recording you stop is saved to ' + (m[1] === 'kayıt' ? 'the recordings folder' : m[1]) + ' on its own and shows up here.'; }),
     R('^([^:·\\s]+): (.+)$', function (m) { var t = T(m[2]); return t == null ? null : m[1] + ': ' + t; }), // "repo: reason" (pull errors)
   ];
 

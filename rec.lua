@@ -7,9 +7,23 @@
 --   Rec.discard()                       stop and throw the movie away
 --   Rec.toggle()                        stop if active, else open Clipstia in video mode
 --   Rec.openEditor(movPath, events?)    open any .mov in the editor
+--   Rec.copy(path) / Rec.reveal(path)   the file itself to the pasteboard / show it in Finder
+--   Rec.sidecar(path)                   hidden events file next to a saved recording (".<name>.nimbstia.json")
 --   Rec.HELP_LABEL
--- opts = { mic = bool, cursor = bool (bake the system cursor in), countdown = bool }; missing keys come from
--- the prefs shot.html remembers (hs.settings "rec.prefs").
+-- opts = { mic = bool, cursor = bool (bake the system cursor in), countdown = bool, mask = "circle"? }; missing
+-- keys come from the prefs shot.html remembers (hs.settings "rec.prefs"). mask = "circle": the square is
+-- recorded as is and the editor starts with its round mask on.
+--
+-- Chrome while recording (none of it is ever inside the recorded rect):
+--   * a control pill (rec.hud.html?view=pill, a small non-activating webview) next to the region: red dot,
+--     elapsed / max, Stop, Discard, the stop shortcut. It is placed outside the rect (below, above, right,
+--     left; for a full-screen recording on another display) and a drag can never move it onto the rect.
+--     With no room anywhere (full screen on a single display) only the menu bar item remains, and the
+--     countdown says how to stop.
+--   * the menu bar item (red dot + mm:ss).
+-- After stopping, the raw movie is MOVED to recordingDir right away (nothing is lost if no editor is ever
+-- opened) and a result card (rec.hud.html?view=card) shows poster, duration, size, folder and Düzenle /
+-- Finder'da Göster / Kopyala / Videolar'da Aç. The editor exports next to the raw movie.
 --
 -- Flow
 --   1. Optional 3-2-1 countdown, an hs.canvas centred on the region. It ends before screencapture starts,
@@ -38,6 +52,7 @@ local _preload = { hs.canvas, hs.menubar, hs.eventtap, hs.task, hs.json, hs.base
 local HOME = os.getenv("HOME")
 local DIR = HOME .. "/.hammerspoon"
 local HTML = DIR .. "/rec.html"
+local HUD = DIR .. "/rec.hud.html"
 local TMP = DIR .. "/clipdata/rec"
 local PULL = 1536 * 1024 -- raw bytes per chunk when the page asks for the movie's bytes (2 MB of base64)
 local MAX_STREAM = 1200 * 1024 * 1024 -- larger movies are not streamed into the page (export disabled, raw save works)
@@ -82,10 +97,11 @@ local function prefs()
 end
 
 -- "Ekran Kaydı 2026-12-11 15.04.22.mp4", never overwriting an existing file
-local function uniqueOut(stamp, ext)
+-- orig: a saved recording being edited; its export takes the same name with the new extension.
+local function uniqueOut(stamp, ext, orig)
   local dir = outDir()
   hs.fs.mkdir(dir)
-  local base = dir .. "/Ekran Kaydı " .. os.date("%Y-%m-%d %H.%M.%S", stamp)
+  local base = orig and orig:gsub("%.[^./]+$", "") or (dir .. "/Ekran Kaydı " .. os.date("%Y-%m-%d %H.%M.%S", stamp))
   local path, n = base .. "." .. ext, 2
   while hs.fs.attributes(path) do path = base .. " (" .. n .. ")." .. ext; n = n + 1 end
   return path
@@ -106,6 +122,32 @@ local function copyFile(path)
     hs.pasteboard.writeObjects({ url }) -- a list, so the URL table is never read as a list of objects itself
   end)
   return ok
+end
+
+M.copy = copyFile
+M.reveal = reveal
+
+-- "/Users/a/Movies/Nimbstia/x.mov" -> "~/Movies/Nimbstia"
+local function shortDir(path)
+  local d = (path:match("^(.*)/[^/]+$") or path)
+  if d:sub(1, #HOME) == HOME then d = "~" .. d:sub(#HOME + 1) end
+  return d
+end
+
+-- Hidden events file next to a saved movie, renamed and trashed together with it (clipboard.lua).
+function M.sidecar(path)
+  local dir, name = path:match("^(.*)/([^/]+)$")
+  if not dir then return nil end
+  return dir .. "/." .. (name:gsub("%.[^.]+$", "")) .. ".nimbstia.json"
+end
+
+-- The shortcut that stops a recording, as keycaps ("⌘."): the recording key if one is assigned, else Clipstia's.
+local function stopKeys()
+  if not (Keys and Keys.keys) then return "⌘." end
+  local ok, k = pcall(Keys.keys, "rec")
+  if ok and k and k ~= "" then return k end
+  ok, k = pcall(Keys.keys, "clipstia")
+  return (ok and k and k ~= "") and k or ""
 end
 
 local function announce(path)
@@ -129,6 +171,111 @@ local function copyAsync(src, dst, cb)
   if not started then cb(false) end
 end
 
+---------------------------------------------------------------------------------------------------- hud webviews
+-- Small floating pages (the control pill, the result card). Non-activating where Hammerspoon allows it,
+-- so a click on them never takes focus from the app being recorded. Dragging is done here: the page
+-- sends the pointer offset, constrain(frame) may move the frame (the pill keeps out of the recorded rect).
+local function frameHits(a, b)
+  return a.x < b.x + b.w and b.x < a.x + a.w and a.y < b.y + b.h and b.y < a.y + a.h
+end
+
+local function makeHud(frame, view, onMsg, onReady, constrain)
+  local h = { ready = false }
+  local uc = hs.webview.usercontent.new("hud")
+  uc:setCallback(function(msg)
+    local body = msg.body or {}
+    local a = body.action
+    if a == "ready" then
+      h.ready = true
+      if h.wv then h.wv:evaluateJavaScript(require("panel").themeJS()) end
+      if onReady then pcall(onReady, h) end
+    elseif a == "dragStart" then
+      h.f0 = h.wv and h.wv:frame()
+    elseif a == "drag" then
+      if h.wv and h.f0 then
+        local f = { x = h.f0.x + (tonumber(body.dx) or 0), y = h.f0.y + (tonumber(body.dy) or 0), w = h.f0.w, h = h.f0.h }
+        if constrain then f = constrain(f) or f end
+        h.wv:topLeft({ x = f.x, y = f.y })
+      end
+    else
+      local ok, err = pcall(onMsg, body, h)
+      if not ok then print("rec hud: " .. tostring(err)) end
+    end
+  end)
+  local wv = hs.webview.new(frame, { developerExtrasEnabled = false }, uc)
+  if not pcall(function() wv:windowStyle({ "borderless", "nonactivating" }) end) then wv:windowStyle({ "borderless" }) end
+  wv:allowTextEntry(true)
+    :transparent(true)
+    :shadow(false)
+    :closeOnEscape(false)
+    :deleteOnClose(false)
+    :level(hs.drawing.windowLevels.overlay)
+    :behavior(hs.drawing.windowBehaviors.canJoinAllSpaces + hs.drawing.windowBehaviors.stationary)
+  wv:url("file://" .. HUD .. "?view=" .. view .. "&lang=" .. require("panel").lang())
+  wv:show()
+  h.wv, h.uc = wv, uc
+  function h.js(code) if h.wv and h.ready then h.wv:evaluateJavaScript(code) end end
+  function h.close()
+    if h.timer then pcall(function() h.timer:stop() end); h.timer = nil end
+    if h.wv then local w = h.wv; h.wv = nil; pcall(function() w:hide(); w:delete() end) end
+  end
+  return h
+end
+
+---------------------------------------------------------------------------------------------------- result card
+local CARD = nil -- the card of the last recording
+
+local function closeCard() if CARD then CARD.close(); CARD = nil end end
+M.closeCard = closeCard
+
+local function cardTimer(sec)
+  if not CARD then return end
+  if CARD.timer then pcall(function() CARD.timer:stop() end) end
+  local c = CARD
+  CARD.timer = hs.timer.doAfter(sec, function() if CARD == c then closeCard() end end)
+end
+
+-- path: the saved movie, data: its events table (span, rect, scale, mask), screen: where it was recorded
+local function showCard(path, data, screen)
+  closeCard()
+  screen = screen or hs.mouse.getCurrentScreen() or hs.screen.mainScreen()
+  local f = screen:frame()
+  local W, H = 580, 200
+  local frame = { x = f.x + f.w - W - 8, y = f.y + f.h - H - 8, w = W, h = H }
+  local sc = tonumber(data.scale) or 2
+  local init = {
+    name = path:match("([^/]+)$"), dir = shortDir(path), dur = data.span, size = fileSize(path),
+    w = data.rect and math.floor(data.rect.w * sc) or nil, h = data.rect and math.floor(data.rect.h * sc) or nil,
+    mask = data.mask, mic = data.mic == true,
+  }
+  local card
+  card = makeHud(frame, "card", function(body)
+    local a = body.action
+    if a == "edit" then closeCard(); M.openEditor(path)
+    elseif a == "reveal" then reveal(path); closeCard()
+    elseif a == "copy" then
+      if copyFile(path) then card.js("Hud.copied()") else toast("Kopyalanamadı", 1.2) end
+      cardTimer(8)
+    elseif a == "videos" then
+      closeCard()
+      if Clip and Clip.openVideos then Clip.openVideos(path) else reveal(path) end
+    elseif a == "close" then closeCard()
+    elseif a == "hold" then if card.timer then pcall(function() card.timer:stop() end); card.timer = nil end
+    elseif a == "release" then cardTimer(6)
+    end
+  end, function(h)
+    h.js("Hud.card(" .. hs.json.encode(init) .. ")")
+    if Clip and Clip.videoInfo then
+      Clip.videoInfo(path, function(info)
+        if CARD == h and type(info) == "table" then h.js("Hud.update(" .. hs.json.encode(info) .. ")") end
+      end)
+    end
+  end)
+  card.path = path
+  CARD = card
+  cardTimer(16)
+end
+
 ---------------------------------------------------------------------------------------------------- recording
 local R = nil -- the running recording: see begin()
 
@@ -147,6 +294,7 @@ local function dropChrome()
   if R.outline then pcall(function() R.outline:delete() end); R.outline = nil end
   if R.countdown then pcall(function() R.countdown:delete() end); R.countdown = nil end
   if R.menu then pcall(function() R.menu:delete() end); R.menu = nil end
+  if R.pill then R.pill.close(); R.pill = nil end
 end
 
 local function reduceMotion()
@@ -221,6 +369,74 @@ local function showOutline()
   end)
 end
 
+-- Control pill. Its whole frame (transparent margin included) stays outside the recorded rect plus the
+-- outline, so it can never appear in the movie; pillFrame returns nil when there is no such place.
+local PILL_W, PILL_H, PILL_GAP = 480, 72, 6
+local function keepOut(fr, g)
+  local pad = OUT_PAD + 2
+  local box = { x = g.x - pad, y = g.y - pad, w = g.w + pad * 2, h = g.h + pad * 2 }
+  if not frameHits(fr, box) then return fr end
+  local opts = {
+    { x = box.x - fr.w, y = fr.y }, { x = box.x + box.w, y = fr.y },
+    { x = fr.x, y = box.y - fr.h }, { x = fr.x, y = box.y + box.h },
+  }
+  local best, bd
+  for _, o in ipairs(opts) do
+    local d = math.abs(o.x - fr.x) + math.abs(o.y - fr.y)
+    if not bd or d < bd then best, bd = o, d end
+  end
+  return { x = best.x, y = best.y, w = fr.w, h = fr.h }
+end
+
+local function inside(fr, s) return fr.x >= s.x and fr.y >= s.y and fr.x + fr.w <= s.x + s.w and fr.y + fr.h <= s.y + s.h end
+
+local function pillFrame()
+  local g, sf = R.g, R.screen:frame()
+  local cx, cy = g.x + (g.w - PILL_W) / 2, g.y + (g.h - PILL_H) / 2
+  local clampX = function(x) return math.max(sf.x + 4, math.min(x, sf.x + sf.w - PILL_W - 4)) end
+  local clampY = function(y) return math.max(sf.y + 4, math.min(y, sf.y + sf.h - PILL_H - 4)) end
+  if not R.full then
+    local tries = {
+      { x = clampX(cx), y = g.y + g.h + OUT_PAD + PILL_GAP },
+      { x = clampX(cx), y = g.y - OUT_PAD - PILL_GAP - PILL_H },
+      { x = g.x + g.w + OUT_PAD + PILL_GAP, y = clampY(cy) },
+      { x = g.x - OUT_PAD - PILL_GAP - PILL_W, y = clampY(cy) },
+    }
+    for _, t in ipairs(tries) do
+      local fr = { x = t.x, y = t.y, w = PILL_W, h = PILL_H }
+      if inside(fr, sf) and keepOut(fr, g) == fr then return fr end
+    end
+  end
+  -- full screen or no room around the region: another display, bottom centre
+  for _, s in ipairs(hs.screen.allScreens() or {}) do
+    if s:id() ~= R.screen:id() then
+      local f = s:frame()
+      local fr = { x = f.x + (f.w - PILL_W) / 2, y = f.y + f.h - PILL_H - 24, w = PILL_W, h = PILL_H }
+      if not frameHits(fr, R.g) then return fr end
+    end
+  end
+  return nil
+end
+
+local function showPill()
+  local fr = pillFrame()
+  if not fr then return end
+  local rec = R
+  R.pill = makeHud(fr, "pill", function(body)
+    if R ~= rec then return end
+    if body.action == "stop" then M.stop()
+    elseif body.action == "discard" then M.discard()
+    end
+  end, function(h)
+    if R ~= rec then return end
+    h.js("Hud.pill(" .. hs.json.encode({ elapsed = R.t0 and (now() - R.t0) or 0, max = maxMinutes() * 60,
+      keys = stopKeys(), mic = R.mic, mask = R.mask }) .. ")")
+  end, function(f)
+    if R ~= rec then return f end
+    return keepOut(f, R.g)
+  end)
+end
+
 -- Clicks and pointer samples, in seconds since the task started and in rect units (0..1 inside the rect).
 local function startTap()
   local T = hs.eventtap.event.types
@@ -246,15 +462,15 @@ local function startTap()
   if ok and tap then R.tap = tap; tap:start() end
 end
 
-local function writeEvents()
+local function writeEvents(path)
   local p = hs.mouse.absolutePosition()
   local data = {
     version = 1, span = R.span, rect = R.rect, scale = R.scale, full = R.full,
-    mic = R.mic, cursorBaked = R.cursor, started = R.stamp,
+    mic = R.mic, cursorBaked = R.cursor, started = R.stamp, mask = R.mask,
     clicks = R.clicks, moves = R.moves,
     endPos = p and { x = (p.x - R.g.x) / R.g.w, y = (p.y - R.g.y) / R.g.h } or nil,
   }
-  local f = io.open(R.json, "w")
+  local f = io.open(path or R.json, "w")
   if f then f:write(hs.json.encode(data)); f:close() end
   return data
 end
@@ -288,6 +504,7 @@ local function launch()
   R.t0 = now()
   R.stamp = os.time()
   showMenubar()
+  showPill()
   startTap()
   -- safety cap: screencapture's own -V should end it; this also covers a hung task
   R.cap = hs.timer.doAfter(maxMinutes() * 60 + 5, function() if R == rec then M.stop() end end)
@@ -312,6 +529,18 @@ local function runCountdown(done)
     arcRadii = false } -- no lines to the centre: a plain ring
   c[4] = { type = "text", text = txt("3", 58, 1), frame = { x = 0, y = S / 2 - 38, w = S, h = 76 } }
   c[5] = { type = "text", text = txt("Esc ile vazgeç", 12, 0.8), frame = { x = 0, y = S + 12, w = S, h = 20 } }
+  -- no room for the control pill (full screen on one display): say here how the recording stops
+  if R.noPill then
+    local k = stopKeys()
+    c:frame({ x = g.x + (g.w - 300) / 2, y = g.y + (g.h - S) / 2, w = 300, h = S + 58 })
+    for i = 1, 5 do
+      local e = c[i]
+      if e.center then e.center = { x = e.center.x + (300 - S) / 2, y = e.center.y } end
+      if e.frame then e.frame = { x = 0, y = e.frame.y, w = 300, h = e.frame.h } end
+    end
+    c[6] = { type = "text", text = txt((k ~= "" and (k .. " ya da ") or "") .. "menü çubuğundaki ● ile durdur", 12, 0.8),
+      frame = { x = 0, y = S + 32, w = 300, h = 20 } }
+  end
   c:show()
   R.countdown = c
   local t0, shown = now(), 3
@@ -356,9 +585,12 @@ local function begin(rect, screen, opts, full)
     rect = { x = x, y = y, w = w, h = h }, g = { x = math.floor(f.x) + x, y = math.floor(f.y) + y, w = w, h = h },
     scale = (mode and mode.scale) or 2, screen = screen, full = full,
     mic = pick("mic", false) == true, cursor = pick("cursor", false) == true,
+    mask = opts.mask == "circle" and "circle" or nil,
     clicks = {}, moves = {},
   }
   M.active = true
+  closeCard()
+  R.noPill = pillFrame() == nil
   showOutline()
   if pick("countdown", true) then
     R.esc = hs.hotkey.new({}, "escape", function() M.stop() end)
@@ -391,10 +623,26 @@ finished = function()
     toast(early and "Kayıt başlatılamadı: Ekran Kaydı iznini kontrol et" or "Kayıt kaydedilemedi", 2.2)
     return
   end
+  -- Save the raw movie right away (a rename on the same volume, else a copy), with its events beside it,
+  -- then show the result card. The editor only ever opens on request (Düzenle).
+  local dst = uniqueOut(rec.stamp or os.time(), "mov")
   R = rec -- writeEvents reads R
-  local data = writeEvents()
+  local data = writeEvents(M.sidecar(dst))
   R = nil
-  M.openEditor(rec.mov, data)
+  local function done(ok)
+    os.remove(rec.json)
+    if not ok then
+      os.remove(M.sidecar(dst))
+      -- keep the temporary movie and open it in the editor: its Ham Kaydı Sakla button still works
+      toast("Kayıt klasöre taşınamadı: düzenleyicide açılıyor", 2)
+      M.openEditor(rec.mov, data)
+      return
+    end
+    os.remove(rec.mov)
+    showCard(dst, data, rec.screen)
+  end
+  if os.rename(rec.mov, dst) then return done(true) end
+  copyAsync(rec.mov, dst, function(ok) done(ok and fileSize(dst) > 0) end)
 end
 
 function M.stop()
@@ -513,7 +761,7 @@ local function finishExport(body)
   end
   if o.gif then
     local ff = ffmpegPath()
-    local dst = uniqueOut(ed.stamp, "gif")
+    local dst = uniqueOut(ed.stamp, "gif", ed.orig)
     ejs("Rec.converting()")
     local vf = "fps=15,scale='min(960,iw)':-1:flags=lanczos,split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=sierra2_4a:diff_mode=rectangle"
     local t = ff and Keep.task(ff, function(code)
@@ -524,7 +772,7 @@ local function finishExport(body)
     if not t then os.remove(tmp); E.out = nil; ejs("Rec.exportFailed('gif')") end
     return
   end
-  local dst = uniqueOut(ed.stamp, o.ext)
+  local dst = uniqueOut(ed.stamp, o.ext, ed.orig)
   local okMove = os.rename(tmp, dst)
   if okMove then deliver(dst) return end
   copyAsync(tmp, dst, function(ok)
@@ -563,6 +811,9 @@ local function onEditorMessage(msg)
       mic = d.mic == true, cursorBaked = d.cursorBaked == true,
       clicks = d.clicks or {}, moves = d.moves or {}, gif = ffmpegPath() ~= nil, bytes = fileSize(E.mov),
       streamLimit = MAX_STREAM, style = hs.settings.get("rec.style"),
+      -- a saved recording (recordingDir): nothing to keep on close, exports land next to it
+      autoSaved = E.orig and { name = E.orig:match("([^/]+)$"), path = E.orig, dir = shortDir(E.orig) } or nil,
+      mask = d.mask, fmt = prefs().fmt,
     }
     ejs("Rec.load(" .. hs.json.encode(init) .. ")")
   elseif a == "pull" then
@@ -585,7 +836,11 @@ local function onEditorMessage(msg)
   elseif a == "saveRaw" then
     saveRaw()
   elseif a == "reveal" then
-    reveal(body.path or E.saved or E.rawSaved)
+    reveal(body.path or E.saved or E.rawSaved or E.orig)
+  elseif a == "videos" then
+    local p = E.saved or E.orig
+    destroyEditor(false)
+    if Clip and Clip.openVideos then Clip.openVideos(p) end
   elseif a == "close" then
     destroyEditor(body.keep == true)
   elseif a == "dragStart" then
@@ -598,23 +853,45 @@ local function onEditorMessage(msg)
   end
 end
 
--- events: the table written next to the movie (nil: read <mov>.json if present)
+-- events: the table written next to the movie (nil: its sidecar, else <mov>.json if present).
+-- A movie outside ~/.hammerspoon (a saved recording) is opened through a hard link (else an APFS clone)
+-- in clipdata/rec: the page reads file:// URLs below ~/.hammerspoon, the original stays untouched.
+local openNow
 function M.openEditor(mov, events)
   if type(mov) ~= "string" or not hs.fs.attributes(mov) then return end
+  closeCard()
   if E then destroyEditor(true) end -- one editor at a time; an older one keeps its raw movie
-  local json = mov:gsub("%.mov$", ".json")
   if not events then
-    local raw = readFile(json)
-    local ok, d = pcall(hs.json.decode, raw or "")
-    events = ok and type(d) == "table" and d or {}
+    for _, j in ipairs({ M.sidecar(mov) or "", (mov:gsub("%.mov$", ".json")) }) do
+      local raw = readFile(j)
+      local ok, d = pcall(hs.json.decode, raw or "")
+      if ok and type(d) == "table" then events = d; break end
+    end
+    events = events or {}
   end
+  if mov:find(DIR .. "/", 1, true) == 1 then return openNow(mov, events, nil) end
+  hs.fs.mkdir(DIR .. "/clipdata"); hs.fs.mkdir(TMP)
+  local ext = mov:match("%.(%w+)$") or "mov"
+  local link = TMP .. "/edit-" .. os.date("%Y%m%d-%H%M%S") .. "." .. ext:lower()
+  os.remove(link)
+  Keep.task("/bin/ln", function(code)
+    if code == 0 then return openNow(link, events, mov) end
+    copyAsync(mov, link, function(ok)
+      if ok then openNow(link, events, mov) else toast("Kayıt açılamadı", 1.4) end
+    end)
+  end, { mov, link })
+end
+
+-- orig: the saved file this editor works on (nil for a fresh temporary movie)
+openNow = function(mov, events, orig)
+  local json = M.sidecar(orig or mov) or (mov:gsub("%.mov$", ".json"))
   local screen = hs.mouse.getCurrentScreen() or hs.screen.mainScreen()
   local f = screen:frame()
   local W = math.min(f.w - 24, math.max(1212, math.floor(f.w * 0.8)), 1632)
   local H = math.min(f.h - 24, math.max(792, math.floor(f.h * 0.84)), 1032)
-  E = { mov = mov, json = json, data = events, id = mov:match("([^/]+)%.mov$"),
+  E = { mov = mov, json = (not orig) and json or nil, data = events, id = mov:match("([^/]+)%.%w+$"),
     stamp = tonumber(events.started) or os.time(), ownsMov = mov:find(TMP, 1, true) == 1,
-    prevWin = hs.window.focusedWindow() }
+    orig = orig, rawSaved = orig, prevWin = hs.window.focusedWindow() }
   local uc = hs.webview.usercontent.new("rec")
   uc:setCallback(function(msg)
     local ok, err = pcall(onEditorMessage, msg)
@@ -638,12 +915,27 @@ function M.openEditor(mov, events)
 end
 
 M.isEditorOpen = function() return E ~= nil end
+M.hasGif = function() return ffmpegPath() ~= nil end
+
+-- Unassigned shortcut in the registry (hub › Kısayollar): record the screen under the mouse at once,
+-- with the remembered options (mic, cursor, countdown); pressed again it stops.
+if Keys and Keys.define then
+  Keep.after(0, function()
+    Keys.define({ id = "recFull", group = "Araçlar", label = "Ekran Kaydı · Tüm Ekranı Hemen Kaydet", default = false,
+      fn = function()
+        if M.active then return M.stop() end
+        if Shot and Shot.visible and Shot.close then Shot.close(true) end
+        Keep.after(0.12, function() M.startFull(hs.mouse.getCurrentScreen(), {}) end)
+      end })
+  end)
+end
 
 -- Replace a previous instance (re-running dofile): stop its recording and close its editor.
 if _G.Rec and type(_G.Rec) == "table" and _G.Rec ~= M and _G.Rec.shutdown then pcall(_G.Rec.shutdown) end
 function M.shutdown()
   if R then R.discard = true; if R.task then pcall(function() R.task:terminate() end) end; dropChrome(); R = nil end
   M.active = false
+  closeCard()
   if E then destroyEditor(false) end
 end
 
