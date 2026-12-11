@@ -32,11 +32,46 @@ local C = {
   saverIdleMinutes = nil,
 }
 
+-- Hand-edited overrides do not pass through bin/setup.py. Isolate invalid keys before
+-- loading modules so one malformed field cannot take down the entire menu.
+local function valid(k, v)
+  if C[k] ~= nil and type(v) ~= type(C[k]) then return false end
+  if k == "devCheck" then
+    if type(v) ~= "table" or type(v.host) ~= "string" or not v.host:match("^[%w:][%w_.:%%-]*$") then return false end
+    if v.vpn ~= nil then
+      if type(v.vpn) ~= "table" then return false end
+      for _, key in ipairs({ "client", "service", "profile" }) do
+        if v.vpn[key] ~= nil and type(v.vpn[key]) ~= "string" then return false end
+      end
+    end
+    if (v.title and type(v.title) ~= "string") or (v.name and type(v.name) ~= "string") then return false end
+    local port = v.port == nil and 22 or tonumber(v.port)
+    return port and port >= 1 and port <= 65535 and port % 1 == 0
+  elseif k == "hotkeys" then return type(v) == "table"
+  elseif k == "awakeBatteryFloor" then return type(v) == "number" and v >= 5 and v <= 50
+  elseif k == "saverIdleMinutes" or k == "awakeRemindHours" or k == "awakeMaxHours" or k == "diskCareDays" or k == "diskLowGB" then
+    return type(v) == "number" and v >= 0 and v < math.huge
+  elseif k == "jiraBase" or k == "githubOrg" then return type(v) == "string"
+  elseif k == "jiraProjects" then
+    if type(v) ~= "table" then return false end
+    for _, key in ipairs(v) do if type(key) ~= "string" then return false end end
+  elseif k == "screenshotDir" or k == "recordingDir" then return v:match("^/.+") ~= nil
+  elseif k == "recordMaxMinutes" then return v >= 1 and v < math.huge
+  elseif k == "language" then return v == "tr" or v == "en"
+  elseif k == "diskGauge" then return v == "free" or v == "used"
+  elseif k == "updateCheck" then return type(v) == "boolean"
+  end
+  return true
+end
+
 local path = HOME .. "/.hammerspoon/config.local.lua"
 if hs.fs.attributes(path) then
   local ok, local_ = pcall(dofile, path)
   if ok and type(local_) == "table" then
-    for k, v in pairs(local_) do C[k] = v end
+    for k, v in pairs(local_) do
+      if valid(k, v) then C[k] = v
+      else print("config.local.lua: invalid value for " .. tostring(k) .. ", using default") end
+    end
   else
     print("config.local.lua could not be loaded: " .. tostring(local_))
   end

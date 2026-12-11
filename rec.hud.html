@@ -36,7 +36,7 @@ body[data-view="fail"] #fail{display:flex}
 .grip:active{cursor:grabbing}
 .grip svg{width:10px;height:18px;stroke:none;fill:currentColor}
 .dot{position:relative;width:12px;height:12px;border-radius:50%;background:var(--rec-red);flex:none;margin:0 2px}
-.dot::after{content:"";position:absolute;inset:-5px;border-radius:50%;background:var(--rec-red);opacity:.35;animation:breathe 1.6s var(--ease-in-out) infinite}
+.dot::after{content:"";position:absolute;inset:-5px;border-radius:50%;background:var(--rec-red);opacity:.35;animation:breathe 1.6s var(--ease-in-out) 2 forwards}
 @keyframes breathe{0%,100%{transform:scale(.55);opacity:.45}50%{transform:scale(1);opacity:0}}
 @media (prefers-reduced-motion:reduce){.dot::after{animation:none;opacity:0}}
 #pill[data-state="paused"] .dot{background:var(--warn-bar)}
@@ -138,6 +138,10 @@ body[data-view="fail"] #fail{display:flex}
 .life.run{animation:life linear forwards}
 @keyframes life{from{transform:scaleX(1)}to{transform:scaleX(0)}}
 #card:hover .life,#fail:hover .life{animation-play-state:paused}
+#pill .time b{font:650 15px/1 var(--font-ui);font-variant-numeric:tabular-nums;letter-spacing:-.025em}
+#pill[data-state=paused] .dot{box-shadow:0 0 0 4px color-mix(in srgb,var(--warn-bar) 18%,transparent)}
+#pill .mic{color:var(--ok)}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 </style>
 </head>
 <body>
@@ -227,14 +231,14 @@ body[data-view="fail"] #fail{display:flex}
     $('#mic').hidden = !o.mic;
     if (o.keys != null) stopKeys = o.keys;
     $('#discard').textContent = st === 'paused' ? 'Sil' : 'Vazgeç';
-    clearInterval(tick);
-    if (st === 'recording') tick = setInterval(paint, 250);
+    clearTimeout(tick);
     paint();
     hideTip();
   };
   function paint() {
     var s = state === 'recording' ? (performance.now() - t0) / 1000 : frozen;
     $('#el').textContent = mm(s);
+    if (state === 'recording') tick = setTimeout(paint, 1005 - (s % 1) * 1000);
     $('#time').classList.toggle('late', max > 0 && max - s < 60 && state !== 'saving');
   }
   function act(a) {

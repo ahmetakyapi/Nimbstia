@@ -66,8 +66,8 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent-rin
 .uhead{display:flex;align-items:center;gap:12px;padding:14px 14px 0}
 .uem{position:relative;display:grid;place-items:center;width:42px;height:42px;border-radius:13px;background:var(--primary);box-shadow:var(--primary-shadow);color:var(--on-primary);flex:none}
 .uem svg{width:19px;height:19px;stroke-width:1.9}
-.uem svg .ar{animation:upd-drop 2.2s var(--ease-out) infinite}
-.uem::before,.uem::after{content:"";position:absolute;inset:-1px;border-radius:14px;box-shadow:0 0 0 1.5px var(--accent);opacity:0;animation:upd-ring 2.6s ease-out infinite}
+.uem svg .ar{animation:upd-drop 1.1s var(--ease-out) 2}
+.uem::before,.uem::after{content:"";position:absolute;inset:-1px;border-radius:14px;box-shadow:0 0 0 1.5px var(--accent);opacity:0;animation:upd-ring 1.6s var(--ease-out) 2}
 .uem::after{animation-delay:1.3s}
 .uttl{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
 .uttl b{font-size:15px;font-weight:650;letter-spacing:-.01em;color:var(--text)}
@@ -83,7 +83,7 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent-rin
 .uact{display:flex;align-items:center;gap:8px;padding:12px 14px 14px}
 .ubtn{position:relative;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;gap:7px;height:36px;padding:0 16px;border-radius:12px;font-size:13px;font-weight:600;color:var(--on-primary);background:var(--primary);box-shadow:var(--primary-shadow);flex:1;transition:filter var(--dur-1),transform var(--dur-1) var(--ease-out)}
 .ubtn svg{width:15px;height:15px}
-.ubtn::after{content:"";position:absolute;top:0;bottom:0;left:-40%;width:34%;background:linear-gradient(100deg,transparent,color-mix(in srgb,var(--on-primary) 26%,transparent),transparent);animation:upd-sheen 3.4s ease-in-out infinite}
+.ubtn::after{content:"";position:absolute;top:0;bottom:0;left:-40%;width:34%;background:linear-gradient(100deg,transparent,color-mix(in srgb,var(--on-primary) 26%,transparent),transparent);animation:upd-sheen 1.6s var(--ease-out) 1}
 .ubtn:hover{filter:brightness(1.07)}
 .ubtn:active{transform:scale(.98)}
 .ubtn[disabled]{pointer-events:none}
@@ -436,23 +436,6 @@ button.ss:hover .go{color:var(--text);transform:translate(2px,-2px)}
 .cup i{width:6px;height:6px;border-radius:50%;background:var(--ok-bar);box-shadow:0 0 0 3px color-mix(in srgb,var(--ok-bar) 20%,transparent)}
 .cup.stale{color:var(--warn)}
 .cup.stale i{background:none;box-shadow:inset 0 0 0 1.5px var(--warn-bar)}
-/* ---------------------------------------------------------------- ambient light + hero
-   The hub is the one panel that may glow: three slow blobs behind the top, tinted by the overall
-   state (sky when all is well, amber on a warning, rose when something is down). Transform-only
-   animation on already-blurred layers, so it costs one composite per frame and nothing in layout. */
-.amb{position:absolute;inset:0 0 auto 0;height:340px;pointer-events:none;overflow:hidden;border-radius:22px 22px 0 0;-webkit-mask-image:linear-gradient(180deg,#000 30%,transparent);mask-image:linear-gradient(180deg,#000 30%,transparent);opacity:var(--amb-o,.55)}
-.amb i{position:absolute;border-radius:50%;filter:blur(46px);will-change:transform}
-.amb i:nth-child(1){left:-70px;top:-90px;width:300px;height:240px;background:var(--a1);animation:amb-a 19s ease-in-out infinite alternate}
-.amb i:nth-child(2){right:-60px;top:-70px;width:260px;height:220px;background:var(--a2);animation:amb-b 23s ease-in-out infinite alternate}
-.amb i:nth-child(3){left:150px;top:40px;width:220px;height:170px;background:var(--a3);animation:amb-c 27s ease-in-out infinite alternate}
-.app{--a1:#38bdf8;--a2:#818cf8;--a3:#2dd4bf}
-.app[data-tone="warn"]{--a1:#fbbf24;--a2:#fb923c;--a3:#38bdf8}
-.app[data-tone="bad"]{--a1:#fb7185;--a2:#f472b6;--a3:#fbbf24}
-:root[data-theme="dark"] .amb{--amb-o:.5}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .amb{--amb-o:.5}}
-@keyframes amb-a{to{transform:translate(70px,34px) scale(1.14)}}
-@keyframes amb-b{to{transform:translate(-80px,46px) scale(.9)}}
-@keyframes amb-c{to{transform:translate(-60px,-30px) scale(1.2)}}
 .scroll>*{flex:none}
 /* Hero sits on the cards' edges: mark flush with their left side, clock and buttons with their right,
    and a little more air before the first card than between cards. */
@@ -468,7 +451,7 @@ button.ss:hover .go{color:var(--text);transform:translate(2px,-2px)}
 .hgreet b{font:700 28px/1 var(--font-display);letter-spacing:-.035em;color:var(--text)}
 .hgreet small{font-size:13px;font-weight:500;line-height:1;color:var(--muted)}
 .hclock{font:600 44px/1 var(--font-display);margin-bottom:-2px;letter-spacing:-.04em;color:var(--text);font-variant-numeric:tabular-nums;flex:none}
-.hclock i{font-style:normal;opacity:.45;margin:0 2px;position:relative;top:-3px;animation:hero-blink 2s steps(1) infinite}
+.hclock i{font-style:normal;opacity:.45;margin:0 2px;position:relative;top:-3px;}
 /* status line: a dot and a sentence, coloured only when something needs attention */
 .hstat{flex:0 1 auto;min-width:0;display:inline-flex;align-items:center;gap:8px;max-width:100%;height:30px;padding:0 12px 0 11px;border-radius:99px;background:color-mix(in srgb,var(--card) 55%,transparent);box-shadow:inset 0 0 0 1px var(--line);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);font-size:13px;font-weight:550;color:var(--muted);white-space:nowrap;--hs:var(--ok-bar)}
 .hstat span{overflow:hidden;text-overflow:ellipsis}
@@ -480,7 +463,7 @@ button.ss:hover .go{color:var(--text);transform:translate(2px,-2px)}
 .hmeet svg{width:14px;height:14px;flex:none}
 .hmeet time{font-weight:650;color:var(--accent-ink);font-variant-numeric:tabular-nums}
 .hmeet span{overflow:hidden;text-overflow:ellipsis}
-@keyframes hero-blink{50%{opacity:.12}}
+
 /* cards float on the light: a little translucent at rest, a hair of top light */
 .card{background:color-mix(in srgb,var(--card) 88%,transparent)}
 .wh .wi{background:linear-gradient(150deg,color-mix(in srgb,var(--wc,var(--accent)) 72%,#fff),var(--wc,var(--accent)));box-shadow:0 3px 8px -3px color-mix(in srgb,var(--wc,var(--accent)) 65%,transparent)}
@@ -648,11 +631,99 @@ button.ss:hover .go{color:var(--text);transform:translate(2px,-2px)}
 .eb i{display:block;height:100%;border-radius:inherit;background:color-mix(in srgb,var(--text) 45%,transparent);transform-origin:left;animation:grow var(--dur-4) var(--ease-out) both}
 .ev{font-size:12.5px;font-weight:650;text-align:right;font-variant-numeric:tabular-nums}
 .scroll.still .bbar i,.scroll.still .eb i{animation:none!important}
+/* Waterfront. Four local-time palettes. The illustration sits behind the controls, while
+   the far bank, sun and ferry each settle once, without any work at rest. */
+.hero{position:relative;isolation:isolate;margin:0 -12px;overflow:hidden;
+  --zenith:#2e6485;--horizon:#b0e7f4;--sun:#fff6d7;--sea:#4ba2c7;--shore:#275d83;--bridge:#234964;
+  background:linear-gradient(180deg,var(--zenith),var(--horizon) 80%);color:white}
+.hero[data-hour=dawn]{--zenith:#695fa1;--horizon:#ffd5a5;--sun:#fff8da;--sea:#b9819c;--shore:#775d89;--bridge:#473b60}
+.hero[data-hour=dusk]{--zenith:#644576;--horizon:#ffb36c;--sun:#ffe4a2;--sea:#ae6681;--shore:#77445d;--bridge:#432940}
+.hero[data-hour=night]{--zenith:#0e1c42;--horizon:#4579ad;--sun:#fff4ce;--sea:#1e426a;--shore:#1a3459;--bridge:#102339}
+.skyline,.hero::after{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-2}
+.hero::after{content:"";z-index:-1;background:linear-gradient(90deg,#081932a8,#08193250 26%,transparent 44%,transparent 58%,#0a18364d 76%,#0a18369e),linear-gradient(0deg,#081a3326,transparent 70%)}
+.skyline .stars,.skyline .lights{opacity:0}
+[data-hour=night] .stars,[data-hour=night] .lights,[data-hour=dusk] .lights{opacity:1}
+.skyline .birds{opacity:.75}
+[data-hour=night] .birds{opacity:0}
+.app .hero,.app.tight .hero,.app.tighter .hero{padding:13px 17px 35px;gap:14px}
+.app.tighter .hero{padding:10px 16px 29px;gap:9px}
+.app .hbar{gap:6px}
+.app .hbar .mark{margin-right:1px;border-radius:9px;box-shadow:inset 0 0 0 1px #ffffff24}
+.app .hero .hgreet b,.app .hero .hclock{color:#fff;text-shadow:0 1px 5px #10244342}
+.app .hero .hgreet b{font-size:24px;font-weight:660}
+.app .hero .hgreet small{color:#f2f8ff;font-weight:540;font-size:12.5px;text-shadow:0 1px 4px #11234455}
+.app .hero .hclock{font-size:39px;font-weight:540;letter-spacing:-.045em}
+.app .hero .hclock i{animation:none;opacity:.76;top:-2px}
+.app .hero .hbar :is(.ib,.hstat){color:white;background:#0b1d3f47;box-shadow:inset 0 0 0 .75px #ffffff36,0 1px 2px #0b153114;backdrop-filter:none;-webkit-backdrop-filter:none}
+.app .hero .hbar .hstat{font-weight:540;font-size:12px;max-width:56%}
+.hstat.ok{--hs:#69f7bd}
+.hstat.warn{--hs:#ffcf71}
+.hstat.bad{--hs:#ff8591}
+.app .hero .hbar .ib:is(:hover,:focus-visible),.app .hero .hbar .ib[aria-pressed=true]{background:#ffffff3b}
+.app .hero .hbar [data-act=close]:hover{background:var(--danger-fill)}
+.hbar .hmeet,.hbar .hmeet time{color:#fff}
+.hbar .hmeet{margin-left:0;box-shadow:none;padding-left:1px}
+.app.show .scroll:not(.still) .sun{animation:rise-sun 850ms var(--ease-out) both}
+.app.show .scroll:not(.still) .ferry{animation:sail 1.4s var(--ease-out) both}
+.app.show .scroll:not(.still) .far-bank{animation:nb-rise 620ms var(--ease-out) both}
+.scroll.still .hstat.ok i::after{animation:none}
+@keyframes rise-sun{from{opacity:0;transform:translateY(22px)}}
+@keyframes sail{from{opacity:0;transform:translateX(-28px)}}
+.w,.card{border-radius:18px;box-shadow:var(--elev-1),var(--rim)}
+.w.tools{margin-top:-22px;padding:12px 8px 10px;background:linear-gradient(175deg,color-mix(in srgb,var(--accent) 5%,var(--card)),var(--card) 68%)}
+.w.tools .tw{margin:0}
+.w.tools .ti{padding:2px 0 0;gap:0}
+.w.tools .ti .ico{height:38px;width:38px;border-radius:12px;margin:0 0 6px;transition:transform .28s var(--ease-spring),box-shadow .24s var(--ease-out)}
+.w.tools .ti .ico svg{width:21px;height:21px}
+.w.tools .ti .wt{display:none}
+.w.tools .ti .nm{font-weight:590;font-size:12px}
+.w.tools .ti .ky{display:flex;position:absolute;bottom:0;top:auto;height:18px;opacity:0;transform:translateY(4px);transition:opacity .14s,transform .22s var(--ease-out);pointer-events:none}
+.w.tools .ti .nm{transition:opacity .14s,transform .22s var(--ease-out)}
+.w.tools .ti:is(:hover,:focus-visible) .ky{opacity:1;transform:none}
+.w.tools .ti:has(.ky):is(:hover,:focus-visible) .nm{opacity:0;transform:translateY(-4px)}
+.w.tools .ti:is(:hover,:focus-visible) .ico{transform:translateY(-3px) scale(1.07)}
+.w.tools .ti:active .ico{transform:scale(.94)}
+.scroll .quick,.scroll .sys{padding:0;background:none;box-shadow:none;overflow:visible}
+.quick .rt,.quick .rt.on,.sys .sc{background:var(--card);box-shadow:var(--elev-1),var(--rim)}
+.quick .rt.on{background:linear-gradient(105deg,color-mix(in srgb,var(--q) 13%,var(--card)),var(--card))}
+.quick .rt:is(:hover,:focus-visible),.sys .sc:is(:hover,:focus-visible){box-shadow:var(--elev-2);transform:translateY(-1px)}
+.quick .rt:active,.sys .sc:active{transform:scale(.98)}
+.rt[data-id=awake]::after,.rt[data-id=mic]::after{content:"";flex:none;margin-left:auto;width:22px;height:13px;border-radius:9px;background:radial-gradient(circle at 6.5px 50%,white 4.6px,transparent 5.2px),color-mix(in srgb,var(--muted) 44%,transparent)}
+.rt[aria-checked=true]::after{background:radial-gradient(circle at 15.5px 50%,white 4.6px,transparent 5.2px),var(--switch,var(--q))}
+.rt[data-id=mic]{--switch:var(--ok)}
+.rt[data-id=lock]::after,.rt[data-id=saver]::after{content:"";width:5px;height:5px;border-right:1.5px solid var(--faint);border-top:1.5px solid var(--faint);transform:rotate(45deg);margin-left:auto;margin-right:5px}
+.rw .rt{gap:8px}
+.rt .rn{font-size:12.5px}
+.w.ports{padding:11px 14px}
+.ports .pr{padding-block:0}
+.ports .pr .ib{opacity:1;color:var(--faint)}
+.ports .pr .ib.stop:hover{color:#fff}
+.ports .pr .ppt{font:550 12px var(--font-mono);color:var(--accent-ink)}
+.pr .stop-choice{display:flex;align-items:center;gap:5px;animation:nb-rise var(--dur-2) var(--ease-out)}
+.stop-choice button{font-weight:600;font-size:12px;border-radius:9px;background:var(--chip);padding:5px 9px}
+.stop-choice .yes{background:var(--danger-fill);color:var(--on-danger)}
+.stop-choice button:hover{filter:brightness(1.12)}
+.w.vpn .vbody{gap:8px}
+.vspark{height:38px;width:100%;color:var(--vc);overflow:visible}
+.scroll:not(.still) .vspark path.trace{stroke-dasharray:1;animation:nb-draw .64s var(--ease-out) both;--len:1}
+.vpn .vlat b{font-weight:630;font-size:16px}
+.w.vpn .vbtn:not(.solid){background:var(--chip);box-shadow:inset 0 0 0 1px var(--line)}
+.w.vpn .vbtn:not(.solid):enabled:hover{color:var(--danger);background:var(--danger-soft)}
+.w.vpn .vbtn[data-v=open]:enabled:hover{color:var(--accent-ink);background:var(--accent-soft)}
+.w.vpn .vbtn{white-space:nowrap;overflow:hidden}
+.w .vlat i,.w.vpn .vchip{color:color-mix(in srgb,var(--vc) 47%,var(--text))}
+.sys .sc{--s:var(--g);border-radius:15px}
+.sys .sc.warn{--s:var(--warn-bar)}
+.sys .sc.bad{--s:var(--bad-bar)}
+.sys .sbar i{background:linear-gradient(90deg,color-mix(in srgb,var(--s) 68%,var(--card)),var(--s))}
+.vhead{position:sticky;top:0;z-index:3;background:var(--bg);padding-bottom:10px}
+.app.show .scroll>.vhead{animation:none}
+.ksearch:focus-within{box-shadow:var(--focus-ring),var(--elev-1)}
+.scroll .kr:focus-within,.scroll .drow:hover{background:var(--hover)}
 </style>
 </head>
 <body>
 <div class="app" id="app" tabindex="-1" data-tool="hub">
-  <div class="amb" aria-hidden="true"><i></i><i></i><i></i></div>
   <div class="scroll" id="scroll"></div>
   <div class="foot" id="foot"></div>
 </div>
@@ -755,13 +826,60 @@ const wh = (icon, label, right, color) => `<div class="wh"><span class="wi"${col
 
 let updAuto = false; // folded by render() because the full card would not fit this screen
 let updFolded = false; // "Sonra": the update card folds to one row until the hub reloads
+// Hand-drawn, offline header. All geometry stays local to the 480 × 140 artboard.
+const waterfront = `<svg class="skyline" viewBox="0 0 480 140" preserveAspectRatio="none" aria-hidden="true">
+  <defs>
+    <radialGradient id="halo"><stop stop-color="var(--sun)" stop-opacity=".7"/><stop offset="1" stop-color="var(--sun)" stop-opacity="0"/></radialGradient>
+    <linearGradient id="water" x2="0" y2="1"><stop stop-color="var(--sea)"/><stop offset="1" stop-color="var(--bridge)"/></linearGradient>
+    <pattern id="city" width="28" height="7" patternUnits="userSpaceOnUse"><path d="M1 4h2m1-1h1m6 2h2m1-2h3m4 1h1m3-2h2" stroke="#ffdb92" stroke-width=".9"/></pattern>
+  </defs>
+  <g class="stars" fill="#edfaff"><circle cx="177" cy="18" r="1"/><circle cx="218" cy="44" r=".8"/><circle cx="349" cy="17" r=".9"/><circle cx="294" cy="32" r=".7"/><circle cx="322" cy="44" r="1"/><circle cx="197" cy="33" r=".65"/><circle cx="233" cy="12" r=".8"/><circle cx="270" cy="22" r=".5"/><path d="m314 9 1 3 3 1-3 1-1 3-1-3-3-1 3-1z"/></g>
+  <g class="sun"><circle cx="258" cy="45" r="55" fill="url(#halo)" opacity=".75"/><circle cx="258" cy="45" r="15" fill="var(--sun)"/></g>
+  <g class="birds" stroke="var(--bridge)" stroke-width="1.35" stroke-linecap="round" fill="none"><path d="M204 33q4-2 7 2 2-5 7-5m-29 12q4-1 6 2 1-4 5-4m28-19q3-1 5 2 2-3 5-3"/></g>
+  <g class="far-bank" fill="var(--shore)"><path opacity=".45" d="M0 82Q80 59 147 82C197 78 244 109 300 83S388 54 480 85V122H0Z"/>
+    <path opacity=".78" d="M0 80 56 99 94 88 148 98 155 95 163 96 180 90 186 91 189 87 203 92 230 99 243 95 274 99 312 93 351 83 412 88 480 82V115H0Z"/>
+    <path fill="var(--bridge)" d="M0 87 104 101 156 98v-5h6v6l6 1v-8h2v-4h2v-8l1-3 1 3v8h2v4h2v5h3v-2h7v4h9v-3h5v5l37 4 42-4 29-4v-5h6v-5h4v5h3v-3h5v6l10-4 142-3v25H0Z"/>
+    <path class="lights" d="m0 97 157 5 46-1 34 6 67-8 176-6v15H0z" fill="url(#city)"/>
+  </g>
+  <path d="M0 108H480V140H0Z" fill="url(#water)"/>
+  <path fill="none" stroke="var(--sun)" opacity=".6" d="M247 109h21m-20 2h17m-11 2h18m-22 2h11m-6 2h15m-30 3h24m-9 3h6"/>
+  <path d="M129 111h52m-90 4h27m75-1h37m-46 5h17m102-7h34m-8 4h45m16-5h48m-355 1h45" fill="none" stroke="#fff" opacity=".26"/>
+  <g fill="none" stroke="var(--bridge)">
+    <path d="M124 89Q159 86 195 54Q255 109 315 39Q340 78 391 82" stroke-width="1.6"/>
+    <path d="M128 91 390 84" stroke-width="3"/>
+    <path d="M195 106V50m120 56V35" stroke-width="4"/>
+    <path d="M182 64v25m-10-18v19m-11-13v13m46-26v25m11-18v18m11-14v13m11-11v11m11-10v10m11-11v10m11-13v13m11-18v18m11-27v26m10-36v36m21-33v33m11-22v21m11-15v15m11-10v9m11-6v6" stroke-width=".9"/>
+    <path d="M191 54v47m119-60v65m1-61h4m-124 14h4m115 23h5m-124 3h4" stroke-width="1.6"/>
+    <path class="lights" d="M148 90.5 380 84.5" stroke="#ffe3a7" stroke-dasharray="2 4" stroke-width="1.3"/>
+    <path d="M195 49v2m120-17v2" stroke="#ff876a" stroke-width="2.5"/>
+  </g>
+  <g class="ferry"><path fill="var(--bridge)" d="M207 111h32l-5 4h-23z"/><path fill="#fff5d6" d="M212 108h21v3h-21zM216 105h13v3h-13z"/><path stroke="var(--bridge)" d="M214 109h17m-14-3h11m-6-1v-4"/><path stroke="#fff" opacity=".63" d="M189 115h22m-10 2h26"/></g>
+</svg>`;
+
+function latencyGraph(values) {
+  if (!Array.isArray(values) || values.length < 2 || !values.every(Number.isFinite)) return '';
+  const max = Math.max(12, ...values);
+  const points = values.map((n, i) => [2 + i * 186 / (values.length - 1), 34 - 29 * n / max]);
+  const line = 'M' + points.map(([x,y]) => x.toFixed(1) + ' ' + y.toFixed(1)).join('L');
+  const hint = (document.documentElement.lang === 'en' ? 'Last readings' : 'Son ölçümler') + ' · ' + values.join(' / ') + ' ms';
+  return `<svg class="vspark" viewBox="0 0 190 38" preserveAspectRatio="none" role="img" aria-label="${hint}"><title>${hint}</title>
+    <defs><linearGradient id="latencyFill" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".28"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>
+    <path d="M2 6H188M2 20H188M2 34H188" stroke="var(--line2)" stroke-dasharray="2 4"/>
+    <path d="${line}V38H2Z" fill="url(#latencyFill)"/>
+    <path class="trace" d="${line}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" pathLength="1"/>
+    <circle cx="188" cy="${points[points.length-1][1]}" r="3" fill="currentColor" stroke="var(--card)"/>
+  </svg>`;
+}
+
+let stopChoice = null;
 function renderMain() {
   const d = data, out = [];
   const st = overall();
 
   // ---- hero: greeting, clock, and what is going on right now
   const now = new Date(), hr = now.getHours();
-  const greet = hr >= 5 && hr < 11 ? 'Günaydın' : hr < 17 ? 'İyi Günler' : hr < 22 ? 'İyi Akşamlar' : 'İyi Geceler';
+  const hour = hr < 5 || hr >= 22 ? 'night' : hr < 8 ? 'dawn' : hr < 17 ? 'day' : 'dusk';
+  const greet = hour === 'night' ? 'İyi Geceler' : hr < 11 ? 'Günaydın' : hr < 17 ? 'İyi Günler' : 'İyi Akşamlar';
   const two = n => String(n).padStart(2, '0');
   // One quiet status line under the greeting: a dot and a sentence. Colour only when something needs
   // attention; servers and sessions already have their own cards below, so they are not repeated here.
@@ -769,7 +887,16 @@ function renderMain() {
   const meet = nextM ? `<span class="hmeet">${ICONS.cal}<time>${esc(nextM.time)}</time><span>${esc(nextM.title)}</span></span>` : '';
   const close = `<button class="ib" data-act="close" type="button" aria-label="Kapat" data-tip="Kapat · Esc"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg></button>`;
   // Two rows: a slim toolbar (mark, status, theme, close), then greeting and clock on one baseline.
-  out.push(`<div class="hero"><div class="hbar">${MARK}<span class="hstat ${st.tone}" role="status"><i></i><span>${esc(st.text)}</span></span>${meet}<span class="sp"></span><button class="ib flip" data-act="flip" type="button"></button>${close}</div><div class="hrow"><div class="hgreet"><b>${greet}</b><small>${esc(today())}</small></div><div class="hclock" aria-label="${two(hr)}:${two(now.getMinutes())}">${two(hr)}<i>:</i>${two(now.getMinutes())}</div></div></div>`);
+  const calTip = d.toggles?.meetings ? 'Toplantı uyarılarını kapat' : 'Toplantı uyarılarını aç';
+  const cal = `<button type="button" class="ib" data-act="toggle" data-id="meetings" data-tip="${calTip}" aria-label="${calTip}" aria-pressed="${!!d.toggles?.meetings}">${ICONS.cal}</button>`;
+  out.push(`<div class="hero" data-hour="${hour}">${waterfront}<div class="hbar">${MARK}<span class="hstat ${st.tone}" role="status"><i></i><span>${esc(st.text)}</span></span>${meet}<span class="sp"></span>${cal}<button class="ib flip" data-act="flip" type="button"></button>${close}</div><div class="hrow"><div class="hgreet"><b>${greet}</b><small>${esc(today())}</small></div><div class="hclock" aria-label="${two(hr)}:${two(now.getMinutes())}">${two(hr)}<i>:</i>${two(now.getMinutes())}</div></div></div>`);
+
+  // ---- tools: app icons
+  const tools = Array.isArray(d.tools) ? d.tools : [];
+  if (tools.length) {
+    out.push(`<section class="w tools"><div class="tw" style="--n:${Math.min(tools.length, 5)}">` + tools.map(t =>
+      `<button class="ti" data-act="tool" data-id="${esc(t.id)}" style="--k:${TOOL_COLOR[t.id] || '#64748b'}" aria-label="${esc(t.name + ' · ' + t.what)}"><span class="ico">${ICONS[TOOL_ICON[t.id]] || ICONS.clip}</span><span class="nm">${esc(t.name)}</span><span class="wt">${esc(t.what)}</span>${t.keys ? `<kbd class="ky">${esc(t.keys)}</kbd>` : ''}</button>`).join('') + `</div></section>`);
+  }
 
   const errs = Array.isArray(d.errors) ? d.errors : [];
   if (errs.length) out.push(`<button class="banner" data-act="console">${ICONS.warn}<span>${errs.length} modül yüklenemedi</span><span class="go">Konsol</span></button>`);
@@ -807,6 +934,8 @@ function renderMain() {
     const power = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 2v5.5"/><path d="M4.6 4.4a5 5 0 1 0 6.8 0"/></svg>';
     const action = !v ? '' : v.busy
       ? `<button class="vbtn" type="button" disabled>${esc(v.busy)}</button>`
+      : v.openOnly
+        ? `<button class="vbtn" data-act="vpn" data-v="open" type="button">${W_ICON.ext}<span>Uygulamayı Aç</span></button>`
       : v.connected
         ? `<button class="vbtn" data-act="vpn" data-v="disconnect" type="button">${power}Bağlantıyı Kes</button>`
         : `<button class="vbtn solid" data-act="vpn" data-v="connect" type="button">${power}Bağlan</button>`;
@@ -829,6 +958,7 @@ function renderMain() {
       <div class="vbody">
         ${upVal ? `<div class="vlat"><span>Bağlantı Süresi</span><span class="sp"></span><b>${upVal}</b></div>` : ''}
         <div class="vlat"><span>Gecikme${quality ? ` · <i>${quality}</i>` : ''}</span><span class="sp"></span>${sig}<b>${latVal}</b></div>
+        ${tone === 'ok' ? latencyGraph(dev.samples) : ''}
         <div class="vfoot">${dev.host ? `<span class="mono" title="${esc(dev.host)}">${esc(dev.host)}</span>` : ''}${dev.checkedAgo ? `<span class="ago">${esc(dev.checkedAgo)}</span>` : ''}<span class="sp"></span>${vRefresh}</div>
       </div>
       ${action}</section>`);
@@ -848,7 +978,7 @@ function renderMain() {
       // what the number means right now: a window that reset, or when it would fill at this pace
       const sub = (l.reset ? `<span class="td ok">Sıfırlandı</span>` : '') + (l.resets ? `<span>↻ ${esc(l.resets)}</span>` : '') + (typeof l.today === 'number' ? `<span class="td">Bugün +%${l.today}</span>` : '') +
         (l.fullAt ? `<span class="td hot" title="Son 45 dakikanın hızıyla"><span>Bu Hızla</span> ${esc(l.fullAt)}<span>’de Dolar</span></span>` : typeof l.perHour === 'number' && l.perHour > 0 ? `<span class="td">+%${l.perHour}<span>/sa</span></span>` : '');
-      return `<div class="cbr ${limTone(v)}"><div class="cbt"><span>${esc(short(l))}</span><b data-roll="b${k}">${fmtP(v)}</b></div><div class="cbm b${k}"><i style="width:${Math.max(2, v - t)}%"></i>${t ? `<i class="tday" style="width:${t}%"></i>` : ''}</div>${sub ? `<div class="cbx">${sub}</div>` : ''}</div>`;
+      return `<div class="cbr ${limTone(v)}"><div class="cbt"><span>${esc(short(l))}</span><b data-roll="b${k}">${fmtP(v)}</b></div><div class="cbm b${k}"><i style="width:${Math.max(0, v - t)}%"></i>${t ? `<i class="tday" style="width:${t}%"></i>` : ''}</div>${sub ? `<div class="cbx">${sub}</div>` : ''}</div>`;
     };
     const barBody = lim ? `<div class="cbars">${barRow(lim, 1)}${lims[1] ? barRow(lims[1], 2) : ''}</div>` : '';
     parts.claude = {
@@ -889,22 +1019,23 @@ function renderMain() {
     const extra = ports.length - PORTS_SHOWN;
     const shown = extra > 0 && !portsMore ? ports.slice(0, PORTS_SHOWN) : ports;
     const more = extra > 0 ? `<button class="pmore" data-act="pmore" type="button" aria-expanded="${portsMore ? 'true' : 'false'}"><span>${portsMore ? 'Daha Az Göster' : `${extra} Daha Göster`}</span><span class="chev${portsMore ? ' open' : ''}">${CHEV}</span></button>` : '';
+    const controls = x => {
+      const port = Number(x.port), instance = Number(x.instance) || 0;
+      if (stopChoice === port + '/' + instance) return `<span class="stop-choice">
+        <button type="button" data-act="portCancel">Vazgeç</button>
+        <button type="button" class="yes" data-act="port" data-v="stop" data-instance="${instance}" data-port="${port}">Durdur</button></span>`;
+      return `<button class="ib sm" data-act="port" data-v="open" data-port="${port}" type="button" data-tip="Aç" aria-label="Aç">${W_ICON.ext}</button>
+        <button class="ib sm stop" data-act="portAsk" data-instance="${instance}" data-port="${port}" type="button" data-tip="Durdur" aria-label="Durdur">${W_ICON.stop}</button>`;
+    };
     out.push(`<section class="w ports${folded ? ' folded' : ''}">${head}${folded ? '' : `<div class="pl">` + shown.map(x =>
-      `<div class="pr"><span class="pd"></span><button class="pp" data-act="port" data-v="open" data-port="${x.port}" type="button" aria-label="localhost:${x.port}"><span class="pnm">${esc(x.folder || x.cmd)}</span>${x.folder ? `<small>${esc(cmdLabel(x.cmd))}</small>` : ''}<span class="sp"></span><span class="ppt">:${x.port}</span></button><button class="ib sm" data-act="port" data-v="open" data-port="${x.port}" type="button" data-tip="Aç" aria-label="Aç">${W_ICON.ext}</button><button class="ib sm stop" data-act="port" data-v="stop" data-port="${x.port}" type="button" data-tip="Durdur" aria-label="Durdur">${W_ICON.stop}</button></div>`).join('') + more + `</div>`}</section>`);
-  }
-
-  // ---- tools: app icons
-  const tools = Array.isArray(d.tools) ? d.tools : [];
-  if (tools.length) {
-    out.push(`<section class="w tools"><div class="tw" style="--n:${Math.min(tools.length, 5)}">` + tools.map(t =>
-      `<button class="ti" data-act="tool" data-id="${esc(t.id)}" style="--k:${TOOL_COLOR[t.id] || '#64748b'}" aria-label="${esc(t.name + ' · ' + t.what)}"><span class="ico">${ICONS[TOOL_ICON[t.id]] || ICONS.clip}</span><span class="nm">${esc(t.name)}</span><span class="wt">${esc(t.what)}</span>${t.keys ? `<kbd class="ky">${esc(t.keys)}</kbd>` : ''}</button>`).join('') + `</div></section>`);
+      `<div class="pr"><span class="pd"></span><button class="pp" data-act="port" data-v="open" data-port="${x.port}" type="button" aria-label="localhost:${x.port}"><span class="pnm">${esc(x.folder || x.cmd)}</span>${x.folder ? `<small>${esc(cmdLabel(x.cmd))}</small>` : ''}<span class="sp"></span><span class="ppt">:${x.port}</span></button>${controls(x)}</div>`).join('') + more + `</div>`}</section>`);
   }
 
   // ---- quick toggles
   const tg = d.toggles || {};
   const awakeMin = tg.awake && d.awakeSince && d.now ? Math.max(0, Math.floor((d.now - d.awakeSince) / 60)) : null;
   const awakeFor = awakeMin == null || awakeMin < 1 ? '' : awakeMin < 60 ? `${awakeMin} <span>dk</span>` : `${Math.floor(awakeMin / 60)} <span>sa</span> ${awakeMin % 60} <span>dk</span>`;
-  const rt = (id, label, icon, color, states) => `<button class="rt${tg[id] ? ' on' : ''}${justToggled === id && Date.now() - justAt < 2500 ? ' just' : ''}" role="switch" aria-checked="${tg[id] ? 'true' : 'false'}" data-act="toggle" data-id="${id}" style="--q:${color}"><span class="rc">${ICONS[icon]}</span><span><span class="rn">${label}</span><small>${(states || ['Açık', 'Kapalı'])[tg[id] ? 0 : 1]}</small></span></button>`;
+  const rt = (id, label, icon, color, states) => `<button class="rt${tg[id] ? ' on' : ''}${justToggled === id && Date.now() - justAt < 2500 ? ' just' : ''}" ${id === 'lock' || id === 'saver' ? '' : `role="switch" aria-checked="${id === 'mic' ? !tg[id] : !!tg[id]}"`} data-act="toggle" data-id="${id}" style="--q:${color}"><span class="rc">${ICONS[icon]}</span><span><span class="rn">${label}</span><small>${(states || ['Açık', 'Kapalı'])[tg[id] ? 0 : 1]}</small></span></button>`;
   let q = `<section class="w quick"><div class="rw">` +
     rt('awake', 'Her Zaman Uyanık', 'cup', '#f59e0b', [awakeFor ? `<span>Açık</span> · ${awakeFor}` : 'Açık', 'Kapalı']) + rt('lock', 'Kilit Ekranı', 'lock', '#0ea5e9', ['', 'Kilitle']) +
     rt('mic', 'Mikrofon', 'mic', '#f43f5e', ['Sessiz', 'Açık']) + rt('saver', 'Ekran Koruyucu', 'moonf', '#6366f1', ['Açık', 'Başlat']) + `</div>`;
@@ -924,7 +1055,7 @@ function renderMain() {
   // (used / charging / left). Nothing is truncated: names stay one short word, the caption sits on its own line.
   // One neutral language for all four: the bar is graphite until a threshold colours it (warn / bad);
   // a charging battery is the one "ok" state worth a colour.
-  const gauge = (id, icon, tone, value, unit, label, tip, fill, sub) => `<button class="sc${tone ? ' ' + tone : ''}" data-act="${id === 'mem' ? 'memory' : id === 'cpu' ? 'cpu' : id === 'disk' ? 'disk' : id === 'battery' ? 'battery' : 'sys'}" data-id="${id}" type="button" aria-label="${esc(tip)}"><span class="sh"><span class="gi">${ICONS[icon]}</span><span>${label}</span></span><b><span data-roll="${id}">${value}</span><em>${unit}</em></b>${fill == null ? '<span class="sbar none"></span>' : `<span class="sbar"><i style="width:${Math.max(3, Math.min(100, fill || 0))}%"></i></span>`}${sub ? `<small>${sub}</small>` : ''}</button>`;
+  const gauge = (id, icon, tone, value, unit, label, tip, fill, sub) => `<button class="sc${tone ? ' ' + tone : ''}" data-act="${id === 'mem' ? 'memory' : id === 'cpu' ? 'cpu' : id === 'disk' ? 'disk' : id === 'battery' ? 'battery' : 'sys'}" data-id="${id}" type="button" aria-label="${esc(tip)}"><span class="sh"><span class="gi">${ICONS[icon]}</span><span>${label}</span></span><b><span data-roll="${id}">${value}</span><em>${unit}</em></b>${fill == null ? '<span class="sbar none"></span>' : `<span class="sbar"><i style="width:${Math.max(0, Math.min(100, fill || 0))}%"></i></span>`}${sub ? `<small>${sub}</small>` : ''}</button>`;
   const level = (v, warn, bad) => v >= bad ? 'bad' : v >= warn ? 'warn' : '';
   const cols = [];
   if (typeof sy.cpu === 'number') cols.push(gauge('cpu', 'cpu', level(sy.cpu, 75, 90), sy.cpu, '%', 'İşlemci', 'Neyin ne kadar işlemci kullandığını gör', sy.cpu, 'Kullanılan'));
@@ -1076,8 +1207,8 @@ const SEARCH = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strok
 const trText = t => (window.NB_I18N && NB_I18N.t) ? NB_I18N.t(t) : t;
 function keyMatches(k, q) {
   if (!q) return true;
-  const hay = [k.label, trText(k.label), k.keys, keyText(k.keys), k.group, trText(k.group)].join(' ').toLocaleLowerCase('tr');
-  return q.toLocaleLowerCase('tr').split(/\s+/).filter(Boolean).every(w => hay.includes(w));
+  const hay = NB.fold([k.label, trText(k.label), k.keys, keyText(k.keys), k.group, trText(k.group)].join(' '));
+  return NB.fold(q).split(/\s+/).filter(Boolean).every(w => hay.includes(w));
 }
 function keyRow(k) {
   const st = keyState && keyState.id === k.id ? keyState : null, cap = st && st.mode === 'capture', conf = st && st.mode === 'conflict';
@@ -1180,7 +1311,7 @@ function renderBattery() {
 
 function renderFoot() {
   // Labelled actions: what each one does is written on it (the theme switch lives in the header).
-  return `<button class="fb" data-act="keys" type="button"${view === 'keys' ? ' aria-current="page"' : ''}>${ICONS.keys}<span>Kısayollar</span></button>
+  return `<button class="fb" data-act="keys" type="button" title="⌘K" aria-keyshortcuts="Meta+k"${view === 'keys' ? ' aria-current="page"' : ''}>${ICONS.keys}<span>Kısayollar</span></button>
     <button class="fb" data-act="console" type="button">${ICONS.term}<span>Konsol</span></button>
     <span class="sp"></span>
     <button class="fb ring" data-act="reload" type="button">${ICONS.reload}<span>Yeniden Yükle</span></button>`;
@@ -1203,7 +1334,10 @@ new MutationObserver(syncFlip).observe(document.documentElement, { attributes: t
 darkMQ.addEventListener('change', syncFlip);
 
 function render() {
-  const top = scrollEl.scrollTop;
+  const top = lastView === view ? scrollEl.scrollTop : 0;
+  const focus = document.activeElement;
+  const focusKey = el => ['act','id','port','v','url'].map(k => el.dataset[k] || '').join('\0');
+  const activeKey = lastView === view && focus?.dataset?.act ? focusKey(focus) : null;
   const html = view === 'keys' ? renderKeys() : view === 'battery' ? renderBattery() : view === 'sessions' ? renderSessions() : view === 'memory' ? renderMemory() : view === 'cpu' ? renderCpu() : view === 'disk' ? renderDisk() : renderMain();
   // Live updates that change nothing visible leave the DOM (and a running entrance) alone; a new view
   // plays the entrance, a data change within the same view just swaps in place.
@@ -1219,7 +1353,12 @@ function render() {
     if (el) { el.focus({ preventScroll: true }); if (caret != null && el.setSelectionRange) try { el.setSelectionRange(caret, caret); } catch (e) {} }
   }
   justToggled = null; // its pop has been rendered once
-  footEl.innerHTML = renderFoot();
+  const foot = renderFoot();
+  if (foot !== footEl._markup) { footEl.innerHTML = foot; footEl._markup = foot; }
+  if (!fk && activeKey && !focus.isConnected) {
+    const next = [...app.querySelectorAll('[data-act]')].find(b => focusKey(b) === activeKey);
+    if (next) next.focus({ preventScroll: true });
+  }
   syncFlip();
   rollChanged();
   // One screen, no inner scrolling: when the hub is taller than the screen allows, first fold the
@@ -1236,7 +1375,14 @@ function render() {
 }
 let lastH = 0;
 // the hero clock: a re-render that changes nothing else is one text swap
-setInterval(() => { if (data && view === 'main' && !document.hidden) render(); }, 15000);
+let clockTimer;
+function scheduleClock() {
+  clearTimeout(clockTimer);
+  clockTimer = setTimeout(() => {
+    if (view === 'main' && !document.hidden) render();
+    scheduleClock();
+  }, 60050 - Date.now() % 60000);
+}
 // Values that changed since the last render roll: the old number slides up and out, the new one in.
 const lastRoll = {};
 function rollChanged() {
@@ -1264,6 +1410,7 @@ document.addEventListener('click', e => {
   if (keyState && keyState.mode === 'capture' && !(el && el.dataset.act === 'kcap' && el.dataset.id === keyState.id)) { keyCancelLocal(); if (!el) render(); }
   if (!el) return;
   const a = el.dataset.act;
+  if (stopChoice && !['portAsk','port','portCancel'].includes(a)) { stopChoice = null; render(); }
   if (a !== 'kresetall' && keyResetAsk) { keyResetAsk = false; if (a !== 'kcap') render(); }
   switch (a) {
     case 'kcap': {
@@ -1279,7 +1426,13 @@ document.addEventListener('click', e => {
     case 'battery': if (view === 'battery') post({ action: 'battery' }); else openBattery(); break;
     case 'url': if (el.dataset.url) post({ action: 'url', url: el.dataset.url }); break;
     case 'vpn': post({ action: 'vpn', v: el.dataset.v }); break;
-    case 'port': post({ action: 'port', v: el.dataset.v, port: +el.dataset.port }); break;
+    case 'portAsk': stopChoice = el.dataset.port + '/' + el.dataset.instance; render(); scrollEl.querySelector('[data-act=portCancel]')?.focus({preventScroll:true}); break;
+    case 'portCancel': stopChoice = null; render(); break;
+    case 'port': {
+      const { v, port, instance } = el.dataset;
+      if (v === 'stop' && stopChoice !== port + '/' + instance) break;
+      stopChoice = null; post({ action: 'port', v, port: +port, instance: +instance || 0 }); render(); break;
+    }
     case 'pmore': portsMore = !portsMore; render(); break;
     case 'fold': data.portsFolded = !data.portsFolded; render(); post({ action: 'fold', v: data.portsFolded }); break;
     case 'tool': post({ action: 'tool', id: el.dataset.id }); break;
@@ -1288,7 +1441,7 @@ document.addEventListener('click', e => {
     case 'flip': post({ action: 'toggleTheme' }); break;
     case 'close': post({ action: 'close' }); break;
     case 'more': sessionsOpen = !sessionsOpen; render(); break;
-    case 'keys': view = 'keys'; keyState = null; keyResetAsk = false; scrollEl.scrollTop = 0; render(); break;
+    case 'keys': view = 'keys'; keyState = null; keyResetAsk = false; scrollEl.scrollTop = 0; render(); document.getElementById('kq')?.focus(); break;
     case 'sessions': view = 'sessions'; scrollEl.scrollTop = 0; render(); break;
     case 'memory': case 'cpu': view = el.dataset.act; procs = null; scrollEl.scrollTop = 0; render(); post({ action: 'procs' }); break;
     case 'sys': post({ action: 'sys', id: el.dataset.id }); break;
@@ -1318,11 +1471,15 @@ document.addEventListener('keydown', e => {
   const inSearch = e.target && e.target.id === 'kq';
   if (e.key === 'Escape') {
     e.preventDefault();
+    if (stopChoice) { stopChoice = null; render(); return; }
     if (keyState) { keyCancelLocal(); render(); return; }
     if (keyResetAsk) { keyResetAsk = false; render(); return; }
     if (view === 'keys' && keyQuery) { keyQuery = ''; render(); return; }
     if (view !== 'main') { view = 'main'; render(); } else post({ action: 'close' });
     return;
+  }
+  if (view === 'main' && (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+    e.preventDefault(); footEl.querySelector('[data-act=keys]')?.click(); return;
   }
   if (view !== 'keys') return;
   // ↑/↓ walk the search field and the rows; typing anywhere goes to the search field
@@ -1365,8 +1522,9 @@ window.Pulse = {
     if (view === 'memory' || view === 'cpu') render();
   },
   set(d) { data = d || {}; applyTheme(); render(); },
-  open() { view = 'main'; keyQuery = ''; keyState = null; keyResetAsk = false; lastView = null; lastHTML = ''; updAuto = false; app.classList.remove('tight', 'tighter'); render(); app.classList.remove('show'); void app.offsetWidth; requestAnimationFrame(() => app.classList.add('show')); try { app.focus({ preventScroll: true }); } catch (e) {} },
+  open() { scheduleClock(); stopChoice = null; portsMore = false; scrollEl.scrollTop = 0; view = 'main'; keyQuery = ''; keyState = null; keyResetAsk = false; lastView = null; lastHTML = ''; updAuto = false; app.classList.remove('tight', 'tighter'); render(); app.classList.remove('show'); void app.offsetWidth; requestAnimationFrame(() => app.classList.add('show')); try { app.focus({ preventScroll: true }); } catch (e) {} },
   close() {
+    clearTimeout(clockTimer); stopChoice = null;
     app.classList.remove('show');
     // the hub is going away: a capture must not keep every shortcut switched off, nor the battery poll run
     if (keyState && keyState.mode === 'capture') post({ action: 'keyCancel' });

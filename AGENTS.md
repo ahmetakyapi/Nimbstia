@@ -60,7 +60,7 @@ Read-only JSON, no secrets. The parts you use in the interview:
 | `vpn.clients[]` | Installed VPN apps Nimbstia can drive (`id`, `name`, `services` = their macOS VPN service names, `connect` = how the hub's button works) |
 | `vpn.builtinServices[]` | VPN services from System Settings (IKEv2, L2TP) |
 | `vpn.suggestion` | `{ client, service }` when exactly one candidate exists |
-| `claude.cli`, `claude.statusLine`, `claude.statusLineIsNimbstia` | Claude Code installed, its current status line command, whether the usage bridge is already in place |
+| `claude.cli`, `claude.statusLine`, `claude.statusLineIsNimbstia` | Claude Code installed, status line state (configured, nimbstia, unreadable or null), whether the usage bridge is already in place |
 | `claude.desktopApp` | Claude desktop app path (⌃⌥⌘A opens it) |
 | `github.authenticated` | `gh` logged in (PR numbers in the hub and Repostia) |
 | `hotkeyNeighbours[]` | Apps whose shortcuts overlap Nimbstia's (Rectangle, Magnet, Raycast, Alfred, CleanShot…) |

@@ -7,6 +7,7 @@
 -- clipdata/vthumbs by inode + mtime + size, so a rename keeps its poster.
 -- API for rec.lua: M.openVideos(path?), M.videoInfo(path, cb({ poster, dur, w, h, size })).
 local Keep = require("keep")
+local Media = require("media")
 local M = {}
 
 local HOME = os.getenv("HOME")
@@ -57,8 +58,9 @@ end
 local function writeFile(p, d)
   local f = io.open(p, "wb")
   if not f then return false end
-  f:write(d); f:close()
-  return true
+  local wrote = f:write(d)
+  local closed = f:close()
+  return wrote and closed and hs.fs.attributes(p, "size") == #d or false
 end
 
 local function shellQuote(s) return "'" .. (s:gsub("'", "'\\''")) .. "'" end
@@ -179,7 +181,10 @@ local function pumpThumbs()
     if code == 0 and onThumbReady then onThumbReady(job) end
     pumpThumbs()
   end, { "-c", script, "sh", job.src, job.thumb })
-  if not M.thumbTask:start() then thumbBusy = false end
+  if not M.thumbTask or not M.thumbTask:start() then
+    thumbBusy, queued[job.thumb] = false, nil
+    if #thumbQueue > 0 then Keep.after(0.1, pumpThumbs) end
+  end
 end
 
 local function queueThumb(src, tp)
@@ -218,25 +223,18 @@ local function toTrash(path)
   local name = path:match("[^/]+$")
   local base, ext = name:match("^(.*)(%.[^.]+)$")
   local dest, n = HOME .. "/.Trash/" .. name, 2
-  while hs.fs.attributes(dest) do dest = HOME .. "/.Trash/" .. (base or name) .. " " .. n .. (ext or ""); n = n + 1 end
+  while hs.fs.symlinkAttributes(dest) do dest = HOME .. "/.Trash/" .. (base or name) .. " " .. n .. (ext or ""); n = n + 1 end
   return os.rename(path, dest) and true or false
 end
 
 -- Unpinned screenshots older than SHOT_KEEP_DAYS go to the Trash. Pins of files that no longer exist
 -- are dropped. Returns how many files were moved.
 local function pruneShots()
-  local cutoff, moved, seen = os.time() - SHOT_KEEP_DAYS * 86400, 0, {}
+  local cutoff, seen = os.time() - SHOT_KEEP_DAYS * 86400, {}
   local ok, iter, dirObj = pcall(hs.fs.dir, M.shotDir)
   if not ok or not iter then return 0 end
-  for f in iter, dirObj do
-    local ext = f:match("%.(%w+)$")
-    if f:sub(1, 1) ~= "." and ext and SHOT_EXT[ext:lower()] then
-      seen[f] = true
-      local p = M.shotDir .. "/" .. f
-      local a = hs.fs.attributes(p)
-      if a and a.mode == "file" and a.modification < cutoff and not shotPins[f] and toTrash(p) then moved = moved + 1 end
-    end
-  end
+  for f in iter, dirObj do seen[f] = true end
+  local moved = Media.prune(M.shotDir, shotPins, cutoff, toTrash)
   local changed = false
   for f in pairs(shotPins) do if not seen[f] then shotPins[f] = nil; changed = true end end
   if changed then saveShotPins() end
@@ -358,7 +356,13 @@ local function pumpVideos()
     if onVideoReady then onVideoReady(job) end
     pumpVideos()
   end, { "-c", VJOB, "sh", job.path, posterPath(job.key), stripPath(job.key), ff or "", fp or "", tmp })
-  if not M.videoTask:start() then vBusy = false end
+  if not M.videoTask or not M.videoTask:start() then
+    vBusy = false
+    local callbacks = vWaiting[job.key] or {}
+    vWaiting[job.key] = nil
+    for _, cb in ipairs(callbacks) do pcall(cb) end
+    if #vQueue > 0 then Keep.after(0.1, pumpVideos) end
+  end
 end
 
 -- cb (optional) runs once the poster and the metadata exist
@@ -427,7 +431,7 @@ local function trashTo(path)
   local name = path:match("[^/]+$")
   local base, ext = name:match("^(.*)(%.[^.]+)$")
   local dest, n = HOME .. "/.Trash/" .. name, 2
-  while hs.fs.attributes(dest) do dest = HOME .. "/.Trash/" .. (base or name) .. " " .. n .. (ext or ""); n = n + 1 end
+  while hs.fs.symlinkAttributes(dest) do dest = HOME .. "/.Trash/" .. (base or name) .. " " .. n .. (ext or ""); n = n + 1 end
   return os.rename(path, dest) and dest or nil
 end
 
@@ -530,11 +534,12 @@ end
 -- Posters and scrub strips of the recordings, as data URIs, a few at a time.
 local vSent = {} -- id -> key already delivered
 local vPushTimer
+local requested = {}
 local function pushVideoThumbs()
   if vPushTimer then vPushTimer:stop(); vPushTimer = nil end
   local pending = {}
   for _, v in ipairs(videos) do
-    if v.key and vSent[v.id] ~= v.key then
+    if requested[v.id] and v.key and vSent[v.id] ~= v.key then
       local m = vmeta[v.key]
       if m and m.done then table.insert(pending, v) else queueVideo(v.path, v.key) end
     end
@@ -563,7 +568,7 @@ local function pushItems(andOpen, selectId)
     select = selectId, apps = sourceIcons(), gif = tool("ffmpeg") ~= nil })
   panel:js("Clip.setItems(" .. json .. ")" .. (andOpen and ";Clip.open()" or ""))
   pushThumbs()
-  pushVideoThumbs()
+  if andOpen then requested = {} end
 end
 
 onThumbReady = function()
@@ -687,6 +692,14 @@ end
 
 local function handle(p, msg)
   local a, id = msg.action, msg.id
+  if a == "videoRange" and type(msg.ids) == "table" then
+    requested = {}
+    if p.visible then
+      for _, key in ipairs(msg.ids) do requested[key] = true end
+      pushVideoThumbs()
+    end
+    return
+  end
   if type(a) == "string" and a:sub(1, 1) == "v" and (a == "vrecord" or a == "vundo" or a == "vfolder" or (type(id) == "string" and id:sub(1, 4) == "vid:")) then
     return videoAction(p, msg)
   end
@@ -759,6 +772,8 @@ end
 local pendingVideo = nil -- Videolar'da Aç: the view (and the file) to show once the panel is up
 panel = Panel.new({
   name = "clip", html = HTML_FILE, w = W, h = H,
+  -- Load once with a base URL so WebKit can open recordings under clipdata/vlinks.
+  baseURL = "file://" .. urlPath(BASE) .. "/",
   onMessage = handle,
   onShow = function()
     scanShots(); scanVideos(); pushItems(true)
@@ -770,13 +785,6 @@ panel = Panel.new({
   end,
 })
 M.panel = panel
--- Reload the page with ~/.hammerspoon as its base URL: WebKit then lets it read file:// URLs below that
--- folder, which is where the player's hard links to the recordings live (clipdata/vlinks).
-do
-  local page = readFile(HTML_FILE)
-  if page then pcall(function() panel.wv:html(Panel.inline(page), "file://" .. urlPath(BASE) .. "/") end) end
-end
-
 function M.toggle() panel:toggle() end
 
 -- path (optional): select that recording in the Videolar view
@@ -862,39 +870,42 @@ M.watcher:start()
 -- ---------------------------------------------------------------- screenshots folder watcher + warm-up
 
 local scanTimer
-M.shotWatcher = hs.pathwatcher.new(M.shotDir, function()
+local function watchFolder(dir, onChange)
+  if not Media.ensureDir(dir) then return end
+  local watcher = hs.pathwatcher.new(dir, onChange)
+  if watcher then return watcher:start() end
+end
+M.shotWatcher = watchFolder(M.shotDir, function()
   if scanTimer then scanTimer:stop() end
   scanTimer = hs.timer.doAfter(0.5, function()
     scanShots()
-    for _, s in ipairs(shots) do queueThumb(s.path, thumbPathFor(s.path)) end
     if panel.visible then pushItems(false) end
   end)
-end):start()
+end)
 
 -- Recordings folder: new recordings, exports, renames from Finder.
-hs.fs.mkdir(M.recDir)
 local vScanTimer
-M.recWatcher = hs.pathwatcher.new(M.recDir, function()
+M.recWatcher = watchFolder(M.recDir, function()
   if vScanTimer then vScanTimer:stop() end
   vScanTimer = hs.timer.doAfter(0.6, function()
     scanVideos()
     if panel.visible then pushItems(false) end
   end)
-end):start()
+end)
 
 -- Clean up old unpinned screenshots at start and then a few times a day.
 M.pruneTimer = hs.timer.doEvery(6 * 3600, function()
   if pruneShots() > 0 then scanShots(); if panel.visible then pushItems(false) end end
 end)
 
--- Build missing thumbnails in the background and drop ones nothing points to any more.
+-- Drop stale cache files. Rendering posters waits until their rows are visible.
 Keep.after(1, function()
   pruneShots()
   scanShots()
   local live = {}
   local function want(path)
     local tp = thumbPathFor(path)
-    if tp then live[tp:match("[^/]+$")] = true; queueThumb(path, tp) end
+    if tp then live[tp:match("[^/]+$")] = true end
   end
   for _, s in ipairs(shots) do want(s.path) end
   for _, e in ipairs(history) do if e.kind == "image" and e.path then want(e.path) end end
@@ -904,10 +915,10 @@ Keep.after(1, function()
       dims[THUMB_DIR .. "/" .. f] = nil
     end
   end
-  -- recordings: posters for the newest, stale posters and player links go
+  -- Recordings: remove stale posters and player links.
   scanVideos()
   local vlive = {}
-  for i, v in ipairs(videos) do if v.key then vlive[v.key] = true; if i <= 24 then queueVideo(v.path, v.key) end end end
+  for _, v in ipairs(videos) do if v.key then vlive[v.key] = true end end
   for f in hs.fs.dir(VTHUMB_DIR) do
     local k = f:match("^(%x+)%.")
     if k and not vlive[k] then os.remove(VTHUMB_DIR .. "/" .. f); vmeta[k] = nil end

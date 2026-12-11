@@ -13,12 +13,36 @@
     : 'cubic-bezier(.34,1.36,.64,1)';
   var now = function () { return W.performance ? performance.now() : Date.now(); };
 
+  // Same-length Turkish/English search fold so highlights keep their original character offsets.
+  NB.fold = function (str) {
+    return String(str ?? '').toLocaleLowerCase('tr').replace(/[ıöüçşğ]/g, c =>
+      ({ 'ı': 'i', 'ö': 'o', 'ü': 'u', 'ç': 'c', 'ş': 's', 'ğ': 'g' })[c]);
+  };
+  NB.preview = function (root, dir) {
+    var body = root.querySelector('.pv-body');
+    if (!dir || !body || !body.animate || reduced()) return;
+    body.animate([{opacity:.58, transform:'translateY(' + Math.sign(dir) * 6 + 'px)'}, {opacity:1, transform:'none'}],
+      {duration:190, easing:'cubic-bezier(.2,.85,.3,1)'});
+  };
+
   // One highlight that glides to `target` inside `host` (a positioned, possibly scrolling container).
   // The host's content may be re-rendered at any time: a missing highlight is created again in place.
   // opts: { cls: extra class ('ring'), animate: false to place it without motion, pad: px outset }
   NB.glide = function (host, target, opts) {
     opts = opts || {};
     var g = host._nbGlide;
+    if (host.id === 'list' || host.id === 'content') {
+      var field = D.getElementById('q');
+      if (field) {
+        var old = D.getElementById(field.getAttribute('aria-activedescendant'));
+        if (old) old.setAttribute('aria-selected', 'false');
+        if (target) {
+          target.id = 'item-' + target.dataset.i;
+          target.setAttribute('aria-selected', 'true');
+          field.setAttribute('aria-activedescendant', target.id);
+        } else field.removeAttribute('aria-activedescendant');
+      }
+    }
     if (!target) { if (g) g.remove(); host._nbGlide = null; host.classList.remove('has-glide'); return; }
     var fresh = !g || g.parentNode !== host;
     if (fresh) {

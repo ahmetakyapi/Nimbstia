@@ -241,6 +241,7 @@
   };
   // Extra strings (e.g. new hub copy): add them here, or call window.NB_I18N.add({ 'Türkçe': 'English' }).
   var EXTRA = {
+    'Uygulamayı Aç': 'Open app', 'Toplantı uyarılarını aç': 'Enable meeting alerts', 'Toplantı uyarılarını kapat': 'Disable meeting alerts',
     // hub: shortcut manager, battery view, calmer header (studio round)
     'Pencereler': 'Windows', 'Uygulamalar': 'Apps', 'Değiştirmek için satıra tıkla': 'Click a row to change it',
     'Kısayol ara…': 'Search shortcuts…', 'Kısayol ara': 'Search shortcuts', 'Temizle': 'Clear', 'Tuşlara Bas…': 'Press Keys…',

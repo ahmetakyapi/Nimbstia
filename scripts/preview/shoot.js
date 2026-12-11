@@ -30,7 +30,7 @@ const OBJS = [
 
 const PANELS = {
   clipboard: { w: 1060, h: 660, run: `Clip.setItems(${JSON.stringify(D.CLIP)});Clip.open();` },
-  projects: { w: 1060, h: 660, run: `Projects.setGitHub(${JSON.stringify(D.GH)});Projects.setItems(${JSON.stringify(D.PROJECTS)});Projects.log('/Users/demo/Projects/Nimbstia','4f2c9e1',${JSON.stringify(D.LOG)});Projects.worktree('/Users/demo/Projects/Nimbstia',${JSON.stringify(D.WT)});Projects.open();` },
+  projects: { w: 1180, h: 700, run: `Projects.setGitHub(${JSON.stringify(D.GH)});Projects.setItems(${JSON.stringify(D.PROJECTS)});Projects.log('/Users/demo/Projects/Nimbstia','4f2c9e1',${JSON.stringify(D.LOG)});Projects.worktree('/Users/demo/Projects/Nimbstia',${JSON.stringify(D.WT)});Projects.open();` },
   layouts: { w: 980, h: 680, run: `Layouts.setData(${JSON.stringify(D.LAYOUTS)});Layouts.open();` },
   pulstia: { w: 500, h: 1000, file: 'popover', run: `Pulse.set(${JSON.stringify(D.POP)});Pulse.open();`, fit: true },
   shot: { w: 1440, h: 900, file: 'screenshot', desktop: true, clip: { x: 205, y: 68, width: 1060, height: 740 },
@@ -103,7 +103,7 @@ const PANELS = {
   let desk = null;
   for (const [name, P] of Object.entries(PANELS)) {
     if (only.length && !only.includes(name)) continue;
-    if (readme && P.readme === false) continue; // working states, not README pictures
+    if (readme && (P.readme === false || P.page === 'pulstia')) continue; // working states, not README pictures
     if (P.desktop && !desk) {
       const pg = await b.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: scale });
       await pg.goto('file://' + path.join(__dirname, 'desktop.html'));
@@ -122,7 +122,13 @@ const PANELS = {
       }, [desk, lang]);
       await pg.goto('file://' + path.join(ROOT, (P.page || name) + '.html') + (P.query || ''));
       await pg.evaluate(t => { document.documentElement.dataset.theme = t; }, theme);
-      await pg.evaluate(P.run);
+      // Show daytime and evening in the documentation, irrespective of the build machine's clock.
+      if (readme && name === 'pulstia') {
+        const date = new Date(2026, 11, 12, theme === 'light' ? 10 : 22, 24);
+        await pg.clock.setFixedTime(date);
+        const hub = { ...D.POP, now: date.getTime()/1000, awakeSince: date.getTime()/1000 - 5100, vpn: {...D.POP.vpn, since: date.getTime()/1000 - 4520} };
+        await pg.evaluate(d => { Pulse.set(d); Pulse.open(); }, hub);
+      } else await pg.evaluate(P.run);
       if (P.wait) { await pg.waitForFunction(P.wait, null, { timeout: 60000 }); await pg.waitForTimeout(900); }
       if (P.after) await pg.evaluate(P.after);
       await pg.waitForTimeout(1100);
@@ -133,6 +139,7 @@ const PANELS = {
       }
       const file = path.join(out, `${readme ? (P.file || name) : name}-${theme}.png`);
       await pg.screenshot({ path: file, omitBackground: true, clip: P.clip });
+      if (errs.length) process.exitCode = 1;
       if (errs.length) console.log(`${name} (${theme}):\n  ` + errs.join('\n  '));
       await pg.close();
     }

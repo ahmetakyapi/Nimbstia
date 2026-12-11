@@ -10,6 +10,7 @@
 -- /usr/sbin/screencapture, crops are cut by /usr/bin/sips, and the instant on-screen freeze uses
 -- screen:snapshot() (drawing it in a canvas does not leak). Lua only moves bytes around.
 local Keep = require("keep")
+local Media = require("media")
 local M = {}
 
 -- Touch lazily-loaded Hammerspoon modules now so the first real use is fast and never prints a
@@ -37,6 +38,7 @@ local openT0 = 0
 local failsafe
 local exporting = false   -- an export (crop + save) of the previous session is still running
 local exportGuard
+function M.isExporting() return exporting end
 
 local function readFile(p)
   local f = io.open(p, "rb")
@@ -52,10 +54,10 @@ local function js(code)
 end
 
 local function uniquePath()
-  hs.fs.mkdir(OUT_DIR)
+  Media.ensureDir(OUT_DIR)
   local base = OUT_DIR .. "/Ekran Resmi " .. os.date("%Y-%m-%d %H.%M.%S")
   local path, n = base .. ".png", 2
-  while hs.fs.attributes(path) do path = base .. " (" .. n .. ").png"; n = n + 1 end
+  while hs.fs.symlinkAttributes(path) do path = base .. " (" .. n .. ").png"; n = n + 1 end
   return path
 end
 
@@ -84,8 +86,9 @@ local function windowsOn(screen)
       if not wf or wf.w < 40 or wf.h < 40 then return nil end
       -- only windows that overlap this screen
       if wf.x + wf.w <= f.x or wf.x >= f.x + f.w or wf.y + wf.h <= f.y or wf.y >= f.y + f.h then return nil end
+      local title = w:title() or ""
       return { x = math.floor(wf.x - f.x), y = math.floor(wf.y - f.y), w = math.floor(wf.w), h = math.floor(wf.h),
-        app = app and app:name() or "", title = (w:title() or ""):sub(1, 80) }
+        app = app and app:name() or "", title = title:sub(1, (utf8.offset(title, 81) or 0) - 1) }
     end)
     if okw and info then table.insert(out, info) end
     if #out >= 40 then break end
@@ -116,6 +119,7 @@ local function hideNow(restore)
 end
 
 function M.close(restore)
+  Keep.cancel(exportGuard); exportGuard = nil; exporting = false; pendingStart = nil
   hideNow(restore ~= false)
   js("window.Shot && Shot.reset()")
   cur = nil
@@ -156,14 +160,25 @@ local function finishExport(body)
     hs.alert.show("Kaydedilemedi: " .. path, 2)
     return
   end
-  f:write(png); f:close()
+  local wrote = f:write(png)
+  local closed = f:close()
+  if not wrote or not closed or hs.fs.attributes(path, "size") ~= #png then
+    os.remove(path)
+    hs.alert.show("Kaydedilemedi · boş disk alanını kontrol et", 2)
+    return
+  end
+  -- A settings failure must never invalidate an already saved PNG.
+  pcall(Media.remember, path)
   M.lastExportMs = (hs.timer.secondsSinceEpoch() - (M.actionT0 or hs.timer.secondsSinceEpoch())) * 1000
   local name = path:match("([^/]+)$")
   if body.copy then
     if Clip and Clip.quietImages then Clip.quietImages(3) end
     -- PNG only: TIFF encoding doubled the clipboard-ready time and every target app (Teams, Chrome, Slack, VS Code) takes PNG.
     local types = { ["public.png"] = png }
-    hs.pasteboard.writeAllData(types)
+    if not hs.pasteboard.writeAllData(types) then
+      hs.alert.show("Kaydedildi, panoya kopyalanamadı · " .. name, 2)
+      return
+    end
     M.lastClipboardMs = (hs.timer.secondsSinceEpoch() - (M.actionT0 or hs.timer.secondsSinceEpoch())) * 1000
     hs.alert.show("Kaydedildi + panoda: " .. name, 1.5)
   else
@@ -174,6 +189,7 @@ end
 local function onMessage(msg)
   local body = msg.body or {}
   local a = body.action
+  if body.session and body.session ~= session then return end
   if M.debugLog then local f = io.open(M.debugLog, "a"); if f then f:write(string.format("%.3f %s\n", hs.timer.secondsSinceEpoch(), tostring(a))); f:close() end end
   if a == "ready" then
     M.ready = true
@@ -196,8 +212,12 @@ local function onMessage(msg)
     M.actionT0 = hs.timer.secondsSinceEpoch()
     exporting = true
     -- Never block new screenshots for long if the page fails to send the export.
-    if exportGuard then exportGuard:stop() end
-    exportGuard = Keep.after(3, function() exporting = false end)
+    Keep.cancel(exportGuard)
+    exportGuard = Keep.after(12, function()
+      if not exporting then return end
+      M.close(false)
+      hs.alert.show("Ekran görüntüsü kaydedilemedi · zaman aşımı", 2)
+    end)
     hideNow(true)
   elseif a == "needCrop" then
     -- Cut the selection out of the captured file with sips (out of process); the page draws the
@@ -206,18 +226,21 @@ local function onMessage(msg)
     local x, y = math.floor(body.x * k + 0.5), math.floor(body.y * k + 0.5)
     local w, h = math.max(1, math.floor(body.w * k + 0.5)), math.max(1, math.floor(body.h * k + 0.5))
     os.remove(TMP_CROP)
-    Keep.task("/usr/bin/sips", function(code)
+    local s = session
+    Keep.timedTask(9, "/usr/bin/sips", function(code)
+      if session ~= s or not exporting then return end
       local data = code == 0 and readFile(TMP_CROP) or nil
       os.remove(TMP_CROP)
       if not data then
-        exporting = false
+        M.close(false)
         hs.alert.show("Ekran görüntüsü kaydedilemedi", 1.5)
-        js("window.Shot && Shot.reset()")
         return
       end
       js("Shot.setCrop(" .. jsonStr("data:image/png;base64," .. hs.base64.encode(data)) .. ")")
     end, { "-s", "format", "png", "-c", tostring(h), tostring(w), "--cropOffset", tostring(y), tostring(x), TMP_IMG, "--out", TMP_CROP })
   elseif a == "export" then
+    if not exporting then return end
+    Keep.cancel(exportGuard); exportGuard = nil
     hideNow(true)
     finishExport(body)
     cur = nil
@@ -244,7 +267,7 @@ local function onMessage(msg)
   elseif a == "error" then
     pcall(print, "shot: page error: " .. tostring(body.message))
     if M.debugLog then local f = io.open(M.debugLog, "a"); if f then f:write("ERR " .. tostring(body.message) .. "\n"); f:close() end end
-    if body.fatal then M.close(true) end
+    if body.fatal then M.close(true); hs.alert.show("Görüntü işlenemedi", 2) end
   end
 end
 
@@ -366,7 +389,7 @@ function M.start(opts)
       stopKeys = (okr and kr ~= "" and kr) or (okc and kc ~= "" and kc) or ""
     end
     local cfgOk, C = pcall(require, "config")
-    local init = { w = math.floor(f.w), h = math.floor(f.h), hint = showHint, video = video, mode = modeName, rec = rec,
+    local init = { session = s, w = math.floor(f.w), h = math.floor(f.h), hint = showHint, video = video, mode = modeName, rec = rec,
       shape = shape, direct = opts.direct == true, gif = Rec ~= nil and Rec.hasGif ~= nil and Rec.hasGif() or false, stopKeys = stopKeys,
       dirs = { photo = tilde(OUT_DIR), video = tilde(cfgOk and type(C) == "table" and C.recordingDir or nil) } }
     js("Shot.begin(" .. hs.json.encode(init) .. ")")

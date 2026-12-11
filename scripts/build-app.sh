@@ -7,9 +7,24 @@ HERE="$(cd "$(dirname "$0")/.." && pwd)"
 DEST_DIR="${1:-/Applications}"
 [[ -w "$DEST_DIR" ]] || DEST_DIR="$HOME/Applications"
 mkdir -p "$DEST_DIR"
-APP="$DEST_DIR/Nimbstia.app"
-WORK="$(mktemp -d)"
-trap 'rm -rf "$WORK"' EXIT
+TARGET="$DEST_DIR/Nimbstia.app"
+if [[ -e "$TARGET" || -L "$TARGET" ]]; then
+  bundle=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$TARGET/Contents/Info.plist" 2>/dev/null || true)
+  if [[ -L "$TARGET" || "$bundle" != io.github.ahmetakyapi.nimbstia ]]; then
+    echo "Unrecognised application at $TARGET. Left unchanged." >&2
+    exit 1
+  fi
+fi
+# Build alongside the destination. A failed icon render or copy must leave the launcher usable.
+WORK="$(mktemp -d "$DEST_DIR/.nimbstia-build.XXXXXXXX")"
+APP="$WORK/Nimbstia.app"
+cleanup() {
+  if [[ -d "$WORK/previous.app" && ! -e "$TARGET" ]]; then
+    mv "$WORK/previous.app" "$TARGET" || { echo "Previous app retained in $WORK" >&2; return; }
+  fi
+  rm -rf "$WORK"
+}
+trap cleanup EXIT
 
 # Icon: render the SVG logo once at 1024 px on a transparent canvas with the standard macOS icon
 # margin (Apple's grid: an 824 px body in 1024, so 9.8% on each side and the icon is the same size as
@@ -25,7 +40,6 @@ for s in 16 32 128 256 512; do
 done
 iconutil -c icns "$ICONSET" -o "$WORK/Nimbstia.icns"
 
-rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$WORK/Nimbstia.icns" "$APP/Contents/Resources/Nimbstia.icns"
 
@@ -54,7 +68,7 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>1.0</string>
   <key>CFBundleVersion</key><string>1</string>
-  <key>LSMinimumSystemVersion</key><string>13.0</string>
+  <key>LSMinimumSystemVersion</key><string>13.3</string>
   <key>LSUIElement</key><true/>
   <key>NSHighResolutionCapable</key><true/>
 </dict>
@@ -67,5 +81,9 @@ PLIST
 osascript -l JavaScript -e 'ObjC.import("AppKit"); function run(a) { var img = $.NSImage.alloc.initWithContentsOfFile(a[0]); return img.isNil() ? false : $.NSWorkspace.sharedWorkspace.setIconForFileOptions(img, a[1], 0); }' \
   "$APP/Contents/Resources/Nimbstia.icns" "$APP" >/dev/null 2>&1 || true
 
-touch "$APP"   # refresh the Finder/Dock icon cache for this bundle
-echo "$APP"
+plutil -lint "$APP/Contents/Info.plist" >/dev/null
+bash -n "$APP/Contents/MacOS/Nimbstia"
+if [[ -d "$TARGET" ]]; then mv "$TARGET" "$WORK/previous.app"; fi
+mv "$APP" "$TARGET"
+touch "$TARGET"   # refresh the Finder/Dock icon cache for this bundle
+echo "$TARGET"

@@ -14,13 +14,16 @@ re-run. AGENTS.md describes the interview that fills answers.json.
 Standard library only: macOS ships /usr/bin/python3 with the Command Line Tools.
 """
 import json
+import math
 import os
 import platform
 import plistlib
 import re
+import shlex
 import shutil
 import subprocess
 import sys
+import tempfile
 
 HOME = os.path.expanduser("~")
 HS = os.path.join(HOME, ".hammerspoon")
@@ -128,7 +131,7 @@ def detect_vpn():
     builtin = [s["name"] for s in services
                if not any(c["provider"] and c["provider"].lower() in s["provider"].lower() for c in VPN_CLIENTS)]
     suggestion = None
-    if len(clients) == 1:
+    if len(clients) == 1 and not builtin and len(clients[0]["services"]) <= 1:
         c = clients[0]
         suggestion = {"client": c["id"], "service": c["services"][0] if c["services"] else None}
     elif not clients and len(builtin) == 1:
@@ -140,21 +143,22 @@ def detect_claude():
     claude = shutil.which("claude") or first_file([os.path.join(HOME, ".claude/local/claude"),
                                                    "/opt/homebrew/bin/claude", "/usr/local/bin/claude"])
     settings_path = os.path.join(HOME, ".claude", "settings.json")
-    status_line = None
+    status_line, unreadable = None, False
     if os.path.isfile(settings_path):
         try:
             with open(settings_path, encoding="utf-8") as f:
-                sl = (json.load(f) or {}).get("statusLine")
+                data = json.load(f)
+                sl = data.get("statusLine") if isinstance(data, dict) else None
             if isinstance(sl, dict):
                 status_line = sl.get("command")
         except (OSError, ValueError):
-            status_line = "unreadable"
-    ours = bool(status_line and "nimbstia-statusline" in status_line)
+            unreadable = True
+    ours = isinstance(status_line, str) and "nimbstia-statusline" in status_line
     return {
         "cli": claude,
         "stateFile": os.path.isfile(os.path.join(HOME, ".claude.json")),
         "settingsFile": os.path.isfile(settings_path),
-        "statusLine": status_line,
+        "statusLine": ("unreadable" if unreadable else "nimbstia" if ours else "configured" if status_line else None),
         "statusLineIsNimbstia": ours,
         "rateLimitsCache": os.path.isfile(os.path.join(HOME, ".claude", "cache", "rate-limits.json")),
         "desktopApp": app_path(["com.anthropic.claudefordesktop"], ["Claude.app"]),
@@ -217,11 +221,12 @@ def detect():
 
 # ---------------------------------------------------------------- apply: answers.json -> Lua block
 
+LUA_KEYWORDS = set("and break do else elseif end false for function goto if in local nil not or repeat return then true until while".split())
 IDENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 ALLOWED = {
     "language", "jiraBase", "jiraProjects", "devCheck", "githubOrg", "screenshotDir", "recordingDir",
     "updateCheck", "saverIdleMinutes", "batteryClamshell", "awakeRemindHours", "awakeBatteryFloor",
-    "awakeMaxHours", "diskCareDays", "diskLowGB", "hotkeys", "recordMaxMinutes",
+    "awakeMaxHours", "diskCareDays", "diskLowGB", "hotkeys", "recordMaxMinutes", "diskGauge", "recordSounds",
 }
 
 
@@ -242,7 +247,7 @@ def lua(v, indent=2):
     if isinstance(v, dict):
         parts = []
         for k, x in v.items():
-            key = k if IDENT.match(k) else "[" + json.dumps(k) + "]"
+            key = k if IDENT.fullmatch(k) and k not in LUA_KEYWORDS else "[" + json.dumps(k, ensure_ascii=False) + "]"
             parts.append(f"{key} = {lua(x, indent + 2)}")
         one = "{ " + ", ".join(parts) + " }"
         if len(one) <= 100:
@@ -257,25 +262,70 @@ def validate(answers):
     for k in answers:
         if k not in ALLOWED:
             errors.append(f"unknown key: {k}")
+    def nonempty(v):
+        return isinstance(v, str) and v.strip() and not any(ord(c) < 32 for c in v)
+
+    for k in ("updateCheck", "batteryClamshell", "recordSounds"):
+        if k in answers and type(answers[k]) is not bool:
+            errors.append(f"{k} must be true or false")
+    for k in ("recordMaxMinutes", "saverIdleMinutes", "awakeRemindHours", "awakeMaxHours",
+              "diskCareDays", "diskLowGB", "awakeBatteryFloor"):
+        if k not in answers:
+            continue
+        n = answers[k]
+        if type(n) not in (int, float) or not 0 <= n < math.inf:
+            errors.append(f"{k} must be a finite non-negative number")
+        elif k == "recordMaxMinutes" and n < 1:
+            errors.append("recordMaxMinutes must be at least 1")
+        elif k == "awakeBatteryFloor" and not 5 <= n <= 50:
+            errors.append("awakeBatteryFloor must be between 5 and 50")
+    if answers.get("diskGauge", "free") not in ("free", "used"):
+        errors.append('diskGauge must be "free" or "used"')
+    for k in ("screenshotDir", "recordingDir", "githubOrg", "jiraBase"):
+        if k in answers and not nonempty(answers[k]):
+            errors.append(f"{k} must be a non-empty string")
+        elif k in ("screenshotDir", "recordingDir") and k in answers and not re.match(r"^~?/.+", answers[k]):
+            errors.append(f"{k} must start with / or ~/ and include a directory")
+    projects = answers.get("jiraProjects", [])
+    if not isinstance(projects, list) or not all(nonempty(key) for key in projects):
+        errors.append("jiraProjects must be a list of project keys")
     dc = answers.get("devCheck")
     if dc is not None:
-        if not isinstance(dc, dict) or not dc.get("host"):
+        if not isinstance(dc, dict) or not nonempty(dc.get("host")) or not re.fullmatch(r"[a-zA-Z0-9:][a-zA-Z0-9_.:%-]*", dc["host"]):
             errors.append("devCheck needs at least { host = ..., port = ... }")
-        elif not isinstance(dc.get("port", 22), int):
-            errors.append("devCheck.port must be a number")
+        elif type(dc.get("port", 22)) is not int or not 1 <= dc.get("port", 22) <= 65535:
+            errors.append("devCheck.port must be an integer between 1 and 65535")
+        if isinstance(dc, dict):
+            if set(dc) - {"host", "port", "name", "title", "vpn", "vpnService"}:
+                errors.append("unknown devCheck field")
+            for k in ("title", "name", "vpnService"):
+                if k in dc and not nonempty(dc[k]):
+                    errors.append(f"devCheck.{k} must be a non-empty string")
         vpn = (dc or {}).get("vpn") if isinstance(dc, dict) else None
         if vpn is not None:
             ids = {c["id"] for c in VPN_CLIENTS} | {"system", "none"}
-            if not isinstance(vpn, dict) or vpn.get("client") not in ids:
+            if not isinstance(vpn, dict) or not nonempty(vpn.get("client")) or vpn["client"] not in ids:
                 errors.append("devCheck.vpn.client must be one of: " + ", ".join(sorted(ids)))
+            elif set(vpn) - {"client", "service", "profile"}:
+                errors.append("unknown VPN field, only client/service/profile are accepted")
+            else:
+                for k in ("service", "profile"):
+                    if vpn.get(k) is not None and not nonempty(vpn[k]):
+                        errors.append(f"devCheck.vpn.{k} must be a non-empty string")
+                if vpn["client"] == "tunnelblick" and not nonempty(vpn.get("profile")):
+                    errors.append("Tunnelblick requires a profile")
+                if vpn["client"] in ("system", "wireguard", "openvpn") and not nonempty(vpn.get("service")):
+                    errors.append("select a VPN service")
     hk = answers.get("hotkeys")
     if hk is not None:
-        spec = re.compile(r"^((ctrl|alt|cmd|shift|fn)\+)*[a-z0-9.,;'/\\\[\]`=\-]+$|^((ctrl|alt|cmd|shift|fn)\+)*(space|return|tab|escape|delete|left|right|up|down|f\d{1,2})$")
+        spec = re.compile(r"(?:(?:ctrl|alt|cmd|shift)\+)+(?:[a-z0-9.,;'/\\\[\]`=\-]|space|return|tab|escape|delete|forwarddelete|left|right|up|down|home|end|pageup|pagedown|padenter|f(?:[1-9]|1[0-9]|20))|f(?:[1-9]|1[0-9]|20)")
         if not isinstance(hk, dict):
             errors.append("hotkeys must be a table of id = \"spec\" | false")
         else:
             for k, v in hk.items():
-                if v is not False and (not isinstance(v, str) or not spec.match(v)):
+                if not re.fullmatch(r"[a-zA-Z_][a-zA-Z0-9_.-]*", k):
+                    errors.append("invalid shortcut id")
+                if v is not False and (not isinstance(v, str) or not spec.fullmatch(v.lower())):
                     errors.append(f"hotkeys.{k}: use a spec like \"ctrl+alt+k\" or false")
     if answers.get("language") not in (None, "tr", "en"):
         errors.append('language must be "tr" or "en"')
@@ -294,13 +344,17 @@ def merge(text, block, keys):
     """Put `block` into the config text. Hand-written lines that set the same keys are commented out
     so the managed value wins visibly instead of silently (a later duplicate key would win in Lua)."""
     notes = []
-    if "nimbstia:setup:begin" in text:
-        text = re.sub(r"[ \t]*-- nimbstia:setup:begin.*?-- nimbstia:setup:end[^\n]*", block, text, count=1, flags=re.S)
+    if "nimbstia:setup:" in text:
+        markers = r"^[ \t]*-- nimbstia:setup:begin.*?^[ \t]*-- nimbstia:setup:end[^\n]*"
+        if text.count("nimbstia:setup:begin") != 1 or text.count("nimbstia:setup:end") != 1 or not re.search(markers, text, re.S | re.M):
+            raise ValueError("incomplete setup markers; config left unchanged")
+        text = re.sub(markers, lambda _: block, text, count=1, flags=re.S | re.M)
     else:
-        m = re.search(r"return\s*\{[^\n]*\n", text)
+        if not text.strip() or re.fullmatch(r"\s*return\s*\{\s*\}\s*", text):
+            text = "return {\n}\n"
+        m = re.search(r"^\s*return\s*\{[ \t]*(?:--[^\n]*)?\n", text, re.M)
         if not m:
-            text = "return {\n" + block + "\n}\n"
-            return text, notes
+            raise ValueError("expected a multiline return table; config left unchanged")
         text = text[:m.end()] + block + "\n" + text[m.end():]
     out = []
     inside = False
@@ -314,11 +368,17 @@ def merge(text, block, keys):
         if not inside:
             m = re.match(r"^(\s*)([A-Za-z_][A-Za-z0-9_]*)\s*=", line)
             if m and m.group(2) in keys and not line.lstrip().startswith("--"):
-                if line.rstrip().endswith(",") or line.rstrip().endswith("}"):
+                # Never turn a partial table or an adjacent setting into a comment.
+                value = line[m.end():].strip()
+                if re.search(r",\s*(?:[A-Za-z_]\w*|\[.*?\])\s*=", value) and not value.startswith("{"):
+                    raise ValueError(f"put {m.group(2)} on a separate line; config left unchanged")
+                if value.startswith("{") and (value.count("{") != value.count("}") or re.search(r"}\s*,\s*[^-\s]", value)):
+                    raise ValueError(f"cannot safely replace multiline {m.group(2)}; config left unchanged")
+                if re.search(r"[,}]\s*(?:--.*)?$", value):
                     out.append(f"{m.group(1)}-- (set by setup above) {line.strip()}")
                     notes.append(f"commented out your own {m.group(2)}: the setup block sets it now")
                     continue
-                notes.append(f"{m.group(2)} is also set by hand below the block over several lines; remove one of them")
+                raise ValueError(f"cannot safely replace {m.group(2)}; config left unchanged")
         out.append(line)
     return "\n".join(out), notes
 
@@ -338,19 +398,34 @@ def apply(path, dry):
     else:
         example = os.path.join(HS, "config.example.lua")
         text = open(example, encoding="utf-8").read() if os.path.isfile(example) else "return {\n}\n"
-    new, notes = merge(text, render_block(answers), set(answers))
+    try:
+        new, notes = merge(text, render_block(answers), set(answers))
+    except ValueError as err:
+        sys.exit(str(err))
     if dry:
         print(new)
         return
     if os.path.isfile(CONFIG):
         shutil.copyfile(CONFIG, CONFIG + ".bak")
-    with open(CONFIG, "w", encoding="utf-8") as f:
-        f.write(new)
+    atomic_write(CONFIG, new)
     print(json.dumps({"ok": True, "file": CONFIG, "backup": CONFIG + ".bak" if os.path.isfile(CONFIG + ".bak") else None,
                       "keys": sorted(answers), "notes": notes}, ensure_ascii=False, indent=1))
 
 
 # ---------------------------------------------------------------- Claude Code status line bridge
+
+def atomic_write(path, text):
+    """Stage beside the destination, preserving symlinks and replacing only a complete file."""
+    path = os.path.realpath(path)
+    fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path))
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(text)
+        os.replace(tmp, path)
+    finally:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+
 
 def statusline():
     """Point Claude Code's status line at scripts/nimbstia-statusline.sh. An existing status line keeps
@@ -361,22 +436,24 @@ def statusline():
     data = {}
     if os.path.isfile(settings_path):
         with open(settings_path, encoding="utf-8") as f:
-            data = json.load(f) or {}
-        shutil.copyfile(settings_path, settings_path + ".nimbstia.bak")
+            data = json.load(f)
+        if not isinstance(data, dict):
+            sys.exit("Expected a JSON object; Claude settings left unchanged")
     prev = data.get("statusLine") if isinstance(data.get("statusLine"), dict) else None
-    if prev and "nimbstia-statusline" in str(prev.get("command", "")):
+    command = prev.get("command") if prev else None
+    if data.get("statusLine") is not None and (not isinstance(command, str) or not command.strip()):
+        sys.exit("Unsupported statusLine; Claude settings left unchanged")
+    if command and "nimbstia-statusline" in command:
         print(json.dumps({"ok": True, "changed": False, "note": "already installed"}))
         return
+    if os.path.isfile(settings_path):
+        shutil.copyfile(settings_path, settings_path + ".nimbstia.bak")
     chain = os.path.join(HOME, ".claude", "nimbstia-statusline.chain")
-    if prev and prev.get("command"):
-        with open(chain, "w", encoding="utf-8") as f:
-            f.write(prev["command"])
-    data["statusLine"] = {"type": "command", "command": script}
+    atomic_write(chain, command or "")
+    data["statusLine"] = {"type": "command", "command": shlex.quote(script)}
     if prev and "padding" in prev:
         data["statusLine"]["padding"] = prev["padding"]
-    with open(settings_path, "w", encoding="utf-8") as f:
-        json.dump(data, f, indent=2, ensure_ascii=False)
-        f.write("\n")
+    atomic_write(settings_path, json.dumps(data, indent=2, ensure_ascii=False) + "\n")
     print(json.dumps({"ok": True, "changed": True, "settings": settings_path,
                       "backup": settings_path + ".nimbstia.bak" if os.path.isfile(settings_path + ".nimbstia.bak") else None,
                       "chainedPrevious": bool(prev and prev.get("command"))}, ensure_ascii=False))

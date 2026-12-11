@@ -3,7 +3,6 @@ local Keep = require("keep")
 
 hs.autoLaunch(true)      -- Mac açılınca başlasın
 hs.dockIcon(false)       -- Dock'ta görünmesin, menü çubuğunda dursun
-hs.menuIcon(false)     -- one menu bar item is enough: status.lua has reload + console
 require("hs.ipc")         -- terminalden `hs` komutuyla erişim
 
 -- Load a module without letting one broken file take down everything else; failures are listed in the status popover.
@@ -38,12 +37,14 @@ local quitDone = false
 
 local function onPress()
   quitDone = false
+  local origin = hs.application.frontmostApplication()
+  local pid = origin and origin:pid()
   quitTimer = hs.timer.doAfter(HOLD, function()
+    quitDone = true
     local app = hs.application.frontmostApplication()
-    if app then
-      quitDone = true
+    if app and app:pid() == pid then
       hs.alert.closeAll()
-      hs.alert.show("Kapatıldı: " .. app:name(), 0.8)
+      hs.alert.show("Kapatılıyor · " .. app:name(), 0.8)
       app:kill()
     end
   end)
@@ -202,6 +203,9 @@ if Status then
   local ok, err = pcall(Status.start, Keys.help())
   if not ok then table.insert(LOAD_ERRORS, "status.start: " .. tostring(err)) end
 end
+
+-- Keep access to Reload and Console if the custom menu failed during startup.
+hs.menuIcon(not (Status and Status.popover and Status.started))
 
 -- Battery clamshell: keeps a closed Mac awake on battery while an external display is connected
 -- (opt-in: batteryClamshell = true + scripts/clamshell-setup.sh). Ayrıntı: clamshell.lua.

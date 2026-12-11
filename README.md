@@ -37,7 +37,7 @@
 
 - **Native and light** — plain Lua and small HTML panels inside [Hammerspoon](https://www.hammerspoon.org). No Electron, idle CPU ~0 %, memory stays flat (≈ 140 MB after ten screenshots).
 - **Private by default** — everything stays on your Mac. Password-manager copies are never recorded.
-- **Calm by design** — one shared design system (`theme.css`): bright neutral surfaces, colour only where it means something, Inter bundled offline, real light and dark themes with a one-click switch, only the hints you need.
+- **Calm by design** — one shared design system (`theme.css`): bright neutral surfaces, colour only where it means something, native system type with Inter bundled offline, real light and dark themes with a one-click switch, only the hints you need.
 
 > The interface is Turkish by default (the author's daily language) and fully English with `language = "en"` in `config.local.lua`. One small layer, [`i18n.js`](i18n.js), translates every panel; adding a language is one table — PRs welcome.
 
@@ -49,9 +49,9 @@ Click the mark in the menu bar. Everything about your day sits in one popover: w
   <img src="assets/screens/popover-dark.png" width="360" alt="Nimbstia status popover">
 </p>
 
-- **Connection** — VPN + TCP check to your host every 30 s and right after wake or a network change; a live green chip with the latency when all is well.
+- **Connection** — VPN + TCP check to your host every 30 s and right after wake or a network change; a chart shows the last 24 consecutive successful checks. Choose `none` as the VPN client for a TCP-only check.
 - **Claude usage** — weekly and session limits as bar meters, reset time and open sessions (opens the session on claude.ai), read from the files Claude Code keeps locally.
-- **Dev servers** — every local server that is listening right now (`npm run dev`, Vite, Django, Ollama…) with its port and project folder; open it in the browser or stop it in one click. Handy when coding agents leave servers running.
+- **Dev servers** — recognised local servers with ports and project folders. Open one in the browser or confirm a stop. The hub rechecks the process ID, command and listening socket before sending the stop signal.
 - **Quick switches** — keep the Mac awake <kbd>Ctrl</kbd> <kbd>Opt</kbd> <kbd>K</kbd>, mute the microphone <kbd>Ctrl</kbd> <kbd>Opt</kbd> <kbd>M</kbd>, a screen saver that keeps the Mac awake (Claude sessions and the browser keep working behind it; styled like the lock screen, it fades out on any key or a deliberate mouse move, not a nudge), and opt-in meeting alerts from macOS Calendar.
 - **System** — CPU and memory (tap either for the apps using it), battery and free disk at a glance.
 - **Battery** — tap the battery tile: which apps are drawing the most energy right now, how long the Mac has been up and since its last wake, time on battery since you unplugged, charge cycles, health and the charger's wattage.
@@ -63,7 +63,7 @@ Click the mark in the menu bar. Everything about your day sits in one popover: w
 
 <img src="assets/screens/clipboard-dark.png" width="880" alt="Pastia clipboard history">
 
-Text, links, colours, copied images and your screenshots folder — grouped by kind (text first, then screenshots, links and images; one click switches to days), newest first inside each group. Code is shown with syntax colours. Filter by kind and time, search, pin, edit in place, copy without closing (<kbd>Cmd</kbd> <kbd>C</kbd>) or paste (<kbd>↩</kbd>). Screenshots you have not pinned move to the Trash after 30 days. **Videolar** lists every screen recording as a poster grid by day: play it in place, scrub on hover, rename, copy, edit or move it to the Trash (with undo).
+Text, links, colours, copied images and your screenshots folder — grouped by kind (text first, then screenshots, links and images; one click switches to days), newest first inside each group. Code is shown with syntax colours. Filter by kind and time, search, pin, edit in place, copy without closing (<kbd>Cmd</kbd> <kbd>C</kbd>) or paste (<kbd>↩</kbd>). Clipstia moves its own unpinned screenshots to the Trash after 30 days. Modified files and files without an export record, including older screenshots, are left in place. **Videolar** lists every screen recording as a poster grid by day: play it in place, scrub on hover, rename, copy, edit or move it to the Trash (with undo).
 
 ### Clipstia · screenshots and screen recording — <kbd>Cmd</kbd> <kbd>.</kbd>
 
@@ -157,7 +157,7 @@ cp ~/.hammerspoon/config.example.lua ~/.hammerspoon/config.local.lua
 open -a Hammerspoon
 ```
 
-**Updates.** Nimbstia looks for new commits on `main` every six hours. When there are some, the hub shows a "New Version Ready" banner; **Update** pulls them (fast-forward only) and reloads. It never overwrites anything: with local edits to tracked files it stops and says so, and `config.local.lua` is untouched. Switch it off with `updateCheck = false`.
+**Updates.** Nimbstia checks `main` 30 seconds after launch and every six hours. Opening the hub also triggers a check when the last successful check is at least 30 minutes old. The hub waits for Clipstia to finish capturing, recording or editing before updating or reloading. When there are some, the hub shows a "New Version Ready" banner; **Update** pulls them (fast-forward only) and reloads. It never overwrites anything: with local edits to tracked files it stops and says so, and `config.local.lua` is untouched. Switch it off with `updateCheck = false`.
 
 It also builds **Nimbstia.app** in Applications — keep it in the Dock and one click opens the hub (`scripts/build-app.sh` rebuilds it).
 
@@ -194,9 +194,9 @@ return {
 
 - Clipboard history is stored locally in Hammerspoon's settings; copied images and thumbnails in `clipdata/` (git-ignored).
 - Items marked by password managers (`org.nspasteboard.ConcealedType`, 1Password, Bitwarden, KeePassXC…) are never stored, and the tools that briefly borrow the clipboard restore it without re-publishing secrets.
-- Claude usage and sessions are read from the files Claude Code keeps on your Mac (`~/.claude.json`, `~/.claude/sessions`); nothing is sent anywhere.
+- Claude usage and sessions are read from the files Claude Code keeps on your Mac (`~/.claude.json`, `~/.claude/sessions` and the optional bridge cache `~/.claude/cache/rate-limits.json`). The usage card works locally.
 - The dev servers card reads listening ports locally with `lsof`; the stop button only signals a process the hub listed itself.
-- The only network traffic is the optional TCP check to the host you configure. Meeting alerts read the macOS Calendar locally and only after you turn them on.
+- Update checks contact the Git remote. Repostia can access remote repositories and GitHub. The optional connection card checks the configured host via TCP. Meeting alerts read the macOS Calendar locally and only after you turn them on.
 
 ## Project layout
 
@@ -206,7 +206,8 @@ keys.lua            shortcut registry: defaults, config hotkeys, changes made in
 config.lua          defaults + config.local.lua override
 panel.lua           shared floating webview panel (focus, theme switch, inlines theme.css + i18n.js + motion.js)
 i18n.js             English interface (language = "en"): one DOM translation table for every panel
-theme.css           design system shared by every panel: tokens, Inter type, keycaps, motion system
+theme.css           shared colours, system type, keycaps and motion
+media.lua           media directories and screenshot retention
 motion.js           motion helpers shared by every panel: gliding selection, sliding thumb, count-up, keycap feedback
 ui.lua              shared style for toasts and pickers
 keep.lua            keeps fire-and-forget timers/tasks alive until they finish
@@ -229,13 +230,14 @@ AGENTS.md           install runbook for AI coding agents
 
 ## Design and previews
 
-Every panel links one stylesheet, [`theme.css`](theme.css): colour tokens for light and dark, Inter for everything you read
+Every panel links one stylesheet, [`theme.css`](theme.css): colour tokens for light and dark, system fonts with Inter as a fallback
 and Geist Mono for code, hashes and hosts (bundled in `assets/fonts`, never fetched), keycaps and the motion curves. `panel.lua` inlines it, fonts included, so the panels stay fully offline.
 
 To work on the UI without a Mac, open the panels in a browser with demo data:
 
 ```bash
 npm i -D playwright && npx playwright install chromium   # once
+node scripts/preview/check.js                            # test panel interactions
 node scripts/preview/shoot.js out clipboard pulstia      # out/<panel>-light.png and -dark.png
 node scripts/preview/shoot.js --readme                   # regenerate every README image
 ```

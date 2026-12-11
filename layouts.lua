@@ -287,7 +287,7 @@ local function findById(list, id)
 end
 
 local panel = Panel.new({
-  name = "layouts",
+  name = "layouts", lazy = true,
   html = os.getenv("HOME") .. "/.hammerspoon/layouts.html",
   w = 980, h = 680,
   onShow = function(p) push(p, true) end,
@@ -312,7 +312,7 @@ local panel = Panel.new({
       else
         local r = ratioOf(L) + (msg.delta or 0)
         r = math.max(RATIO_MIN, math.min(RATIO_MAX, math.floor(r * 100 + 0.5) / 100))
-        ratios[L.id] = (math.abs(r - L.ratio) < 0.001) and nil or r
+        if math.abs(r - L.ratio) < 0.001 then ratios[L.id] = nil else ratios[L.id] = r end
       end
       hs.settings.set(RATIO_KEY, ratios)
       push(p, false)

@@ -298,11 +298,22 @@
   .cap .stopcap { color: var(--fg); }
   .cap .stopcap .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--rec-red); box-shadow: 0 0 0 3px color-mix(in srgb, var(--rec-red) 22%, transparent); }
   #vbar .drow .btn.primary { background: var(--rec-red); color: #fff; box-shadow: 0 6px 14px -6px var(--rec-red); }
-  /* Calm round: every bar is ONE row like the photo bar. Options are icon toggles with a tooltip;
-     format, folder, Doğrudan Al and the keycap caption are not shown (defaults: MP4, recordingDir). */
+  /* Keep the selection visible. Collapse labels before hiding any control. */
   #dock, #vbar { flex-direction: row; align-items: center; gap: 4px; padding: 6px; }
-  #dock .drow.opts, #vbar .drow.opts, .cap, .where, .lbl2, .fmt, .opt[data-opt="direct"] { display: none !important; }
-  #dock .opt[data-opt="direct"] + .sep, .drow .drow > .sep, #dock .shapes + .sep { display: none !important; }
+  #dock .drow.opts, #vbar .drow.opts, .cap, .where, .lbl2 { display: none !important; }
+  #dock, #vbar, #actions { max-width:calc(100vw - 20px); overflow-x:auto; scrollbar-width:none; }
+  .bar::-webkit-scrollbar { display:none }
+  .bar > *, .bar .drow > * { flex-shrink:0 }
+  .bar button:focus-visible { outline:2px solid var(--accent-sel); outline-offset:-2px }
+  .bar .opt, .fmt button, .shapes button { transition:background var(--dur-1),color var(--dur-1),transform var(--dur-1) var(--ease-spring) }
+  .bar button:active { transform:scale(.94) }
+  #vbar .drow .btn.primary { background:linear-gradient(165deg,#ea424a,#ca2335); box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 3px 7px -4px #af1639 }
+  #vbar .vsize { border-radius:8px; background:var(--btn-hover); padding:8px; white-space:nowrap; font-size:11.5px }
+  @media(min-width:1150px) {
+    #dock .shapes button, #dock .opt[data-opt=direct] { width:auto; padding-inline:10px }
+    #dock .shapes span, #dock .opt[data-opt=direct] span { display:block; white-space:nowrap }
+  }
+  @media(max-width:950px) { .bar .mode button span { display:none } .bar .mode button { padding:0 9px } }
   .bar .opt { width: 34px; height: 34px; padding: 0; justify-content: center; border-radius: 10px; }
   .bar .opt span, .bar .opt i { display: none; }
   .shapes button span, .shapes button b { display: none; }
@@ -347,7 +358,7 @@
 (function () {
   'use strict';
   var $ = function (s) { return document.querySelector(s); };
-  var post = function (m) { try { window.webkit.messageHandlers.shot.postMessage(m); } catch (e) {} };
+  var post = function (m) { try { if (S && S.session) m.session = S.session; window.webkit.messageHandlers.shot.postMessage(m); } catch (e) {} };
 
   var ICON = {
     pen: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/>',
@@ -517,9 +528,9 @@
   grow(vr2);
   var vwhere = mkWhere(); vr2.appendChild(vwhere);
   var vcap = mkCap(); vbarEl.appendChild(vcap);
-  // One row: the options move next to the capture modes as icons; format, folder, Doğrudan Al and the
-  // caption stay hidden (tooltips name each icon). Kept in the DOM so the existing sync code still runs.
+  // The export default can still be changed after the region has been selected.
   Array.prototype.slice.call(vr2.querySelectorAll('.opt')).forEach(function (o) { if (o.dataset.opt !== 'direct') vr1.insertBefore(o, vsize); });
+  vr1.insertBefore(vfmt, vsize);
   vr1.insertBefore(document.createElement('div'), vsize).className = 'sep';
 
   // dock (no region yet), both modes: switch, capture modes, Doğrudan Al; the defaults; the caption
@@ -815,16 +826,22 @@
     Array.prototype.forEach.call(document.querySelectorAll('.opt'), function (b) {
       var id = b.dataset.opt, on = !!st[id];
       b.classList.toggle('on', on);
-      b.querySelector('span').textContent = ON_OFF[id][on ? 0 : 1];
+      b.querySelector('span').textContent = id === 'direct' ? 'Doğrudan Al' : ON_OFF[id][on ? 0 : 1];
+      b.setAttribute('aria-pressed',String(on));
       if (id === 'mic') b.firstChild.innerHTML = on ? ICON.mic : ICON.micOff;
       b.dataset.label = ON_OFF[id][on ? 0 : 1];
     });
     [vfmt, dfmt].forEach(function (f) {
       Array.prototype.forEach.call(f.children, function (b) {
         b.classList.toggle('on', b.dataset.fmt === S.rec.fmt);
-        b.classList.toggle('dis', b.dataset.fmt === 'gif' && !S.gif);
+        b.disabled = b.dataset.fmt === 'gif' && !S.gif;
+        b.classList.toggle('dis', b.disabled);
         b.dataset.label = b.dataset.fmt === 'gif' ? (S.gif ? 'Düzenleyici GIF Olarak Dışa Aktarır' : 'GIF İçin ffmpeg Gerekir') : 'Düzenleyici MP4 Olarak Dışa Aktarır';
       });
+    });
+    document.querySelectorAll('.bar button[data-label]').forEach(function (b) {
+      b.setAttribute('aria-label', b.dataset.label);
+      if (b.dataset.mode || b.dataset.shape || b.dataset.fmt) b.setAttribute('aria-pressed',String(b.classList.contains('on')));
     });
     var dir = S.mode === 'video' ? S.dirs.video : S.dirs.photo;
     var wh = '<svg viewBox="0 0 24 24">' + ICON.folder + '</svg>' + (dir ? '<em>' + (S.mode === 'video' ? 'Ham kayıt otomatik:' : 'Kayıt Yeri:') + '</em>' + esc(dir) : '');
@@ -1138,14 +1155,15 @@
     post({ action: 'needCrop', x: S.sel.x, y: S.sel.y, w: S.sel.w, h: S.sel.h });
   }
   function onCrop(url) {
-    var img = new Image();
+    var img = new Image(), owner = S;
     img.onload = function () {
+      if (!S || S !== owner) return;
       var out;
       try { out = render(img).toDataURL('image/png'); }
       catch (err) { post({ action: 'error', message: 'export: ' + String(err) + ' crop=' + img.naturalWidth + 'x' + img.naturalHeight + ' ' + String(err.stack || ''), fatal: true }); return; }
       post({ action: 'export', copy: S ? S.copy : false, data: out.slice(out.indexOf(',') + 1) });
     };
-    img.onerror = function () { post({ action: 'error', message: 'crop decode failed', fatal: true }); };
+    img.onerror = function () { if (S && S === owner) post({ action: 'error', message: 'crop decode failed', fatal: true }); };
     img.src = url;
   }
 
@@ -1191,7 +1209,7 @@
 
   // begin(): show the interactive layer immediately (transparent: the native canvas under it shows the frozen screen).
   Shot.begin = function (o) {
-    S = fresh(o);
+    S = fresh(o); S.session = o.session;
     if (S.shape === 'full') S.sel = { x: 0, y: 0, w: S.w, h: S.h };
     editor.style.display = 'none';
     hideHint(true);
@@ -1203,17 +1221,18 @@
   };
   // setSrc(): load the full-resolution image; once decoded tell Lua to drop its placeholder.
   Shot.setSrc = function (src) {
+    var owner = S;
     bg.onload = function () {
       if (!S) return;
       S.imgScale = bg.naturalWidth / S.w;
       var done = function () {
-        if (!S) return;
+        if (!S || S !== owner) return;
         S.bgReady = true; schedule();
         post({ action: 'shown' });
       };
       if (bg.decode) bg.decode().then(done, done); else done();
     };
-    bg.onerror = function () { post({ action: 'imgError' }); };
+    bg.onerror = function () { if (S && S === owner) post({ action: 'imgError' }); };
     bg.src = src;
   };
   Shot.reset = function () {

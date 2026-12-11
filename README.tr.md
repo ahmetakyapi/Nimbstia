@@ -32,7 +32,7 @@
 
 - **Yerel ve hafif** — [Hammerspoon](https://www.hammerspoon.org) içinde çalışan Lua ve küçük HTML panelleri. Electron yok, boştayken işlemci ~%0, bellek sabit (on ekran görüntüsünden sonra ≈ 140 MB).
 - **Varsayılan olarak gizli** — her şey Mac'inde kalır. Parola yöneticisinden kopyalananlar hiç kaydedilmez.
-- **Sakin tasarım** — tek bir ortak tasarım sistemi (`theme.css`): aydınlık nötr yüzeyler, yalnız anlam taşıyan yerde renk, çevrimdışı gömülü Inter, tek tıkla geçilen gerçek açık ve koyu tema, yalnız gereken ipuçları.
+- **Sakin tasarım** — tek bir ortak tasarım sistemi (`theme.css`): aydınlık nötr yüzeyler, yalnız anlam taşıyan yerde renk, macOS sistem yazı tipi ve gömülü Inter yedeği, tek tıkla geçilen gerçek açık ve koyu tema, yalnız gereken ipuçları.
 
 ## Nimbstia — merkez
 
@@ -42,9 +42,9 @@ Menü çubuğundaki işarete tıkla. Günün her şeyi tek bir panoda: VPN ve ge
   <img src="assets/screens/popover-dark.png" width="360" alt="Nimbstia durum panosu">
 </p>
 
-- **Bağlantı** — sunucuna her 30 sn'de ve uyanma ya da ağ değişikliğinden hemen sonra VPN + TCP denetimi; her şey yolundaysa gecikmeyle birlikte canlı yeşil bir etiket.
+- **Bağlantı** — sunucun her 30 saniyede ve ağ değiştiğinde denetlenir. Grafik son 24 başarılı ölçümü gösterir. Yalnızca sunucu erişimini denetlemek için VPN istemcisini `none` seçebilirsin.
 - **Claude kullanımı** — haftalık ve oturum limitleri çubuk grafikle, sıfırlanma zamanı ve açık oturumlar (oturumu claude.ai'de açar); Claude Code'un yerelde tuttuğu dosyalardan okunur.
-- **Geliştirme sunucuları** — şu an dinleyen her yerel sunucu (`npm run dev`, Vite, Django, Ollama…) portu ve proje klasörüyle; tek tıkla tarayıcıda aç ya da durdur. Kodlama ajanlarının açık bıraktığı sunucular için birebir.
+- **Geliştirme sunucuları** — tanınan yerel sunucuları portu ve klasörüyle listeler. Tarayıcıda açabilir veya onaylayarak durdurabilirsin. Nimbstia, işlem kimliği, komut ve portu tekrar doğrular.
 - **Hızlı ayarlar** — Mac'i uyanık tut <kbd>Ctrl</kbd> <kbd>Opt</kbd> <kbd>K</kbd>, mikrofonu kapat <kbd>Ctrl</kbd> <kbd>Opt</kbd> <kbd>M</kbd>, ekran koruyucu (Mac uyumaz, Claude oturumları ve tarayıcı arkada çalışmaya devam eder; kilit ekranı görünümünde, herhangi bir tuşla ya da fareyi biraz hareket ettirince yumuşakça kapanır) ve macOS Takvim'den isteğe bağlı toplantı uyarısı.
 - **Sistem** — işlemci ve bellek (dokununca onları kullanan uygulamalar), pil ve boş disk bir bakışta.
 - **Pil** — pil kutucuğuna dokun: şu an en çok enerjiyi hangi uygulamalar çekiyor, Mac ne zamandır açık ve son uyanmadan beri ne kadar geçti, fişten çektiğinden beri pilde geçen süre, şarj döngüsü, pil sağlığı ve adaptörün gücü.
@@ -57,7 +57,7 @@ Menü çubuğundaki işarete tıkla. Günün her şeyi tek bir panoda: VPN ve ge
 
 <img src="assets/screens/clipboard-dark.png" width="880" alt="Pastia pano geçmişi">
 
-Metin, bağlantı, renk, kopyalanan görseller ve ekran görüntüleri klasörü — türe göre gruplu (önce metin, sonra ekran görüntüsü, bağlantı ve görsel; tek tıkla günlere göre gruplamaya geçilir), her grupta en yeni üstte. Kod, sözdizimi renkleriyle gösterilir. Tür ve zamana göre filtrele, ara, sabitle, yerinde düzenle; paneli kapatmadan kopyala (<kbd>Cmd</kbd> <kbd>C</kbd>) ya da yapıştır (<kbd>↩</kbd>). Sabitlemediğin ekran görüntüleri 30 gün sonra Çöp Sepeti'ne taşınır. **Videolar** bütün ekran kayıtlarını günlere göre kapak görselli bir ızgarada listeler: yerinde oynat, üzerinde gezinerek önizle, yeniden adlandır, kopyala, düzenle ya da Çöp Sepeti'ne taşı (geri alınabilir).
+Metin, bağlantı, renk, kopyalanan görseller ve ekran görüntüleri klasörü — türe göre gruplu (önce metin, sonra ekran görüntüsü, bağlantı ve görsel; tek tıkla günlere göre gruplamaya geçilir), her grupta en yeni üstte. Kod, sözdizimi renkleriyle gösterilir. Tür ve zamana göre filtrele, ara, sabitle, yerinde düzenle; paneli kapatmadan kopyala (<kbd>Cmd</kbd> <kbd>C</kbd>) ya da yapıştır (<kbd>↩</kbd>). Clipstia, bu sürümden itibaren kaydettiği ekran görüntülerini 30 gün sonra Çöp Sepeti’ne taşır. Sabitlenenler, değiştirilenler ve kaynağı doğrulanamayan eski dosyalar korunur. **Videolar** bütün ekran kayıtlarını günlere göre kapak görselli bir ızgarada listeler: yerinde oynat, üzerinde gezinerek önizle, yeniden adlandır, kopyala, düzenle ya da Çöp Sepeti'ne taşı (geri alınabilir).
 
 ### Clipstia · ekran görüntüsü ve ekran kaydı — <kbd>Cmd</kbd> <kbd>.</kbd>
 
@@ -145,7 +145,7 @@ cp ~/.hammerspoon/config.example.lua ~/.hammerspoon/config.local.lua
 open -a Hammerspoon
 ```
 
-**Güncelleme.** Nimbstia altı saatte bir `main` dalında yeni commit var mı diye bakar. Varsa merkezde "Yeni Sürüm Hazır" afişi çıkar; **Güncelle** düğmesi değişiklikleri çeker (yalnız fast-forward) ve yeniden yükler. Hiçbir şeyin üzerine yazmaz: izlenen dosyalarda yerel değişiklik varsa durur ve nedenini söyler, `config.local.lua` dosyana dokunmaz. Kapatmak için `updateCheck = false`.
+**Güncelleme.** Nimbstia açılıştan 30 saniye sonra ve altı saatte bir `main` dalını kontrol eder. Merkez açıldığında da son başarılı denetim en az 30 dakika önceyse kontrol edilir. Clipstia çekimi, kayıt veya düzenleme sürerken merkezden güncelleme ve yeniden yükleme bekler. Varsa merkezde "Yeni Sürüm Hazır" afişi çıkar; **Güncelle** düğmesi değişiklikleri çeker (yalnız fast-forward) ve yeniden yükler. Hiçbir şeyin üzerine yazmaz: izlenen dosyalarda yerel değişiklik varsa durur ve nedenini söyler, `config.local.lua` dosyana dokunmaz. Kapatmak için `updateCheck = false`.
 
 Kurulum Applications klasörüne **Nimbstia.app** de ekler; Dock'ta tutarsan tek tıkla merkezi açar (`scripts/build-app.sh` yeniden üretir).
 
@@ -182,19 +182,22 @@ return {
 
 - Pano geçmişi Hammerspoon ayarlarında, kopyalanan görseller ve küçük resimler `clipdata/` klasöründe yerel olarak durur (git'e girmez).
 - Parola yöneticilerinin işaretlediği kopyalar (`org.nspasteboard.ConcealedType`, 1Password, Bitwarden, KeePassXC…) hiç kaydedilmez; panoyu kısa süre ödünç alan araçlar da sırları yeniden yayınlamadan geri yükler.
-- Claude kullanımı ve oturumlar, Claude Code'un Mac'inde tuttuğu dosyalardan okunur (`~/.claude.json`, `~/.claude/sessions`); hiçbir yere gönderilmez.
-- Tek ağ trafiği, ayarladığın sunucuya yapılan isteğe bağlı TCP denetimidir. Toplantı uyarısı macOS Takvim'i yerelde ve yalnız sen açtıktan sonra okur.
+- Claude kullanımı ve oturumlar, Claude Code'un Mac'inde tuttuğu dosyalardan okunur (`~/.claude.json`, `~/.claude/sessions` ve isteğe bağlı durum satırı köprüsünün yazdığı `~/.claude/cache/rate-limits.json`). Kullanım kartı yerel verilerle çalışır.
+- Güncelleme denetimleri Git sunucusuna bağlanır. Repostia uzak depo işlemleri ve GitHub verileri için ağı kullanabilir. Bağlantı kartı yapılandırdığın sunucuyu TCP ile denetler. Toplantı uyarıları yalnızca etkinleştirildiğinde yerel takvimi okur.
 
 ## Tasarım ve önizleme
 
-Tüm paneller tek bir stil dosyasını kullanır: [`theme.css`](theme.css). Açık/koyu renk değişkenleri, okunan her şey için Inter,
+Tüm paneller tek bir stil dosyasını kullanır: [`theme.css`](theme.css). Açık/koyu renk değişkenleri, arayüz için macOS sistem yazı tipi ve Inter yedeği,
 kod, hash ve adresler için Geist Mono (`assets/fonts` içinde gömülü, internetten indirilmez), tuş kapakları ve
 hareket eğrileri burada. `panel.lua` dosyayı fontlarıyla birlikte panele gömer; paneller tamamen çevrimdışı kalır.
+
+[İnceleme, testler ve doğrulama kapsamı](REVIEW.tr.md)
 
 Arayüz üzerinde Mac olmadan çalışmak için panelleri demo veriyle tarayıcıda açabilirsin:
 
 ```bash
 npm i -D playwright && npx playwright install chromium   # bir kez
+node scripts/preview/check.js                            # arayüz etkileşimleri
 node scripts/preview/shoot.js out clipboard pulstia      # out/<panel>-light.png ve -dark.png
 node scripts/preview/shoot.js --readme                   # README görsellerini yeniden üret
 ```

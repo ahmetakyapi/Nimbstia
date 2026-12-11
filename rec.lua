@@ -68,6 +68,7 @@
 --   lag is not). Export runs in real time inside WebKit. No live mic level: macOS gives Hammerspoon no input
 --   meter, so the pill shows a mic icon. GIF export needs ffmpeg (/opt/homebrew/bin or /usr/local/bin).
 local Keep = require("keep")
+local Media = require("media")
 local M = {}
 
 local _preload = { hs.canvas, hs.menubar, hs.eventtap, hs.task, hs.json, hs.base64, hs.settings, hs.styledtext, hs.notify, hs.sharing, hs.pasteboard, hs.sound, hs.host }
@@ -123,10 +124,10 @@ end
 -- orig: a saved recording being edited; its export takes the same name with the new extension.
 local function uniqueOut(stamp, ext, orig)
   local dir = outDir()
-  hs.fs.mkdir(dir)
+  Media.ensureDir(dir)
   local base = orig and orig:gsub("%.[^./]+$", "") or (dir .. "/Ekran Kaydı " .. os.date("%Y-%m-%d %H.%M.%S", stamp))
   local path, n = base .. "." .. ext, 2
-  while hs.fs.attributes(path) do path = base .. " (" .. n .. ")." .. ext; n = n + 1 end
+  while hs.fs.symlinkAttributes(path) do path = base .. " (" .. n .. ")." .. ext; n = n + 1 end
   return path
 end
 
@@ -189,7 +190,8 @@ end
 local function copyAsync(src, dst, cb)
   local started = Keep.task("/bin/cp", function(code)
     if code == 0 then return cb(true) end
-    Keep.task("/bin/cp", function(c2) cb(c2 == 0) end, { src, dst })
+    local retry = Keep.task("/bin/cp", function(c2) cb(c2 == 0) end, { src, dst })
+    if not retry then cb(false) end
   end, { "-c", src, dst })
   if not started then cb(false) end
 end
@@ -494,12 +496,13 @@ local function showOutline()
   R.outline = c
 end
 
--- A segment starts: a short bright flash, then one slow breath every 2 s (steady with Reduce Motion).
+-- A segment starts: a short bright flash, then two slow breaths (steady on battery or with Reduce Motion).
 local function outlineLive()
   stopTimer(R, "pulse")
   if not R.outline then return end
-  local rec, t0, still = R, now(), reduceMotion()
+  local rec, t0, still = R, now(), reduceMotion() or hs.battery.powerSource() == "Battery Power"
   local FLASH = 0.45
+  if still then rec.outline[1].strokeWidth = 2; rec.outline[1].strokeColor = rgba(RED, 0.85); return end
   rec.outline[1].strokeWidth = 3
   rec.outline[1].strokeColor = rgba(RED, 1)
   rec.pulse = hs.timer.doEvery(1 / 15, function()
@@ -507,7 +510,7 @@ local function outlineLive()
     local e = now() - t0
     if e < FLASH then return end
     rec.outline[1].strokeWidth = 2
-    if still then rec.outline[1].strokeColor = rgba(RED, 0.85); stopTimer(rec, "pulse"); return end
+    if e > FLASH + 4 then rec.outline[1].strokeColor = rgba(RED, 0.85); stopTimer(rec, "pulse"); return end
     rec.outline[1].strokeColor = rgba(RED, 0.6 + 0.35 * (0.5 + 0.5 * math.cos((e - FLASH) * math.pi)))
   end)
 end
@@ -1251,12 +1254,16 @@ end
 local function writeChunk(body)
   local o = E and E.out
   if not o or not o.fh then return end
-  local seq = tonumber(body.seq) or -1
-  o.buf[seq] = body.data or ""
+  local seq = tonumber(body.seq)
+  if not seq or seq % 1 ~= 0 or seq < o.next or type(body.data) ~= "string" then
+    o.failed = true
+    return
+  end
+  o.buf[seq] = body.data
   while o.buf[o.next] do
     local raw = hs.base64.decode(o.buf[o.next]) or ""
     o.buf[o.next] = nil
-    o.fh:write(raw)
+    if #raw == 0 or not o.fh:write(raw) then o.failed = true; return end
     o.bytes = o.bytes + #raw
     o.next = o.next + 1
   end
@@ -1264,12 +1271,12 @@ end
 
 local function finishExport(body)
   local o = E and E.out
-  if not o then return end
-  pcall(function() o.fh:close() end)
+  if not o or not o.fh then return end
+  local ok, flushed = pcall(function() return o.fh:close() end)
   o.fh = nil
   local ed = E
   local tmp = o.tmp
-  if fileSize(tmp) == 0 or (tonumber(body.count) and o.next ~= tonumber(body.count)) then
+  if o.failed or not ok or not flushed or o.bytes == 0 or fileSize(tmp) ~= o.bytes or next(o.buf) or o.next ~= tonumber(body.count) then
     os.remove(tmp); E.out = nil
     ejs("Rec.exportFailed('write')")
     return

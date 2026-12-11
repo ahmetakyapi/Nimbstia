@@ -769,7 +769,7 @@ if panel then
   panel.opts.onMessage = handle
   panel.opts.onShow = onShow
 else
-  panel = Panel.new({ name = "projects", html = HTML_FILE, w = W, h = H, onMessage = handle, onShow = onShow })
+  panel = Panel.new({ name = "projects", lazy = true, html = HTML_FILE, w = W, h = H, onMessage = handle, onShow = onShow })
   _G.__projectsPanel = panel
 end
 
