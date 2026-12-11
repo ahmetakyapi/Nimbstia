@@ -178,6 +178,7 @@ return {
   batteryClamshell = true,                                            -- closed lid + external display on battery
   saverIdleMinutes = 10,                                              -- start the screen saver after 10 idle minutes
   recordingDir = os.getenv("HOME") .. "/Movies/Nimbstia",            -- where recordings are exported
+  diskGauge = "used",                                                 -- disk tile: space used instead of free
   hotkeys = { rec = "ctrl+shift+5", ["app.teams"] = false },          -- reassign or switch off any shortcut
 }
 ```

@@ -260,6 +260,17 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent-rin
 .sc:active{transform:scale(.97)}
 .sc.ok{--s:var(--ok-bar)} .sc.warn{--s:var(--warn-bar)} .sc.bad{--s:var(--bad-bar)}
 .sc .sh{display:flex;align-items:center;gap:6px;min-width:0;font-size:12px;font-weight:600;color:var(--muted);white-space:nowrap}
+/* Ring gauge: the value sits inside a thin ring of the metric's hue; name and caption under it. */
+.sc.ring{align-items:center;text-align:center;gap:6px;padding:12px 6px 10px}
+.sc.ring .rg{position:relative;width:60px;height:60px;flex:none}
+.sc.ring .rg svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.sc.ring .rg circle{fill:none;stroke-width:5.5;stroke-linecap:round}
+.sc.ring .rg .tr{stroke:var(--chip)}
+.sc.ring .rg .fl{stroke:var(--s);transition:stroke-dashoffset var(--dur-4) var(--ease-out)}
+.sc.ring .rg b{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:600 17px/1 var(--font-display);letter-spacing:-.03em}
+.sc.ring .rg b em{margin:0;font-size:10px;font-weight:600;color:var(--faint)}
+.sc.ring .sh{justify-content:center;font-size:12px;color:var(--text)}
+.sc.ring small{margin-top:-2px}
 .sc .gi{display:grid;place-items:center;flex:none;width:16px;height:16px;color:color-mix(in srgb,var(--g) 78%,var(--text))}
 /* One soft hue per metric (bar + icon only); warn / bad / charging below still override it. */
 .sc[data-id="cpu"]{--g:#3b82f6} .sc[data-id="mem"]{--g:#8b5cf6} .sc[data-id="battery"]{--g:#22c55e} .sc[data-id="disk"]{--g:#14b8a6}
@@ -547,10 +558,13 @@ button.ss:hover .go{color:var(--text);transform:translate(2px,-2px)}
 .pp .ppt{padding:0 2px;background:none;color:var(--faint);font-weight:500}
 .wh .wi{background:var(--chip);box-shadow:none;color:var(--muted)}
 .w.claude .wh .wi,.cwide .wh .wi{background:color-mix(in srgb,#d97757 14%,transparent);color:#d97757}
-.ti .ico{color:color-mix(in srgb,var(--k) 82%,var(--text));background:color-mix(in srgb,var(--k) 13%,var(--card));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--k) 22%,transparent)}
-.ti .ico::before{display:none}
-.ti .ico svg{width:22px;height:22px;filter:none}
-.ti:hover .ico{transform:translateY(-2px);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--k) 36%,transparent),0 8px 16px -10px color-mix(in srgb,var(--k) 70%,transparent)}
+/* App icons: a soft gradient in the tool's hue (light top, deeper base), white glyph, a hair of inner
+   light and a quiet tinted shadow. Rich enough to read as an app, calm enough for the rest of the hub. */
+.ti .ico{color:#fff;background:linear-gradient(165deg,color-mix(in srgb,var(--k) 62%,#fff) 0%,color-mix(in srgb,var(--k) 92%,#fff) 46%,color-mix(in srgb,var(--k) 88%,#000) 100%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 0 0 .5px rgba(0,0,0,.10),0 8px 16px -10px color-mix(in srgb,var(--k) 80%,transparent),0 1px 2px rgba(20,24,40,.10)}
+.ti .ico::before{display:block;content:"";position:absolute;inset:0;border-radius:inherit;background:radial-gradient(90% 55% at 30% 0%,rgba(255,255,255,.32),transparent 70%)}
+.ti .ico svg{width:22px;height:22px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.16))}
+.ti:hover .ico{transform:translateY(-2px);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 0 0 .5px rgba(0,0,0,.10),0 12px 20px -10px color-mix(in srgb,var(--k) 85%,transparent),0 1px 2px rgba(20,24,40,.10)}
 .ti:active .ico{transform:scale(.95)}
 .ti:focus-visible{outline-offset:-2px}
 .rt:focus-visible,.sc:focus-visible,.pp:focus-visible,.slink:focus-visible{outline-offset:-2px}
@@ -922,22 +936,28 @@ function renderMain() {
   // One neutral language for all four: the bar is graphite until a threshold colours it (warn / bad);
   // a charging battery is the one "ok" state worth a colour.
   const gauge = (id, icon, tone, value, unit, label, tip, fill, sub) => `<button class="sc${tone ? ' ' + tone : ''}" data-act="${id === 'mem' ? 'memory' : id === 'cpu' ? 'cpu' : id === 'disk' ? 'disk' : id === 'battery' ? 'battery' : 'sys'}" data-id="${id}" type="button" aria-label="${esc(tip)}"><span class="sh"><span class="gi">${ICONS[icon]}</span><span>${label}</span></span><b><span data-roll="${id}">${value}</span><em>${unit}</em></b>${fill == null ? '<span class="sbar none"></span>' : `<span class="sbar"><i style="width:${Math.max(3, Math.min(100, fill || 0))}%"></i></span>`}${sub ? `<small>${sub}</small>` : ''}</button>`;
+  // Ring version of the same tile (cpu, memory, battery, disk): r = 26 → circumference 163.4
+  const ringG = (id, icon, tone, value, unit, label, tip, fill, sub) => { const C = 163.4, f = fill == null ? 0 : Math.max(2, Math.min(100, fill)); return `<button class="sc ring${tone ? ' ' + tone : ''}" data-act="${id === 'mem' ? 'memory' : id}" data-id="${id}" type="button" aria-label="${esc(tip)}"><span class="rg"><svg viewBox="0 0 60 60" aria-hidden="true"><circle class="tr" cx="30" cy="30" r="26"/><circle class="fl" cx="30" cy="30" r="26" stroke-dasharray="${C}" stroke-dashoffset="${(C * (1 - f / 100)).toFixed(1)}"/></svg><b><span data-roll="${id}">${value}</span><em>${unit}</em></b></span><span class="sh"><span class="gi">${ICONS[icon]}</span><span>${label}</span></span>${sub ? `<small>${sub}</small>` : ''}</button>`; };
   const level = (v, warn, bad) => v >= bad ? 'bad' : v >= warn ? 'warn' : '';
   const cols = [];
-  if (typeof sy.cpu === 'number') cols.push(gauge('cpu', 'cpu', level(sy.cpu, 75, 90), sy.cpu, '%', 'İşlemci', 'Neyin ne kadar işlemci kullandığını gör', sy.cpu, 'Kullanılan'));
-  else if (sy.cores) cols.push(gauge('cpu', 'cpu', '', '–', '', 'İşlemci', 'Neyin ne kadar işlemci kullandığını gör', 0, 'Kullanılan'));
-  if (typeof sy.mem === 'number') cols.push(gauge('mem', 'memo', level(sy.mem, 75, 85), sy.mem, '%', 'Bellek', 'Neyin ne kadar kullandığını gör', sy.mem, 'Kullanılan'));
+  if (typeof sy.cpu === 'number') cols.push(ringG('cpu', 'cpu', level(sy.cpu, 75, 90), sy.cpu, '%', 'İşlemci', 'Neyin ne kadar işlemci kullandığını gör', sy.cpu, 'Kullanılan'));
+  else if (sy.cores) cols.push(ringG('cpu', 'cpu', '', '–', '', 'İşlemci', 'Neyin ne kadar işlemci kullandığını gör', 0, 'Kullanılan'));
+  if (typeof sy.mem === 'number') cols.push(ringG('mem', 'memo', level(sy.mem, 75, 85), sy.mem, '%', 'Bellek', 'Neyin ne kadar kullandığını gör', sy.mem, 'Kullanılan'));
   if (sy.battery) {
     const bt = sy.battery, bTone = bt.charging ? 'ok' : bt.pct < 20 ? 'bad' : bt.pct < 35 ? 'warn' : '';
-    cols.push(gauge('battery', 'bat', bTone, bt.pct, '%', 'Pil', 'Pil ve enerji ayrıntıları', bt.pct, bt.charging ? 'Şarjda' : 'Kalan'));
+    cols.push(ringG('battery', 'bat', bTone, bt.pct, '%', 'Pil', 'Pil ve enerji ayrıntıları', bt.pct, bt.charging ? 'Şarjda' : 'Kalan'));
   }
   else if (sy.bootAt && d.now) { // a desktop: how long the Mac has been up, opening the Enerji view
     const up = Math.max(0, Math.floor((d.now - sy.bootAt) / 60)), days = Math.floor(up / 1440);
-    cols.push(gauge('battery', 'cup', '', days ? days : Math.max(1, Math.floor(up / 60)), days ? 'gün' : 'sa', 'Enerji', 'Enerji ve açık kalma süresi', null, 'Açık kalma'));
+    cols.push(ringG('battery', 'cup', '', days ? days : Math.max(1, Math.floor(up / 60)), days ? 'gün' : 'sa', 'Enerji', 'Enerji ve açık kalma süresi', null, 'Açık kalma'));
   }
   // Used space, like the other gauges; free space stays behind the alert (under 20 GB) and the tooltip.
   const dk = typeof sy.diskUsedGB === 'number' ? sy.diskUsedGB : null;
-  if (typeof sy.disk === 'number' && dk !== null) cols.push(gauge('disk', 'disk', sy.disk < 20 || sy.diskUsed >= 90 ? 'bad' : sy.diskUsed >= 80 ? 'warn' : '', dk >= 1000 ? (dk / 1000).toFixed(1).replace('.', ',') : dk, dk >= 1000 ? 'TB' : 'GB', 'Disk', 'Disk Temizliği', sy.diskUsed, diskCan() || 'Kullanılan'));
+  if (typeof sy.disk === 'number' && dk !== null) {
+    // Free space by default (what you can still put on it); config diskGauge = "used" flips it.
+    const free = sy.diskMode !== 'used', n = free ? sy.disk : dk, used = typeof sy.diskUsed === 'number' ? sy.diskUsed : null;
+    cols.push(ringG('disk', 'disk', sy.disk < 20 || used >= 90 ? 'bad' : used >= 80 ? 'warn' : '', n >= 1000 ? (n / 1000).toFixed(1).replace('.', ',') : n, n >= 1000 ? 'TB' : 'GB', 'Disk', 'Disk Temizliği', used == null ? null : free ? 100 - used : used, free ? 'Boş' : (diskCan() || 'Kullanılan')));
+  }
   if (cols.length) out.push(`<section class="w sys"><div class="sw4${cols.length >= 4 ? ' four' : ''}" style="--n:${cols.length}">${cols.join('')}</div></section>`);
   return out.join('');
 }

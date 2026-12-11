@@ -599,6 +599,8 @@ local function systemData()
     if free and total then sys.diskUsedGB = math.floor((total - free) / 1e9 + 0.5) end
     if free and total and total > 0 then sys.diskUsed = math.floor((1 - free / total) * 100 + 0.5) end
   end)
+  -- the disk tile shows free space unless config says diskGauge = "used"
+  sys.diskMode = (Config.diskGauge == "used") and "used" or "free"
   return sys
 end
 
