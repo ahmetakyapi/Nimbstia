@@ -21,6 +21,8 @@ local C = {
   recordingDir = HOME .. "/Movies/Nimbstia",
   -- A recording someone forgot stops itself after this many minutes.
   recordMaxMinutes = 30,
+  -- A soft sound when a recording starts and when it is saved. false = silent.
+  recordSounds = true,
   diskGauge = "free",  -- hub disk tile: "free" (space left) or "used"
   -- Keep a closed MacBook driving the external display on battery too (needs scripts/clamshell-setup.sh).
   batteryClamshell = false,

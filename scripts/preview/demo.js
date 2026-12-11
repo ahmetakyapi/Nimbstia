@@ -177,6 +177,11 @@ exports.VIDEO_DEMO = `function (desk, vids, open) {
     Clip.openVideos(open ? { id: vids[0].id } : null); Clip.videoThumbs(th); res(); }; img.src = desk; });
 }`;
 // Clipstia recording HUD (rec.hud.html): the control pill while recording and the card after stop.
-exports.REC_PILL = { elapsed: 74, max: 1800, keys: '⌘.', mic: true, mask: false };
+exports.REC_PILL = { state: 'recording', elapsed: 74, max: 1800, keys: '⌘.', mic: true, mask: false };
+exports.REC_PILL_PAUSED = Object.assign({}, exports.REC_PILL, { state: 'paused', elapsed: 131 });
+exports.REC_PILL_SAVING = Object.assign({}, exports.REC_PILL, { state: 'saving', elapsed: 131 });
+exports.REC_PILL_LATE = Object.assign({}, exports.REC_PILL, { elapsed: 1752 });
+// what rec.lua's showFail sends when no segment had a movie
+exports.REC_FAIL = { title: 'Kayıt Kaydedilemedi', text: 'Film dosyası boş kaldı. Ayrıntılar günlükte.', log: '~/.hammerspoon/clipdata/rec/last.log', life: 30 };
 exports.REC_CARD = { name: 'Kayıt 2026-12-11 14.02.11.mov', path: '/Users/demo/Movies/Nimbstia/Kayıt 2026-12-11 14.02.11.mov', dir: '~/Movies/Nimbstia',
   dur: 42.5, size: 18.4e6, w: 1900, h: 1296, mask: false, life: 16 };

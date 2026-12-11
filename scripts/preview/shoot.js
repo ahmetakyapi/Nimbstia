@@ -2,7 +2,7 @@
 //   npm i -D playwright && npx playwright install chromium   (once)
 //   node scripts/preview/shoot.js [outdir] [panel...]        -> <outdir>/<panel>-<light|dark>.png
 //   node scripts/preview/shoot.js --readme                   -> regenerates assets/screens/*.png + hero
-// Panels: clipboard projects layouts pulstia shot shot-video shot-dock rec rec-pill rec-card clipboard-videos (and the working states below). The webkit message bridge is stubbed; messages a
+// Panels: clipboard projects layouts pulstia shot shot-video shot-dock rec rec-pill rec-card clipboard-videos (and the working states below: rec-pill-paused, rec-pill-saving, rec-pill-discard, rec-fail…). The webkit message bridge is stubbed; messages a
 // panel posts are collected in window.__msgs. Pages load theme.css straight from the repo.
 const path = require('path'), fs = require('fs');
 const { chromium } = require('playwright');
@@ -71,7 +71,16 @@ const PANELS = {
   'shot-full-video': { readme: false, page: 'shot', w: 1440, h: 900, desktop: true,
     run: `Shot.begin(${JSON.stringify(Object.assign({}, D.SHOT_INIT, { shape: 'full' }))});Shot.setSrc(__desk);` },
   // the recording HUD (rec.hud.html, own borderless windows): the control pill and the card after stop
-  'rec-pill': { readme: false, page: 'rec.hud', query: '?view=pill', w: 480, h: 72, run: `Hud.pill(${JSON.stringify(D.REC_PILL)})` },
+  // pill states: recording (with a tooltip), paused, saving, the discard question, the last minute; the failure note
+  'rec-pill': { readme: false, page: 'rec.hud', query: '?view=pill', w: 520, h: 100, run: `Hud.pill(${JSON.stringify(D.REC_PILL)})`, after: "Hud.tip('#stop')" },
+  'rec-pill-paused': { readme: false, page: 'rec.hud', query: '?view=pill', w: 520, h: 100, run: `Hud.pill(${JSON.stringify(D.REC_PILL_PAUSED)})`, after: "Hud.tip('#resume')" },
+  'rec-pill-saving': { readme: false, page: 'rec.hud', query: '?view=pill', w: 520, h: 100, run: `Hud.pill(${JSON.stringify(D.REC_PILL)});Hud.pill(${JSON.stringify(D.REC_PILL_SAVING)})` },
+  'rec-pill-discard': { readme: false, page: 'rec.hud', query: '?view=pill', w: 520, h: 100, run: `Hud.pill(${JSON.stringify(D.REC_PILL)});document.querySelector('#discard').click()`, after: "Hud.tip('#discard')" },
+  'rec-pill-paused-discard': { readme: false, page: 'rec.hud', query: '?view=pill', w: 520, h: 100, run: `Hud.pill(${JSON.stringify(D.REC_PILL_PAUSED)});document.querySelector('#discard').click()` },
+  'rec-pill-late': { readme: false, page: 'rec.hud', query: '?view=pill', w: 520, h: 100, run: `Hud.pill(${JSON.stringify(D.REC_PILL_LATE)})` },
+  'rec-fail': { readme: false, page: 'rec.hud', query: '?view=fail', w: 500, h: 176, run: `Hud.fail(${JSON.stringify(D.REC_FAIL)})` },
+  'rec-card-parts': { readme: false, page: 'rec.hud', query: '?view=card', w: 580, h: 200,
+    run: `Hud.card(${JSON.stringify(Object.assign({}, D.REC_CARD, { name: 'Ekran Kaydı 2026-12-11 14.02.11 (Bölüm 1).mov', life: 20, warn: { title: 'Bölümler Ayrı Kaydedildi', text: 'Birleştirilemedi, 3 bölüm · ayrıntı: last.log' } }))})` },
   'rec-card': { readme: false, page: 'rec.hud', query: '?view=card', w: 580, h: 200, desktop: true,
     run: `Hud.card(${JSON.stringify(D.REC_CARD)});(()=>{const i=new Image();i.onload=()=>{const c=document.createElement('canvas');c.width=360;c.height=246;c.getContext('2d').drawImage(i,245,108,950,648,0,0,360,246);Hud.update({poster:c.toDataURL('image/jpeg',.85),dur:42.5,w:1900,h:1296,size:18.4e6})};i.src=__desk})()` },
   // the editor with the circle mask (a circle recording opens like this)
