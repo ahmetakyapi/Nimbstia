@@ -903,8 +903,8 @@ function renderMain() {
   const awakeFor = awakeMin == null || awakeMin < 1 ? '' : awakeMin < 60 ? `${awakeMin} <span>dk</span>` : `${Math.floor(awakeMin / 60)} <span>sa</span> ${awakeMin % 60} <span>dk</span>`;
   const rt = (id, label, icon, color, states) => `<button class="rt${tg[id] ? ' on' : ''}${justToggled === id && Date.now() - justAt < 2500 ? ' just' : ''}" role="switch" aria-checked="${tg[id] ? 'true' : 'false'}" data-act="toggle" data-id="${id}" style="--q:${color}"><span class="rc">${ICONS[icon]}</span><span><span class="rn">${label}</span><small>${(states || ['Açık', 'Kapalı'])[tg[id] ? 0 : 1]}</small></span></button>`;
   let q = `<section class="w quick"><div class="rw">` +
-    rt('awake', 'Her Zaman Uyanık', 'cup', '#f59e0b', [awakeFor ? `<span>Açık</span> · ${awakeFor}` : 'Açık', 'Kapalı']) + rt('saver', 'Ekran Koruyucu', 'moonf', '#6366f1', ['Açık', 'Başlat']) +
-    rt('mic', 'Mikrofon', 'mic', '#f43f5e', ['Sessiz', 'Açık']) + rt('lock', 'Kilit Ekranı', 'lock', '#0ea5e9', ['', 'Kilitle']) + `</div>`;
+    rt('awake', 'Her Zaman Uyanık', 'cup', '#f59e0b', [awakeFor ? `<span>Açık</span> · ${awakeFor}` : 'Açık', 'Kapalı']) + rt('lock', 'Kilit Ekranı', 'lock', '#0ea5e9', ['', 'Kilitle']) +
+    rt('mic', 'Mikrofon', 'mic', '#f43f5e', ['Sessiz', 'Açık']) + rt('saver', 'Ekran Koruyucu', 'moonf', '#6366f1', ['Açık', 'Başlat']) + `</div>`;
   const meets = Array.isArray(d.meetings) ? d.meetings : [];
   if (tg.meetings && meets.length) {
     q += `<div class="meets">` + meets.slice(0, 3).map(m => {
