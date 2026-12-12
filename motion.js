@@ -31,6 +31,16 @@
   NB.glide = function (host, target, opts) {
     opts = opts || {};
     var g = host._nbGlide;
+    // A change of display or filter-bar height can reflow the grid without a selection event.
+    if (!host._nbResize && W.ResizeObserver) {
+      host._nbResize = new ResizeObserver(function () {
+        var item = host.querySelector('[role=option].sel');
+        if (!item || !host.clientWidth) return;
+        NB.glide(host, item, { cls: host.id === 'content' ? 'ring' : '', animate:false });
+        if (host.id === 'content') item.scrollIntoView({block:'nearest'});
+      });
+      host._nbResize.observe(host);
+    }
     if (host.id === 'list' || host.id === 'content') {
       var field = D.getElementById('q');
       if (field) {

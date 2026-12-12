@@ -1,7 +1,7 @@
 // Browser preview of every Nimbstia panel with demo data: no Mac, no Hammerspoon needed.
 //   npm i -D playwright && npx playwright install chromium   (once)
 //   node scripts/preview/shoot.js [outdir] [panel...]        -> <outdir>/<panel>-<light|dark>.png
-//   node scripts/preview/shoot.js --readme                   -> regenerates assets/screens/*.png + hero
+//   node scripts/preview/shoot.js --readme [panel...]        -> regenerates assets/screens/*.png + hero
 // Panels: clipboard projects layouts pulstia shot shot-video shot-dock rec rec-pill rec-card clipboard-videos (and the working states below: rec-pill-paused, rec-pill-saving, rec-pill-discard, rec-fail…). The webkit message bridge is stubbed; messages a
 // panel posts are collected in window.__msgs. Pages load theme.css straight from the repo.
 const path = require('path'), fs = require('fs');
@@ -13,7 +13,7 @@ const argv = process.argv.slice(2), li = argv.indexOf('--lang');
 const args = li >= 0 ? argv.filter((_, i) => i !== li && i !== li + 1) : argv, readme = args[0] === '--readme';
 const lang = li >= 0 ? (argv[li + 1] || 'tr') : (readme ? 'en' : 'tr');
 const out = readme ? path.join(ROOT, 'assets/screens') : (args[0] || path.join(__dirname, 'out'));
-const only = readme ? [] : args.slice(1);
+const only = args.slice(1);
 const scale = readme || process.env.SCALE === '2' ? 2 : 1;
 
 // The Clipstia demo: select the report window of desktop.html and mark two things on it.
@@ -29,18 +29,21 @@ const OBJS = [
 ];
 
 const PANELS = {
-  clipboard: { w: 1060, h: 660, run: `Clip.setItems(${JSON.stringify(D.CLIP)});Clip.open();` },
-  projects: { w: 1180, h: 700, run: `Projects.setGitHub(${JSON.stringify(D.GH)});Projects.setItems(${JSON.stringify(D.PROJECTS)});Projects.log('/Users/demo/Projects/Nimbstia','4f2c9e1',${JSON.stringify(D.LOG)});Projects.worktree('/Users/demo/Projects/Nimbstia',${JSON.stringify(D.WT)});Projects.open();` },
-  layouts: { w: 980, h: 680, run: `Layouts.setData(${JSON.stringify(D.LAYOUTS)});Layouts.open();` },
-  pulstia: { w: 500, h: 1000, file: 'popover', run: `Pulse.set(${JSON.stringify(D.POP)});Pulse.open();`, fit: true },
+  clipboard: { w: 1060, h: 660, run: `Clip.open(${JSON.stringify(D.CLIP)});` },
+  projects: { w: 1180, h: 700, run: `Projects.setGitHub(${JSON.stringify(D.GH)});Projects.open(${JSON.stringify(D.PROJECTS)});Projects.log('/Users/demo/Projects/Nimbstia','4f2c9e1',${JSON.stringify(D.LOG)});Projects.worktree('/Users/demo/Projects/Nimbstia',${JSON.stringify(D.WT)});` },
+  layouts: { w: 980, h: 680, run: `Layouts.open(${JSON.stringify(D.LAYOUTS)});` },
+  pulstia: { w: D.HUB_WIDTH, h: 1080, file: 'popover', run: `Pulse.open(${JSON.stringify(D.POP)});`, fit: true },
   shot: { w: 1440, h: 900, file: 'screenshot', desktop: true, clip: { x: 205, y: 68, width: 1060, height: 740 },
     run: `Shot.begin({w:1440,h:900,hint:false});Shot.setSrc(__desk);setTimeout(()=>Shot.test(${JSON.stringify(WIN)},{objs:${JSON.stringify(OBJS)}}),300);` },
   // hub sub views: the shortcut manager (normal, capturing, conflict) and the battery detail
-  'pulstia-keys': { page: 'pulstia', w: 500, h: 1000, fit: true, run: `Pulse.set(${JSON.stringify(D.POP)});Pulse.open();Pulse.go('keys');` },
-  'pulstia-keys-capture': { page: 'pulstia', w: 500, h: 1000, fit: true, run: `Pulse.set(${JSON.stringify(D.POP)});Pulse.open();Pulse.go('keys');document.querySelector('[data-act="kcap"][data-id="clipstia"]').click();` },
-  'pulstia-keys-conflict': { page: 'pulstia', w: 500, h: 1000, fit: true, run: `Pulse.set(${JSON.stringify(D.POP)});Pulse.open();Pulse.go('keys');Pulse.keyResult(${JSON.stringify(D.KEY_CONFLICT)});` },
-  'pulstia-battery': { page: 'pulstia', w: 500, h: 1000, fit: true, run: `Pulse.set(${JSON.stringify(D.POP)});Pulse.open();Pulse.go('battery');Pulse.setBattery(${JSON.stringify(D.BATT)});` },
-  'pulstia-battery-desktop': { page: 'pulstia', w: 500, h: 1000, fit: true, run: `Pulse.set(${JSON.stringify(D.POP)});Pulse.open();Pulse.go('battery');Pulse.setBattery(${JSON.stringify(D.BATT_DESKTOP)});` },
+  'pulstia-solo': { page: 'pulstia', w: D.HUB_WIDTH, h: 920, fit: true, run: `Pulse.open(${JSON.stringify(D.SOLO)});` },
+  'pulstia-saver': { page:'pulstia', w:D.HUB_WIDTH, h:940, fit:true, run:`Pulse.open(${JSON.stringify(D.SOLO)});document.querySelector('[data-act=power][data-id=saver]').click();` },
+  'pulstia-awake': { page:'pulstia', w:D.HUB_WIDTH, h:940, fit:true, run:`Pulse.open({...${JSON.stringify(D.POP)},power:{awakeUntil:Date.now()/1000+2700}});document.querySelector('[data-act=power][data-id=awake]').click();` },
+  'pulstia-keys': { page: 'pulstia', w: D.HUB_WIDTH, h: 1080, fit: true, run: `Pulse.open(${JSON.stringify(D.POP)});Pulse.go('keys');` },
+  'pulstia-keys-capture': { page: 'pulstia', w: D.HUB_WIDTH, h: 1080, fit: true, run: `Pulse.open(${JSON.stringify(D.POP)});Pulse.go('keys');document.querySelector('[data-act="kcap"][data-id="clipstia"]').click();` },
+  'pulstia-keys-conflict': { page: 'pulstia', w: D.HUB_WIDTH, h: 1080, fit: true, run: `Pulse.open(${JSON.stringify(D.POP)});Pulse.go('keys');Pulse.keyResult(${JSON.stringify(D.KEY_CONFLICT)});` },
+  'pulstia-battery': { page: 'pulstia', w: D.HUB_WIDTH, h: 1080, fit: true, run: `Pulse.open(${JSON.stringify(D.POP)});Pulse.go('battery');Pulse.setBattery(${JSON.stringify(D.BATT)});` },
+  'pulstia-battery-desktop': { page: 'pulstia', w: D.HUB_WIDTH, h: 1080, fit: true, run: `Pulse.open(${JSON.stringify(D.POP)});Pulse.go('battery');Pulse.setBattery(${JSON.stringify(D.BATT_DESKTOP)});` },
   // Clipstia in video mode: the same selection, the recording bar under it (rec.lua takes over from here).
   'shot-video': { readme: false, page: 'shot', w: 1440, h: 900, desktop: true, clip: { x: 165, y: 68, width: 1140, height: 832 },
     run: `Shot.begin(${JSON.stringify(D.SHOT_INIT)});Shot.setSrc(__desk);setTimeout(()=>Shot.test(${JSON.stringify(WIN)},{objs:[]}),300);` },
@@ -123,11 +126,14 @@ const PANELS = {
       await pg.goto('file://' + path.join(ROOT, (P.page || name) + '.html') + (P.query || ''));
       await pg.evaluate(t => { document.documentElement.dataset.theme = t; }, theme);
       // Show daytime and evening in the documentation, irrespective of the build machine's clock.
-      if (readme && name === 'pulstia') {
-        const date = new Date(2026, 11, 12, theme === 'light' ? 10 : 22, 24);
+      if (name === 'pulstia-saver' || name === 'pulstia-awake') {
+        await pg.clock.setFixedTime(new Date(2026, 11, 12, theme === 'light' ? 10 : 21, 30));
+        await pg.evaluate(P.run);
+      } else if (name === 'pulstia' || name === 'pulstia-solo') {
+        const date = new Date(2026, 11, 12, theme === 'light' ? 10 : name === 'pulstia-solo' ? 1 : 22, 24);
         await pg.clock.setFixedTime(date);
         const hub = { ...D.POP, now: date.getTime()/1000, awakeSince: date.getTime()/1000 - 5100, vpn: {...D.POP.vpn, since: date.getTime()/1000 - 4520} };
-        await pg.evaluate(d => { Pulse.set(d); Pulse.open(); }, hub);
+        await pg.evaluate(d => Pulse.open(d), name === 'pulstia-solo' ? D.SOLO : hub);
       } else await pg.evaluate(P.run);
       if (P.wait) { await pg.waitForFunction(P.wait, null, { timeout: 60000 }); await pg.waitForTimeout(900); }
       if (P.after) await pg.evaluate(P.after);

@@ -378,8 +378,8 @@ function matches(text) {
 }
 
 function render(keepId) {
-  const layouts = data.layouts.filter(L => matches(L.name + ' ' + L.group + ' ' + L.cells.map(c => data.apps[c.app]?.name).join(' ')));
-  const actions = data.actions.filter(A => matches(A.name + ' pencere'));
+  const layouts = (Array.isArray(data.layouts) ? data.layouts : []).filter(L => matches(L.name + ' ' + L.group + ' ' + L.cells.map(c => data.apps[c.app]?.name).join(' ')));
+  const actions = (Array.isArray(data.actions) ? data.actions : []).filter(A => matches(A.name + ' pencere'));
   view = [...layouts.map(x => ({ type: 'layout', ...x })), ...actions.map(x => ({ type: 'action', ...x }))];
   if (keepId) { const i = view.findIndex(v => v.id === keepId); sel = i >= 0 ? i : 0; } else sel = 0;
   sel = Math.max(0, Math.min(sel, view.length - 1));
@@ -454,7 +454,7 @@ contentEl.addEventListener('mousedown', e => {
   e.preventDefault(); sel = +c.dataset.i; mark(false);
 });
 contentEl.addEventListener('click', e => { if (e.target.closest('.adj')) return; if (e.target.closest('.card')) apply(); });
-let enterT = 0;
+let enterT = 0, enterFrame;
 document.addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('mousedown', () => setTimeout(() => input.focus(), 0));
 
@@ -496,7 +496,8 @@ window.Layouts = {
       });
     }
   },
-  open() {
+  open(payload) {
+    if (payload) data = payload;
     input.value = q = '';
     render(data.last);
     contentEl.scrollTop = 0;
@@ -504,10 +505,11 @@ window.Layouts = {
     contentEl.classList.remove('enter'); void contentEl.offsetWidth; contentEl.classList.add('enter');
     clearTimeout(enterT); enterT = setTimeout(() => contentEl.classList.remove('enter'), 700);
     app.classList.remove('show');
-    requestAnimationFrame(() => app.classList.add('show'));
+    cancelAnimationFrame(enterFrame);
+    enterFrame = requestAnimationFrame(() => app.classList.add('show'));
     input.focus();
   },
-  close() { app.classList.remove('show'); },
+  close() { cancelAnimationFrame(enterFrame); app.classList.remove('show'); },
 };
 window.Panel = window.Layouts;
 post({ action: 'ready' });

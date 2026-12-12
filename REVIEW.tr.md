@@ -6,13 +6,22 @@ Kurulum, panel açılışları, bağlantı göstergeleri ve dosya işlemlerinde 
 
 [Gece görünümü](assets/screens/popover-dark.png) · [Gündüz görünümü](assets/screens/popover-light.png) · [Pano](assets/screens/clipboard-dark.png) · [Pencereler](assets/screens/layouts-light.png) · [Projeler](assets/screens/projects-dark.png)
 
-Merkezin üst bölümündeki Boğaz çizimi yerel saate göre renk değiştiriyor. Köprü, vapur ve ışıklar tek bir SVG içinde çiziliyor. Giriş hareketleri kısa tutuldu. En sık açılan beş araç ilk sırada, durum kartları ve sistem kontrolleri hemen altında. Dar ekranlarda içerik kaydırılabiliyor. Bağlantının durumu, kayıt ve mikrofon gibi önemli bilgiler renk yanında metinle de gösteriliyor.
+Merkezin üst bölümündeki Boğaz çizimi yerel saate göre renk değiştiriyor. Köprü, vapur ve ışıklar tek bir SVG içinde çiziliyor. Giriş hareketleri kısa tutuldu. Beş araç bağlantı, Claude ve geliştirme sunucularının altında, hızlı işlemlerin üstünde duruyor. Kartın tamamı tıklanabiliyor. Başlık ve eylemlerde Title Case kullanılıyor. Dar ekranlarda içerik kaydırılabiliyor. Bağlantının durumu, kayıt ve mikrofon gibi önemli bilgiler renk yanında metinle de gösteriliyor.
 
 Pastia, Repostia ve Panestia aynı konumda arama, belirgin klavye odağı, seçili öğe vurgusu ve kısa önizleme geçişleri kullanıyor. Arayüz sistem yazı tipini, kod ve adresler sabit genişlikli karakterleri kullanıyor. Türkçe arama için örneğin `kod agirlikli` yazmak yeterli. Hareketi azaltma tercihi korunuyor.
 
 [Çekim çubuğu](assets/screens/shot-video-dark.png) · [Video düzenleyici](assets/screens/rec-dark.png) · [Video arşivi](assets/screens/clipboard-videos-dark.png)
 
 Görseller örnek verilerle üretildi. VPN süreleri, kullanım değerleri, projeler ve dosyalar gerçek kullanıcı bilgisi içermiyor.
+
+## Merkez ve Güç Ayarları
+
+[Animasyonlu tur](assets/screens/pulstia-demo.mp4) · [Kişisel görünüm](assets/screens/pulstia-solo-dark.png) · [Açık tema](assets/screens/pulstia-solo-light.png) · [Süre seçimi](assets/screens/pulstia-awake-dark.png) · [Ekran koruyucu](assets/screens/pulstia-saver-dark.png)
+
+- Tek limit ve tam genişlikteki Claude kartında yüzde, sıfırlanma zamanı, günlük değişim ve verinin yaşı birlikte görünüyor. Dalga deseni dekoratif. Birden fazla limit veya VPN olduğunda karşılaştırılabilir çubuklar kullanılıyor.
+- Uyanık kalma kartının saat düğmesi süre seçimini açıyor. Bitiş zamanı yeniden yüklediğinde de korunuyor. `awakeMaxHours` ilk başlama anından itibaren uygulanıyor. Yeni süre bu sınırı uzatmıyor.
+- Ekran koruyucuda İstanbul, Gece Mavisi ve Masaüstü seçenekleri var. Dinamik masaüstü resmi okunamazsa İstanbul çizimine dönülüyor. Denetim, daha önce açılmış başka bir uyku engelini kaldırmıyor. Şarj bağlı değilken pil alt sınırına gelinirse sahne açık kalsa bile normal uykuya izin veriliyor. Ekran koruyucu Mac’i kilitlemiyor.
+- İşlemci ve bellek ayrıntılarında uygulama değerleri sistem toplamına uydurulmak için küçültülmüyor. Kısa çubuklar en yüksek uygulama değerine göre çiziliyor. Toplam ayrı ölçülüyor. Paylaşılan bellek ve ölçüm aralığı farkları nedeniyle satırların toplamı farklı olabilir.
 
 ## Bulgular ve uygulanan değişiklikler
 
@@ -40,8 +49,19 @@ Görseller örnek verilerle üretildi. VPN süreleri, kullanım değerleri, proj
 | Kayıt süresi | Saniyede dört zamanlayıcı çağrısı | Saniye değişimine hizalı tek çağrı, duraklatıldığında zamanlayıcı kapalı |
 | Pano ve proje listeleri | Kapalıyken de 30 saniyelik zamanlayıcı | Yalnızca açıkken |
 | Güncelleme | Merkez açılışlarında beş dakikalık alt sınır | Başarılı kontrolden sonra 30 dakika. Ağ hatasında bir dakika sonra tekrar denenebilir |
+| Ekran koruyucu | Arka plan için 0,1 saniyede bir, saat için saniyede bir çağrı | Durağan sahne, dakika değişiminde saat ve konum yenileme. Giriş izleyicisini denetleyen zamanlayıcı etkin kaldığı sürece çalışıyor. |
+| Her Zaman Uyanık | Özellik kapalıyken de dakika denetimi | Etkin süre boyunca denetim ve bitişe göre son kısa zamanlayıcı |
 
-Bunlar kod ve iş sıklığı değişiklikleri. Pil ömrü, bellek ve açılış süresi için sayısal kazanım ölçülmedi. Karşılaştırma için aynı Mac, güç kaynağı, ekran parlaklığı ve veri kümesinde iki sürümle 15 dakika boşta, 5 dakika merkez açık ve 5 dakika kayıt senaryoları tekrarlanmalı. Hammerspoon, WebKit ve çalışan yardımcı süreçler birlikte ölçülmeli. İlk açılışla tekrar açılış ayrı raporlanmalı.
+### Liste Performansı
+
+Aynı Mac ve Chromium sürümünde, iki ısınma turundan sonra dokuz tekrarın ortancası alındı. Süreler milisaniye cinsinden. İlk değer `6fe81e6` sürümüne, ikinci değer güncel koda ait.
+
+| Örnek | Hazır sayfada liste açılışı | Tüm satırlarla eşleşen arama | Bir alt satıra geçiş |
+| --- | ---: | ---: | ---: |
+| Pastia · 300 öğe | 44,1 → 12,0 | 22,6 → 13,6 | 1,2 → 1,1 |
+| Repostia · 160 proje | 24,9 → 5,8 | 12,4 → 5,9 | 1,0 → 1,0 |
+
+Test JavaScript çalışmasını ve eşzamanlı yerleşim hesabını kapsıyor. Disk erişimi, ilk yükleme, piksel çizimi ve yerel Hammerspoon işlemleri ölçümün dışında. Pil ömrü, gerçek bellek tüketimi ve uygulamanın soğuk açılışı ölçülmedi. Karşılaştırma için aynı Mac, güç kaynağı, ekran parlaklığı ve veri kümesinde iki sürümle 15 dakika boşta, 5 dakika merkez açık ve 5 dakika kayıt senaryoları tekrarlanmalı. Hammerspoon, WebKit ve çalışan yardımcı süreçler birlikte ölçülmeli. İlk açılışla tekrar açılış ayrı raporlanmalı.
 
 ## Tekrarlanabilir kontroller
 
@@ -50,13 +70,18 @@ Proje kökünde Python 3, Lua 5.4 ve Playwright kurulu bir geliştirme ortamınd
 ```bash
 python3 -B tests/test_setup.py -v
 lua tests/runtime.lua
+lua tests/power.lua
+node scripts/preview/bench.js
+node scripts/preview/showcase.js
 node scripts/preview/check.js
 node scripts/preview/demo.js | swift scripts/preview/webkit.swift
 node scripts/preview/shoot.js scripts/preview/out
 ```
 
+`showcase.js`, `scripts/preview/out/Nimbstia.html` dosyasını oluşturur. Bu dosya çevrimdışı çalışır. Sistem eylemleri taklit edilir. Paneldeki kişisel ve geliştirici örnekleri arasında geçiş yapılabilir.
+
 - Sekiz Python testi geçti. Kurucu geçici bir ev dizininde ve taklit sistem komutlarıyla denendi. Yerel Git taraması gerçek bir geçici depoda çalıştı. Claude köprüsü örnek girişle sınandı.
-- Lua kontrolleri Hammerspoon’un LuaSkin çalışma zamanında, taklit sistem çağrılarıyla geçti. Zaman aşımı, güncelleme engelleri, bağlantı durumları, sunucu değişimi, ekran görüntüsü temizliği ve panel yaşam döngüsü kapsandı.
+- Lua kontrolleri Hammerspoon’un LuaSkin çalışma zamanında, taklit sistem çağrılarıyla geçti. Zaman aşımı, güncelleme engelleri, bağlantı durumları, sunucu değişimi, ekran görüntüsü temizliği ve panel yaşam döngüsü kapsandı. Ek güç testlerinde zaman aşımı, pil eşiği, yeniden başlatma, iki kullanıcı özelliği arasında uyku yönetimi, kilitli ekran ve gecikmiş otomatik başlama yanıtı sınandı.
 - Chromium’da 35 durumun açık ve koyu tema çıktıları üretildi. Ayrı etkileşim testlerinde arama, onaylar, kısayollar, taslak, video seçenekleri, görünür kapaklar ve PNG şeffaflığı doğrulandı.
 - macOS WebKit’te yedi sayfanın hazır sinyali ve temel arayüz kontrolleri geçti. Nimbstia.app geçici hedefte derlendi, Info.plist ve başlatıcı betiği kontrol edildi.
 

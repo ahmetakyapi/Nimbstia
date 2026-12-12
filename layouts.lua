@@ -279,7 +279,7 @@ local function buildData(p)
 end
 
 local function push(p, andOpen)
-  p:js("Layouts.setData(" .. hs.json.encode(buildData(p)) .. ")" .. (andOpen and ";Layouts.open()" or ""))
+  p:js((andOpen and "Layouts.open(" or "Layouts.setData(") .. hs.json.encode(buildData(p)) .. ")")
 end
 
 local function findById(list, id)

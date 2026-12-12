@@ -39,6 +39,7 @@ exports.GH = { commits: 12, added: 1840, deleted: 412, prsToday: 2, updatedAgo: 
   commitList: [{ sha: '4f2c9e1', subject: 'feat: menu bar status with VPN check', repo: 'api-server', added: 214, deleted: 38, t: now - 600, url: G }, { sha: 'b17a0c4', subject: 'fix: newest-first sort in clipboard history', repo: 'website', added: 46, deleted: 12, t: now - 7200, url: G }],
   reviewCount: 5, review: [{ owner: 'acme', repo: 'api-server', number: 231, title: 'fix: rotate refresh tokens', author: 'selin', url: G }, { owner: 'acme', repo: 'design-system', number: 57, title: 'feat: new focus ring tokens', author: 'mert', url: G }, { owner: 'acme', repo: 'mobile-app', number: 412, title: 'chore: bump SDK to 51', author: 'deniz', url: G }],
   openCount: 2, open: [{ owner: 'ahmetakyapi', repo: 'Nimbstia', number: 14, title: 'feat: control center hub', author: 'ahmetakyapi', url: G }, { owner: 'acme', repo: 'website', number: 88, title: 'docs: refresh landing copy', author: 'ahmetakyapi', url: G, draft: true }] };
+exports.HUB_WIDTH = 532;
 exports.POP = { health: 'ok', status: { text: 'Her Şey Yolunda', tone: 'ok' },
   dev: { name: 'DEV', title: 'Office VPN', host: '10.0.0.10', status: 'Bağlı · 18 ms', checkedAgo: 'az önce', ms: 18, samples: [16,18,15,15,22,17,20,19,31,24,18,19,16,21,17,18,24,20,17,18] },
   vpn: { connected: true, since: Math.floor(Date.now() / 1000) - 4520 }, github: exports.GH, forti: false,
@@ -64,6 +65,14 @@ const apps = {}; for (const k in COLORS) apps[k] = { name: NAMES[k], color: COLO
 const cols = (a, b, r) => [{ app: a, rect: [0, 0, r, 1] }, { app: b, rect: [r, 0, 1 - r, 1] }];
 const ms = (a, b, c, r) => [{ app: a, rect: [0, 0, r, 1] }, { app: b, rect: [r, 0, 1 - r, .5] }, { app: c, rect: [r, .5, 1 - r, .5] }];
 const L = (id, group, name, cells, ratio, extra) => Object.assign({ id, group, name, cells, adjustable: ratio != null, ratio, custom: false, hideOthers: false }, extra);
+// A single Claude quota, with no VPN or servers. Exercises the wide meter on a quiet Mac.
+exports.SOLO = { ...exports.POP, status:{ text:'Claude %99', tone:'bad' }, dev:null, vpn:null, ports:[],
+  claude:{ plan:'Ultra', updatedAgo:'44 dk önce', stale:true,
+    limits:[{ label:'Haftalık Limit', percent:99, resets:'Bugün 11:59', today:24 }], sessions:[] },
+  toggles:{ awake:false, mic:false, meetings:false },
+  system:{ ...exports.POP.system, battery:{ pct:99, charging:true }, mem:72, disk:52, diskUsed:79, diskUsedGB:196 }
+};
+
 exports.LAYOUTS = { apps, aspect: 1.6, last: 'code', canUndo: true, win: { app: 'Visual Studio Code', key: 'code', title: 'Nimbstia — init.lua', icon: false },
   layouts: [L('browser', 'İki Uygulama', 'Tarayıcı Ağırlıklı', cols('code', 'chrome', .35), .35), L('pair', 'İki Uygulama', 'Son İki Pencere Yan Yana', cols('win1', 'win2', .5), .5), L('code', 'İki Uygulama', 'Kod Ağırlıklı', cols('code', 'chrome', .6), .6), L('half', 'İki Uygulama', 'Yarı Yarıya', cols('code', 'chrome', .5), .5), L('claude', 'İki Uygulama', 'Claude Yanında', cols('code', 'claude', .65), .65), L('terminal', 'İki Uygulama', 'Terminal Yanında', cols('code', 'terminal', .6), .6),
     L('dev', 'Üç Uygulama', 'Geliştirme', ms('code', 'chrome', 'terminal', .5), .5), L('ai', 'Üç Uygulama', 'Kod · Tarayıcı · Claude', [{ app: 'code', rect: [0, 0, .42, 1] }, { app: 'chrome', rect: [.42, 0, .32, 1] }, { app: 'claude', rect: [.74, 0, .26, 1] }], .42), L('comms', 'Üç Uygulama', 'İletişim', ms('outlook', 'teams', 'whatsapp', .5), .5),

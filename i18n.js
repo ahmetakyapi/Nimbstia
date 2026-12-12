@@ -45,6 +45,7 @@
   // Exact Turkish UI strings -> English (whole text node / attribute value, trimmed).
   var EN = {
     // shared chrome
+    'Aramayı Temizle': 'Clear Search',
     'Kapat': 'Close', 'Kapat · Esc': 'Close · Esc', 'kapat': 'close',
     'Açık Tema': 'Light Theme', 'Koyu Tema': 'Dark Theme',
     'Sıfırlandı': 'Reset', 'Bu Hızla': 'Full At', '’de Dolar': '\u00a0At This Pace', '/sa': '/h', 'Claude Code her yanıttan sonra günceller': 'Claude Code updates this after every response', 'Son 45 dakikanın hızıyla': 'At the pace of the last 45 minutes',
@@ -159,6 +160,19 @@
     'Mürekkep': 'Ink', 'Yok': 'None',
 
     // Pulstia hub (pulstia.html, status.lua, claude.lua)
+    'Ekran Koruyucu Ayarları': 'Screen Saver Settings', 'Uyanık Kalma Süresi': 'Keep Awake Duration',
+    'Seçilen Süre': 'Selected Duration', 'Şu Anda Kapalı': 'Currently Off', 'Süre Sınırı Yok': 'No Time Limit',
+    'Süresiz': 'Indefinite', 'Varsayılan': 'Default', 'Bitiş': 'Ends', 'Oturum Sınırı': 'Session Limit',
+    'Yeni süre şu andan itibaren geçerli olur.': 'The new duration starts now.',
+    'Mac ve ekran seçtiğin süre boyunca uyumaz.': 'Your Mac and display stay awake for the selected duration.',
+    'Pil Koruması': 'Battery Protection', 'Şimdi Kapat': 'Turn Off Now', 'Süreyi Uygula': 'Apply Duration',
+    'Pil sınıra indiğinde normal uyku düzenine dönülür.': 'Normal sleep resumes when the battery reaches this level.',
+    'Kapalı kapakta çalışma, sistem kurulumuna bağlıdır.': 'Operation with the lid closed depends on your system setup.',
+    'İstanbul': 'Istanbul', 'Gece Mavisi': 'Midnight', 'Masaüstü': 'Desktop', 'Şimdi Başlat': 'Start Now',
+    'Başlatınca masaüstü resmin gösterilir.': 'Uses your desktop wallpaper when started.',
+    'Ekranı kilitlemez. Çıkmak için bir tuşa bas veya tıkla.': 'The screen stays unlocked. Press any key or click to exit.',
+    'Otomatik Başlat': 'Start Automatically', 'Varsayılana Dön': 'Reset to Default',
+    'Mac boşta kaldığında başlar. Ekran uyanık tutuluyorsa bekler.': 'Starts when your Mac is idle. Pauses while the display is kept awake.',
     'Günlük Durum Paneli': 'Daily Status Panel', 'Her Zaman Uyanık': 'Always Awake', 'Daralt': 'Collapse', 'Genişlet': 'Expand', 'Geliştirme Sunucuları': 'Dev Servers', 'Daha Az Göster': 'Show Less', 'Durdur': 'Stop',
     'Koyu Görünüm': 'Dark Mode', 'Ekran Koruyucu': 'Screen Saver', 'Açık Görünüm': 'Light Mode', 'Sıfırlanma': 'Resets', 'Son kontrol': 'Checked', 'Son Kontrol': 'Checked', 'Çevrimiçi': 'Online', 'Her Şey Yolunda': 'All Good',
     'Bağlantı Yok': 'No Connection', 'Dikkat': 'Attention', 'Bağlı': 'Online', 'Bağlı Değil': 'Offline',
@@ -166,9 +180,9 @@
     'Bağlan': 'Connect', 'Bağlanıyor…': 'Connecting…', 'Bağlantı Kesiliyor…': 'Disconnecting…',
     'Yeniden Kontrol Et': 'Check Again', 'VPN Bağlantısı': 'VPN Connection', 'VPN Kapalı': 'VPN Off',
     'Mikrofon Kapalı': 'Microphone Off', 'Kullanım': 'Usage', 'Haftalık': 'Weekly', 'Oturum': 'Session',
-    'Haftalık Limit': 'Weekly Limit', 'Oturum Limiti': 'Session Limit', '5 Saatlik': '5-Hour', '5 Saatlik Limit': '5-Hour Limit',
+    'Haftalık Kullanım': 'Weekly Usage', 'Oturum Kullanımı': 'Session Usage', 'Haftalık Limit': 'Weekly Limit', 'Oturum Limiti': 'Session Limit', '5 Saatlik': '5-Hour', '5 Saatlik Limit': '5-Hour Limit',
     'aktif': 'active', 'oturum': 'session', 'boşta': 'idle', 'Başlat': 'Start', 'Başlatıcıyı Çalıştır': 'Run Launcher',
-    'Araçlar': 'Tools', 'Pano': 'Clipboard', 'Ekran Al': 'Screenshot', 'Düzen': 'Layouts', 'Projeler': 'Projects',
+    'Yakalama': 'Capture', 'Kullanılamıyor': 'Unavailable', 'Hemen Kilitle': 'Lock Now', 'Çalışıyor': 'Running', 'Araçlar': 'Tools', 'Pano': 'Clipboard', 'Ekran Al': 'Screenshot', 'Düzen': 'Layouts', 'Projeler': 'Projects',
     'Metin Oku': 'Read Text', 'Hızlı Ayarlar': 'Quick Settings', 'Uyanık Tut': 'Keep Awake', 'Mikrofon': 'Microphone',
     'Toplantılar': 'Meetings', 'Kilitle': 'Lock', 'Boş': 'Free', 'Kilit Ekranı': 'Lock Screen', 'Açık': 'On', 'Kapalı': 'Off', 'Sessiz': 'Muted', 'Sistem': 'System',
     'Pil': 'Battery', 'Şarj': 'Charging', 'Şarjda': 'Charging', 'Bellek': 'Memory', 'Boş Disk': 'Free Disk', 'Disk': 'Disk', 'Kullanılan': 'Used', 'Kalan': 'Left',
@@ -177,7 +191,10 @@
     'Yeniden Tara': 'Scan Again', 'Taranıyor…': 'Scanning…', 'Temizleniyor…': 'Cleaning…', 'Bir Şey Seçilmedi': 'Nothing Selected', 'Çöp Kutusu Kalıcı Silinecek · Onayla': 'Trash Is Emptied for Good · Confirm',
     'Disk taranıyor…': 'Scanning the disk…', 'Henüz tarama yapılmadı.': 'No scan yet.', 'Temizlenecek bir şey yok. Disk derli toplu.': 'Nothing to clean. The disk is tidy.', 'Temizlendi.': 'Cleaned.',
     'Neyin ne kadar kullandığını gör': 'See what uses how much', 'Uygulamalar okunuyor…': 'Reading apps…',
-    'Okunamadı.': 'Could not read.', 'Bellek Kullanımı': 'Memory Usage', 'Diğer': 'Other', 'Uzak Dal': 'Remote Branch', 'Uzak Dal Yok': 'No Remote Branch', 'Son Değişiklik': 'Last Change', 'Son Açılış': 'Last Opened', 'Ana Depo': 'Main Repo', 'Ana Depolar': 'Main Repos', 'Çalışma Kopyaları': 'Work Copies', 'Bugün Yaptıkların': 'Your Day', 'Solu Daralt': 'Narrow Left Side', 'Solu Genişlet': 'Widen Left Side', 'Seçili Pencere Yok': 'No Focused Window', 'Kullanım verisi yok': 'No usage data yet', 'Claude Code açıkken güncellenir': 'Updates while Claude Code runs',
+    'Okunamadı.': 'Could not read.', 'Uygulama': 'Application',
+    'Sistem ve uygulamalar farklı zaman aralıklarında ölçülür.': 'System and app readings cover different time intervals.',
+    'Paylaşılan bellek birden fazla uygulamada görünebilir.': 'Shared memory can appear under more than one app.',
+    'Bellek Kullanımı': 'Memory Usage', 'Diğer': 'Other', 'Uzak Dal': 'Remote Branch', 'Uzak Dal Yok': 'No Remote Branch', 'Son Değişiklik': 'Last Change', 'Son Açılış': 'Last Opened', 'Ana Depo': 'Main Repo', 'Ana Depolar': 'Main Repos', 'Çalışma Kopyaları': 'Work Copies', 'Bugün Yaptıkların': 'Your Day', 'Solu Daralt': 'Narrow Left Side', 'Solu Genişlet': 'Widen Left Side', 'Seçili Pencere Yok': 'No Focused Window', 'Kullanım Verisi Yok': 'No Usage Data Yet', 'Claude Code açıkken güncellenir': 'Updates while Claude Code runs',
     // Repostia: today / week / month and the commit history
     'Bu Hafta Yaptıkların': 'Your Week', 'Bu Ay Yaptıkların': 'Your Month', 'Hafta': 'Week', 'Ay': 'Month', 'Bu Ay': 'This Month', "Bu Hafta Açılan PR'lar": 'PRs Opened This Week', "Bu Ay Açılan PR'lar": 'PRs Opened This Month', "Bu Haftaki Commit'ler": "This Week's Commits", "Bu Ayki Commit'ler": "This Month's Commits", 'Bu hafta PR açılmadı.': 'No PRs opened this week.', 'Bu ay PR açılmadı.': 'No PRs opened this month.', 'Bu hafta commit yok.': 'No commits this week.', 'Bu ay commit yok.': 'No commits this month.', 'Günlük Commit': 'Daily Commits', 'Commit Geçmişi': 'Commit History', 'Gün gün geçmiş': 'Day-by-day history', 'Geçen Ay': 'Last Month', 'Son 90 Gün': 'Last 90 Days', 'Tüm Repolar': 'All Repos', 'Repo': 'Repo', 'Commit ara…': 'Search commits…', 'Aktif Gün': 'Active Days', 'Günlük Ortalama': 'Daily Average', 'En Çok Commit': 'Most Commits', 'Geçen ay commit yok.': 'No commits last month.', 'Son 90 günde commit yok.': 'No commits in the last 90 days.', 'Bu filtrelerle commit yok.': 'No commits match these filters.', 'Aramayı ya da repoyu değiştirmeyi dene.': 'Try another search or repo.', 'Geri · Esc': 'Back · Esc',
     // Repostia: filters and the Claude action
@@ -241,7 +258,7 @@
   };
   // Extra strings (e.g. new hub copy): add them here, or call window.NB_I18N.add({ 'Türkçe': 'English' }).
   var EXTRA = {
-    'Uygulamayı Aç': 'Open app', 'Toplantı uyarılarını aç': 'Enable meeting alerts', 'Toplantı uyarılarını kapat': 'Disable meeting alerts',
+    'Uygulamayı Aç': 'Open App', 'Toplantı Uyarılarını Aç': 'Enable Meeting Alerts', 'Toplantı Uyarılarını Kapat': 'Disable Meeting Alerts',
     // hub: shortcut manager, battery view, calmer header (studio round)
     'Pencereler': 'Windows', 'Uygulamalar': 'Apps', 'Değiştirmek için satıra tıkla': 'Click a row to change it',
     'Kısayol ara…': 'Search shortcuts…', 'Kısayol ara': 'Search shortcuts', 'Temizle': 'Clear', 'Tuşlara Bas…': 'Press Keys…',
@@ -270,7 +287,7 @@
     'Enerji Kullanan Uygulamalar': 'Apps Using Energy', 'Enerji Etkisi': 'Energy Impact',
     'Şu an belirgin enerji kullanan bir uygulama yok.': 'No app is using notable energy right now.', 'Etkinlik İzleyicisi': 'Activity Monitor',
     'gün': 'd', 'Pil ve enerji ayrıntıları': 'Battery and energy details', 'boşalır': 'to free', 'Yer Açılabilir': 'Can Be Freed',
-    'Açık kalma': 'Uptime', 'Enerji ve açık kalma süresi': 'Energy and uptime',
+    'Açık Kalma': 'Uptime', 'Enerji ve açık kalma süresi': 'Energy and uptime',
     'Yanıt Yok': 'No Reply',
     // ---- Clipstia capture + recorder + Videolar (capture round: shot.html, rec.hud.html, rec.html, clipboard.html Videolar)
     'Alan': 'Area', 'Pencere': 'Window', 'Kare': 'Square', 'Daire': 'Circle', 'Yakalama Biçimi': 'Capture Mode',

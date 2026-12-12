@@ -100,6 +100,11 @@ function Panel.inline(html)
     local js = Panel.motionJS()
     return js ~= "" and ("<script>" .. js .. "</script>") or ""
   end, 1)
+  -- The saver preview is referenced once, only by the hub. The full artwork stays out of WebKit.
+  html = html:gsub("assets/istanbul%-preview%.jpg", function()
+    local image = readFile(BASE .. "assets/istanbul-preview.jpg")
+    return image and ("data:image/jpeg;base64," .. hs.base64.encode(image)) or ""
+  end, 1)
   return html
 end
 

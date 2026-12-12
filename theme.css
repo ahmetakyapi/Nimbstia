@@ -468,6 +468,7 @@ kbd.hit,.kbd.hit{animation:nb-key var(--dur-2) var(--ease-out);color:var(--accen
 .app[data-tool] .bar .seg .on{color:var(--text)}
 .app[data-tool] .bar .f.on svg{color:var(--accent-ink)}
 .app[data-tool] .bar .f.on b{background:var(--accent-soft);color:var(--accent-ink)}
+.app #list .row{content-visibility:auto;contain-intrinsic-size:auto var(--row-h)}
 .app #list .group{letter-spacing:.006em;font-weight:620}
 .app #list .row.sel .su{color:var(--muted)}
 .app #list .row.sel .ti{font-weight:640}
