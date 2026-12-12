@@ -118,6 +118,26 @@ task.done(0,"","")
 assert(tunneled._health() == "down")
 print("VPN and direct host state OK")
 
+-- Never tell the user the microphone is muted if the device rejected both controls.
+local input, volume, writable = nil, 42, true
+hs.audiodevice = { defaultInputDevice = function() return input end }
+hs.alert.closeAll = function() end
+status.toggleMic()
+assert(alerts[#alerts]:find("kullanılamıyor"))
+input = {
+  inputMuted = function() return nil end, inputVolume = function() return volume end,
+  setInputMuted = function() return false end,
+  setInputVolume = function(_, n) if writable then volume = n end end,
+}
+status.toggleMic()
+assert(volume == 0)
+status.toggleMic()
+assert(volume == 42)
+writable = false
+status.toggleMic()
+assert(alerts[#alerts]:find("değiştirilemedi"))
+print("Microphone missing, volume fallback and failure OK")
+
 local sockets = "p101\ncnode\nn*:3000\nn[::1]:3000\np102\ncPython\nn*:8000\n"
 status.fetchPorts()
 local stale = task

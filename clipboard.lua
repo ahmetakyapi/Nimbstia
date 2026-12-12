@@ -566,7 +566,7 @@ end
 local function pushItems(andOpen, selectId)
   local json = hs.json.encode({ items = buildItems(), videos = buildVideos(), recDir = shortDir(M.recDir .. "/x"), now = os.time(),
     select = selectId, apps = sourceIcons(), gif = tool("ffmpeg") ~= nil })
-  panel:js("Clip.setItems(" .. json .. ")" .. (andOpen and ";Clip.open()" or ""))
+  panel:js((andOpen and "Clip.open(" or "Clip.setItems(") .. json .. ")")
   pushThumbs()
   if andOpen then requested = {} end
 end

@@ -480,6 +480,22 @@ main.vmode #vids{display:grid}
 .app .vcard:hover .vpo{box-shadow:var(--elev-2)}
 .app .vcard .vplay{transition:transform .22s var(--ease-spring),opacity .16s}
 .app .vcard .vplay:hover{scale:1.07}
+#preview{container-type:inline-size}
+@container (max-width:580px){
+  .pv-actions .btn:is([data-act=pin],[data-act=delete]){padding:0;width:32px;justify-content:center}
+  .pv-actions .btn:is([data-act=pin],[data-act=delete]) .bl{display:none}
+}
+@container (max-width:495px){
+  .pv-actions .btn:not(.primary){padding:0;width:32px;justify-content:center}
+  .pv-actions .btn:not(.primary) .bl{display:none}
+}
+@media (max-width:940px){
+  .app .bar{flex-wrap:nowrap}
+  .app .bar .f:not(.on) .lb{display:none}
+  .app .bar .f,.app .bar .t{padding-inline:8px}
+  .app #vids:not(.none){grid-template-columns:minmax(0,1fr) minmax(248px,37%)}
+  .app #vgrid{grid-template-columns:repeat(auto-fill,minmax(164px,1fr))}
+}
 @media(max-height:560px){.app .pv-meta{display:none}}
 </style>
 </head>
@@ -727,7 +743,7 @@ function refresh(keepId) {
   if (editing && view[sel]?.id !== editing) editing = null;
   const vm = kind === 'video';
   mainEl.classList.toggle('vmode', vm);
-  if (vm) { renderFilters(toks); vrender(toks, keepId); renderFooter(); return; }
+  if (vm) { if (window.NB) NB.glide(listEl, null); renderFilters(toks); vrender(toks, keepId); renderFooter(); return; }
   renderFilters(toks); renderList(toks); renderPreview(); renderFooter();
 }
 
@@ -775,7 +791,7 @@ function renderList(toks) {
 function glide(animate) { if (window.NB) NB.glide(listEl, listEl.querySelector('.row.sel'), { animate }); }
 
 function btn(act, icon, label, key, cls = '') {
-  return `<div class="btn ${cls}" data-act="${act}"${key ? ` title="${label} (${key})"` : ''}>${ICONS[icon]}${label}${key && cls === 'primary' ? `<span class="k">${key}</span>` : ''}</div>`;
+  return `<div class="btn ${cls}" data-act="${act}" title="${label}${key ? ` (${key})` : ''}" aria-label="${label}">${ICONS[icon]}<span class="bl">${label}</span>${key && cls === 'primary' ? `<span class="k">${key}</span>` : ''}</div>`;
 }
 
 // Kind-specific preview bodies. Values stay selectable text; decoration is CSS only.
@@ -907,7 +923,7 @@ function renderFooter() {
     footEl.innerHTML = vh.join('') + `<span class="sp"></span><span class="cnt"><b>${num(vview.length)}</b>Video</span>`;
     return;
   }
-  const h = editing
+  const h = !view.length ? (q ? ['<span><kbd>Esc</kbd>Aramayı Temizle</span>'] : ['<span><kbd>⇥</kbd>Filtre</span>']) : editing
     ? ['<span><kbd>⌘S</kbd>Kaydet</span>', '<span><kbd>Esc</kbd>Vazgeç</span>']
     : ['<span><kbd>↑↓</kbd>Seç</span>', '<span><kbd>↩</kbd>Yapıştır</span>', '<span><kbd>⌘C</kbd>Kopyala</span>', '<span><kbd>⌘P</kbd>Sabitle</span>', '<span><kbd>⇥</kbd>Filtre</span>'];
   footEl.innerHTML = h.join('') + `<span class="sp"></span><span class="cnt"><b>${num(view.length)}</b>Öğe</span>`;
@@ -915,9 +931,13 @@ function renderFooter() {
 
 function select(i, scroll = true) {
   if (!view.length) return;
-  if (editing) editing = null;
-  const prev = sel;
+  const prev = editing ? -1 : sel;
+  editing = null;
   sel = Math.max(0, Math.min(i, view.length - 1));
+  if (prev === sel && scroll) {
+    listEl.querySelector('.row.sel')?.scrollIntoView({block:'nearest'});
+    return;
+  }
   listEl.querySelector('.row.sel')?.classList.remove('sel');
   const row = listEl.querySelector(`.row[data-i="${sel}"]`);
   if (row) { row.classList.add('sel'); if (scroll) row.scrollIntoView({ block: 'nearest' }); }
@@ -1222,11 +1242,17 @@ window.Clip = {
   // Videolar: posters / scrub strips / metadata per video id ({ p, s, n, dur, w, h })
   videoThumbs(map) {
     Object.assign(vthumbs, map);
-    if (kind !== 'video' || vrenaming) return;
-    const keep = vview[vsel]?.id, st = vgridEl.scrollTop;
-    vrender(tokens(q), keep); vgridEl.scrollTop = st; renderFilters(tokens(q));
-    for (const id in map) { // the player could read what the job could not: keep it for next time
-      const v = videos.find(x => x.id === id); if (v && !map[id].dur && !v.dur) v._needMeta = true;
+    if (kind !== 'video') return;
+    // Each callback updates only the cards that received a poster. Leave scroll position,
+    // the other images, and an in-progress rename in the detail pane untouched.
+    for (const id in map) {
+      const i = vview.findIndex(v => v.id === id);
+      if (i < 0) continue;
+      const v = vview[i];
+      if (!map[id].dur && !v.dur) v._needMeta = true;
+      const card = vgridEl.querySelector(`.vcard[data-v="${i}"]`);
+      if (card) card.outerHTML = vcardHTML(v, i);
+      if (i === vsel && !vrenaming) vrail();
     }
   },
   openVideos(o) {
@@ -1252,9 +1278,9 @@ window.Clip = {
     vtoastEl.querySelector('span').textContent = `“${o.name}” Çöp Kutusu’na taşındı`;
     vtoastEl.classList.add('on'); clearTimeout(vtoastT); vtoastT = setTimeout(() => vtoastEl.classList.remove('on'), 6000);
   },
-  open() {
+  open(payload) {
     input.value = q = ''; kind = 'all'; span = 'any'; editing = null; vrenaming = false; if (vlbId) closeLightbox();
-    refresh();
+    if (payload) { view = []; this.setItems(payload); } else refresh();
     listEl.scrollTop = 0;
     app.classList.remove('show');
     app.classList.add('intro'); clearTimeout(introTimer); introTimer = setTimeout(() => app.classList.remove('intro'), 700);

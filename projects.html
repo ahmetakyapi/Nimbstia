@@ -688,7 +688,7 @@ footer span em{margin-left:6px}
 .app .pv-head .pv-name{font-size:23px}
 .app .pv-body .sec{margin-top:18px}
 .app .pv-actions .btn.sq:hover{background:var(--accent-soft);color:var(--accent-ink)}
-@media(max-width:960px){.app #gh.today{overflow-x:auto}.app #gh.today:has(.gpop){overflow:visible}.app .bar{flex-wrap:wrap}}
+@media(max-width:960px){.app #gh.today{overflow-x:auto}.app #gh.today:has(.gpop){overflow:visible}.app .bar{flex-wrap:nowrap;gap:7px}.app .bar .f,.app .bar .t{padding-inline:8px}.app .bar #kinds{overflow-x:auto;scrollbar-width:none}}
 </style>
 </head>
 <body>
@@ -956,7 +956,8 @@ function highlight(str, toks) {
   }
   return out + (on ? '</mark>' : '');
 }
-const byName = (a, b) => a.name.localeCompare(b.name, 'tr', { numeric: true });
+const names = new Intl.Collator('tr', { numeric:true });
+const byName = (a, b) => names.compare(a.name, b.name);
 function order(a, b) {
   if (!!a.pinned !== !!b.pinned) return a.pinned ? -1 : 1;
   if (sort === 'name') return byName(a, b);
@@ -974,7 +975,7 @@ function refresh(keepPath) {
   if (want) { const i = view.findIndex(p => p.path === want); sel = i >= 0 ? i : Math.min(sel, view.length - 1); }
   else sel = 0;
   sel = Math.max(0, Math.min(sel, view.length - 1));
-  renderFilters(toks); renderList(toks); renderPreview(); renderPullAll();
+  renderFilters(toks); renderList(toks); renderPreview(); renderPullAll(true);
 }
 
 function renderFilters(toks) {
@@ -988,7 +989,6 @@ function renderFilters(toks) {
   });
   SORTS.forEach(s => sortsEl.querySelector(`[data-s="${s.key}"]`).classList.toggle('on', s.key === sort));
   resetEl.classList.toggle('on', !isDefault() || !!q);
-  fitBar(true);
 }
 
 function emptyHTML(toks) {
@@ -1230,7 +1230,7 @@ function wantLog(p) {
 function renderFooter() {
   // keys spelled out: symbols alone (⌥↩) are hard to read; each chip says the key and what it opens
   const K = (keys, label, tip) => `<span title="${tip}">${keys.map(k => `<kbd>${k}</kbd>`).join('<i>+</i>')}<em>${label}</em></span>`;
-  const h = [K(['Enter'], 'VS Code’da aç', 'Enter: seçili projeyi VS Code’da açar'),
+  const h = !view.length ? (q ? [K(['Esc'], 'Aramayı Temizle', 'Esc')] : [K(['⌘ Cmd','R'], 'Uzaktan Kontrol Et', '⌘R')]) : [K(['Enter'], 'VS Code’da aç', 'Enter: seçili projeyi VS Code’da açar'),
     K(['⌥ Option', 'Enter'], 'Claude', 'Option + Enter: projede Terminal açıp Claude Code başlatır'),
     K(['⌘ Cmd', 'Enter'], 'Terminal', 'Cmd + Enter: projede Terminal açar'),
     K(['⌘ Cmd', 'C'], 'Yolu kopyala', 'Cmd + C: klasör yolunu panoya kopyalar')];
@@ -1242,6 +1242,10 @@ function select(i, scroll = true) {
   if (!view.length) return;
   const prev = sel;
   sel = Math.max(0, Math.min(i, view.length - 1));
+  if (prev === sel && scroll) {
+    listEl.querySelector('.row.sel')?.scrollIntoView({block:'nearest'});
+    return;
+  }
   listEl.querySelector('.row.sel')?.classList.remove('sel');
   const row = listEl.querySelector(`.row[data-i="${sel}"]`);
   if (row) { row.classList.add('sel'); if (scroll) row.scrollIntoView({ block: 'nearest' }); }
@@ -1260,13 +1264,13 @@ function toast(msg, kind) {
 }
 
 // Sync state from Lua (pull / fetch in flight, last fetch time): spinners, labels and disabled buttons.
-function applyBusy(b) {
+function applyBusy(b, repaint = true) {
   b = b || {};
-  busy = { fetching: !!b.fetching, pullAll: !!b.pullAll, pulling: new Set(b.pulling || []), fetched: b.fetched || 0, progress: Array.isArray(b.progress) ? b.progress : null, removing: new Set(b.removing || []) };
+  busy = { fetching: !!b.fetching, pullAll: !!b.pullAll, pulling: new Set(Array.isArray(b.pulling) ? b.pulling : []), fetched: b.fetched || 0, progress: Array.isArray(b.progress) ? b.progress : null, removing: new Set(Array.isArray(b.removing) ? b.removing : []) };
   fetchBtn.classList.toggle('spin', busy.fetching);
   fetchBtn.dataset.tip = fetchTip();
   updateSync();
-  renderPullAll();
+  if (repaint) renderPullAll();
 }
 function updateSync() {
   const on = scanning || busy.fetching || busy.pullAll;
@@ -1285,7 +1289,7 @@ function renderClean() {
   cleanEl.title = 'Silmesi güvenli, kullanılmayan worktree’leri göster';
   cleanEl.innerHTML = `${ICONS.broom}Temizlenebilir<b>${num(n)}</b>`;
 }
-function renderPullAll() {
+function renderPullAll(slide = false) {
   renderClean();
   const behindN = items.filter(p => p.behind > 0).length, ready = items.filter(canPullAll).length;
   pullAllEl.hidden = !behindN;
@@ -1293,7 +1297,7 @@ function renderPullAll() {
   pullAllEl.classList.toggle('dim', !busy.pullAll && !ready);
   pullAllEl.title = ready < behindN ? `${num(ready)} repo çekilebilir; commit’lenmemiş ya da push edilmemiş değişikliği olanlar atlanır` : 'Bütün güncellemeleri çeker';
   pullAllEl.innerHTML = `${ICONS.down}${busy.pullAll ? 'Çekiliyor…' : 'Tümünü Çek'}${!busy.pullAll && ready ? `<b>${num(ready)}</b>` : ''}`;
-  fitBar();
+  fitBar(slide);
 }
 
 function act(a, p = view[sel]) {
@@ -1433,7 +1437,7 @@ function commitRow(c) {
 // One bar per day: Monday–Sunday for the week, every day of the month; days still ahead are outlined.
 const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 function barsHTML(period) {
-  const byDay = {}; for (const d of gh.days || []) byDay[d.d] = d;
+  const byDay = {}; for (const d of Array.isArray(gh.days) ? gh.days : []) byDay[d.d] = d;
   const now = new Date(), today = ymd(now);
   let start, count;
   if (period === 'week') { start = new Date(now); start.setDate(now.getDate() - (now.getDay() + 6) % 7); count = 7; }
@@ -1600,7 +1604,7 @@ function renderHistoryBody() {
     return;
   }
   const [s, e] = hBounds(hRange), t0 = s.getTime() / 1000, t1 = e.getTime() / 1000;
-  const inRange = (hist.commits || []).filter(c => c.t >= t0 && c.t < t1);
+  const inRange = (Array.isArray(hist.commits) ? hist.commits : []).filter(c => c.t >= t0 && c.t < t1);
   // repo menu: every repository of the range, busiest first
   const repoCount = {}; for (const c of inRange) repoCount[c.repo] = (repoCount[c.repo] || 0) + 1;
   const repos = Object.keys(repoCount).sort((a, b) => repoCount[b] - repoCount[a] || a.localeCompare(b));
@@ -1663,7 +1667,7 @@ window.Projects = {
     items = Array.isArray(data.items) ? data.items : [];
     if (data.icons && !Array.isArray(data.icons)) appIcons = data.icons;
     scanning = !!data.scanning;
-    if (data.busy) applyBusy(data.busy); else updateSync();
+    if (data.busy) applyBusy(data.busy, false); else updateSync();
     fetchBtn.dataset.tip = fetchTip();
     refresh(selPath);
   },
@@ -1679,12 +1683,12 @@ window.Projects = {
     if (view[sel]?.path === path) renderPreview();
   },
   toast,
-  open() {
+  open(payload) {
     input.value = q = ''; kind = 'all'; sort = 'recent'; selPath = null;
     fetchBtn.dataset.tip = fetchTip();
     if (ghOpen) { ghOpen = null; renderGitHub(); } // lists start closed on every open
     if (histOpen) closeHistory();
-    refresh();
+    if (payload) this.setItems(payload); else refresh();
     listEl.scrollTop = 0;
     app.classList.remove('show');
     app.classList.add('intro'); clearTimeout(introTimer); introTimer = setTimeout(() => app.classList.remove('intro'), 700);

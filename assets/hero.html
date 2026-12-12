@@ -61,7 +61,7 @@
   document.documentElement.className = theme;
   const LAYERS = [
     { id: 'mid', name: 'clipboard', winW: 1060, inset: 16 },
-    { id: 'front', name: 'popover', winW: 500, inset: 10 },
+    { id: 'front', name: 'popover', winW: 532, inset: 10 },
   ];
   const load = src => new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
   Promise.all(LAYERS.map(async L => {

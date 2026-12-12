@@ -32,9 +32,12 @@ local function nextMeeting()
   end
 end
 
-local function micMuted()
-  local d = hs.audiodevice.defaultInputDevice()
-  return d and (d:inputMuted() or (d:inputVolume() or 1) == 0) or false
+local function micMuted(device)
+  local d = device or hs.audiodevice.defaultInputDevice()
+  if not d then return nil end
+  local muted, volume = d:inputMuted(), d:inputVolume()
+  if muted == nil and volume == nil then return nil end
+  return muted == true or volume == 0
 end
 
 -- Menu bar glyph: the Nimbstia N (two rounded bars + a diagonal), drawn at 2x and marked as a
@@ -326,11 +329,11 @@ end
 
 -- Her Zaman Uyanık: the display and the system stay awake, on AC and on battery, and with the lid
 -- closed too (clamshell.lua sets `pmset disablesleep` while it is on), so Remote Control, the VPN and
--- long jobs keep running. It never switches itself off: the choice survives a Hammerspoon reload or
--- restart (a reload releases every assertion) and a reminder asks every few hours whether it is still
--- needed. Two things end it by themselves: the battery floor (20% on battery, config.awakeBatteryFloor) so a
--- forgotten switch cannot drain the Mac, and an optional time limit (config.awakeMaxHours). Both warn first.
+-- long jobs keep running. Restore the original start and end on reload. A preset can shorten a
+-- session, but never extend it past awakeMaxHours. Battery protection takes priority.
 local AWAKE_KEY, AWAKE_SINCE_KEY = "nimbstia.awake", "nimbstia.awakeSince"
+local Saver = require("saver")
+local AWAKE_END_KEY = "nimbstia.awakeUntil"
 local AWAKE_REMIND_KEY = "nimbstia.awakeRemindedAt"
 local awakeWarned = {} -- "battery" / "time": warned during this awake session
 local function awakeFloor()
@@ -338,29 +341,47 @@ local function awakeFloor()
   return math.max(5, math.min(50, math.floor(f)))
 end
 local function awakeOn() return hs.caffeinate.get("displayIdle") == true end
+local function awakeDeadline(since)
+  local endAt = tonumber(hs.settings.get(AWAKE_END_KEY))
+  local limit = tonumber(Config.awakeMaxHours) or 0
+  if limit > 0 and since then endAt = math.min(endAt or math.huge, since + limit * 3600) end
+  return endAt
+end
+local awakeTimer, remindNote
+local checkAwakeLimits, remindAwake, scheduleAwake
 local function setAwake(on)
   hs.caffeinate.set("displayIdle", on, true)
-  hs.caffeinate.set("systemIdle", on, true)
+  Saver.setAwake(on)
   hs.settings.set(AWAKE_KEY, on)
   if on then
     if not hs.settings.get(AWAKE_SINCE_KEY) then hs.settings.set(AWAKE_SINCE_KEY, os.time()) end
   else
     hs.settings.clear(AWAKE_SINCE_KEY)
     hs.settings.clear(AWAKE_REMIND_KEY)
+    hs.settings.clear(AWAKE_END_KEY)
+    if remindNote then remindNote:withdraw(); remindNote = nil end
   end
   awakeWarned = {}
+  scheduleAwake()
   if Clamshell then Clamshell.sync() end
 end
 local function onBattery() return hs.battery.powerSource() == "Battery Power" end
 
-function M.toggleAwake()
-  local on = not awakeOn()
+function M.toggleAwake(minutes)
+  if minutes ~= nil and minutes ~= 0 and minutes ~= 30 and minutes ~= 60 and minutes ~= 120 then return end
+  local on = minutes ~= nil or not awakeOn()
   if on and onBattery() and (hs.battery.percentage() or 100) <= awakeFloor() then
     hs.alert.show("Pil %" .. awakeFloor() .. " altında: önce şarja tak", 1.6)
     return
   end
+  if on then
+    if minutes and minutes > 0 then hs.settings.set(AWAKE_END_KEY, os.time() + minutes * 60)
+    else hs.settings.clear(AWAKE_END_KEY) end
+  end
   setAwake(on)
-  hs.alert.show(on and "☕︎ Mac uyanık tutuluyor · kapak kapalıyken de" or "Uyku normale döndü", 1.2)
+  local untilAt = on and awakeDeadline(hs.settings.get(AWAKE_SINCE_KEY))
+  local label = untilAt and ("Mac uyanık · " .. os.date("%H:%M", math.floor(untilAt)) .. " saatine kadar") or "Mac uyanık tutuluyor"
+  hs.alert.show(on and label or "Uyku normale döndü", 1.2)
   render()
 end
 
@@ -370,11 +391,12 @@ end
 local function notifyAwake(title, text, sound)
   hs.notify.new({ title = title, informativeText = text, soundName = sound, withdrawAfter = 0 }):send()
 end
-local function checkAwakeLimits()
-  if not awakeOn() then return end
+checkAwakeLimits = function()
   local floor, now = awakeFloor(), os.time()
-  local pct = hs.battery.percentage()
-  if onBattery() and pct then
+  local pct, battery = hs.battery.percentage(), onBattery()
+  Saver.setLowBattery(battery and pct ~= nil and pct <= floor)
+  if not awakeOn() then return end
+  if battery and pct then
     if pct <= floor then
       setAwake(false)
       notifyAwake("Her Zaman Uyanık kapatıldı", "Pil %" .. math.floor(pct) .. ": %" .. floor .. " sınırına inildi. Şarja tak; Mac artık normal uyuyabilir.", "Basso")
@@ -385,24 +407,23 @@ local function checkAwakeLimits()
       notifyAwake("Pil azalıyor (%" .. math.floor(pct) .. ")", "Her Zaman Uyanık %" .. floor .. "'de kendiliğinden kapanır. Şarja takarsan açık kalır.", "Glass")
     end
   end
-  local maxH, since = tonumber(Config.awakeMaxHours) or 0, hs.settings.get(AWAKE_SINCE_KEY)
-  if maxH > 0 and since then
-    local left = maxH * 3600 - (now - since)
+  local endAt = awakeDeadline(hs.settings.get(AWAKE_SINCE_KEY))
+  if endAt then
+    local left = endAt - now
     if left <= 0 then
       setAwake(false)
-      notifyAwake("Her Zaman Uyanık kapatıldı", maxH .. " saatlik süre doldu; Mac artık normal uyuyabilir. Gerekirse tekrar aç.", "Basso")
+      notifyAwake("Her Zaman Uyanık Kapatıldı", "Süre doldu. Mac artık normal uyuyabilir.", "Basso")
       render()
     elseif left <= 600 and not awakeWarned.time then
       awakeWarned.time = true
-      notifyAwake("Her Zaman Uyanık 10 dk içinde kapanacak", "Süre sınırına (" .. maxH .. " sa) yaklaşıldı.", "Glass")
+      notifyAwake("Her Zaman Uyanık", "Süre " .. os.date("%H:%M", math.floor(endAt)) .. " itibarıyla dolacak.", "Glass")
     end
   end
 end
 
 -- Reminder while Her Zaman Uyanık is on: every awakeRemindHours (default 2), and every 30 minutes when the
 -- Mac runs on battery with the lid closed and no display (most likely in a bag, where it heats up).
-local remindNote
-local function remindAwake()
+remindAwake = function()
   if not awakeOn() then return end
   local now = os.time()
   local since = hs.settings.get(AWAKE_SINCE_KEY) or now
@@ -427,17 +448,44 @@ local function remindAwake()
   remindNote:send()
 end
 
--- Work-safe screen saver (saver.lua): the Mac keeps working behind it; any key or a real mouse move wakes it.
-local Saver = require("saver")
+-- Only schedule while active. A final short tick lands on the deadline even
+-- when the chosen duration ends between the normal one-minute checks.
+scheduleAwake = function()
+  Keep.cancel(awakeTimer)
+  awakeTimer = nil
+  if not awakeOn() then return end
+  local deadline = awakeDeadline(hs.settings.get(AWAKE_SINCE_KEY))
+  local delay = deadline and math.max(1, math.min(60, deadline - os.time())) or 60
+  awakeTimer = Keep.after(delay, function()
+    awakeTimer = nil
+    checkAwakeLimits()
+    remindAwake()
+    scheduleAwake()
+  end)
+end
+
+local function restoreAwake()
+  if hs.settings.get(AWAKE_KEY) ~= true then return end
+  local endAt = awakeDeadline(hs.settings.get(AWAKE_SINCE_KEY))
+  local expired = endAt and endAt <= os.time()
+  local low = onBattery() and (hs.battery.percentage() or 100) <= awakeFloor()
+  setAwake(not (expired or low))
+  render()
+end
 
 local savedVolume
 function M.toggleMic()
   local d = hs.audiodevice.defaultInputDevice()
-  if not d then hs.alert.show("Mikrofon bulunamadı", 1); return end
-  local mute = not micMuted()
+  local current = d and micMuted(d)
+  if current == nil then hs.alert.show("Mikrofon kullanılamıyor", 1); return end
+  local mute = not current
   if not d:setInputMuted(mute) then
     -- Some devices have no mute switch: fall back to input volume.
     if mute then savedVolume = d:inputVolume(); d:setInputVolume(0) else d:setInputVolume(savedVolume or 75) end
+  end
+  if micMuted(d) ~= mute then
+    hs.alert.show("Mikrofon durumu değiştirilemedi", 2)
+    return
   end
   hs.alert.closeAll()
   hs.alert.show(mute and "🎙̸  Mikrofon KAPALI" or "🎙  Mikrofon açık", { textSize = 22, radius = 14 }, mute and 1.5 or 0.9)
@@ -504,7 +552,7 @@ end
 
 local Panel = require("panel")
 local Update = require("update")
-local POP_W = 500 -- 480 px card + 10 px transparent inset on each side for the shadow
+local POP_W = 532 -- 512 px card + 10 px transparent inset on each side for the shadow
 local pop
 local onKeyMessage -- the Kısayollar view's messages, defined with the battery helpers below
 
@@ -580,10 +628,15 @@ local function appName(cmd)
   local n = cmd:gsub("%s+Helper.*$", ""):gsub("%s+%(.*%)$", ""):gsub("%s+WebView$", "")
   return n
 end
+local procsBusy = false
 function M.fetchProcs()
+  if procsBusy then return end
+  procsBusy = true
   Keep.timedTask(8, "/bin/ps", function(code, out)
-    if code ~= 0 or not pop or not pop.visible then return end
-    local groups, total = {}, 0
+    procsBusy = false
+    if not pop or not pop.visible then return end
+    if code ~= 0 then pop:js("Pulse.setProcs({list:[]})"); return end
+    local groups = {}
     for line in (out or ""):gmatch("[^\n]+") do
       -- %cpu uses the locale's decimal mark ("23,6" on Turkish systems)
       local rss, cpu, cmd = line:match("^%s*(%d+)%s+([%d%.,]+)%s+(.+)$")
@@ -594,7 +647,6 @@ function M.fetchProcs()
         g.mb = g.mb + tonumber(rss) / 1024
         g.cpu = g.cpu + (tonumber(cpu) or 0)
         groups[name] = g
-        total = total + tonumber(rss) / 1024
       end
     end
     local list = {}
@@ -604,9 +656,9 @@ function M.fetchProcs()
       local out = {}
       for i = 1, math.min(10, #list) do
         local g = list[i]
-        -- cpu as a share of the whole processor, one decimal below 10 %
+        -- cpu as a share of the whole processor, one decimal place
         local c = g.cpu / CORES
-        table.insert(out, { name = g.name, mb = math.floor(g.mb + 0.5), cpu = c >= 10 and math.floor(c + 0.5) or math.floor(c * 10 + 0.5) / 10 })
+        table.insert(out, { name = g.name, mb = math.floor(g.mb + 0.5), cpu = math.floor(c * 10 + 0.5) / 10 })
       end
       return out
     end
@@ -645,12 +697,17 @@ end
 
 local githubData -- defined with the GitHub numbers below; popoverData only runs after start-up
 local function popoverData()
+  local muted = micMuted()
   local d = { errors = LOAD_ERRORS or {}, theme = Panel.theme(),
     shortcuts = (Keys and Keys.help and Keys.help()) or M.help or {},
     keys = Keys and Keys.list and Keys.list() or nil,
-    toggles = { awake = awakeOn(), mic = micMuted(), meetings = meetingsEnabled(),
+    toggles = { awake = awakeOn(), mic = muted, micUnavailable = muted == nil, meetings = meetingsEnabled(),
       saver = Saver.active },
     awakeSince = awakeOn() and hs.settings.get(AWAKE_SINCE_KEY) or nil, now = os.time() }
+  d.power = { awakeUntil = d.toggles.awake and awakeDeadline(d.awakeSince) or nil,
+    floor = awakeFloor(), maxHours = tonumber(Config.awakeMaxHours) or 0,
+    style = Saver.style(), idle = Saver.idleMinutes(Config.saverIdleMinutes),
+    defaultIdle = tonumber(Config.saverIdleMinutes) or 0 }
   d.portsFolded = hs.settings.get("nimbstia.portsFolded") == true
   d.diskCare = DiskCare.data()
   if state.ports and #state.ports > 0 then
@@ -1219,9 +1276,17 @@ local function onPopMessage(p, msg)
         M.fetchPorts()
       else stopServer(hit) end
     end
+  elseif a == "awakeFor" and type(msg.minutes) == "number" then
+    M.toggleAwake(msg.minutes)
+  elseif a == "saverStyle" then
+    Saver.chooseStyle(msg.style)
+    pushPopover()
+  elseif a == "saverIdle" then
+    Saver.configureIdle(msg.minutes, Config.saverIdleMinutes)
+    pushPopover()
   elseif a == "toggle" then
-    if msg.id == "awake" then M.toggleAwake()
-    elseif msg.id == "mic" then M.toggleMic()
+    if msg.id == "awake" then return M.toggleAwake()
+    elseif msg.id == "mic" then return M.toggleMic()
     elseif msg.id == "meetings" then toggleMeetings()
     elseif msg.id == "lock" then
       after(hs.caffeinate.lockScreen, 0.2)
@@ -1262,7 +1327,7 @@ function M.start(help)
     onShow = function(p)
       cpuLoad() -- start a CPU sample; the push a second later shows the load over that second
       Keep.after(1.2, function() if pop and pop.visible then pushPopover() end end)
-      p:js("Pulse.set(" .. hs.json.encode(popoverData()) .. ");Pulse.open()")
+      p:js("Pulse.open(" .. hs.json.encode(popoverData()) .. ")")
       M.fetchPorts()
       Update.check(false)
     end,
@@ -1310,8 +1375,7 @@ function M.start(help)
     if pop.visible then M.fetchPorts() end
   end)
   -- Her Zaman Uyanık survives a reload; on battery it lets go at the floor.
-  if hs.settings.get(AWAKE_KEY) == true and not awakeOn() then setAwake(true); render() end
-  M.remindTimer = hs.timer.doEvery(60, function() checkAwakeLimits(); remindAwake() end)
+  restoreAwake()
   trackPower()
   Keep.task("/usr/sbin/sysctl", function(_, out) M.bootAt = parseSysctl(out) end, { "-n", "kern.boottime" })
   M.batteryWatch = hs.battery.watcher.new(function() trackPower(); checkAwakeLimits() end):start()
@@ -1322,6 +1386,8 @@ function M.start(help)
   -- Re-check right away after wake or a network change instead of waiting for the next tick.
   M.wake = hs.caffeinate.watcher.new(function(ev)
     if ev == hs.caffeinate.watcher.systemDidWake then
+      checkAwakeLimits()
+      scheduleAwake()
       state.wokeAt = os.time() -- the Pil view's "Son uyanma" when sysctl has no kern.waketime
       Keep.after(4, function() M.check(false) end)
     end
@@ -1350,5 +1416,6 @@ function M.githubStatus()
 end
 function M.iconFrame() return bar and bar:frame() end
 M.state = state
+M._restoreAwake, M._checkAwakeLimits = restoreAwake, checkAwakeLimits
 M._health, M._onPopMessage = health, onPopMessage
 return M

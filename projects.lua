@@ -103,7 +103,7 @@ local function pushItems(andOpen)
     github = Panel.appIcon("com.github.GitHubClient"), reveal = Panel.appIcon("com.apple.finder"),
     claude = Panel.appIcon("com.anthropic.claudefordesktop") }
   local json = hs.json.encode({ items = buildItems(), scanning = scanning, busy = busyState(), icons = icons })
-  panel:js("Projects.setItems(" .. json .. ")" .. (andOpen and ";Projects.open()" or ""))
+  panel:js((andOpen and "Projects.open(" or "Projects.setItems(") .. json .. ")")
 end
 
 local function pushBusy()

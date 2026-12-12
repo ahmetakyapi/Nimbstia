@@ -7,22 +7,29 @@ let fixtures = String(decoding: FileHandle.standardInput.readDataToEndOfFile(), 
 guard fixtures.hasPrefix("{") else { fatalError("Pipe the output of demo.js to this script") }
 let root = URL(fileURLWithPath: FileManager.default.currentDirectoryPath, isDirectory: true)
 let probes: [(String, String, Int, Int, String)] = [
-    ("pulstia", "pulse", 500, 820, """
-        Pulse.set(d.POP); Pulse.open();
+    ("pulstia", "pulse", 532, 820, """
+        Pulse.open(d.SOLO);
+        if (!document.querySelector('.dial') || document.querySelectorAll('.quick .rt').length !== 4) return false;
+        document.querySelector('[data-act=power][data-id=saver]').click();
+        if (!document.querySelector('.scene.istanbul')) return false;
+        document.querySelector('[data-act=back]').click();
+        document.querySelector('[data-act=power][data-id=awake]').click();
+        if (document.querySelectorAll('[data-act=duration]').length !== 4) return false;
+        Pulse.open(d.POP);
         document.querySelector('[data-act=portAsk]').click();
         document.querySelector('[data-act=portCancel]').click();
         return document.querySelectorAll('.pr').length === 3 && !!document.querySelector('.hero');
         """),
     ("clipboard", "clip", 1060, 660, """
-        Clip.setItems(d.CLIP); Clip.open();
+        Clip.open(d.CLIP);
         return document.querySelectorAll('#list [role=option]').length > 0;
         """),
     ("layouts", "layouts", 980, 680, """
-        Layouts.setData(d.LAYOUTS); Layouts.open();
+        Layouts.open(d.LAYOUTS);
         return !!document.querySelector('.card.sel') && NB.fold("İletişim") === "iletisim";
         """),
     ("projects", "projects", 1180, 700, """
-        Projects.setGitHub(d.GH); Projects.setItems(d.PROJECTS); Projects.open();
+        Projects.setGitHub(d.GH); Projects.open(d.PROJECTS);
         return !!document.querySelector('#list .sel');
         """),
     ("shot", "shot", 1440, 900, """

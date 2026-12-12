@@ -19,7 +19,7 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent-rin
 .app{position:relative;display:flex;flex-direction:column;max-height:var(--maxh,980px);border-radius:22px;background:var(--app-bg);box-shadow:var(--shadow);overflow:hidden;outline:0;transform-origin:100% 0}
 .app::before{content:"";position:absolute;inset:0 0 auto 0;height:220px;background:var(--wash);pointer-events:none}
 .app:focus,.app:focus-visible{outline:0;box-shadow:var(--shadow)}
-.scroll{position:relative;overflow-y:auto;overflow-x:hidden;padding:0 12px;display:flex;flex-direction:column;gap:10px;min-height:0}
+.scroll{position:relative;overflow-y:auto;overflow-x:hidden;padding:0 16px;display:flex;flex-direction:column;gap:14px;min-height:0}
 .scroll::after{content:"";flex:none;height:2px}
 /* entrance: widgets arrive top to bottom, 28 ms apart, six steps at most (theme.css --stagger) */
 .app.show .scroll > *{animation:nb-rise var(--dur-2) var(--ease-out) both}
@@ -27,7 +27,7 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent-rin
 .app.show .scroll > :nth-child(4){animation-delay:calc(var(--stagger) * 3)}.app.show .scroll > :nth-child(5){animation-delay:calc(var(--stagger) * 4)}
 .app.show .scroll > :nth-child(6){animation-delay:calc(var(--stagger) * 5)}.app.show .scroll > :nth-child(n+7){animation-delay:calc(var(--stagger) * 6)}
 /* a live data update re-renders the same view: nothing enters again, rings and bars do not redraw */
-.scroll.still > *,.scroll.still .sbar i,.scroll.still .meter i,.scroll.still .cbm i,.scroll.still .mbar i,.scroll.still .pb i,.scroll.still .ubar .sg,.scroll.still .vchip i::after,.scroll.still .pill i::after{animation:none!important}
+.scroll.still > *,.scroll.still .sbar i,.scroll.still .meter i,.scroll.still .cbm i,.scroll.still .vchip i::after,.scroll.still .pill i::after{animation:none!important}
 
 /* ---------------------------------------------------------------- header */
 .head{display:flex;align-items:center;gap:10px;padding:12px 4px 0 4px;flex:none}
@@ -206,16 +206,16 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent-rin
 .ti .wt{font-size:11px;letter-spacing:-.01em;color:var(--faint);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .ti .ky{margin-top:auto;position:relative;top:6px}
 
-/* quick toggles: Control Center */
+/* Quick controls */
 .rw{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.rt{display:flex;align-items:center;gap:11px;padding:10px 12px 10px 10px;border-radius:16px;text-align:left;background:var(--chip);transition:background var(--dur-2),box-shadow var(--dur-2)}
+.rt{display:flex;align-items:center;gap:11px;padding:14px 15px 14px 13px;border-radius:18px;text-align:left;background:var(--chip);transition:background var(--dur-2),box-shadow var(--dur-2)}
 .rt:hover{background:color-mix(in srgb,var(--chip) 70%,var(--hover))}
 .rt .rc{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:var(--muted);background:var(--card);box-shadow:0 1px 2px rgba(20,24,40,.08);transition:background var(--dur-2),color var(--dur-2),transform var(--dur-2) var(--ease-spring)}
 .rt > span:last-child{min-width:0}
 .rt .rc svg{width:18px;height:18px}
 /* Off: the glyph keeps its own hue on a faint wash, so each switch is recognisable at a glance; on fills it. */
 .rt:not(.on) .rc{color:color-mix(in srgb,var(--q) 82%,var(--text));background:color-mix(in srgb,var(--q) 11%,var(--card))}
-.rt[data-id="mic"]:not(.on) .rc{color:var(--muted);background:var(--card)} /* live mic: red would read as muted */
+
 .rt:active .rc{transform:scale(.92)}
 .rt .rn{display:block;font-size:13px;font-weight:650;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .rt small{display:block;margin-top:2px;font-size:11.5px;font-weight:550;color:var(--faint)}
@@ -273,7 +273,7 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent-rin
 .sc.warn b{color:var(--warn)} .sc.bad b{color:var(--danger)}
 
 /* ---------------------------------------------------------------- footer */
-.foot{flex:none;display:flex;align-items:center;gap:4px;padding:10px 12px 12px}
+.foot{flex:none;display:flex;align-items:center;gap:4px;padding:10px 16px 14px}
 .foot .sp{flex:1}
 .fb{display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 12px 0 10px;border-radius:11px;font-size:12.5px;font-weight:550;color:var(--muted);transition:background var(--dur-1),color var(--dur-1)}
 .fb:hover{color:var(--text);background:var(--hover)}
@@ -306,18 +306,24 @@ button.ss:hover{background:var(--hover);box-shadow:none}
 .ss-st.b::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--ok-bar)}
 .ss .go{flex:none;width:14px;height:14px;color:var(--faint);transition:transform var(--dur-2) var(--ease-out)}
 button.ss:hover .go{color:var(--text);transform:translate(2px,-2px)}
-.msum{display:flex;align-items:baseline;gap:8px;padding:12px 0}
-.msum b{font:560 28px/1 var(--font-display);letter-spacing:-.04em;font-variant-numeric:tabular-nums}
-.msum span{font-size:12.5px;color:var(--faint)}
-.mbar{height:8px;border-radius:5px;background:var(--chip);overflow:hidden;margin-bottom:10px}
-.mbar i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 55%,var(--card)),var(--accent));transform-origin:left;animation:grow var(--dur-4) var(--ease-out) both}
-.prc{display:grid;grid-template-columns:minmax(0,1.3fr) 1fr 64px 56px;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
-.pn{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pb{height:5px;border-radius:3px;background:var(--chip);overflow:hidden}
-.pb i{display:block;height:100%;border-radius:3px;background:var(--accent);transform-origin:left;animation:grow var(--dur-4) var(--ease-out) both}
-.pm{font-size:12.5px;font-weight:650;font-variant-numeric:tabular-nums;text-align:right}
-.pc2{font-size:11.5px;color:var(--faint);text-align:right;font-variant-numeric:tabular-nums}
-
+/* System totals and process samples */
+.usage{display:grid;gap:12px}
+.usage .usage-total{padding:21px;background:linear-gradient(120deg,color-mix(in srgb,var(--metric) 18%,var(--card)),var(--card))}
+.usage-total div{display:flex;align-items:center;gap:14px;margin-bottom:16px}
+.usage-total div span{margin-left:auto;color:var(--muted);font-size:13.5px}
+.usage-total svg{width:33px;height:33px;color:color-mix(in srgb,var(--metric) 76%,var(--text))}
+.usage-total strong{font:600 34px/1 var(--font-display);letter-spacing:-.045em}
+.usage-track{height:9px;border-radius:6px;display:block;background:var(--chip);overflow:hidden}
+.usage-track i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,color-mix(in srgb,var(--metric) 66%,var(--card)),var(--metric));transform-origin:left}
+.scroll:not(.still) .usage-track i{animation:grow .54s var(--ease-out) both}
+.readings{padding:5px 16px}
+.reading{display:grid;align-items:center;grid-template-columns:minmax(0,1fr) 17% 72px 68px;gap:9px;font-weight:550;padding:10px 5px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.reading:not(.labels):hover{background:var(--hover)}
+.reading span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.reading :nth-child(n+3){text-align:right}
+.reading .usage-track{height:5px}
+.reading span:last-child,.reading.labels,.usage-note{font-size:12px;color:var(--muted);font-weight:500}
+.usage-note{padding:12px 5px;line-height:1.5}
 /* ---- premium pass: material, rings */
 /* Flat canvas (Ribbon round): the coloured tints and grain of the old premium pass are gone. */
 .app{background:var(--app-bg)}
@@ -334,17 +340,6 @@ button.ss:hover .go{color:var(--text);transform:translate(2px,-2px)}
 .chev.open{transform:rotate(90deg)}
 .rt.on .rc{box-shadow:0 1px 2px rgba(20,24,40,.15)}
 .mark{filter:none}
-/* memory: one segmented usage bar + legend; hovering a segment, chip or row lights its pair */
-.card.mem{padding:6px 16px 8px}
-.ubar{display:flex;gap:2px;height:14px;margin:2px 0 12px;border-radius:7px;overflow:hidden;background:var(--chip)}
-.ubar .sg{display:block;min-width:4px;background:var(--c);transform-origin:left;animation:grow var(--dur-4) var(--ease-out) both;transition:opacity var(--dur-1)}
-.ubar .free{display:block;background:transparent}
-.ulg{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
-.ulg span{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 9px 0 8px;border-radius:999px;font-size:12px;font-weight:550;color:var(--muted);background:var(--chip);transition:opacity var(--dur-1)}
-.ulg i,.pn i{width:7px;height:7px;border-radius:50%;background:var(--c);flex:none}
-.pn{display:flex;align-items:center;gap:8px}
-.prc{grid-template-columns:minmax(0,1fr) 72px 60px!important;transition:opacity var(--dur-1)}
-.card.mem.hl .ubar .sg:not(.on),.card.mem.hl .ulg span:not(.on),.card.mem.hl .prc:not(.on){opacity:.35}
 /* rolling numbers */
 .rl{position:relative;display:inline-grid;overflow:hidden;vertical-align:bottom}
 .rl > span{grid-area:1/1}
@@ -362,7 +357,7 @@ button.ss:hover .go{color:var(--text);transform:translate(2px,-2px)}
 .cnone small{font-size:12px;color:var(--faint)}
 .vbtn{margin-top:12px}
 /* compact top row */
-.w.vpn,.w.claude{padding:12px 14px}
+.w.vpn,.w.claude{padding:15px 16px}
 .w.claude .wh{margin-bottom:8px}
 .vtr{gap:8px!important}
 .vic{flex:none;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;color:var(--vc);background:color-mix(in srgb,var(--vc) 14%,transparent)}
@@ -380,7 +375,7 @@ button.ss:hover .go{color:var(--text);transform:translate(2px,-2px)}
 .vfoot .ago{flex:none}
 .vfoot .ago::before{content:"·";margin-right:6px;opacity:.6}
 .vfoot .sp{flex:1}
-.vfoot .ib{margin:-4px -6px -4px 0}
+.vfoot .ib{margin:-4px 0}
 .vmeta{display:flex;align-items:center;gap:6px;margin:8px 0 0;min-width:0}
 .vmeta .vh{flex-wrap:nowrap;overflow:hidden}
 .vmeta .vh span:last-child{overflow:hidden;text-overflow:ellipsis}
@@ -474,32 +469,23 @@ button.ss:hover .go{color:var(--text);transform:translate(2px,-2px)}
 .ti .ico svg{filter:drop-shadow(0 1px 1px rgba(0,0,0,.2))}
 .ti:hover .ico{transform:translateY(-3px) scale(1.05);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 0 0 .5px rgba(0,0,0,.14),0 16px 24px -10px color-mix(in srgb,var(--k) 95%,transparent)}
 @media (prefers-reduced-motion:reduce){.amb i,.hclock i,.hstat i::after{animation:none}}
-/* tight: the screen is shorter than the hub (render() adds it) */
-.app.tight .scroll{gap:8px}
-.app.tight .hero{padding-top:12px;gap:10px}
-.app.tight .hero .mark{width:28px;height:28px}
-.app.tight .hgreet b{font-size:22px}
-.app.tight .hclock{font-size:38px}
-.app.tight .ti{padding-bottom:6px}
-.app.tight .ti .ky{display:none}
-.app.tight .wh{margin-bottom:8px}
-.app.tight .foot{padding-top:6px;padding-bottom:8px}
-.app.tighter .scroll{gap:6px}
-.app.tighter .ti .wt{display:none}
-.app.tighter .ti{padding-bottom:2px}
-.app.tighter .ti .ico{width:42px;height:42px;border-radius:13px;margin-bottom:6px}
-.app.tighter .rt{padding:6px 10px 6px 8px}
-.app.tighter .rt .rc{width:30px;height:30px}
-.app.tighter .hero{padding-top:8px;gap:8px}
-.app.tighter .vbtn{margin-top:8px!important;height:30px!important}
-.app.tighter .sc{padding:8px 10px;gap:5px}
+/* Give up decorative space in two steps only on shorter screens. */
+.app.tight .scroll{gap:12px}
+.app.tight .foot{padding-top:6px;padding-bottom:10px}
+.app.tighter .scroll{gap:10px}
+.app.tighter .rt{padding:10px 12px}
+.app.tighter .rt .rc{width:34px;height:34px}
+.app.tighter .vbtn{margin-top:8px!important;height:32px!important}
+.app.tighter .sc{padding:10px 12px;gap:6px}
 /* Disk Temizliği */
-.dsum{display:flex;align-items:baseline;gap:8px;padding:10px 0 8px}
+.card.storage{padding:17px 19px 12px;background:linear-gradient(120deg,color-mix(in srgb,#14b8a6 14%,var(--card)),var(--card))}
+.dsum{display:flex;align-items:center;gap:10px;padding:0 0 15px}
+.dsum svg{color:color-mix(in srgb,#14b8a6 77%,var(--text));width:27px;height:27px}
 .dsum b{font:600 26px/1 var(--font-display);letter-spacing:var(--track-display);font-variant-numeric:tabular-nums}
 .dsum span{font-size:12.5px;color:var(--faint)}
 .dbar{height:8px;border-radius:var(--r-pill);background:var(--chip);overflow:hidden;display:flex;margin-bottom:10px}
-.dbar i{display:block;height:100%;background:#8b5cf6}
-.dbar i.can{background:color-mix(in srgb,#8b5cf6 38%,transparent)}
+.dbar i{display:block;height:100%;background:linear-gradient(90deg,#0d9488,#14b8a6)}
+.dbar i.can{background:color-mix(in srgb,#14b8a6 45%,transparent)}
 .dgh{font-size:11.5px;font-weight:650;color:var(--faint);padding:12px 2px 6px}
 .drow{display:flex;align-items:center;gap:11px;width:100%;padding:10px 0;border-top:1px solid var(--line);text-align:left}
 .drow:first-child{border-top:0}
@@ -510,7 +496,7 @@ button.ss:hover .go{color:var(--text);transform:translate(2px,-2px)}
 .drow.bin.on .dck{background:var(--bad-bar)}
 .dtx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .dtx b{font-size:13px;font-weight:620;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.dtx small{font-size:11.5px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dtx small{font-size:12px;color:var(--muted);line-height:1.5;overflow-wrap:anywhere}
 .dsz{flex:none;font-size:12.5px;font-weight:650;font-variant-numeric:tabular-nums}
 .dact{display:flex;gap:8px}
 .dact .fb.wide{flex:1}
@@ -591,19 +577,21 @@ button.ss:hover .go{color:var(--text);transform:translate(2px,-2px)}
 
 /* ---------------------------------------------------------------- Pil */
 .ib.busy svg{animation:upd-spin 1s linear infinite}
-.bhero{padding:16px 16px 16px;--bt:color-mix(in srgb,var(--text) 55%,transparent)}
+.card.bhero{padding:22px;--bt:var(--ok-bar);background:linear-gradient(110deg,var(--card),color-mix(in srgb,var(--bt) 13%,var(--card)))}
 .bhero.ok{--bt:var(--ok-bar)} .bhero.warn{--bt:var(--warn-bar)} .bhero.bad{--bt:var(--bad-bar)}
-.bh{display:flex;align-items:flex-end;gap:16px}
+.bh{display:flex;align-items:center;gap:16px}
 .bbig{display:flex;align-items:baseline;gap:2px;font:600 44px/.9 var(--font-display);letter-spacing:-.045em;font-variant-numeric:tabular-nums}
 .bbig small{font-size:20px;font-weight:650;letter-spacing:-.02em;color:var(--faint)}
 .bhero.warn .bbig{color:var(--warn)} .bhero.bad .bbig{color:var(--danger)}
 .bst{display:flex;flex-direction:column;gap:4px;min-width:0;padding-bottom:2px}
 .bst > b{font-size:14px;font-weight:650;letter-spacing:-.01em}
-.bwhen{font-size:12.5px;color:var(--faint);white-space:nowrap}
+.bwhen{font-size:12px;color:var(--muted)}
 .bwhen b{font-weight:600;color:var(--text);font-variant-numeric:tabular-nums}
 .bwhen em,.bc em{font-style:normal;margin:0 1px 0 2px}
-.bbar{height:8px;margin-top:16px;border-radius:var(--r-pill);background:var(--chip);overflow:hidden}
-.bbar i{display:block;height:100%;border-radius:inherit;background:var(--bt);transform-origin:left;animation:grow var(--dur-4) var(--ease-out) both .1s}
+.pack{margin:0 5px 0 auto;position:relative;display:flex;flex:none;width:103px;height:45px;padding:4px;border:2px solid var(--bt);border-radius:10px}
+.pack::after{content:"";position:absolute;right:-7px;top:12px;width:4px;height:17px;border-radius:0 3px 3px 0;background:var(--bt)}
+.bbar{flex:1;border-radius:4px;overflow:hidden;background:var(--chip);-webkit-mask:repeating-linear-gradient(90deg,#000 0 8px,transparent 8px 10px);mask:repeating-linear-gradient(90deg,#000 0 8px,transparent 8px 10px)}
+.bbar i{display:block;height:100%;background:linear-gradient(90deg,color-mix(in srgb,var(--bt) 72%,var(--text)),var(--bt));transform-origin:left;animation:grow .65s var(--ease-out) both .1s}
 .bload{display:flex;flex-direction:column}
 .bgrid{display:grid;grid-template-columns:1fr 1fr;padding:4px 0}
 .bc:last-child:nth-child(odd){grid-column:1/-1}
@@ -628,12 +616,12 @@ button.ss:hover .go{color:var(--text);transform:translate(2px,-2px)}
 .eic i{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:700;color:var(--muted);background:var(--chip)}
 .en{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .eb{height:5px;border-radius:var(--r-pill);background:var(--chip);overflow:hidden}
-.eb i{display:block;height:100%;border-radius:inherit;background:color-mix(in srgb,var(--text) 45%,transparent);transform-origin:left;animation:grow var(--dur-4) var(--ease-out) both}
+.eb i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#ffcd66,#e9912b);transform-origin:left;animation:grow var(--dur-4) var(--ease-out) both}
 .ev{font-size:12.5px;font-weight:650;text-align:right;font-variant-numeric:tabular-nums}
 .scroll.still .bbar i,.scroll.still .eb i{animation:none!important}
 /* Waterfront. Four local-time palettes. The illustration sits behind the controls, while
    the far bank, sun and ferry each settle once, without any work at rest. */
-.hero{position:relative;isolation:isolate;margin:0 -12px;overflow:hidden;
+.hero{position:relative;isolation:isolate;margin:0 -16px;overflow:hidden;
   --zenith:#2e6485;--horizon:#b0e7f4;--sun:#fff6d7;--sea:#4ba2c7;--shore:#275d83;--bridge:#234964;
   background:linear-gradient(180deg,var(--zenith),var(--horizon) 80%);color:white}
 .hero[data-hour=dawn]{--zenith:#695fa1;--horizon:#ffd5a5;--sun:#fff8da;--sea:#b9819c;--shore:#775d89;--bridge:#473b60}
@@ -641,18 +629,34 @@ button.ss:hover .go{color:var(--text);transform:translate(2px,-2px)}
 .hero[data-hour=night]{--zenith:#0e1c42;--horizon:#4579ad;--sun:#fff4ce;--sea:#1e426a;--shore:#1a3459;--bridge:#102339}
 .skyline,.hero::after{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-2}
 .hero::after{content:"";z-index:-1;background:linear-gradient(90deg,#081932a8,#08193250 26%,transparent 44%,transparent 58%,#0a18364d 76%,#0a18369e),linear-gradient(0deg,#081a3326,transparent 70%)}
-.skyline .stars,.skyline .lights{opacity:0}
+.hero .sun{position:absolute;z-index:-3;left:53.75%;top:31%;width:32px;height:32px;margin:-16px;border-radius:50%;background:var(--sun);
+  box-shadow:0 0 16px 5px color-mix(in srgb,var(--sun) 38%,transparent),0 0 48px 17px color-mix(in srgb,var(--sun) 42%,transparent)}
+.skyline .stars,.skyline .lights,.skyline .meteor{opacity:0}
+.skyline .haze{opacity:.23}
+[data-hour=night] .haze{opacity:0}
+.app.show .scroll:not(.still) [data-hour=night] .meteor{animation:shooting-star .82s .18s both}
+.scroll:not(.still) .reflection{animation:ripple .89s var(--ease-out) .15s both}
+.scroll:not(.still) .birds{animation:flock 1.05s var(--ease-out) both}
+.hero:hover .ferry path:last-child{animation:wake .9s ease-out}
+@keyframes shooting-star{from{opacity:0;transform:translate(55px,-26px)}35%{opacity:.96}to{opacity:0;transform:translate(-55px,26px)}}
+@keyframes ripple{from{opacity:0;transform:translateY(7px)}}
+@keyframes flock{from{transform:translate(-14px,5px)}}
+@keyframes wake{50%{opacity:0;transform:translateX(-8px)}}
 [data-hour=night] .stars,[data-hour=night] .lights,[data-hour=dusk] .lights{opacity:1}
 .skyline .birds{opacity:.75}
 [data-hour=night] .birds{opacity:0}
-.app .hero,.app.tight .hero,.app.tighter .hero{padding:13px 17px 35px;gap:14px}
-.app.tighter .hero{padding:10px 16px 29px;gap:9px}
-.app .hbar{gap:6px}
+.app .hero{padding:18px 22px 56px;gap:25px}
+.app.tight .hero{padding:16px 21px 46px;gap:18px}
+.app.tighter .hero{padding:14px 20px 34px;gap:14px}
+.app .hero .mark,.app .hbar .ib{width:33px;height:33px}
+.app .hero .hstat{min-height:31px;padding-inline:12px}
+.app .hero .hgreet{gap:8px}
+.app .hbar{gap:8px}
 .app .hbar .mark{margin-right:1px;border-radius:9px;box-shadow:inset 0 0 0 1px #ffffff24}
 .app .hero .hgreet b,.app .hero .hclock{color:#fff;text-shadow:0 1px 5px #10244342}
-.app .hero .hgreet b{font-size:24px;font-weight:660}
-.app .hero .hgreet small{color:#f2f8ff;font-weight:540;font-size:12.5px;text-shadow:0 1px 4px #11234455}
-.app .hero .hclock{font-size:39px;font-weight:540;letter-spacing:-.045em}
+.app .hero .hgreet b{font-size:27px;font-weight:660}
+.app .hero .hgreet small{color:#f2f8ff;font-weight:520;font-size:13.5px;text-shadow:0 1px 4px #11234455}
+.app .hero .hclock{font-size:44px;font-weight:500;letter-spacing:-.045em}
 .app .hero .hclock i{animation:none;opacity:.76;top:-2px}
 .app .hero .hbar :is(.ib,.hstat){color:white;background:#0b1d3f47;box-shadow:inset 0 0 0 .75px #ffffff36,0 1px 2px #0b153114;backdrop-filter:none;-webkit-backdrop-filter:none}
 .app .hero .hbar .hstat{font-weight:540;font-size:12px;max-width:56%}
@@ -664,23 +668,77 @@ button.ss:hover .go{color:var(--text);transform:translate(2px,-2px)}
 .hbar .hmeet,.hbar .hmeet time{color:#fff}
 .hbar .hmeet{margin-left:0;box-shadow:none;padding-left:1px}
 .app.show .scroll:not(.still) .sun{animation:rise-sun 850ms var(--ease-out) both}
-.app.show .scroll:not(.still) .ferry{animation:sail 1.4s var(--ease-out) both}
+.app.show .scroll:not(.still) .ferry{animation:sail 1.08s var(--ease-out) both}
 .app.show .scroll:not(.still) .far-bank{animation:nb-rise 620ms var(--ease-out) both}
 .scroll.still .hstat.ok i::after{animation:none}
 @keyframes rise-sun{from{opacity:0;transform:translateY(22px)}}
 @keyframes sail{from{opacity:0;transform:translateX(-28px)}}
-.w,.card{border-radius:18px;box-shadow:var(--elev-1),var(--rim)}
-.w.tools{margin-top:-22px;padding:12px 8px 10px;background:linear-gradient(175deg,color-mix(in srgb,var(--accent) 5%,var(--card)),var(--card) 68%)}
+.w,.card{border-radius:20px;box-shadow:var(--elev-1),var(--rim)}
+.w.vpn{background:linear-gradient(145deg,color-mix(in srgb,var(--vc) 6%,var(--card)),var(--card) 72%)}
+.w.claude{background:linear-gradient(145deg,color-mix(in srgb,#ed906b 8%,var(--card)),var(--card) 75%)}
+.w.claude .wh .wi{background:none;width:23px;height:23px;color:#e8835e}
+.w.claude .wh .wi svg{width:100%;height:100%}
+.w.claude .wh b,.ports .wh b,.w.vpn .vt{font-size:14px}
+.w.claude .wh .plan{padding:2px 8px;background:var(--chip);border-radius:7px;font-size:11.5px;color:var(--muted)}
+.w.claude .cbt{color:var(--muted);font-size:12.5px}
+.w.claude .cbm{height:7px}
+.w.claude .cbx{font-size:11.5px}
+.w.claude.featured{position:relative;--brand:#e88157;padding:22px 23px;min-height:172px;
+  background:radial-gradient(ellipse 54% 145% at 87% 48%,color-mix(in srgb,var(--brand) 14%,transparent),transparent),var(--card)}
+.w.featured .threads{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;color:var(--brand);opacity:.4;z-index:0}
+.scroll:not(.still) .threads{animation:unfold .82s var(--ease-out) both}
+@keyframes unfold{from{opacity:0;transform:translate(34px,12px)}}
+.featured:hover .dial svg{transform:scale(1.035)}
+.dial svg{transition:transform .32s var(--ease-spring)}
+.dial .arc{filter:drop-shadow(0 2px 4px #e5845033)}
+.featured .wh{gap:9px;justify-content:flex-start;margin-right:128px}
+.w.claude.featured .wh b{font-size:18px}
+.w.claude.featured .wh .wi{width:29px;height:29px}
+.w.claude.featured .wh .plan{color:color-mix(in srgb,var(--brand) 55%,var(--text));background:color-mix(in srgb,var(--brand) 12%,transparent);letter-spacing:.012em;padding:3px 9px}
+.featured .wh .sp{display:none}
+.featured .quota{position:static;--end:#e16043;margin:9px 134px 0 0}
+.quota.bad{--end:#ec4766}
+.quota-title{font-size:16px;font-weight:590;letter-spacing:-.023em}
+.quota-line{display:flex;align-items:center;flex-wrap:wrap;gap:5px 12px;font-size:12.5px;color:var(--muted);margin-top:7px}
+.quota-line>span{display:inline-flex;align-items:center;gap:5px}
+.quota-line svg{width:13px;height:13px}
+.quota-line .delta{font-weight:600;color:var(--accent-ink)}
+.quota-line .forecast{color:var(--warn)}
+.featured .cup{margin-top:14px;font-size:12px}
+.featured .slink{padding-top:12px;margin-right:132px}.featured .quota{min-height:52px}
+.dial{position:absolute;top:20px;right:22px;width:132px;aspect-ratio:1;display:grid;place-items:center}
+.dial svg{position:absolute;inset:0;width:100%;height:100%}
+.dial strong{font:610 28px/1 var(--font-display);letter-spacing:-.045em;font-variant-numeric:tabular-nums}
+.scroll:not(.still) .dial .arc{animation:quota-sweep .76s var(--ease-out) .12s backwards}
+@keyframes quota-sweep{from{stroke-dasharray:0 100}}
+.w.tools{padding:16px 8px 14px;background:linear-gradient(175deg,color-mix(in srgb,var(--accent) 5%,var(--card)),var(--card) 68%)}
 .w.tools .tw{margin:0}
 .w.tools .ti{padding:2px 0 0;gap:0}
-.w.tools .ti .ico{height:38px;width:38px;border-radius:12px;margin:0 0 6px;transition:transform .28s var(--ease-spring),box-shadow .24s var(--ease-out)}
-.w.tools .ti .ico svg{width:21px;height:21px}
-.w.tools .ti .wt{display:none}
-.w.tools .ti .nm{font-weight:590;font-size:12px}
+.w.tools .ti .ico{height:48px;width:48px;border-radius:14px;margin:0 0 9px;transition:transform .28s var(--ease-spring),box-shadow .24s var(--ease-out)}
+.w.tools .ti .ico svg{width:26px;height:26px}
+.w.tools .ti{cursor:pointer}
+.w.tools .ti .ico{overflow:hidden}
+.w.tools .ti .ico::after{content:"";position:absolute;inset:-25%;background:linear-gradient(108deg,transparent 34%,#ffffff5e 47%,transparent 61%);transform:translateX(-84%);pointer-events:none}
+.w.tools .ti:is(:hover,:focus-visible) .ico::after{animation:gloss .52s var(--ease-out)}
+.w.tools .ti:is(:hover,:focus-visible) svg{animation:nb-pop .37s var(--ease-spring)}
+@keyframes gloss{to{transform:translateX(84%)}}
+.app.tight .tools{padding-block:12px}
+.app.tighter .tools .ti .ico{height:44px;width:44px;margin-bottom:7px}
+.app.tighter .tools{padding:10px 7px}
+.app.tighter .featured{min-height:152px;padding:16px 21px}
+.app.tighter .featured .dial{width:118px;top:16px}
+.app.tighter .featured .quota{margin-top:4px}
+.app.tighter .featured .cup{margin-top:10px}
+.app.tight .rw .rt{padding-block:11px}
+.w.tools .ti:hover{background:transparent}
+.w.tools .ti:focus-visible{outline-offset:2px}
+.app.show .scroll:not(.still) .ti{animation:nb-rise .32s var(--ease-out) backwards;animation-delay:calc(90ms + var(--order) * 34ms)}
+.w.tools .ti .wt{font-size:11.5px;font-weight:480;color:var(--faint);margin-top:2px;line-height:17px;transition:opacity .14s,transform .22s var(--ease-out)}
+.w.tools .ti .nm{font-weight:610;font-size:13.5px}
 .w.tools .ti .ky{display:flex;position:absolute;bottom:0;top:auto;height:18px;opacity:0;transform:translateY(4px);transition:opacity .14s,transform .22s var(--ease-out);pointer-events:none}
-.w.tools .ti .nm{transition:opacity .14s,transform .22s var(--ease-out)}
+
 .w.tools .ti:is(:hover,:focus-visible) .ky{opacity:1;transform:none}
-.w.tools .ti:has(.ky):is(:hover,:focus-visible) .nm{opacity:0;transform:translateY(-4px)}
+.w.tools .ti:has(.ky):is(:hover,:focus-visible) .wt{opacity:0;transform:translateY(-4px)}
 .w.tools .ti:is(:hover,:focus-visible) .ico{transform:translateY(-3px) scale(1.07)}
 .w.tools .ti:active .ico{transform:scale(.94)}
 .scroll .quick,.scroll .sys{padding:0;background:none;box-shadow:none;overflow:visible}
@@ -688,14 +746,31 @@ button.ss:hover .go{color:var(--text);transform:translate(2px,-2px)}
 .quick .rt.on{background:linear-gradient(105deg,color-mix(in srgb,var(--q) 13%,var(--card)),var(--card))}
 .quick .rt:is(:hover,:focus-visible),.sys .sc:is(:hover,:focus-visible){box-shadow:var(--elev-2);transform:translateY(-1px)}
 .quick .rt:active,.sys .sc:active{transform:scale(.98)}
-.rt[data-id=awake]::after,.rt[data-id=mic]::after{content:"";flex:none;margin-left:auto;width:22px;height:13px;border-radius:9px;background:radial-gradient(circle at 6.5px 50%,white 4.6px,transparent 5.2px),color-mix(in srgb,var(--muted) 44%,transparent)}
-.rt[aria-checked=true]::after{background:radial-gradient(circle at 15.5px 50%,white 4.6px,transparent 5.2px),var(--switch,var(--q))}
-.rt[data-id=mic]{--switch:var(--ok)}
-.rt[data-id=lock]::after,.rt[data-id=saver]::after{content:"";width:5px;height:5px;border-right:1.5px solid var(--faint);border-top:1.5px solid var(--faint);transform:rotate(45deg);margin-left:auto;margin-right:5px}
-.rw .rt{gap:8px}
-.rt .rn{font-size:12.5px}
-.w.ports{padding:11px 14px}
-.ports .pr{padding-block:0}
+/* Entire tile is the button. Status and action captions stay visible, even without hover. */
+.quick .rt{position:relative;isolation:isolate;cursor:pointer;overflow:hidden}
+.quick .rt::before{content:"";position:absolute;inset:0;z-index:-1;opacity:0;
+  background:linear-gradient(118deg,color-mix(in srgb,var(--q) 13%,transparent),transparent 90%);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--q) 24%,transparent);border-radius:inherit;transition:opacity .23s}
+.quick .rt:is(:hover,:focus-visible)::before{opacity:1}
+.quick .rt:is(:hover,:focus-visible) .rc{transform:scale(1.09) rotate(-5deg)}
+.quick .rt .rc{width:41px;height:41px;border-radius:14px;box-shadow:none}
+.quick .rt .rc svg{width:21px;height:21px}
+.quick .rt[aria-pressed=true] small{color:color-mix(in srgb,var(--q) 63%,var(--text))}
+.quick .rt[aria-pressed=true] small::before{content:"";display:inline-block;width:6px;height:6px;margin:0 6px 2px 0;border-radius:50%;background:var(--q)}
+.quick .rt.on[data-id=mic] small{color:var(--danger)}
+.app.tighter .quick .rt{padding:9px 11px}
+.app.tighter .quick .rt .rc{width:36px;height:36px}
+.rw,.sw4,.wrow{gap:11px}
+.rw .rt{gap:11px;transition:transform .22s var(--ease-out),box-shadow .2s}
+.rw .rt .rn{font-size:13.5px}
+.rw .rt small{font-size:12px;font-weight:500;line-height:1.35;margin-top:3px}
+.rt[data-id=mic]:not(.on) .rc{background:color-mix(in srgb,var(--ok-bar) 11%,var(--card));color:var(--ok)}
+.quick .rt:disabled{pointer-events:none;opacity:.66}
+.quick .rt[data-id=mic]:disabled .rc{background:var(--chip);color:var(--muted)}
+.quick .rt.just small{animation:state-shift .24s var(--ease-out)}
+@keyframes state-shift{from{opacity:.25;transform:translateY(3px)}}
+.w.ports{padding:14px 16px}
+.ports .pr{padding-block:2px}
 .ports .pr .ib{opacity:1;color:var(--faint)}
 .ports .pr .ib.stop:hover{color:#fff}
 .ports .pr .ppt{font:550 12px var(--font-mono);color:var(--accent-ink)}
@@ -712,14 +787,69 @@ button.ss:hover .go{color:var(--text);transform:translate(2px,-2px)}
 .w.vpn .vbtn[data-v=open]:enabled:hover{color:var(--accent-ink);background:var(--accent-soft)}
 .w.vpn .vbtn{white-space:nowrap;overflow:hidden}
 .w .vlat i,.w.vpn .vchip{color:color-mix(in srgb,var(--vc) 47%,var(--text))}
-.sys .sc{--s:var(--g);border-radius:15px}
+.sys .sc{--s:var(--g);border-radius:17px;padding:13px;gap:8px;background:linear-gradient(145deg,color-mix(in srgb,var(--g) 8%,var(--card)),var(--card) 78%)}
+.sys .sc .sh{font-size:12.5px}
+.sys .sc b{font-size:23px}
+.sys .sc small{font-weight:500}
+.sys .sc .sbar{height:5px;background:color-mix(in srgb,var(--s) 12%,var(--chip))}
+.sys .sc .sbar.none{background:none}
 .sys .sc.warn{--s:var(--warn-bar)}
 .sys .sc.bad{--s:var(--bad-bar)}
 .sys .sbar i{background:linear-gradient(90deg,color-mix(in srgb,var(--s) 68%,var(--card)),var(--s))}
-.vhead{position:sticky;top:0;z-index:3;background:var(--bg);padding-bottom:10px}
+.scroll.more-below{-webkit-mask-image:linear-gradient(#000 calc(100% - 20px),transparent);mask-image:linear-gradient(#000 calc(100% - 20px),transparent)}
+.scroll{scroll-padding:70px 0 22px}
+.vhead{position:sticky;top:0;z-index:3;margin:0 -16px;padding:16px 18px 12px;background:color-mix(in srgb,var(--bg) 87%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:0 1px 0 var(--line)}
+.scroll:has(.usage){gap:10px}
+@media(max-height:830px){.reading{padding-block:8px}}
 .app.show .scroll>.vhead{animation:none}
 .ksearch:focus-within{box-shadow:var(--focus-ring),var(--elev-1)}
 .scroll .kr:focus-within,.scroll .drow:hover{background:var(--hover)}
+/* Separate shortcuts for power options keep the one-click actions intact. */
+.control-pair{position:relative;display:grid;min-width:0}
+.control-pair .rt,.app.tighter .control-pair .rt{padding-right:43px}
+.control-pair .rt{height:100%}
+.control-pair .options{position:absolute;top:50%;right:7px;transform:translateY(-50%);color:var(--faint);width:32px;height:32px;display:grid;place-items:center;border-radius:10px;cursor:pointer}
+.options svg{height:17px;width:17px}
+.options:is(:hover,:focus-visible){color:var(--text);background:var(--chip)}
+.power{display:grid;gap:14px;--tint:#e88a25}
+.power.saver{--tint:#7972e8}
+.power .card{padding:18px}
+.power h3{font:650 15px var(--font-display);letter-spacing:-.018em;margin:0}
+.power p{font-size:12.5px;color:var(--muted);line-height:1.55;margin:8px 0 0}
+.power .options-grid{display:flex;gap:7px;margin-top:14px}
+.options-grid button{flex:1;min-width:0;font-size:12.5px;text-align:center;min-height:38px;padding:7px 3px;font-weight:560;border-radius:11px;background:var(--chip);cursor:pointer;transition:transform .15s,box-shadow .2s}
+.options-grid button:hover{transform:translateY(-2px)}
+.options-grid button[aria-pressed=true]{color:color-mix(in srgb,var(--tint) 64%,var(--text));background:color-mix(in srgb,var(--tint) 14%,var(--card));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tint) 70%,transparent)}
+.power-actions{display:flex;gap:9px;margin-top:16px}
+.power-actions button{flex:1;cursor:pointer;display:flex;gap:8px;justify-content:center;align-items:center;min-height:41px;border-radius:13px;text-align:center;font-size:13px;font-weight:620;background:var(--chip)}
+.power-actions .main{background:linear-gradient(125deg,#ffce78,#ffac43);color:#452600}
+.power.saver .main{background:linear-gradient(125deg,#6861dc,#5951cf);color:#fff}
+.power-actions button:enabled:hover{filter:brightness(1.08)}
+.power-actions svg{width:17px;height:17px}
+.power-actions button:disabled{opacity:.5}
+.power .power-art{overflow:hidden;isolation:isolate;position:relative;border-radius:20px;box-shadow:var(--rim),var(--elev-1)}
+.power-art.awake{padding:23px;display:flex;flex-direction:column;gap:7px;background:radial-gradient(ellipse at 96% 120%,#df7247,#62334a 42%,#1d223d 82%);color:#fff}
+.power-art.awake>svg{position:absolute;width:200px;right:0;bottom:0;z-index:-1}
+.power-art.awake b{font-size:14px;font-weight:550}
+.power-art.awake strong{font:630 32px/1.2 var(--font-display);letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.power-art.awake small{font-size:12.5px;color:#ffeece}
+.power-art .steam{stroke-dasharray:24;stroke-dashoffset:0}
+.scroll:not(.still) .power-art .steam{animation:coffee .86s var(--ease-out)}
+@keyframes coffee{from{opacity:0;stroke-dashoffset:24;transform:translateY(7px)}}
+.power-art.scene{aspect-ratio:16/9;color:white;text-align:center;background:linear-gradient(145deg,#050815,#152135);display:flex;flex-direction:column;align-items:center;padding-top:6.4%;text-shadow:0 3px 16px #060e314f}
+.scene time{font:650 51px/1.12 var(--font-display);font-variant-numeric:tabular-nums;letter-spacing:-.045em}
+.scene small{font-size:12px;font-weight:550}
+.scene.istanbul::before{content:"";position:absolute;inset:0;background:linear-gradient(#0003,transparent 55%),url("assets/istanbul-preview.jpg") center/cover;z-index:-1}
+.scroll:not(.still) .scene.istanbul::before{animation:scene-in .84s var(--ease-out)}
+@keyframes scene-in{from{transform:scale(1.055);opacity:.3}}
+.scene.desktop{background:linear-gradient(155deg,#122d4e,#2b6b8a 56%,#614798)}
+.scene.desktop span{margin-top:auto;padding:0 15px 16px;font-size:12px}
+.power .line-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.power .line-head button{font-size:12px;color:var(--accent-ink);font-weight:560;cursor:pointer}
+.power .info-row{display:flex;align-items:center;gap:12px}
+.power .info-row svg{width:24px;height:24px;flex:none;color:var(--ok)}
+.power .info-row p{margin-top:4px}
+.power-footer{text-align:center;font-size:12px;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -767,7 +897,7 @@ ICONS.lock = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-
 ICONS.moonf = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13 9.4A5.6 5.6 0 0 1 6.6 3a5.6 5.6 0 1 0 6.4 6.4z" fill="currentColor" fill-opacity=".28"/></svg>';
 const TOOL_ICON = { clip: 'clip', shot: 'shot', layout: 'layout', repo: 'repo', text: 'text' };
 const W_ICON = {
-  spark: '<svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 1.5c.3 2.9 1.6 4.2 4.5 4.5v.5C9.6 6.8 8.3 8.1 8 11h-.5c-.3-2.9-1.6-4.2-4.5-4.5V6c2.9-.3 4.2-1.6 4.5-4.5z" transform="translate(.6 1.6)"/></svg>',
+  spark: `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${Array.from({length:12},(_,i)=>`<path transform="rotate(${i*30-9} 12 12)" d="M11.55 12 10.7 ${i%3 ? 2 : .8}l2.4-.3L12.6 12Z"/>`).join('')}</svg>`,
   grid: '<svg viewBox="0 0 16 16" fill="currentColor"><rect x="2" y="2" width="5" height="5" rx="1.5"/><rect x="9" y="2" width="5" height="5" rx="1.5"/><rect x="2" y="9" width="5" height="5" rx="1.5"/><rect x="9" y="9" width="5" height="5" rx="1.5" opacity=".6"/></svg>',
   toggle: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 5h6M3 11h3"/><circle cx="11.5" cy="5" r="1.8" fill="currentColor"/><circle cx="8.5" cy="11" r="1.8" fill="currentColor"/><path d="M10.5 11H13"/></svg>',
   chip: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="4" y="4" width="8" height="8" rx="2" fill="currentColor" fill-opacity=".35"/><path d="M6.5 2v2M9.5 2v2M6.5 12v2M9.5 12v2M2 6.5h2M2 9.5h2M12 6.5h2M12 9.5h2"/></svg>',
@@ -822,6 +952,30 @@ const pctAfter = () => document.documentElement.lang === 'en';
 const limTone = p => p >= 90 ? 'bad' : p >= 70 ? 'warn' : '';
 const today = () => { const s = new Date().toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long' }); return s.charAt(0).toLocaleUpperCase('tr') + s.slice(1); };
 // Widget header: small coloured glyph + name, optional right side.
+// A static guilloché pattern for the Claude card. The paths are decorative, not usage data.
+const filaments = `<svg class="threads" viewBox="0 0 480 172" preserveAspectRatio="none" aria-hidden="true">
+  <defs><linearGradient id="filament"><stop stop-color="currentColor" stop-opacity="0"/><stop offset=".5" stop-color="currentColor"/><stop offset=".79" stop-color="currentColor" stop-opacity=".12"/><stop offset="1" stop-color="currentColor" stop-opacity=".7"/></linearGradient></defs>
+  <g stroke="url(#filament)" fill="none" stroke-width=".72">${Array.from({length:23},(_,i) =>
+    `<path d="M68 ${190-i*2.3}C179 ${122+i*2.2} 226 ${194-i*4.1} 302 ${83+i*2.8}S439 ${41-i*4.2} 494 ${79-i*2.9}"/>`).join('')}</g>
+</svg>`;
+// A single limit has space for a dedicated gauge and the full reset date.
+function claudeDial(l, percent, label) {
+  const title = l.label === 'Haftalık Limit' ? 'Haftalık Kullanım' : l.label === 'Oturum Limiti' ? 'Oturum Kullanımı' : l.label;
+  return `<div class="quota ${limTone(percent)}">
+    <div class="quota-title">${esc(title)}</div>
+    <div class="quota-line">${l.reset ? '<span>Sıfırlandı</span>' : l.resets ? `<span>${ICONS.refresh}<span>${esc(l.resets)}</span></span>` : ''}
+      ${typeof l.today === 'number' ? `<span class="delta">Bugün +%${l.today}</span>` : ''}
+      ${l.fullAt ? `<span class="forecast"><span>Bu Hızla</span> ${esc(l.fullAt)}<span>’de Dolar</span></span>` : ''}
+    </div>
+    <div class="dial">
+      <svg viewBox="0 0 112 112" fill="none" aria-hidden="true">
+        <defs><linearGradient id="cl-arc" x2="1" y2="1"><stop stop-color="#ffb478"/><stop offset="1" stop-color="var(--end)"/></linearGradient></defs>
+        <circle cx="56" cy="56" r="53" stroke="var(--muted)" stroke-opacity=".48" stroke-width="3.5" pathLength="120" stroke-dasharray=".42 1.58"/>
+        <circle cx="56" cy="56" r="44" stroke="var(--chip)" stroke-width="8"/>
+        <circle class="arc" cx="56" cy="56" r="44" stroke="url(#cl-arc)" stroke-width="8" stroke-linecap="${percent > 0 && percent < 97 ? 'round' : 'butt'}" pathLength="100" stroke-dasharray="${percent} 100" transform="rotate(-90 56 56)"/>
+      </svg><strong data-roll="b1">${label}</strong>
+    </div></div>`;
+}
 const wh = (icon, label, right, color) => `<div class="wh"><span class="wi"${color ? ` style="--wc:${color}"` : ''}>${icon}</span><b>${label}</b><span class="sp"></span>${right || ''}</div>`;
 
 let updAuto = false; // folded by render() because the full card would not fit this screen
@@ -829,12 +983,18 @@ let updFolded = false; // "Sonra": the update card folds to one row until the hu
 // Hand-drawn, offline header. All geometry stays local to the 480 × 140 artboard.
 const waterfront = `<svg class="skyline" viewBox="0 0 480 140" preserveAspectRatio="none" aria-hidden="true">
   <defs>
-    <radialGradient id="halo"><stop stop-color="var(--sun)" stop-opacity=".7"/><stop offset="1" stop-color="var(--sun)" stop-opacity="0"/></radialGradient>
+    <linearGradient id="tail"><stop stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <linearGradient id="light-path"><stop stop-color="#ffcc8c" stop-opacity="0"/><stop offset=".5" stop-color="#fff4c1"/><stop offset="1" stop-color="#ffcc8c" stop-opacity="0"/></linearGradient>
     <linearGradient id="water" x2="0" y2="1"><stop stop-color="var(--sea)"/><stop offset="1" stop-color="var(--bridge)"/></linearGradient>
     <pattern id="city" width="28" height="7" patternUnits="userSpaceOnUse"><path d="M1 4h2m1-1h1m6 2h2m1-2h3m4 1h1m3-2h2" stroke="#ffdb92" stroke-width=".9"/></pattern>
   </defs>
   <g class="stars" fill="#edfaff"><circle cx="177" cy="18" r="1"/><circle cx="218" cy="44" r=".8"/><circle cx="349" cy="17" r=".9"/><circle cx="294" cy="32" r=".7"/><circle cx="322" cy="44" r="1"/><circle cx="197" cy="33" r=".65"/><circle cx="233" cy="12" r=".8"/><circle cx="270" cy="22" r=".5"/><path d="m314 9 1 3 3 1-3 1-1 3-1-3-3-1 3-1z"/></g>
-  <g class="sun"><circle cx="258" cy="45" r="55" fill="url(#halo)" opacity=".75"/><circle cx="258" cy="45" r="15" fill="var(--sun)"/></g>
+  <g class="stars" fill="#ebfaff">
+    <path d="m161 35 .65 2.4 2.4.6-2.4.65-.65 2.35-.65-2.35-2.35-.65 2.35-.6Z"/>
+    <path class="meteor" d="M285 5 252 21 254 19Z" fill="url(#tail)"/>
+    <path d="M172 43h1m11-34h1m14 9h1m12 15h1m10-13h1m39 4h1m10 5h1m14 8h1m32-20h1m17 7h1m-46 23h1m59 1h1m-125 15h1" stroke="#edf9ff" stroke-linecap="round" opacity=".65"/>
+  </g>
+  <g class="haze" fill="white"><path d="M140 54h45q-1-5-10-4-4-10-17-1-9-1-18 5Zm178-12h49q-4-5-13-4-9-8-18 0-10-2-18 4Z"/></g>
   <g class="birds" stroke="var(--bridge)" stroke-width="1.35" stroke-linecap="round" fill="none"><path d="M204 33q4-2 7 2 2-5 7-5m-29 12q4-1 6 2 1-4 5-4m28-19q3-1 5 2 2-3 5-3"/></g>
   <g class="far-bank" fill="var(--shore)"><path opacity=".45" d="M0 82Q80 59 147 82C197 78 244 109 300 83S388 54 480 85V122H0Z"/>
     <path opacity=".78" d="M0 80 56 99 94 88 148 98 155 95 163 96 180 90 186 91 189 87 203 92 230 99 243 95 274 99 312 93 351 83 412 88 480 82V115H0Z"/>
@@ -842,10 +1002,15 @@ const waterfront = `<svg class="skyline" viewBox="0 0 480 140" preserveAspectRat
     <path class="lights" d="m0 97 157 5 46-1 34 6 67-8 176-6v15H0z" fill="url(#city)"/>
   </g>
   <path d="M0 108H480V140H0Z" fill="url(#water)"/>
-  <path fill="none" stroke="var(--sun)" opacity=".6" d="M247 109h21m-20 2h17m-11 2h18m-22 2h11m-6 2h15m-30 3h24m-9 3h6"/>
+  <path class="reflection" fill="none" stroke="var(--sun)" opacity=".6" d="M247 109h21m-20 2h17m-11 2h18m-22 2h11m-6 2h15m-30 3h24m-9 3h6"/>
   <path d="M129 111h52m-90 4h27m75-1h37m-46 5h17m102-7h34m-8 4h45m16-5h48m-355 1h45" fill="none" stroke="#fff" opacity=".26"/>
+  <g class="lights" fill="none" stroke="url(#light-path)" stroke-width="1.1">
+    <path opacity=".84" d="m127 109 78 1m-49 3 31 1m-15 3 32 1m-19 4 14 1m-19 1 23 1m-14 2 6 1m99-18 50 1m-40 2 28 1m-19 2 14 1m-21 3 21 1m-15 3 6 1"/>
+    <path opacity=".42" d="m139 119 18 1m42 2 41 1m-41 5 72 1m17-12 16 1m26-1 51 1m-52 8 17 1m-82-7 49 1"/>
+  </g>
   <g fill="none" stroke="var(--bridge)">
     <path d="M124 89Q159 86 195 54Q255 109 315 39Q340 78 391 82" stroke-width="1.6"/>
+    <path class="lights" opacity=".88" d="M124 89Q159 86 195 54Q255 109 315 39Q340 78 391 82" stroke="#f6ba83" stroke-dasharray=".5 4" stroke-linecap="round" stroke-width=".85"/>
     <path d="M128 91 390 84" stroke-width="3"/>
     <path d="M195 106V50m120 56V35" stroke-width="4"/>
     <path d="M182 64v25m-10-18v19m-11-13v13m46-26v25m11-18v18m11-14v13m11-11v11m11-10v10m11-11v10m11-13v13m11-18v18m11-27v26m10-36v36m21-33v33m11-22v21m11-15v15m11-10v9m11-6v6" stroke-width=".9"/>
@@ -861,7 +1026,7 @@ function latencyGraph(values) {
   const max = Math.max(12, ...values);
   const points = values.map((n, i) => [2 + i * 186 / (values.length - 1), 34 - 29 * n / max]);
   const line = 'M' + points.map(([x,y]) => x.toFixed(1) + ' ' + y.toFixed(1)).join('L');
-  const hint = (document.documentElement.lang === 'en' ? 'Last readings' : 'Son ölçümler') + ' · ' + values.join(' / ') + ' ms';
+  const hint = (document.documentElement.lang === 'en' ? 'Last Readings' : 'Son Ölçümler') + ' · ' + values.join(' / ') + ' ms';
   return `<svg class="vspark" viewBox="0 0 190 38" preserveAspectRatio="none" role="img" aria-label="${hint}"><title>${hint}</title>
     <defs><linearGradient id="latencyFill" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".28"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>
     <path d="M2 6H188M2 20H188M2 34H188" stroke="var(--line2)" stroke-dasharray="2 4"/>
@@ -887,16 +1052,9 @@ function renderMain() {
   const meet = nextM ? `<span class="hmeet">${ICONS.cal}<time>${esc(nextM.time)}</time><span>${esc(nextM.title)}</span></span>` : '';
   const close = `<button class="ib" data-act="close" type="button" aria-label="Kapat" data-tip="Kapat · Esc"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg></button>`;
   // Two rows: a slim toolbar (mark, status, theme, close), then greeting and clock on one baseline.
-  const calTip = d.toggles?.meetings ? 'Toplantı uyarılarını kapat' : 'Toplantı uyarılarını aç';
+  const calTip = d.toggles?.meetings ? 'Toplantı Uyarılarını Kapat' : 'Toplantı Uyarılarını Aç';
   const cal = `<button type="button" class="ib" data-act="toggle" data-id="meetings" data-tip="${calTip}" aria-label="${calTip}" aria-pressed="${!!d.toggles?.meetings}">${ICONS.cal}</button>`;
-  out.push(`<div class="hero" data-hour="${hour}">${waterfront}<div class="hbar">${MARK}<span class="hstat ${st.tone}" role="status"><i></i><span>${esc(st.text)}</span></span>${meet}<span class="sp"></span>${cal}<button class="ib flip" data-act="flip" type="button"></button>${close}</div><div class="hrow"><div class="hgreet"><b>${greet}</b><small>${esc(today())}</small></div><div class="hclock" aria-label="${two(hr)}:${two(now.getMinutes())}">${two(hr)}<i>:</i>${two(now.getMinutes())}</div></div></div>`);
-
-  // ---- tools: app icons
-  const tools = Array.isArray(d.tools) ? d.tools : [];
-  if (tools.length) {
-    out.push(`<section class="w tools"><div class="tw" style="--n:${Math.min(tools.length, 5)}">` + tools.map(t =>
-      `<button class="ti" data-act="tool" data-id="${esc(t.id)}" style="--k:${TOOL_COLOR[t.id] || '#64748b'}" aria-label="${esc(t.name + ' · ' + t.what)}"><span class="ico">${ICONS[TOOL_ICON[t.id]] || ICONS.clip}</span><span class="nm">${esc(t.name)}</span><span class="wt">${esc(t.what)}</span>${t.keys ? `<kbd class="ky">${esc(t.keys)}</kbd>` : ''}</button>`).join('') + `</div></section>`);
-  }
+  out.push(`<div class="hero" data-hour="${hour}"><i class="sun" aria-hidden="true"></i>${waterfront}<div class="hbar">${MARK}<span class="hstat ${st.tone}" role="status"><i></i><span>${esc(st.text)}</span></span>${meet}<span class="sp"></span>${cal}<button class="ib flip" data-act="flip" type="button"></button>${close}</div><div class="hrow"><div class="hgreet"><b>${greet}</b><small>${esc(today())}</small></div><div class="hclock" aria-label="${two(hr)}:${two(now.getMinutes())}">${two(hr)}<i>:</i>${two(now.getMinutes())}</div></div></div>`);
 
   const errs = Array.isArray(d.errors) ? d.errors : [];
   if (errs.length) out.push(`<button class="banner" data-act="console">${ICONS.warn}<span>${errs.length} modül yüklenemedi</span><span class="go">Konsol</span></button>`);
@@ -946,7 +1104,6 @@ function renderMain() {
     // the card head is narrow: a short state word there, the full sentence stays in the header line
     const chipWord = v && v.busy ? v.busy : tone === 'warn' ? 'Yanıt Yok' : label;
     const vTitle = esc(dev.title || 'VPN Bağlantısı'), vChip = `<span class="vchip" title="${esc(label)}"><i></i>${esc(chipWord)}</span>`;
-    const vMeta = `${dev.host ? `<span class="mono">${esc(dev.host)}</span>` : ''}${tone === 'ok' && ms != null ? `<span>${ms} ms</span>` : ''}${dev.checkedAgo ? `<span>${esc(dev.checkedAgo)}</span>` : ''}`;
     const vRefresh = `<button class="ib sm" data-act="check" type="button" data-tip="${esc(tip)}" aria-label="Yeniden Kontrol Et">${ICONS.refresh}</button>`;
     const vMetaShort = `${dev.host ? `<span class="mono">${esc(dev.host)}</span>` : ''}${tone === 'ok' && ms != null ? `<span>${ms} ms</span>` : (dev.checkedAgo ? `<span>${esc(dev.checkedAgo)}</span>` : '')}`;
     parts.vpn = { tone, title: vTitle, chip: vChip, meta: vMetaShort, refresh: vRefresh, action, connected: !!(v && v.connected), label };
@@ -966,11 +1123,9 @@ function renderMain() {
   if (d.claude) {
     const c = d.claude, lims = Array.isArray(c.limits) ? c.limits : [], lim = lims[0], sess = Array.isArray(c.sessions) ? c.sessions : [];
     const p = lim && typeof lim.percent === 'number' ? Math.max(0, Math.min(100, Math.round(lim.percent))) : null;
-    const tone = p == null ? '' : limTone(p);
     const busy = sess.filter(x => x.busy).length;
     const short = l => String(l.label || '').replace(/ Limiti?$/, '');
     const pct = l => l && typeof l.percent === 'number' ? Math.max(0, Math.min(100, Math.round(l.percent))) : null;
-    const fmtP = v => v == null ? '–' : (pctAfter() ? v + '%' : '%' + v);
     // Bar view: one thick meter per limit; today's share drawn as a lighter tail at the end.
     // One meter per limit, each with its own reset time; today's share is a lighter tail at the end.
     const barRow = (l, k) => {
@@ -983,12 +1138,13 @@ function renderMain() {
     const barBody = lim ? `<div class="cbars">${barRow(lim, 1)}${lims[1] ? barRow(lims[1], 2) : ''}</div>` : '';
     parts.claude = {
       plan: c.plan ? `<span class="plan">${esc(c.plan)}</span>` : '',
-      body: lim ? barBody : `<div class="cnone"><b>Kullanım verisi yok</b><small>Claude Code açıkken güncellenir</small></div>`,
+      body: lim ? barBody : `<div class="cnone"><b>Kullanım Verisi Yok</b><small>Claude Code açıkken güncellenir</small></div>`,
       sess: sess.length ? `<button class="slink" data-act="sessions" type="button"><span class="sdot${busy ? ' b' : ''}"></span><span>${sess.length} Oturum</span>${busy ? `<small>${busy} Aktif</small>` : ''}<span class="sp"></span>${CHEV}</button>` : '',
     };
-    row1.push(`<section class="w claude">
-      ${wh(W_ICON.spark, 'Claude', parts.claude.plan)}
-      ${parts.claude.body}
+    const featured = !d.dev && lims.length === 1 && p != null;
+    row1.push(`<section class="w claude${featured ? ' featured' : ''}">
+      ${featured ? filaments : ''}${wh(W_ICON.spark, 'Claude', parts.claude.plan)}
+      ${featured ? claudeDial(lim, p, fmtP(p)) : parts.claude.body}
       ${c.updatedAgo && lim ? `<div class="cup${c.stale ? ' stale' : ''}" title="Claude Code her yanıttan sonra günceller"><i></i><span>${esc(c.updatedAgo)}</span></div>` : ''}
       ${parts.claude.sess}
       </section>`);
@@ -1031,14 +1187,33 @@ function renderMain() {
       `<div class="pr"><span class="pd"></span><button class="pp" data-act="port" data-v="open" data-port="${x.port}" type="button" aria-label="localhost:${x.port}"><span class="pnm">${esc(x.folder || x.cmd)}</span>${x.folder ? `<small>${esc(cmdLabel(x.cmd))}</small>` : ''}<span class="sp"></span><span class="ppt">:${x.port}</span></button>${controls(x)}</div>`).join('') + more + `</div>`}</section>`);
   }
 
-  // ---- quick toggles
+  // ---- tools: app icons
+  const tools = Array.isArray(d.tools) ? d.tools : [];
+  if (tools.length) {
+    out.push(`<section class="w tools" aria-label="Araçlar"><div class="tw" style="--n:${Math.min(tools.length, 5)}">` + tools.map((t,i) =>
+      `<button class="ti" data-act="tool" data-id="${esc(t.id)}" style="--order:${i};--k:${TOOL_COLOR[t.id] || '#64748b'}" aria-label="${esc(t.name + ' · ' + t.what)}"><span class="ico">${ICONS[TOOL_ICON[t.id]] || ICONS.clip}</span><span class="nm">${esc(t.name)}</span><span class="wt">${esc(t.id === 'shot' ? 'Yakalama' : t.what)}</span>${t.keys ? `<kbd class="ky">${esc(t.keys)}</kbd>` : ''}</button>`).join('') + `</div></section>`);
+  }
+
+  // ---- quick controls
   const tg = d.toggles || {};
   const awakeMin = tg.awake && d.awakeSince && d.now ? Math.max(0, Math.floor((d.now - d.awakeSince) / 60)) : null;
   const awakeFor = awakeMin == null || awakeMin < 1 ? '' : awakeMin < 60 ? `${awakeMin} <span>dk</span>` : `${Math.floor(awakeMin / 60)} <span>sa</span> ${awakeMin % 60} <span>dk</span>`;
-  const rt = (id, label, icon, color, states) => `<button class="rt${tg[id] ? ' on' : ''}${justToggled === id && Date.now() - justAt < 2500 ? ' just' : ''}" ${id === 'lock' || id === 'saver' ? '' : `role="switch" aria-checked="${id === 'mic' ? !tg[id] : !!tg[id]}"`} data-act="toggle" data-id="${id}" style="--q:${color}"><span class="rc">${ICONS[icon]}</span><span><span class="rn">${label}</span><small>${(states || ['Açık', 'Kapalı'])[tg[id] ? 0 : 1]}</small></span></button>`;
+  const control = (id, title, icon, tint, subtitle, pressed, disabled = false) => {
+    const changed = justToggled === id && Date.now() - justAt < 2500;
+    const state = disabled ? 'disabled' : pressed == null ? '' : `aria-pressed="${pressed}"`;
+    const main = `<button type="button" class="rt${tg[id] ? ' on' : ''}${changed ? ' just' : ''}" ${state} data-act="toggle" data-id="${id}" style="--q:${tint}">
+      <span class="rc">${ICONS[icon]}</span><span><span class="rn">${title}</span><small>${subtitle}</small></span></button>`;
+    if (id !== 'awake' && id !== 'saver') return main;
+    const titleText = id === 'awake' ? 'Uyanık Kalma Süresi' : 'Ekran Koruyucu Ayarları';
+    return `<div class="control-pair">${main}<button class="options" type="button" data-act="power" data-id="${id}" title="${titleText}" aria-label="${titleText}">${id === 'awake' ? CLOCK_ICON : ADJUST_ICON}</button></div>`;
+  };
+  const timeLeft = tg.awake && d.power?.awakeUntil ? Math.max(0, Math.ceil((d.power.awakeUntil - Date.now()/1000)/60)) : 0;
+  const micStatus = tg.micUnavailable ? 'Kullanılamıyor' : tg.mic ? 'Sessiz' : 'Açık';
   let q = `<section class="w quick"><div class="rw">` +
-    rt('awake', 'Her Zaman Uyanık', 'cup', '#f59e0b', [awakeFor ? `<span>Açık</span> · ${awakeFor}` : 'Açık', 'Kapalı']) + rt('lock', 'Kilit Ekranı', 'lock', '#0ea5e9', ['', 'Kilitle']) +
-    rt('mic', 'Mikrofon', 'mic', '#f43f5e', ['Sessiz', 'Açık']) + rt('saver', 'Ekran Koruyucu', 'moonf', '#6366f1', ['Açık', 'Başlat']) + `</div>`;
+    control('awake', 'Her Zaman Uyanık', 'cup', '#f59e0b', timeLeft ? `<span>Kalan Süre</span> · ${timeLeft} <span>dk</span>` : awakeFor ? `<span>Açık</span> · ${awakeFor}` : tg.awake ? 'Açık' : 'Kapalı', !!tg.awake) +
+    control('lock', 'Kilit Ekranı', 'lock', '#0ea5e9', 'Hemen Kilitle') +
+    control('mic', 'Mikrofon', 'mic', tg.mic ? '#f43f5e' : 'var(--ok-bar)', micStatus, !tg.mic, tg.micUnavailable) +
+    control('saver', 'Ekran Koruyucu', 'moonf', '#6366f1', tg.saver ? 'Çalışıyor' : 'Başlat') + `</div>`;
   const meets = Array.isArray(d.meetings) ? d.meetings : [];
   if (tg.meetings && meets.length) {
     q += `<div class="meets">` + meets.slice(0, 3).map(m => {
@@ -1051,10 +1226,7 @@ function renderMain() {
 
   // ---- system: meter tiles
   const sy = d.system || {};
-    // Meter tile: icon + name, the value, a thin fill bar and a quiet caption saying what the number is
-  // (used / charging / left). Nothing is truncated: names stay one short word, the caption sits on its own line.
-  // One neutral language for all four: the bar is graphite until a threshold colours it (warn / bad);
-  // a charging battery is the one "ok" state worth a colour.
+  // Keep each gauge in its own hue until a warning threshold is reached.
   const gauge = (id, icon, tone, value, unit, label, tip, fill, sub) => `<button class="sc${tone ? ' ' + tone : ''}" data-act="${id === 'mem' ? 'memory' : id === 'cpu' ? 'cpu' : id === 'disk' ? 'disk' : id === 'battery' ? 'battery' : 'sys'}" data-id="${id}" type="button" aria-label="${esc(tip)}"><span class="sh"><span class="gi">${ICONS[icon]}</span><span>${label}</span></span><b><span data-roll="${id}">${value}</span><em>${unit}</em></b>${fill == null ? '<span class="sbar none"></span>' : `<span class="sbar"><i style="width:${Math.max(0, Math.min(100, fill || 0))}%"></i></span>`}${sub ? `<small>${sub}</small>` : ''}</button>`;
   const level = (v, warn, bad) => v >= bad ? 'bad' : v >= warn ? 'warn' : '';
   const cols = [];
@@ -1067,9 +1239,8 @@ function renderMain() {
   }
   else if (sy.bootAt && d.now) { // a desktop: how long the Mac has been up, opening the Enerji view
     const up = Math.max(0, Math.floor((d.now - sy.bootAt) / 60)), days = Math.floor(up / 1440);
-    cols.push(gauge('battery', 'cup', '', days ? days : Math.max(1, Math.floor(up / 60)), days ? 'gün' : 'sa', 'Enerji', 'Enerji ve açık kalma süresi', null, 'Açık kalma'));
+    cols.push(gauge('battery', 'cup', '', days ? days : Math.max(1, Math.floor(up / 60)), days ? 'gün' : 'sa', 'Enerji', 'Enerji ve açık kalma süresi', null, 'Açık Kalma'));
   }
-  // Used space, like the other gauges; free space stays behind the alert (under 20 GB) and the tooltip.
   const dk = typeof sy.diskUsedGB === 'number' ? sy.diskUsedGB : null;
   if (typeof sy.disk === 'number' && dk !== null) {
     // Free space by default (what you can still put on it); config diskGauge = "used" flips it.
@@ -1083,78 +1254,50 @@ function renderMain() {
 // Process names as a Title Case tag: node -> Node, com.docker.backend -> Docker.
 const cmdLabel = c => { c = String(c || ''); if (/docker/i.test(c)) return 'Docker'; return c.includes('.') ? c : c.charAt(0).toLocaleUpperCase('en') + c.slice(1); };
 let procs = null;
-const pctTxt = v => String(v).replace('.', ',');
-// The same list sorted by processor use. Every number is a share of the whole processor (all cores).
-function renderCpu() {
-  let body = '', total = '';
-  const list = procs && (procs.byCpu || procs.list);
-  if (!procs) body = '<div class="empty">Uygulamalar okunuyor…</div>';
-  else if (!list.length) body = '<div class="empty">Okunamadı.</div>';
-  else {
-    // `cpuLoad` is the gauge's own number; per-app figures (ps, a slightly different window) are scaled
-    // to fit inside it so the bar never claims more than the header says.
-    const top = list.slice(0, 5), rawTop = top.reduce((a, p) => a + p.cpu, 0), rawAll = list.reduce((a, p) => a + p.cpu, 0);
-    const load = typeof procs.cpuLoad === 'number' ? procs.cpuLoad : Math.round(rawAll);
-    const k = rawAll > load && rawAll > 0 ? load / rawAll : 1, topCpu = rawTop * k;
-    const rest = Math.max(0, load - topCpu);
-    const scaled = v => { const x = v * k; return x >= 10 ? Math.round(x) : Math.round(x * 10) / 10; };
-    const seg = (v, color, i, name) => `<i class="sg" style="flex:${Math.max(.6, v)} 0 0;--c:${color};animation-delay:${i * 40}ms" data-i="${i}" title="${esc(name)} · %${pctTxt(v >= 10 ? Math.round(v) : Math.round(v * 10) / 10)}"></i>`;
-    const bar = top.map((p, i) => seg(p.cpu * k, SEG[i], i, p.name)).join('') + (rest > 0 ? seg(Math.round(rest), 'var(--faint)', 5, 'Diğer') : '')
-      + `<i class="free" style="flex:${Math.max(0, 100 - load)} 0 0"></i>`;
-    total = `<div class="msum"><b>%${load}</b>${procs.cores ? `<span>${procs.cores} çekirdeğin toplamı</span>` : ''}</div>
-      <div class="ubar">${bar}</div>
-      <div class="ulg">${top.map((p, i) => `<span data-i="${i}"><i style="--c:${SEG[i]}"></i>${esc(p.name)}</span>`).join('')}${rest > 0 ? `<span data-i="5"><i style="--c:var(--faint)"></i>Diğer</span>` : ''}</div>`;
-    const fmt = mb => mb >= 1024 ? (mb / 1024).toFixed(1).replace('.', ',') + ' GB' : Math.round(mb) + ' MB';
-    body = list.map((p, i) => `<div class="prc" data-i="${i < 5 ? i : ''}"><span class="pn"><i style="--c:${i < 5 ? SEG[i] : 'var(--line2)'}"></i>${esc(p.name)}</span><span class="pm">%${pctTxt(scaled(p.cpu))}</span><span class="pc2">${fmt(p.mb)}</span></div>`).join('');
-  }
-  return `<div class="vhead"><button class="ib ring" data-act="back" aria-label="Geri">${ICONS.back}</button><div class="vht"><h2>İşlemci Kullanımı</h2></div></div>
-    <section class="card mem">${total}<div class="plist">${body}</div></section>
-    <button class="fb wide" data-act="sys" data-id="activity" type="button">${ICONS.cpu}<span>Etkinlik İzleyicisi'nde Aç</span></button>`;
-}
-// Usage bar palette: one hue per slot, "rest" stays neutral.
-const SEG = ['#3b82f6', '#8b5cf6', '#14b8a6', '#f59e0b', '#ec4899'];
-function renderMemory() {
-  const fmt = mb => mb >= 1024 ? (mb / 1024).toFixed(1).replace('.', ',') + ' GB' : Math.round(mb) + ' MB';
-  let body = '', total = '';
-  if (!procs) body = '<div class="empty">Uygulamalar okunuyor…</div>';
-  else if (!procs.list.length) body = '<div class="empty">Okunamadı.</div>';
-  else {
-    // `usedMB` is the gauge's own number (app + wired + compressed). Per-app sizes come from ps and
-    // overlap (shared memory), so they are scaled to fit inside it when they add up to more.
-    const top = procs.list.slice(0, 5), cap = procs.memMB || 1;
-    const used = procs.usedMB || top.reduce((a, p) => a + p.mb, 0);
-    const rawTop = top.reduce((a, p) => a + p.mb, 0), rawAll = procs.list.reduce((a, p) => a + p.mb, 0);
-    const k = rawAll > used ? used / rawAll : 1;
-    const topMB = rawTop * k, rest = Math.max(0, used - topMB);
-    // One bar for the whole machine: each top app is a segment, the rest of the used memory is grey,
-    // free memory is the empty track (Bencho's "context" bar).
-    const seg = (mb, color, i, name) => `<i class="sg" style="flex:${Math.max(.6, mb / cap * 100)} 0 0;--c:${color};animation-delay:${i * 40}ms" data-i="${i}" title="${esc(name)} · ${fmt(mb)}"></i>`;
-    // rows use the same scale as the bar, so nothing adds up to more than the header
-    const bar = top.map((p, i) => seg(p.mb * k, SEG[i], i, p.name)).join('') + (rest > 0 ? seg(rest, 'var(--faint)', 5, 'Diğer') : '')
-      + `<i class="free" style="flex:${Math.max(0, (cap - used) / cap * 100)} 0 0"></i>`;
-    total = `<div class="msum"><b>%${procs.memPct ?? Math.round(used / cap * 100)}</b><span>${fmt(used)} / ${fmt(cap)}</span></div>
-      <div class="ubar">${bar}</div>
-      <div class="ulg">${top.map((p, i) => `<span data-i="${i}"><i style="--c:${SEG[i]}"></i>${esc(p.name)}</span>`).join('')}${rest > 0 ? `<span data-i="5"><i style="--c:var(--faint)"></i>Diğer</span>` : ''}</div>`;
-    body = procs.list.map((p, i) => `<div class="prc" data-i="${i < 5 ? i : ''}"><span class="pn"><i style="--c:${i < 5 ? SEG[i] : 'var(--line2)'}"></i>${esc(p.name)}</span><span class="pm">${fmt(p.mb * k)}</span>${p.cpu ? `<span class="pc2">%${pctTxt(p.cpu)} CPU</span>` : '<span class="pc2"></span>'}</div>`).join('');
-  }
-  return `<div class="vhead"><button class="ib ring" data-act="back" aria-label="Geri">${ICONS.back}</button><div class="vht"><h2>Bellek Kullanımı</h2></div></div>
-    <section class="card mem">${total}<div class="plist">${body}</div></section>
-    <button class="fb wide" data-act="sys" data-id="activity" type="button">${ICONS.memo}<span>Etkinlik İzleyicisi'nde Aç</span></button>`;
+let readingProcs = false;
+function renderUsage(cpu) {
+  const title = cpu ? 'İşlemci Kullanımı' : 'Bellek Kullanımı';
+  const icon = cpu ? ICONS.cpu : ICONS.memo;
+  const head = `<div class="vhead"><button class="ib ring" data-act="back" aria-label="Geri">${ICONS.back}</button>
+    <div class="vht"><h2>${title}</h2></div><span class="sp"></span>
+    <button class="ib ring${readingProcs ? ' busy' : ''}" data-act="procs" data-tip="Yenile" aria-label="Yenile" aria-disabled="${readingProcs}">${ICONS.refresh}</button></div>`;
+  const rows = cpu && Array.isArray(procs?.byCpu) ? procs.byCpu : procs?.list;
+  const footer = `<button class="fb wide" data-act="sys" data-id="activity" type="button">${icon}<span>Etkinlik İzleyicisi'nde Aç</span></button>`;
+  if (!rows?.length) return head + `<section class="card"><div class="empty">${readingProcs ? 'Uygulamalar okunuyor…' : 'Okunamadı.'}</div></section>` + footer;
+
+  // ps samples and the system counters have different windows. RSS may include shared pages.
+  // Show each observation unchanged. Only the mini bars are relative to the busiest process.
+  const mb = n => n >= 1024 ? n1(n / 1024) + ' GB' : Math.round(n) + ' MB';
+  const pct = n => n == null ? '–' : fmtP(n1(n));
+  const total = cpu ? procs.cpuLoad : procs.memPct;
+  const info = cpu ? (procs.cores ? `${procs.cores} çekirdeğin toplamı` : '')
+    : procs.memMB && procs.usedMB != null ? `${mb(procs.usedMB)} / ${mb(procs.memMB)}` : '';
+  const note = cpu ? 'Sistem ve uygulamalar farklı zaman aralıklarında ölçülür.' : 'Paylaşılan bellek birden fazla uygulamada görünebilir.';
+  const key = cpu ? 'cpu' : 'mb', peak = Math.max(...rows.map(p => p[key])) || 1;
+  const rail = v => `<span class="usage-track" aria-hidden="true"><i style="width:${Math.max(0,Math.min(100,v))}%"></i></span>`;
+  const list = rows.map(p => `<div class="reading"><span title="${esc(p.name)}">${esc(p.name)}</span>
+    ${rail(p[key] / peak * 100)}<b>${cpu ? pct(p.cpu) : mb(p.mb)}</b><span>${cpu ? mb(p.mb) : pct(p.cpu)}</span></div>`).join('');
+  return head + `<div class="usage" style="--metric:${cpu ? '#408ceb' : '#9863ed'}">
+    <section class="card usage-total"><div>${icon}<strong>${pct(total)}</strong><span>${info}</span></div>${total != null ? rail(total) : ''}</section>
+    <section class="card readings"><div class="reading labels"><span>Uygulama</span><span></span>
+    <span>${cpu ? 'İşlemci' : 'Bellek'}</span><span>${cpu ? 'Bellek' : 'İşlemci'}</span></div>${list}
+    <div class="usage-note">${note}</div></section></div>` + footer;
 }
 
 // ---- Disk Temizliği: suggestions from the weekly scan (diskcare.lua + bin/disk-scan.py). The page picks
 // ids; the helper re-checks every path itself. Emptying the Trash is permanent, so it asks a second time.
 let diskSel = null, diskConfirm = false;
-const gbTxt = b => { const g = (b || 0) / 1e9; return (g >= 10 ? Math.round(g) : g >= 0.1 ? g.toFixed(1) : '<0,1').toString().replace('.', ',') + ' GB'; };
+const diskItems = () => Array.isArray(data.diskCare?.items) ? data.diskCare.items : [];
+const gbTxt = b => { if (!b) return '0 GB'; const g = b / 1e9; return (g >= 10 ? Math.round(g) : g >= 0.1 ? g.toFixed(1) : '<0,1').toString().replace('.', ',') + ' GB'; };
 // The gauge's caption: how much can go, when a scan found at least 1 GB.
 function diskCan() { const c = data.diskCare; return c && c.reclaim >= 1e9 ? `<span>${gbTxt(c.reclaim)}</span> <span>Yer Açılabilir</span>` : ''; }
 function diskSyncSel() {
-  const c = data.diskCare || {}, items = c.items || [];
+  const items = diskItems();
   if (!diskSel) diskSel = new Set(items.filter(i => i.on).map(i => i.id));
   for (const id of [...diskSel]) if (!items.some(i => i.id === id)) diskSel.delete(id);
 }
 function renderDisk() {
-  const c = data.diskCare || {}, items = c.items || [];
+  const c = data.diskCare || {}, items = diskItems();
   diskSyncSel();
   const ago = c.at ? (() => { const m = Math.max(0, Math.floor(((data.now || Date.now() / 1000) - c.at) / 60)); return m < 1 ? 'az önce' : m < 60 ? m + ' dk önce' : m < 1440 ? Math.floor(m / 60) + ' sa önce' : Math.floor(m / 1440) + ' gün önce'; })() : '';
   const sel = items.filter(i => diskSel.has(i.id)), selB = sel.reduce((a, i) => a + i.bytes, 0), hasBin = sel.some(i => i.kind === 'bin');
@@ -1167,7 +1310,7 @@ function renderDisk() {
     if (gi.length) list += `<div class="dgh">${label}</div><section class="card">${gi.map(row).join('')}</section>`;
   }
   const used = c.total ? (c.total - c.free) / c.total * 100 : 0, can = c.total ? Math.min(used, (c.possible || 0) / c.total * 100) : 0;
-  const top = c.total ? `<section class="card"><div class="dsum"><b>${gbTxt(c.free)}</b><span>boş · ${gbTxt(c.total)} disk</span></div>
+  const top = c.total ? `<section class="card storage"><div class="dsum">${ICONS.disk}<b>${gbTxt(c.free)}</b><span>boş · ${gbTxt(c.total)} disk</span></div>
     <div class="dbar"><i style="width:${Math.max(0, used - can)}%"></i><i class="can" style="width:${can}%"></i></div>
     ${c.result ? `<div class="dok">${c.result.freed > 0 ? gbTxt(c.result.freed) + ' açıldı.' : 'Temizlendi.'}${c.result.failed ? ` ${c.result.failed} öğe temizlenemedi.` : ''}</div>` : ''}</section>` : '';
   let body;
@@ -1248,7 +1391,7 @@ function keyCancelLocal() { if (keyState && keyState.mode === 'capture') post({ 
 
 // ---- Pil: battery, power and energy users (status.lua fetchBattery). Refreshes every 10 s while open.
 let batt = null, battTimer = null;
-const n1 = v => (Math.round(v * 10) / 10).toString().replace('.', ',');
+const n1 = v => (Math.round(v * 10) / 10).toString().replace('.', pctAfter() ? '.' : ',');
 // minutes -> "4 sa 12 dk" with the units in their own nodes (i18n translates sa / dk / gün)
 function dur(min) {
   min = Math.max(0, Math.round(min));
@@ -1260,7 +1403,7 @@ function dur(min) {
 }
 const fmtP = v => v == null ? '–' : (pctAfter() ? v + '%' : '%' + v);
 function openBattery() {
-  view = 'battery'; scrollEl.scrollTop = 0; render(); post({ action: 'battery' });
+  view = 'battery'; render(); post({ action: 'battery' });
   clearInterval(battTimer);
   battTimer = setInterval(() => { if (view !== 'battery') { clearInterval(battTimer); battTimer = null; return; } if (!document.hidden) post({ action: 'battery' }); }, 10000);
 }
@@ -1278,8 +1421,8 @@ function renderBattery() {
       : b.source === 'battery' ? (b.remaining ? `<span>Kalan Süre</span> <b>${dur(b.remaining)}</b>` : '<span>Kalan süre hesaplanıyor…</span>')
       : b.charged ? '<span>Şarj aleti takılı</span>' : '<span>Şarj aleti takılı, şarj beklemede</span>';
     const tone = low ? 'bad' : warn ? 'warn' : b.charging ? 'ok' : '';
-    hero = `<section class="card bhero ${tone}"><div class="bh"><div class="bbig"><span data-roll="bpct">${b.pct}</span><small>%</small></div><div class="bst"><b>${stateTxt}</b><div class="bwhen">${when}</div></div></div>
-      <div class="bbar"><i style="width:${Math.max(2, Math.min(100, b.pct))}%"></i></div></section>`;
+    hero = `<section class="card bhero ${tone}"><div class="bh"><div class="bbig"><span data-roll="bpct">${b.pct}</span><small>%</small></div><div class="bst"><b>${stateTxt}</b><div class="bwhen">${when}</div></div>
+      <div class="pack" aria-hidden="true"><div class="bbar"><i style="width:${Math.max(0, Math.min(100, b.pct))}%"></i></div></div></div></section>`;
     const src = b.source === 'battery' ? 'Pil' : 'Güç Adaptörü';
     cells.push(cell('Güç Kaynağı', esc(src), b.source !== 'battery' && b.adapterW ? `<span class="nv">${b.adapterW}</span> W Adaptör` : ''));
     if (typeof b.watts === 'number' && b.watts !== 0) cells.push(cell('Anlık Güç', `<span class="nv">${n1(Math.abs(b.watts))}</span><em>W</em>`, b.watts < 0 ? 'Pilden Harcanıyor' : 'Pile Giriyor'));
@@ -1309,6 +1452,63 @@ function renderBattery() {
   return head + hero + grid + energy + btns;
 }
 
+const CLOCK_ICON = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="10" cy="10" r="7.6"/><path d="M10 5.8v4.4l3 1.8"/></svg>';
+const ADJUST_ICON = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2 6h3m5 0h8M2 14h8m5 0h3"/><circle cx="7.5" cy="6" r="2.25"/><circle cx="12.5" cy="14" r="2.25"/></svg>';
+const steamArt = `<svg viewBox="0 0 200 145" aria-hidden="true"><circle cx="120" cy="80" r="77" fill="#ffba7514"/>
+  <circle cx="120" cy="80" r="63" fill="#ffbb7418"/><circle cx="120" cy="80" r="51" fill="#ffbb741f"/>
+  <path d="M148 68c27-6 23 21 1 21" stroke="#ffcb85" stroke-width="6" fill="none"/>
+  <path d="M87 62h65l-5 29q-3 12-14 12h-27q-10 0-14-12Z" fill="#ffcf92"/>
+  <ellipse cx="119.5" cy="62" rx="32.5" ry="6" fill="#fff1c6"/><ellipse cx="119.5" cy="63" rx="28" ry="3.8" fill="#9e5036"/>
+  <path d="M83 106q36 10 73 0" stroke="#ffe5b3" stroke-width="4" stroke-linecap="round" fill="none"/>
+  <path class="steam" d="M108 51c-8-9 7-9 0-18m12 16c-8-9 8-12 0-21m12 23c-8-9 7-9 0-18" stroke="#fff5c8" stroke-width="2.8" stroke-linecap="round" fill="none"/></svg>`;
+const powerHead = title => `<div class="vhead"><button class="ib ring" data-act="back" aria-label="Geri">${ICONS.back}</button><div class="vht"><h2>${title}</h2></div></div>`;
+const powerChoices = (act, options, value) => `<div class="options-grid">${options.map(([id,label]) =>
+  `<button type="button" data-act="${act}" data-v="${id}" aria-pressed="${id === value}">${label}</button>`).join('')}</div>`;
+const hm = time => new Date(time).toTimeString().slice(0,5);
+let selectedDuration = 30, savedMainTop = 0, savedFocus = null;
+function renderAwake() {
+  const opt = data.power || {}, active = !!data.toggles?.awake, end = opt.awakeUntil;
+  const left = end ? Math.max(0, Math.ceil((end - Date.now()/1000)/60)) : 0;
+  const elapsed = Math.max(0, Math.floor((Date.now()/1000 - (data.awakeSince || Date.now()/1000))/60));
+  const choice = active ? selectedDuration : selectedDuration ?? 30;
+  const time = active ? (end ? left : elapsed) : choice;
+  const duration = time >= 60 ? `${Math.floor(time/60)} <span>sa</span> ${time%60} <span>dk</span>` : `${time} <span>dk</span>`;
+  const until = end ? hm(end*1000) : '';
+  const choices = [[30,'30 <span>dk</span>'],[60,'1 <span>sa</span>'],[120,'2 <span>sa</span>'],[0,opt.maxHours ? 'Varsayılan' : 'Süresiz']];
+  const cap = opt.maxHours > 0 ? `<p><span>Oturum Sınırı</span> · ${opt.maxHours} <span>sa</span></p>` : '';
+  return powerHead('Her Zaman Uyanık') + `<div class="power">
+    <section class="power-art awake">${steamArt}<b>${!active ? 'Seçilen Süre' : end ? 'Kalan Süre' : 'Açık Kalma Süresi'}</b>
+    <strong>${active || time ? duration : opt.maxHours ? `${opt.maxHours} <span>sa</span>` : 'Süresiz'}</strong>
+    <small>${!active ? 'Şu Anda Kapalı' : end ? `<span>Bitiş</span> · ${until}` : 'Süre Sınırı Yok'}</small></section>
+    <section class="card"><h3>Uyanık Kalma Süresi</h3>
+      ${powerChoices('duration', choices, choice)}
+      <p>${active ? 'Yeni süre şu andan itibaren geçerli olur.' : 'Mac ve ekran seçtiğin süre boyunca uyumaz.'}</p>${cap}
+      <div class="power-actions">${active ? '<button data-act="toggle" data-id="awake">Şimdi Kapat</button>' : ''}
+      <button class="main" data-act="awakeFor"${choice == null ? ' disabled' : ''}>${ICONS.cup}<span>${active ? 'Süreyi Uygula' : 'Başlat'}</span></button></div>
+    </section>
+    <section class="card info-row">${ICONS.bat}<div><h3><span>Pil Koruması</span> · ${fmtP(opt.floor ?? 20)}</h3>
+      <p>Pil sınıra indiğinde normal uyku düzenine dönülür.</p></div></section>
+    <div class="power-footer">Kapalı kapakta çalışma, sistem kurulumuna bağlıdır.</div></div>`;
+}
+function renderSaver() {
+  const opt = data.power || {}, style = ['istanbul','desktop','midnight'].includes(opt.style) ? opt.style : 'istanbul';
+  const idle = opt.idle ?? 0, defaults = opt.defaultIdle ?? 0;
+  const scenes = [['istanbul','İstanbul'],['midnight','Gece Mavisi'],['desktop','Masaüstü']];
+  const delays = [0,5,10,30];
+  if (!delays.includes(defaults)) delays.push(defaults);
+  return powerHead('Ekran Koruyucu') + `<div class="power saver">
+    <div class="power-art scene ${style}"><small>${esc(today())}</small><time>${hm(Date.now())}</time>
+      ${style === 'desktop' ? '<span>Başlatınca masaüstü resmin gösterilir.</span>' : ''}</div>
+    <section class="card"><h3>Görünüm</h3>${powerChoices('saverStyle',scenes,style)}
+      <div class="power-actions"><button type="button" class="main" data-act="toggle" data-id="saver">${ICONS.moonf}<span>Şimdi Başlat</span></button></div>
+      <p>Ekranı kilitlemez. Çıkmak için bir tuşa bas veya tıkla.</p>
+    </section>
+    <section class="card"><div class="line-head"><h3>Otomatik Başlat</h3>${idle !== defaults ? '<button data-act="saverIdle" data-v="-1">Varsayılana Dön</button>' : ''}</div>
+      ${powerChoices('saverIdle',delays.map(n => [n,n ? `${n} <span>dk</span>` : 'Kapalı']),idle)}
+      <p>Mac boşta kaldığında başlar. Ekran uyanık tutuluyorsa bekler.</p></section>
+    </div>`;
+}
+
 function renderFoot() {
   // Labelled actions: what each one does is written on it (the theme switch lives in the header).
   return `<button class="fb" data-act="keys" type="button" title="⌘K" aria-keyshortcuts="Meta+k"${view === 'keys' ? ' aria-current="page"' : ''}>${ICONS.keys}<span>Kısayollar</span></button>
@@ -1319,6 +1519,7 @@ function renderFoot() {
 
 function applyTheme() {
   const t = data.theme;
+  if (t === document.documentElement.dataset.theme) return;
   if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
   else delete document.documentElement.dataset.theme;
 }
@@ -1334,11 +1535,17 @@ new MutationObserver(syncFlip).observe(document.documentElement, { attributes: t
 darkMQ.addEventListener('change', syncFlip);
 
 function render() {
-  const top = lastView === view ? scrollEl.scrollTop : 0;
+  if (view !== 'battery' && battTimer) { clearInterval(battTimer); battTimer = null; }
+  const backToMain = view === 'main' && lastView && lastView !== 'main';
+  const top = lastView === view ? scrollEl.scrollTop : backToMain ? savedMainTop : 0;
   const focus = document.activeElement;
   const focusKey = el => ['act','id','port','v','url'].map(k => el.dataset[k] || '').join('\0');
-  const activeKey = lastView === view && focus?.dataset?.act ? focusKey(focus) : null;
-  const html = view === 'keys' ? renderKeys() : view === 'battery' ? renderBattery() : view === 'sessions' ? renderSessions() : view === 'memory' ? renderMemory() : view === 'cpu' ? renderCpu() : view === 'disk' ? renderDisk() : renderMain();
+  if (lastView === 'main' && view !== 'main') {
+    savedMainTop = scrollEl.scrollTop;
+    savedFocus = focus?.dataset?.act ? focusKey(focus) : null;
+  }
+  const activeKey = backToMain ? savedFocus : lastView === view && focus?.dataset?.act ? focusKey(focus) : null;
+  const html = view === 'awake' ? renderAwake() : view === 'saver' ? renderSaver() : view === 'keys' ? renderKeys() : view === 'battery' ? renderBattery() : view === 'sessions' ? renderSessions() : (view === 'memory' || view === 'cpu') ? renderUsage(view === 'cpu') : view === 'disk' ? renderDisk() : renderMain();
   // Live updates that change nothing visible leave the DOM (and a running entrance) alone; a new view
   // plays the entrance, a data change within the same view just swaps in place.
   if (html === lastHTML && lastView === view) return;
@@ -1355,14 +1562,15 @@ function render() {
   justToggled = null; // its pop has been rendered once
   const foot = renderFoot();
   if (foot !== footEl._markup) { footEl.innerHTML = foot; footEl._markup = foot; }
-  if (!fk && activeKey && !focus.isConnected) {
+  if (activeKey && (backToMain || (!fk && !focus.isConnected))) {
     const next = [...app.querySelectorAll('[data-act]')].find(b => focusKey(b) === activeKey);
     if (next) next.focus({ preventScroll: true });
   }
   syncFlip();
   rollChanged();
-  // One screen, no inner scrolling: when the hub is taller than the screen allows, first fold the
-  // update card to one row, then tighten the spacing. Both stick until the hub opens again.
+  // Size from the current content, not yesterday's server list. Keep controls readable
+  // on shorter displays and allow a scroll when even the smaller spacing won't fit.
+  app.classList.remove('tight', 'tighter');
   fitScreen();
   const over = () => scrollEl.scrollHeight - scrollEl.clientHeight > 2;
   if (view === 'main' && over()) {
@@ -1371,15 +1579,26 @@ function render() {
     if (over()) app.classList.add('tighter');
   }
   scrollEl.scrollTop = top;
+  updateEdge();
   postSize();
 }
+// Fade the last few pixels only when more content really follows.
+function updateEdge() {
+  scrollEl.classList.toggle('more-below', scrollEl.scrollHeight - scrollEl.clientHeight - scrollEl.scrollTop > 2);
+}
+scrollEl.addEventListener('scroll', updateEdge, {passive:true});
+// Translation, font loading and a view transition may finish after the first measurement.
+new ResizeObserver(() => { updateEdge(); postSize(); }).observe(app);
+scrollEl.addEventListener('animationend', e => {
+  if (e.target === scrollEl.lastElementChild) updateEdge();
+});
 let lastH = 0;
 // the hero clock: a re-render that changes nothing else is one text swap
-let clockTimer;
+let clockTimer, showFrame;
 function scheduleClock() {
   clearTimeout(clockTimer);
   clockTimer = setTimeout(() => {
-    if (view === 'main' && !document.hidden) render();
+    if (['main','saver','awake'].includes(view) && !document.hidden) render();
     scheduleClock();
   }, 60050 - Date.now() % 60000);
 }
@@ -1436,20 +1655,32 @@ document.addEventListener('click', e => {
     case 'pmore': portsMore = !portsMore; render(); break;
     case 'fold': data.portsFolded = !data.portsFolded; render(); post({ action: 'fold', v: data.portsFolded }); break;
     case 'tool': post({ action: 'tool', id: el.dataset.id }); break;
+    case 'power':
+      selectedDuration = data.toggles?.awake ? null : 30; view = el.dataset.id; render(); break;
+    case 'duration': selectedDuration = Number(el.dataset.v); render(); break;
+    case 'awakeFor': {
+      const minutes = selectedDuration ?? 30;
+      selectedDuration = null; post({action:'awakeFor', minutes}); break;
+    }
+    case 'saverStyle': post({action:'saverStyle', style:el.dataset.v}); break;
+    case 'saverIdle': post({action:'saverIdle', minutes:Number(el.dataset.v)}); break;
     case 'toggle': justToggled = el.dataset.id; justAt = Date.now(); post({ action: 'toggle', id: el.dataset.id }); break;
     case 'theme': post({ action: 'theme', v: el.dataset.v }); break;
     case 'flip': post({ action: 'toggleTheme' }); break;
     case 'close': post({ action: 'close' }); break;
     case 'more': sessionsOpen = !sessionsOpen; render(); break;
-    case 'keys': view = 'keys'; keyState = null; keyResetAsk = false; scrollEl.scrollTop = 0; render(); document.getElementById('kq')?.focus(); break;
-    case 'sessions': view = 'sessions'; scrollEl.scrollTop = 0; render(); break;
-    case 'memory': case 'cpu': view = el.dataset.act; procs = null; scrollEl.scrollTop = 0; render(); post({ action: 'procs' }); break;
+    case 'keys': view = 'keys'; keyState = null; keyResetAsk = false; render(); document.getElementById('kq')?.focus(); break;
+    case 'sessions': view = 'sessions'; render(); break;
+    case 'memory': case 'cpu': case 'procs':
+      if (a === 'procs' && readingProcs) break;
+      if (a !== 'procs') { view = a; procs = null; }
+      readingProcs = true; render(); post({ action: 'procs' }); break;
     case 'sys': post({ action: 'sys', id: el.dataset.id }); break;
     case 'disk': openDisk(); break;
     case 'dpick': { diskSyncSel(); const id = el.dataset.id; diskSel.has(id) ? diskSel.delete(id) : diskSel.add(id); diskConfirm = false; render(); break; }
     case 'dscan': diskConfirm = false; post({ action: 'diskScan' }); break;
     case 'dclean': {
-      const items = (data.diskCare && data.diskCare.items) || [], ids = items.filter(i => diskSel.has(i.id)).map(i => i.id);
+      const items = diskItems(), ids = items.filter(i => diskSel.has(i.id)).map(i => i.id);
       if (!ids.length) break;
       if (items.some(i => i.kind === 'bin' && diskSel.has(i.id)) && !diskConfirm) { diskConfirm = true; render(); break; }
       diskConfirm = false; post({ action: 'diskClean', ids }); break;
@@ -1458,14 +1689,6 @@ document.addEventListener('click', e => {
     case 'later': updFolded = true; render(); break;
     default: post({ action: a });
   }
-});
-// Memory view: hovering a bar segment, a legend chip or a row highlights the same app everywhere.
-document.addEventListener('mouseover', e => {
-  const card = e.target.closest && e.target.closest('.card.mem');
-  if (!card) return;
-  const hit = e.target.closest('[data-i]'), i = hit && hit.dataset.i;
-  card.classList.toggle('hl', !!i);
-  card.querySelectorAll('[data-i]').forEach(el => el.classList.toggle('on', !!i && el.dataset.i === i));
 });
 document.addEventListener('keydown', e => {
   const inSearch = e.target && e.target.id === 'kq';
@@ -1481,7 +1704,15 @@ document.addEventListener('keydown', e => {
   if (view === 'main' && (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
     e.preventDefault(); footEl.querySelector('[data-act=keys]')?.click(); return;
   }
-  if (view !== 'keys') return;
+  if (view !== 'keys') {
+    if (!e.altKey && !e.metaKey && !e.ctrlKey && ['End','Home','PageDown','PageUp'].includes(e.key)) {
+      e.preventDefault();
+      const step = scrollEl.clientHeight - 90;
+      const y = e.key === 'End' ? scrollEl.scrollHeight : e.key === 'Home' ? 0 : scrollEl.scrollTop + (e.key === 'PageDown' ? step : -step);
+      scrollEl.scrollTo({top:y, behavior:NB.reduced() ? 'auto' : 'smooth'});
+    }
+    return;
+  }
   // ↑/↓ walk the search field and the rows; typing anywhere goes to the search field
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
     const items = [document.getElementById('kq'), ...scrollEl.querySelectorAll('[data-act="kcap"]')].filter(Boolean);
@@ -1495,7 +1726,7 @@ document.addEventListener('keydown', e => {
 document.addEventListener('input', e => { if (e.target && e.target.id === 'kq') { keyQuery = e.target.value; render(); } });
 
 function openDisk() {
-  view = 'disk'; diskSel = null; diskConfirm = false; scrollEl.scrollTop = 0; render();
+  view = 'disk'; diskSel = null; diskConfirm = false; render();
   const c = data.diskCare;
   // a result older than a day is re-read when the view opens
   if (!c || !c.busy && (!c.at || (data.now || Date.now() / 1000) - c.at > 86400)) post({ action: 'diskScan' });
@@ -1513,6 +1744,7 @@ window.Pulse = {
   },
   setBattery(b) { batt = b || null; if (view === 'battery') render(); },
   setProcs(p) {
+    readingProcs = false;
     procs = p && Array.isArray(p.list) ? p : { list: [] };
     // the gauges show the same fresh numbers when going back
     if (data && data.system) {
@@ -1522,9 +1754,18 @@ window.Pulse = {
     if (view === 'memory' || view === 'cpu') render();
   },
   set(d) { data = d || {}; applyTheme(); render(); },
-  open() { scheduleClock(); stopChoice = null; portsMore = false; scrollEl.scrollTop = 0; view = 'main'; keyQuery = ''; keyState = null; keyResetAsk = false; lastView = null; lastHTML = ''; updAuto = false; app.classList.remove('tight', 'tighter'); render(); app.classList.remove('show'); void app.offsetWidth; requestAnimationFrame(() => app.classList.add('show')); try { app.focus({ preventScroll: true }); } catch (e) {} },
+  open(payload) {
+    if (payload) { data = payload; applyTheme(); }
+    scheduleClock(); stopChoice = null; portsMore = false;
+    scrollEl.scrollTop = 0; view = 'main'; keyQuery = ''; keyState = null; keyResetAsk = false;
+    lastView = null; lastHTML = ''; updAuto = false;
+    cancelAnimationFrame(showFrame); app.classList.remove('show');
+    render();
+    showFrame = requestAnimationFrame(() => app.classList.add('show'));
+    app.focus({ preventScroll: true });
+  },
   close() {
-    clearTimeout(clockTimer); stopChoice = null;
+    cancelAnimationFrame(showFrame); clearTimeout(clockTimer); stopChoice = null;
     app.classList.remove('show');
     // the hub is going away: a capture must not keep every shortcut switched off, nor the battery poll run
     if (keyState && keyState.mode === 'capture') post({ action: 'keyCancel' });
