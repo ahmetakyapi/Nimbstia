@@ -18,6 +18,31 @@
     return String(str ?? '').toLocaleLowerCase('tr').replace(/[ıöüçşğ]/g, c =>
       ({ 'ı': 'i', 'ö': 'o', 'ü': 'u', 'ç': 'c', 'ş': 's', 'ğ': 'g' })[c]);
   };
+  // Keep the insertion point in the query when operating a menu. Native buttons also
+  // accept VoiceOver activation (click without mousedown) and expose pressed state.
+  NB.commandBar = function (input) {
+    var query = input.closest('.query');
+    query.addEventListener('mousedown', function (e) {
+      if (e.target !== input) { e.preventDefault(); input.focus(); }
+    });
+    query.querySelector('.clear-query').addEventListener('click', function () {
+      input.value = '';
+      input.dispatchEvent(new Event('input', { bubbles:true }));
+      input.focus();
+    });
+  };
+  NB.bindSegment = function (group, apply) {
+    group.addEventListener('mousedown', function (e) { if (e.target.closest('button')) e.preventDefault(); });
+    group.addEventListener('click', function (e) {
+      var button = e.target.closest('button');
+      if (button) apply(button.dataset.k || button.dataset.s);
+    });
+  };
+  NB.markSegment = function (el, active) {
+    el.classList.toggle('on', active);
+    el.setAttribute('aria-pressed', String(active));
+  };
+
   NB.preview = function (root, dir) {
     var body = root.querySelector('.pv-body');
     if (!dir || !body || !body.animate || reduced()) return;

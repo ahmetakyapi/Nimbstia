@@ -247,7 +247,8 @@ textarea{width:100%;height:100%;resize:none;border:0;outline:0;border-radius:16p
 .empty .fan .ico:nth-child(1){left:6px;transform:rotate(-12deg)}
 .empty .fan .ico:nth-child(2){right:6px;transform:rotate(12deg)}
 .empty .fan .ico:nth-child(3){left:34px;top:4px;width:52px;height:52px;border-radius:15px;z-index:1;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--k) var(--tile-ring),transparent),0 8px 16px -8px rgba(12,12,16,.22)}
-.empty .fan .ico:nth-child(3) svg{width:24px;height:24px}
+.empty .fan .ico:nth-child(3){background:url("assets/ui/pastia.jpg") center/cover}
+.empty .fan .ico:nth-child(3) svg{display:none}
 .empty .fan+div{font:650 16px/1.35 var(--font-display);letter-spacing:var(--track-title);color:var(--text);max-width:300px;margin:0 auto}
 
 /* empty state: the tiles fan out once (spring, staggered); a single icon pops in. Runs once, never loops. */
@@ -502,13 +503,14 @@ main.vmode #vids{display:grid}
 <body>
 <div class="app grain" id="app" data-tool="pastia">
   <header class="command-bar">
-    <span class="tmark" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><g fill="currentColor" fill-opacity=".3" stroke="none"><rect x="3.5" y="3" width="9" height="11" rx="1.8"/></g><rect x="3.5" y="3" width="9" height="11" rx="1.8"/><path d="M6.2 3v-.6c0-.5.4-.9.9-.9h1.8c.5 0 .9.4.9.9V3"/><path d="M9.6 14v-2.2c0-.4.3-.7.7-.7h2.2"/></svg></span>
+    <img class="tmark" src="assets/ui/pastia.jpg" alt="" draggable="false">
     <strong class="tool-name">Pastia</strong>
-    <label class="query">
+    <div class="query">
       <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="8.5" cy="8.5" r="5.9"/><path d="m13 13 4.6 4.6"/></svg>
       <input id="q" role="combobox" aria-controls="list" aria-expanded="true" aria-label="Pano geçmişinde ara…" aria-autocomplete="list" placeholder="Pano geçmişinde ara…" autocomplete="off" spellcheck="false">
       <kbd aria-hidden="true">⌘F</kbd>
-    </label>
+      <button type="button" class="clear-query" aria-label="Aramayı Temizle" title="Aramayı Temizle"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m4 4 8 8M4 12l8-8"/></svg></button>
+    </div>
     <div class="reset" id="reset">Filtreleri Temizle</div>
     <button class="tb" id="groupBtn" type="button"></button>
     <button class="tb" id="theme" type="button"></button>
@@ -750,14 +752,14 @@ function refresh(keepId) {
 function renderFilters(toks) {
   const S = SPANS.find(x => x.key === span), K = KINDS.find(x => x.key === kind);
   // Built once and patched afterwards: the pills stay in the DOM, so the thumb slides between them.
-  if (!kindsEl.querySelector('.f')) kindsEl.innerHTML = KINDS.map(f => `<div class="f" data-k="${f.key}" title="${f.label}">${ICONS[f.icon] || VI[f.icon]}<span class="lb">${f.label}</span><b></b></div>`).join('');
-  if (!timesEl.querySelector('.t')) timesEl.innerHTML = SPANS.map(s => `<div class="t" data-s="${s.key}">${s.label}</div>`).join('');
+  if (!kindsEl.querySelector('.f')) kindsEl.innerHTML = KINDS.map(f => `<button type="button" class="f" data-k="${f.key}" title="${f.label}">${ICONS[f.icon] || VI[f.icon]}<span class="lb">${f.label}</span><b></b></button>`).join('');
+  if (!timesEl.querySelector('.t')) timesEl.innerHTML = SPANS.map(s => `<button type="button" class="t" data-s="${s.key}">${s.label}</button>`).join('');
   KINDS.forEach(f => {
     const el = kindsEl.querySelector(`[data-k="${f.key}"]`), n = f.key === 'video' ? vfilter(toks).length : items.filter(it => f.test(it) && S.test(it) && matchQ(it, toks)).length, tx = num(n);
-    el.classList.toggle('on', f.key === kind); el.classList.toggle('zero', !n);
+    NB.markSegment(el, f.key === kind); el.classList.toggle('zero', !n);
     const b = el.querySelector('b'); if (b.textContent !== tx) b.textContent = tx;
   });
-  SPANS.forEach(s => timesEl.querySelector(`[data-s="${s.key}"]`).classList.toggle('on', s.key === span));
+  SPANS.forEach(s => NB.markSegment(timesEl.querySelector(`[data-s="${s.key}"]`), s.key === span));
   resetEl.classList.toggle('on', !isDefault() || !!q);
   fitBar(true);
 }
@@ -978,9 +980,10 @@ function setKind(k) { kind = (k === kind && k !== 'all') ? 'all' : k; refresh();
 function setSpan(s) { span = (s === span && s !== 'any') ? 'any' : s; refresh(); listEl.scrollTop = 0; }
 function clearAll() { kind = kind === 'video' ? 'video' : 'all'; span = 'any'; input.value = q = ''; refresh(); listEl.scrollTop = 0; input.focus(); }
 
+NB.commandBar(input);
 input.addEventListener('input', () => { q = input.value; refresh(); listEl.scrollTop = 0; });
-kindsEl.addEventListener('mousedown', e => { const c = e.target.closest('.f'); if (c) { e.preventDefault(); setKind(c.dataset.k); } });
-timesEl.addEventListener('mousedown', e => { const c = e.target.closest('.t'); if (c) { e.preventDefault(); setSpan(c.dataset.s); } });
+NB.bindSegment(kindsEl, setKind);
+NB.bindSegment(timesEl, setSpan);
 resetEl.addEventListener('mousedown', e => { e.preventDefault(); clearAll(); });
 listEl.addEventListener('mousedown', e => {
   const b = e.target.closest('[data-act]');
@@ -998,6 +1001,7 @@ document.addEventListener('mousedown', e => { if (!e.target.closest('.pv-text,.f
 function hasTextSelection() { const s = window.getSelection(); return s && !s.isCollapsed && !input.contains(s.anchorNode); }
 
 document.addEventListener('keydown', e => {
+  if (e.isComposing || (e.key === 'Enter' && e.target.closest('button'))) return;
   const k = e.key, m = e.metaKey;
   if (editing) {
     if (k === 'Escape') act('cancel');

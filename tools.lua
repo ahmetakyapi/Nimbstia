@@ -87,19 +87,33 @@ end
 
 -- ---------------------------------------------------------------- OCR (⌃⇧O)
 
+local lexIcon
+local function ocrNotice(text, seconds)
+  if lexIcon == nil then
+    local img = hs.image.imageFromPath(HOME .. "/.hammerspoon/assets/ui/lexstia.jpg")
+    lexIcon = img and img:setSize({ w = 36, h = 36 }) or false
+  end
+  if lexIcon and hs.alert.showWithImage then
+    return hs.alert.showWithImage(text, lexIcon, seconds)
+  end
+  return hs.alert.show(text, seconds)
+end
+
 local function ocr()
   local img = TMP .. "/ocr-" .. os.time() .. ".png"
   Keep.task("/usr/sbin/screencapture", function()
     if not hs.fs.attributes(img) then return end -- selection cancelled
-    hs.alert.show("Metin okunuyor…", 0.6)
+    ocrNotice("Metin okunuyor…", 0.6)
     Keep.task("/usr/bin/osascript", function(code, out)
       os.remove(img)
       local text = (out or ""):gsub("%s+$", "")
-      if code ~= 0 or text == "" then hs.alert.show("Seçilen alanda metin bulunamadı", 1.2); return end
+      if code ~= 0 or text == "" then ocrNotice("Seçilen alanda metin bulunamadı", 1.2); return end
       hs.pasteboard.setContents(text)
       local lines = select(2, text:gsub("\n", "")) + 1
-      local first = text:match("[^\n]*"):sub(1, 60)
-      hs.alert.show("Metin kopyalandı · " .. lines .. " satır\n" .. first, 1.6)
+      local first = text:match("[^\n]*")
+      local cut = utf8.offset(first, 61)
+      if cut then first = first:sub(1, cut - 1) .. "…" end
+      ocrNotice("Metin kopyalandı · " .. lines .. " satır\n" .. first, 1.6)
     end, { "-l", "JavaScript", BIN .. "/ocr.js", img })
   end, { "-i", "-x", img })
 end

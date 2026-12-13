@@ -244,10 +244,10 @@ body{-webkit-font-smoothing:auto}
 .today .gl b{font:650 14.5px/1.2 var(--font-display);letter-spacing:var(--track-title);color:var(--text)}
 /* Bugün / Hafta / Ay switch */
 .seg{display:inline-flex;gap:2px;padding:2px;border-radius:var(--r-pill);background:var(--chip);box-shadow:inset 0 0 0 1px var(--line)}
-.seg button{height:22px;padding:0 9px;border:0;border-radius:var(--r-pill);background:none;font:550 11.5px/1 var(--font-ui);color:var(--faint);cursor:pointer;
+.seg button:is([data-period],[data-r]){height:22px;padding:0 9px;border:0;border-radius:var(--r-pill);background:none;font:550 11.5px/1 var(--font-ui);color:var(--faint);cursor:pointer;
   transition:color var(--dur-1),background var(--dur-1),box-shadow var(--dur-1)}
-.seg button:hover{color:var(--text)}
-.seg button.on{color:var(--text);background:var(--pane);box-shadow:0 1px 2px rgba(12,12,16,.12),inset 0 0 0 1px var(--line)}
+.seg button:is([data-period],[data-r]):hover{color:var(--text)}
+.seg button:is([data-period],[data-r]).on{color:var(--text);background:var(--pane);box-shadow:0 1px 2px rgba(12,12,16,.12),inset 0 0 0 1px var(--line)}
 /* daily activity bars for the week / month */
 .gs.chart{gap:6px}
 .bars{display:flex;align-self:flex-start;align-items:flex-end;gap:var(--barg,3px);height:25px}
@@ -393,7 +393,8 @@ button.gs.chart:hover{background:var(--hover);box-shadow:inset 0 0 0 1px var(--l
 .empty .fan .rid:nth-child(1){left:6px;transform:rotate(-12deg)}
 .empty .fan .rid:nth-child(2){right:6px;transform:rotate(12deg)}
 .empty .fan .rid:nth-child(3){left:34px;top:4px;width:52px;height:52px;border-radius:15px;z-index:1;box-shadow:inset 0 0 0 1px oklch(.55 .09 var(--h) / .2),0 8px 16px -8px rgba(12,12,16,.22)}
-.empty .fan .rid:nth-child(3) svg{width:24px;height:24px}
+.empty .fan .rid:nth-child(3){background:url("assets/ui/repostia.jpg") center/cover}
+.empty .fan .rid:nth-child(3) svg{display:none}
 .empty .fan+div{font:650 16px/1.35 var(--font-display);letter-spacing:var(--track-title);color:var(--text);max-width:300px;margin:0 auto}
 /* real loading: skeleton rows while the first scan runs, skeleton lines while a commit log is read */
 .skrow{display:flex;align-items:center;gap:12px;height:56px;padding:0 12px 0 10px}
@@ -694,13 +695,14 @@ footer span em{margin-left:6px}
 <body>
 <div class="app grain" id="app" data-tool="repostia">
   <header class="command-bar">
-    <span class="tmark" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><g fill="currentColor" fill-opacity=".3" stroke="none"><circle cx="4.5" cy="12" r="1.9"/></g><circle cx="4.5" cy="3.8" r="1.7"/><circle cx="11.5" cy="6.2" r="1.7"/><circle cx="4.5" cy="12" r="1.9" fill="currentColor"/><path d="M4.5 5.5v4.6M11.5 7.9c0 2-2.6 2.2-5.2 3.4"/></svg></span>
+    <img class="tmark" src="assets/ui/repostia.jpg" alt="" draggable="false">
     <strong class="tool-name">Repostia</strong>
-    <label class="query">
+    <div class="query">
       <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="8.5" cy="8.5" r="5.9"/><path d="m13 13 4.6 4.6"/></svg>
       <input id="q" role="combobox" aria-controls="list" aria-expanded="true" aria-label="Ara: repo, dal, son commit…" aria-autocomplete="list" placeholder="Ara: repo, dal, son commit…" autocomplete="off" spellcheck="false">
       <kbd aria-hidden="true">⌘F</kbd>
-    </label>
+      <button type="button" class="clear-query" aria-label="Aramayı Temizle" title="Aramayı Temizle"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m4 4 8 8M4 12l8-8"/></svg></button>
+    </div>
     <div class="sync" id="sync"><i></i><span id="syncTx">Yenileniyor…</span></div>
     <div class="reset" id="reset">Filtreleri Temizle</div>
     <button class="tb" id="fetchBtn" type="button" aria-label="Uzaktan Kontrol Et"></button>
@@ -980,14 +982,14 @@ function refresh(keepPath) {
 
 function renderFilters(toks) {
   // Built once and patched afterwards: the pills stay in the DOM, so the thumb slides between them.
-  if (!kindsEl.querySelector('.f')) kindsEl.innerHTML = KINDS.filter(f => f.chip !== false).map(f => `<div class="f" data-k="${f.key}" title="${esc(f.tip)}">${ICONS[f.icon]}<span class="lb">${f.label}</span><b></b></div>`).join('');
-  if (!sortsEl.querySelector('.t')) sortsEl.innerHTML = SORTS.map(s => `<div class="t" data-s="${s.key}">${s.label}</div>`).join('');
+  if (!kindsEl.querySelector('.f')) kindsEl.innerHTML = KINDS.filter(f => f.chip !== false).map(f => `<button type="button" class="f" data-k="${f.key}" title="${esc(f.tip)}">${ICONS[f.icon]}<span class="lb">${f.label}</span><b></b></button>`).join('');
+  if (!sortsEl.querySelector('.t')) sortsEl.innerHTML = SORTS.map(s => `<button type="button" class="t" data-s="${s.key}">${s.label}</button>`).join('');
   KINDS.filter(f => f.chip !== false).forEach(f => {
     const el = kindsEl.querySelector(`[data-k="${f.key}"]`), n = items.filter(p => f.test(p) && (!toks.length || score(p, toks))).length, tx = num(n);
-    el.classList.toggle('on', f.key === kind); el.classList.toggle('zero', !n);
+    NB.markSegment(el, f.key === kind); el.classList.toggle('zero', !n);
     const b = el.querySelector('b'); if (b.textContent !== tx) b.textContent = tx;
   });
-  SORTS.forEach(s => sortsEl.querySelector(`[data-s="${s.key}"]`).classList.toggle('on', s.key === sort));
+  SORTS.forEach(s => NB.markSegment(sortsEl.querySelector(`[data-s="${s.key}"]`), s.key === sort));
   resetEl.classList.toggle('on', !isDefault() || !!q);
 }
 
@@ -1322,9 +1324,10 @@ function setKind(k) { kind = (k === kind && k !== 'all') ? 'all' : k; refresh(se
 function setSort(s) { sort = s; refresh(selPath); }
 function clearAll() { kind = 'all'; input.value = q = ''; refresh(); listEl.scrollTop = 0; input.focus(); }
 
+NB.commandBar(input);
 input.addEventListener('input', () => { q = input.value; refresh(); listEl.scrollTop = 0; });
-kindsEl.addEventListener('mousedown', e => { const c = e.target.closest('.f'); if (c) { e.preventDefault(); setKind(c.dataset.k); } });
-sortsEl.addEventListener('mousedown', e => { const c = e.target.closest('.t'); if (c) { e.preventDefault(); setSort(c.dataset.s); } });
+NB.bindSegment(kindsEl, setKind);
+NB.bindSegment(sortsEl, setSort);
 resetEl.addEventListener('mousedown', e => { e.preventDefault(); clearAll(); });
 pullAllEl.addEventListener('mousedown', e => { e.preventDefault(); if (!busy.pullAll) post({ action: 'pullAll' }); });
 listEl.addEventListener('mousedown', e => {
@@ -1349,6 +1352,7 @@ document.addEventListener('mousedown', e => { if (!histOpen && !e.target.closest
 function hasTextSelection() { const s = window.getSelection(); return s && !s.isCollapsed && !input.contains(s.anchorNode); }
 
 document.addEventListener('keydown', e => {
+  if (e.isComposing || (e.key === 'Enter' && e.target.closest('button'))) return;
   const k = e.key, m = e.metaKey;
   // the history sheet owns the keyboard while it is open: Esc closes it, everything else types
   if (sheet) { // the sheet owns the keyboard
@@ -1372,7 +1376,7 @@ document.addEventListener('keydown', e => {
     else if (!isDefault()) clearAll();
     else post({ action: 'close' });
   }
-  else if (k === 'Tab') { const i = KINDS.findIndex(f => f.key === kind); kind = KINDS[(i + (e.shiftKey ? -1 : 1) + KINDS.length) % KINDS.length].key; refresh(selPath); listEl.scrollTop = 0; }
+  else if (k === 'Tab') { const chips = KINDS.filter(f => f.chip !== false); const i = chips.findIndex(f => f.key === kind); kind = chips[(i + (e.shiftKey ? -1 : 1) + chips.length) % chips.length].key; refresh(selPath); listEl.scrollTop = 0; }
   else if (m && lower(k) === 't') setSort(sort === 'recent' ? 'name' : 'recent');
   else if (m && lower(k) === 'c') { if (hasTextSelection() || input.selectionStart !== input.selectionEnd) return; act('copy'); }
   else if (m && lower(k) === 'g') act('github');

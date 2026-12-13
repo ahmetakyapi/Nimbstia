@@ -30,25 +30,25 @@
 
 **Neden.** macOS'ta bazı gündelik işler gereğinden fazla tıklama istiyor: bir saat önce kopyaladığın şeyi bulmak, iki pencereyi yan yana koymak, üstüne not düşülmüş bir ekran görüntüsü almak, doğru repoyu açmak. Nimbstia bunların her birini tek bir kısayola ve yolunu kesmeyen bir panele indiriyor.
 
-- **Yerel ve hafif** — [Hammerspoon](https://www.hammerspoon.org) içinde çalışan Lua ve küçük HTML panelleri. Electron yok, boştayken işlemci ~%0, bellek sabit (on ekran görüntüsünden sonra ≈ 140 MB).
+- **Yerel ve hafif** — [Hammerspoon](https://www.hammerspoon.org) içinde çalışan Lua ve küçük HTML panelleri. Araç panelleri ihtiyaç anında yüklenir. Ekran koruyucunun tam boy görselleri yerel diskte tutulur.
 - **Varsayılan olarak gizli** — her şey Mac'inde kalır. Parola yöneticisinden kopyalananlar hiç kaydedilmez.
 - **Sakin tasarım** — tek bir ortak tasarım sistemi (`theme.css`): aydınlık nötr yüzeyler, yalnız anlam taşıyan yerde renk, macOS sistem yazı tipi ve gömülü Inter yedeği, tek tıkla geçilen gerçek açık ve koyu tema, yalnız gereken ipuçları.
 
 ## Nimbstia — merkez
 
-Menü çubuğundaki N simgesine tıklayarak VPN durumuna, geliştirme sunucularına, Claude kullanımına ve hızlı işlemlere ulaşabilirsin. [14 saniyelik turu izle](assets/screens/pulstia-demo.mp4).
+Menü çubuğundaki N simgesine tıklayarak VPN durumuna, geliştirme sunucularına, Claude kullanımına ve hızlı işlemlere ulaşabilirsin. [17 saniyelik turu izle](assets/screens/pulstia-demo.mp4).
 
 <p align="center">
   <img src="assets/screens/pulstia-solo-dark.png" width="360" alt="Kişisel görünüm">
   <img src="assets/screens/pulstia-saver-dark.png" width="360" alt="Ekran koruyucu ayarları">
 </p>
 
-- **Bağlantı** — sunucun her 30 saniyede ve ağ değiştiğinde denetlenir. Grafik son 24 başarılı ölçümü gösterir. Yalnızca sunucu erişimini denetlemek için VPN istemcisini `none` seçebilirsin.
+- **Bağlantı** — sunucun her 30 saniyede ve ağ değiştiğinde denetlenir. Grafik son 24 başarılı ölçümü gösterir. Bir kopma uyarısı için en az üç saniye arayla iki olumsuz kontrol gerekir. Sunucu yanıt vermediğinde VPN durumu ayrıca gösterilir. Yalnızca sunucu erişimini denetlemek için VPN istemcisini `none` seçebilirsin.
 - **Claude kullanımı** — tek limitli geniş kartta dairesel gösterge, diğer düzenlerde kullanım çubukları, sıfırlanma zamanı ve açık oturumlar (oturumu claude.ai'de açar); Claude Code'un yerelde tuttuğu dosyalardan okunur.
 - **Geliştirme sunucuları** — tanınan yerel sunucuları portu ve klasörüyle listeler. Tarayıcıda açabilir veya onaylayarak durdurabilirsin. Nimbstia, işlem kimliği, komut ve portu tekrar doğrular.
 - **Hızlı İşlemler** — Kartın herhangi bir yerine tıklayarak mikrofonu <kbd>Ctrl</kbd> <kbd>Opt</kbd> <kbd>M</kbd> veya Her Zaman Uyanık özelliğini <kbd>Ctrl</kbd> <kbd>Opt</kbd> <kbd>K</kbd> açıp kapatabilirsin. Takvim simgesi toplantı uyarılarını yönetir.
 - **Her Zaman Uyanık** — [Saat simgesinden](assets/screens/pulstia-awake-light.png) 30 dakika, 1 saat, 2 saat veya süre sınırı olmadan çalışmayı seçebilirsin. Yapılandırılmış `awakeMaxHours` üst sınırı ve pil koruması geçerli kalır. Yeniden yüklemek süreyi sıfırlamaz.
-- **Ekran Koruyucu** — Kart tek tıkla başlatır. [Ayar simgesi](assets/screens/pulstia-saver-light.png) İstanbul, Gece Mavisi veya Masaüstü görünümünü ve otomatik başlama süresini seçtirir. Otomatik başlama varsayılan olarak kapalıdır. Paneldeki seçim yapılandırma değerinin önüne geçer. Varsayılana Dön ile yapılandırmaya dönülür. Çıkmak için bir tuşa bas veya tıkla. Ekran koruyucu ekranı kilitlemez. Kilitlemek için Kilit Ekranı kartını kullan.
+- **Ekran Koruyucu** — Kart tek tıkla başlatır. [Galeride](assets/screens/pulstia-saver-light.png) İstanbul, dokuz doğa ve sanat sahnesi, Gece Mavisi ve Masaüstü arasından seçim yapabilirsin. Ok tuşlarıyla gezin, **Saati Gizle** ile tarih ve saati kaldır. Yeni dokuz eserde **Ana Panelde Göster** seçeneği [başlığa](assets/screens/pulstia-art-dark.png) aynı görseli taşır. Kapalıyken Boğaz panoraması günün saatine göre değişir. Otomatik başlama varsayılan olarak kapalıdır. Paneldeki seçim yapılandırma değerinin önüne geçer. Varsayılana Dön ile yapılandırmaya dönülür. Çıkmak için bir tuşa bas veya tıkla. Ekran koruyucu ekranı kilitlemez. Kilitlemek için Kilit Ekranı kartını kullan.
 - **Sistem** — işlemci ve bellek (dokununca onları kullanan uygulamalar), pil ve boş disk bir bakışta.
 - **Pil** — pil kutucuğuna dokun: şu an en çok enerjiyi hangi uygulamalar çekiyor, Mac ne zamandır açık ve son uyanmadan beri ne kadar geçti, fişten çektiğinden beri pilde geçen süre, şarj döngüsü, pil sağlığı ve adaptörün gücü.
 - **Kısayollar** — bütün kısayollar araçlar, pencereler, uygulamalar ve sistem diye gruplu, aranabilir tek listede. Satıra tıkla, yeni tuşlara bas, atanır; başka bir Nimbstia kısayoluyla çakışma varsa değişmeden önce gösterilir, her satır varsayılanına döner. Değişiklik anında geçerli olur, yeniden yükleme gerekmez.

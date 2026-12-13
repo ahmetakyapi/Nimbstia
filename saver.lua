@@ -31,15 +31,45 @@ local drift = { x = 0, y = 0 }
 local info = {}
 local STYLE_KEY = "nimbstia.saver.style"
 local IDLE_KEY = "nimbstia.saver.idle"
-local STYLES = { istanbul = true, desktop = true, midnight = true }
+local CLOCK_KEY, HUB_KEY = "nimbstia.saver.clock", "nimbstia.saver.hub"
+local ASSETS = os.getenv("HOME") .. "/.hammerspoon/assets/"
+-- Horizontal and vertical crop anchors keep the subject on portrait and ultrawide displays.
+local ART = {
+  istanbul = {0.20,0.63}, moonsea = {0.28,0.55}, summit = {0.75,0.44}, forest = {0.52,0.6},
+  dunes = {0.70,0.6}, bloom = {0.72,0.57}, silk = {0.5,0.64}, aurora = {0.5,0.51},
+  koi = {0.78,0.70}, nebula = {0.66,0.61},
+}
+local function known(style) return ART[style] or style == "desktop" or style == "midnight" end
+
+function M.clockVisible() return hs.settings.get(CLOCK_KEY) ~= false end
+function M.matchHub() return hs.settings.get(HUB_KEY) == true end
+function M.setClock(v) if type(v) == "boolean" then hs.settings.set(CLOCK_KEY, v) end end
+function M.setMatchHub(v) if type(v) == "boolean" then hs.settings.set(HUB_KEY, v) end end
+
+-- The WebKit gallery asks only for missing thumbnails. Never read a path from a web message.
+function M.previews(ids)
+  local result = {}
+  if type(ids) ~= "table" then return result end
+  for id in pairs(ART) do
+    if ids[id] == true then
+      local file = io.open(ASSETS .. "saver/" .. id .. "-preview.jpg", "rb")
+      if file then
+        local bytes = file:read("*a")
+        file:close()
+        if bytes then result[id] = "data:image/jpeg;base64," .. hs.base64.encode(bytes) end
+      end
+    end
+  end
+  return result
+end
 
 function M.style()
   local s = hs.settings.get(STYLE_KEY)
-  return STYLES[s] and s or "istanbul"
+  return known(s) and s or "istanbul"
 end
 
 function M.chooseStyle(s)
-  if STYLES[s] then hs.settings.set(STYLE_KEY, s) end
+  if known(s) then hs.settings.set(STYLE_KEY, s) end
 end
 
 -- The screen saver and Keep Awake share one systemIdle assertion. Never release
@@ -84,7 +114,7 @@ local function placePicture(c)
   local f = i.f
   local scale = math.max(f.w / i.iw, f.h / i.ih)
   local w, h = i.iw * scale, i.ih * scale
-  c[BG].frame = { x = (f.w - w) / 2, y = (f.h - h) / 2, w = w, h = h }
+  c[BG].frame = { x = (f.w - w) * i.focus[1], y = (f.h - h) * i.focus[2], w = w, h = h }
 end
 
 -- Text frames, shifted by `drift` once a minute so nothing sits still for hours (burn-in).
@@ -108,32 +138,34 @@ local function picture(screen, cache)
       path = url:sub(8):gsub("%%(%x%x)", function(h) return string.char(tonumber(h, 16)) end)
     end
   end
-  local art = os.getenv("HOME") .. "/.hammerspoon/assets/istanbul.jpg"
+  if ART[style] then path = ASSETS .. "saver/" .. style .. ".png" end
+  local art = ASSETS .. "istanbul.jpg"
   for _, file in ipairs({ path or art, art }) do
     if cache[file] == nil then
       local ok, img = pcall(hs.image.imageFromPath, file)
       cache[file] = ok and img or false
     end
-    if cache[file] then return cache[file] end
+    if cache[file] then return cache[file], file == art and ART.istanbul or ART[style] end
   end
 end
 
 local function build(screen, cache)
   local f = screen:fullFrame()
-  local img = picture(screen, cache)
+  local img, focus = picture(screen, cache)
+  local clock = M.clockVisible()
   local sz = img and img:size()
   if not sz or sz.w <= 0 or sz.h <= 0 then img, sz = nil, nil end
   local c = hs.canvas.new(f)
-  info[c] = { f = f, iw = sz and sz.w, ih = sz and sz.h }
+  info[c] = { f = f, focus = focus or ART.istanbul, iw = sz and sz.w, ih = sz and sz.h }
   local shadow = { blurRadius = 24, color = { white = 0, alpha = 0.35 }, offset = { h = -2, w = 0 } }
   c:appendElements(
     img and info[c].iw and { type = "image", image = img, imageScaling = "scaleToFit", imageAlignment = "center" }
       -- no picture (dynamic/aerial wallpaper): a deep macOS-like gradient instead
       or { type = "rectangle", action = "fill", fillGradient = "linear", fillGradientAngle = 60,
         fillGradientColors = { { red = 0.018, green = 0.023, blue = 0.054 }, { red = 0.08, green = 0.11, blue = 0.21 } } },
-    { type = "rectangle", action = "fill", fillColor = { white = 0, alpha = M.style() == "desktop" and 0.22 or 0.04 } },
+    { type = "rectangle", action = "fill", fillColor = { white = 0, alpha = clock and M.style() == "desktop" and 0.22 or 0 } },
     { type = "rectangle", action = "fill", frame = { x = 0, y = 0, w = f.w, h = f.h * 0.55 }, fillGradient = "linear", fillGradientAngle = 90,
-      fillGradientColors = { { white = 0, alpha = 0.38 }, { white = 0, alpha = 0 } } },
+      fillGradientColors = { { white = 0, alpha = clock and 0.38 or 0 }, { white = 0, alpha = 0 } } },
     { type = "text", text = "", textFont = FONT_DATE, textSize = 26, textColor = { white = 1, alpha = 0.88 }, textAlignment = "center", withShadow = true, shadow = shadow },
     { type = "text", text = "", textFont = FONT_CLOCK, textSize = 180, textColor = { white = 1, alpha = 0.96 }, textAlignment = "center", withShadow = true, shadow = shadow }
   )
@@ -167,7 +199,7 @@ local function rebuild()
   local ok, err = pcall(function()
     for _, screen in ipairs(hs.screen.allScreens()) do table.insert(canvases, build(screen, cache)) end
     assert(#canvases > 0, "no screens")
-    tickClock(true)
+    if M.clockVisible() then tickClock(true) end
     each(function(c) c:show(#old == 0 and 0.5 or 0) end)
   end)
   for _, c in ipairs(old) do pcall(function() c:delete() end) end
@@ -216,6 +248,7 @@ function M.start()
 end
 
 local function scheduleClock()
+  if not M.clockVisible() then return end
   clockTimer = hs.timer.doAfter(60 - tonumber(os.date("%S")), function()
     if not M.active then return end
     if tickClock() then

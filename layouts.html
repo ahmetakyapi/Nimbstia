@@ -194,7 +194,7 @@ h2.eyebrow{font-size:13.5px}
 .card{border-radius:22px;padding:8px 8px 15px}
 .card:hover{transform:translateY(-2px)}
 .card.sel{background:var(--sel-bg)}
-.screen{border-radius:15px;box-shadow:inset 0 0 0 1px var(--screen-line),inset 0 1px 0 rgba(255,255,255,.25)}
+.screen{background:linear-gradient(#41359435,#18103245),url("assets/ui/wall.jpg") center/cover;border-radius:15px;box-shadow:inset 0 0 0 1px var(--screen-line),inset 0 1px 0 rgba(255,255,255,.25)}
 .win{border-radius:8px}
 .win .body{background:radial-gradient(90% 70% at 50% 0%,color-mix(in srgb,var(--c) 9%,transparent),transparent 75%)}
 .app-ic{width:26px;height:26px;border-radius:8px;font-size:12.5px;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.12),inset 0 1px 0 rgba(255,255,255,.3),0 4px 8px -3px color-mix(in srgb,var(--c) 75%,transparent)}
@@ -265,13 +265,14 @@ footer kbd+kbd{margin-left:-2px}
 <body>
 <div class="app grain" id="app" data-tool="panestia">
   <header class="command-bar">
-    <span class="tmark" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><g fill="currentColor" fill-opacity=".3" stroke="none"><rect x="9" y="2.5" width="4.5" height="4.5" rx="1.2"/><rect x="9" y="9" width="4.5" height="4.5" rx="1.2"/></g><rect x="2.5" y="2.5" width="4.8" height="11" rx="1.4"/><rect x="9" y="2.5" width="4.5" height="4.5" rx="1.2"/><rect x="9" y="9" width="4.5" height="4.5" rx="1.2"/></svg></span>
+    <img class="tmark" src="assets/ui/panestia.jpg" alt="" draggable="false">
     <strong class="tool-name">Panestia</strong>
-    <label class="query">
+    <div class="query">
       <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="8.5" cy="8.5" r="5.9"/><path d="m13 13 4.6 4.6"/></svg>
       <input id="q" role="combobox" aria-controls="content" aria-expanded="true" aria-label="Düzen veya uygulama ara…" aria-autocomplete="list" placeholder="Düzen veya uygulama ara…" autocomplete="off" spellcheck="false">
       <kbd aria-hidden="true">⌘F</kbd>
-    </label>
+      <button type="button" class="clear-query" aria-label="Aramayı Temizle" title="Aramayı Temizle"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m4 4 8 8M4 12l8-8"/></svg></button>
+    </div>
     <div class="target" id="target"></div>
     <button class="tb" id="theme" type="button"></button>
     <button class="tb" id="closeBtn" type="button" aria-label="Kapat" data-tip="Kapat · Esc"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg></button>
@@ -445,6 +446,7 @@ function move(dir) {
 
 function apply(v = view[sel]) { if (v) post({ action: 'apply', id: v.id }); }
 
+NB.commandBar(input);
 input.addEventListener('input', () => { q = input.value; render(); contentEl.scrollTop = 0; });
 contentEl.addEventListener('mousedown', e => {
   const d = e.target.closest('.adj [data-d]');
@@ -459,6 +461,7 @@ document.addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('mousedown', () => setTimeout(() => input.focus(), 0));
 
 document.addEventListener('keydown', e => {
+  if (e.isComposing || (e.key === 'Enter' && e.target.closest('button'))) return;
   const k = e.key, v = view[sel];
   if (e.metaKey && lower(k) === 'f') { input.focus(); input.select(); }
   else if (e.altKey && (k === 'ArrowLeft' || k === 'ArrowRight')) { if (v?.type === 'layout' && v.adjustable) post({ action: 'ratio', id: v.id, delta: k === 'ArrowLeft' ? -STEP : STEP }); }

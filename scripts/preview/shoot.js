@@ -37,7 +37,8 @@ const PANELS = {
     run: `Shot.begin({w:1440,h:900,hint:false});Shot.setSrc(__desk);setTimeout(()=>Shot.test(${JSON.stringify(WIN)},{objs:${JSON.stringify(OBJS)}}),300);` },
   // hub sub views: the shortcut manager (normal, capturing, conflict) and the battery detail
   'pulstia-solo': { page: 'pulstia', w: D.HUB_WIDTH, h: 920, fit: true, run: `Pulse.open(${JSON.stringify(D.SOLO)});` },
-  'pulstia-saver': { page:'pulstia', w:D.HUB_WIDTH, h:940, fit:true, run:`Pulse.open(${JSON.stringify(D.SOLO)});document.querySelector('[data-act=power][data-id=saver]').click();` },
+  'pulstia-art': { page:'pulstia', w:D.HUB_WIDTH, h:940, fit:true, run:`Pulse.open({...${JSON.stringify(D.SOLO)},power:{style:'aurora',matchHub:true}});` },
+  'pulstia-saver': { page:'pulstia', w:D.HUB_WIDTH, h:980, fit:true, run:`Pulse.open({...${JSON.stringify(D.SOLO)},power:{style:'moonsea',matchHub:true}});document.querySelector('[data-act=power][data-id=saver]').click();` },
   'pulstia-awake': { page:'pulstia', w:D.HUB_WIDTH, h:940, fit:true, run:`Pulse.open({...${JSON.stringify(D.POP)},power:{awakeUntil:Date.now()/1000+2700}});document.querySelector('[data-act=power][data-id=awake]').click();` },
   'pulstia-keys': { page: 'pulstia', w: D.HUB_WIDTH, h: 1080, fit: true, run: `Pulse.open(${JSON.stringify(D.POP)});Pulse.go('keys');` },
   'pulstia-keys-capture': { page: 'pulstia', w: D.HUB_WIDTH, h: 1080, fit: true, run: `Pulse.open(${JSON.stringify(D.POP)});Pulse.go('keys');document.querySelector('[data-act="kcap"][data-id="clipstia"]').click();` },
@@ -126,7 +127,7 @@ const PANELS = {
       await pg.goto('file://' + path.join(ROOT, (P.page || name) + '.html') + (P.query || ''));
       await pg.evaluate(t => { document.documentElement.dataset.theme = t; }, theme);
       // Show daytime and evening in the documentation, irrespective of the build machine's clock.
-      if (name === 'pulstia-saver' || name === 'pulstia-awake') {
+      if (name === 'pulstia-art' || name === 'pulstia-saver' || name === 'pulstia-awake') {
         await pg.clock.setFixedTime(new Date(2026, 11, 12, theme === 'light' ? 10 : 21, 30));
         await pg.evaluate(P.run);
       } else if (name === 'pulstia' || name === 'pulstia-solo') {

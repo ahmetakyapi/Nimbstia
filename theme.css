@@ -8,18 +8,9 @@
    Aurora round (2026-11): the hub's light now reaches every panel.
      surfaces  light is a cool porcelain page with white cards that float on layered soft shadows;
                dark is deep ink (blue-black, never grey and never pure black) lit from above.
-     identity  every tool has its own colour pair (--tool, --tool-deep). <div class="app" data-tool="pastia">
-               gets one soft glow of that colour behind its header corner (--wash), a faint tinted
-               shadow and the header badge (.tmark). Identity is atmosphere only: it never
-               carries state, and it is always a single hue.
-     accent    one sky family for focus, selection and the primary action in every tool, split
-               three ways for contrast: --accent for rings, lines and icons only (never text),
-               --accent-ink for text, --accent-fill for fills under white text. The primary
-               button is deep sky under white text in light and luminous sky under ink in dark.
-     selected  one recipe everywhere: --sel-bg (a soft sky gradient) + 1px --sel-line + --sel-glow. */
-
-@font-face{font-family:"Inter";src:url("assets/fonts/InterVariable.woff2") format("woff2");font-weight:100 900;font-style:normal;font-display:block}
-@font-face{font-family:"Geist Mono";src:url("assets/fonts/GeistMono-Variable.woff2") format("woff2");font-weight:100 900;font-style:normal;font-display:block;unicode-range:U+0000-218F,U+2200-22FF,U+2400-FFFF}
+     identity  matching hues for the application badge, search, selection and main action.
+     accent    --accent for outlines, --accent-ink for text and --accent-fill for solid controls.
+     selected  --sel-bg plus a stroke, keyboard focus and a moving edge for list navigation. */
 
 :root{
   /* type */
@@ -200,6 +191,33 @@
    its own panel as light. --wash paints the aurora (the panel puts it on .app::before), the outer
    halo tints the window shadow, .tmark is the header badge. Nothing here animates. */
 .app{--tool:#0ea5e9;--tool-deep:#0369a1}
+[data-tool=pastia]{--glint:#83c7ff;--tone:#205ccd;--deep:#1746a4}
+[data-tool=panestia]{--glint:#c7adff;--tone:#7141d8;--deep:#5126a9}
+[data-tool=repostia]{--glint:#ffd483;--tone:#ad480b;--deep:#87350d}
+[data-tool=clipstia]{--glint:#78eaa8;--tone:#087246;--deep:#035039}
+[data-tool=lexstia]{--glint:#6ae4dd;--tone:#08726c;--deep:#02534a}
+
+/* Set the colours in component scope, where the dynamic theme and app are both known.
+   Popovers retain the hub palette. Export canvases never read these control colours. */
+:is(.app,body)[data-tool]:not([data-tool=hub]){
+  --accent:var(--tone);--accent-ink:var(--deep);--accent-fill:var(--tone);
+  --accent-soft:color-mix(in srgb,var(--accent) 12%,transparent);
+  --accent-line:color-mix(in srgb,var(--accent) 46%,transparent);
+  --accent-ring:color-mix(in srgb,var(--accent) 76%,transparent);
+  --face:var(--tone);--edge:var(--deep);--on-primary:white;
+  --primary:linear-gradient(155deg,var(--face),var(--edge));
+  --primary-shadow:inset 0 1px 0 #ffffff40,inset 0 0 0 .5px #0002,0 5px 13px -6px color-mix(in srgb,var(--accent) 55%,transparent);
+  --sel-bg:linear-gradient(110deg,color-mix(in srgb,var(--accent) 17%,transparent),color-mix(in srgb,var(--accent) 5%,transparent));
+  --sel-line:var(--accent);--sel-glow:0 7px 20px -14px var(--accent-line);
+  --focus-ring:0 0 0 3px var(--accent-soft)}
+:root[data-theme=dark] :is(.app,body)[data-tool]:not([data-tool=hub]){
+  --accent:var(--glint);--accent-ink:var(--glint);--on-primary:#101721;
+  --face:color-mix(in srgb,var(--glint) 76%,white);--edge:color-mix(in srgb,var(--glint) 78%,var(--tone))}
+@media(prefers-color-scheme:dark){
+  :root:not([data-theme=light]) :is(.app,body)[data-tool]:not([data-tool=hub]){
+    --accent:var(--glint);--accent-ink:var(--glint);--on-primary:#101721;
+    --face:color-mix(in srgb,var(--glint) 76%,white);--edge:color-mix(in srgb,var(--glint) 78%,var(--tone))}
+}
 .app[data-tool="pastia"]{--tool:#3b82f6;--tool-deep:#1d4ed8}
 .app[data-tool="clipstia"]{--tool:#22c55e;--tool-deep:#15803d}
 .app[data-tool="panestia"]{--tool:#8b5cf6;--tool-deep:#6d28d9}
@@ -209,7 +227,8 @@
   /* one hue, one light: a soft glow of the tool's colour behind the header corner, gone by mid-window.
      No second or third colour and nothing along the bottom: several hues around the edge read as a
      rainbow, not as light. */
-  --wash:radial-gradient(64% 56% at 8% -6%,color-mix(in srgb,var(--tool) var(--wash-1),transparent) 0,transparent 72%);
+  --wash:radial-gradient(75% 64% at 6% -12%,color-mix(in srgb,var(--tool) var(--wash-1),transparent),transparent 78%),
+    linear-gradient(146deg,transparent 46%,color-mix(in srgb,var(--tool) 4%,transparent));
   box-shadow:var(--shadow),0 8px 22px -10px color-mix(in srgb,var(--tool) var(--tool-halo),transparent)}
 /* header badge: the tool's glyph on its colour, the same tile the hub shows */
 .tmark{position:relative;flex:none;width:34px;height:34px;border-radius:11px;display:grid;place-items:center;color:#fff;overflow:hidden;
@@ -449,7 +468,14 @@ kbd.hit,.kbd.hit{animation:nb-key var(--dur-2) var(--ease-out);color:var(--accen
 .command-bar .query #q{font:450 15px/1.25 var(--font-ui);letter-spacing:-.012em;width:100%}
 .command-bar .query #q::placeholder{opacity:1;color:var(--faint)}
 .command-bar .query kbd{flex:none}
-.command-bar #q:not(:placeholder-shown)~kbd{display:none}
+.command-bar #q:not(:placeholder-shown)~kbd,.command-bar #q:placeholder-shown~.clear-query{display:none}
+.command-bar .clear-query{border:0;padding:0;display:grid;place-items:center;flex:none;width:24px;height:24px;border-radius:50%;background:var(--chip);color:var(--muted);cursor:pointer}
+.command-bar .clear-query:hover{background:var(--accent-soft);color:var(--accent-ink)}
+.command-bar .clear-query svg{width:14px;height:14px}
+.app[data-tool] .pv-actions{border-bottom:1px solid var(--line)}
+.app[data-tool] .pv-actions .btn:not(.primary):not(.danger):hover,.command-bar .tb:not(#closeBtn):hover{background:var(--accent-soft);color:var(--accent-ink)}
+.app[data-tool] .pv-actions .btn{transition:background .15s,color .15s,transform .2s var(--ease-spring)}
+.app[data-tool] .pv-actions .btn:active{transform:scale(.965)}
 .command-bar .tb{background:color-mix(in srgb,var(--card) 66%,transparent);box-shadow:inset 0 0 0 1px var(--line);height:32px;width:32px}
 .command-bar .tb:hover{background:var(--card);box-shadow:var(--elev-1)}
 .command-bar #theme svg,.hbar .flip svg{animation:nb-turn .32s var(--ease-spring)}
@@ -464,7 +490,13 @@ kbd.hit,.kbd.hit{animation:nb-key var(--dur-2) var(--ease-out);color:var(--accen
 .app[data-tool] .pv-actions .btn.primary:hover .k{transform:translateX(1px) scale(1.06)}
 .app[data-tool] .bar .seg{border-radius:13px;background:var(--chip);box-shadow:inset 0 0 0 1px var(--line);backdrop-filter:none;-webkit-backdrop-filter:none}
 .app[data-tool] .bar .seg :is(.f,.t,.seg-thumb){border-radius:10px}
-.app[data-tool] .bar .seg .seg-thumb{background:var(--card);box-shadow:var(--hairline),var(--rim),0 2px 4px #14264414}
+.app[data-tool] :is(.bar,.tabs) .seg .seg-thumb{
+  background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 11%,var(--card)),var(--card));
+  box-shadow:inset 0 0 0 1px var(--accent-line),var(--rim),0 2px 5px #14264412}
+.app[data-tool] .bar .seg button{background:transparent;border:0;cursor:pointer;text-align:center}
+.app[data-tool] .bar .seg button:focus-visible{outline-offset:-2px}
+.app[data-tool] .bar .seg button:not(.on):hover{background:var(--hover);color:var(--text)}
+.app[data-tool] .bar .seg .on .lb{font-weight:620}
 .app[data-tool] .bar .seg .on{color:var(--text)}
 .app[data-tool] .bar .f.on svg{color:var(--accent-ink)}
 .app[data-tool] .bar .f.on b{background:var(--accent-soft);color:var(--accent-ink)}

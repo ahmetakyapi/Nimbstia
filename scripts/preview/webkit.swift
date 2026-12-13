@@ -11,7 +11,11 @@ let probes: [(String, String, Int, Int, String)] = [
         Pulse.open(d.SOLO);
         if (!document.querySelector('.dial') || document.querySelectorAll('.quick .rt').length !== 4) return false;
         document.querySelector('[data-act=power][data-id=saver]').click();
-        if (!document.querySelector('.scene.istanbul')) return false;
+        if (!document.querySelector('.scene.istanbul') || document.querySelectorAll('.sample').length !== 12) return false;
+        document.querySelector('.sample.koi').click();
+        document.querySelector('[data-act=saverClock]').click();
+        const scene = document.querySelector('.scene.koi.clockless');
+        if (!scene || !getComputedStyle(scene,'::before').backgroundImage.includes('koi-preview.jpg')) return false;
         document.querySelector('[data-act=back]').click();
         document.querySelector('[data-act=power][data-id=awake]').click();
         if (document.querySelectorAll('[data-act=duration]').length !== 4) return false;

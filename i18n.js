@@ -168,6 +168,10 @@
     'Pil Koruması': 'Battery Protection', 'Şimdi Kapat': 'Turn Off Now', 'Süreyi Uygula': 'Apply Duration',
     'Pil sınıra indiğinde normal uyku düzenine dönülür.': 'Normal sleep resumes when the battery reaches this level.',
     'Kapalı kapakta çalışma, sistem kurulumuna bağlıdır.': 'Operation with the lid closed depends on your system setup.',
+    'Ay Işığı': 'Moonlight', 'Kızıl Zirve': 'Alpenglow', 'Kuzey Işıkları': 'Northern Lights',
+    'Koi Bahçesi': 'Koi Garden', 'Sis Ormanı': 'Misty Forest', 'Altın Kumlar': 'Golden Dunes',
+    'Şakayık': 'Peonies', 'İpek': 'Silk', 'Yıldız Tozu': 'Stardust', 'Ana Panelde Göster': 'Show in Hub',
+    'Saati Gizle': 'Hide Clock', 'Saati Göster': 'Show Clock', 'Önceki Görsel': 'Previous Scene', 'Sonraki Görsel': 'Next Scene',
     'İstanbul': 'Istanbul', 'Gece Mavisi': 'Midnight', 'Masaüstü': 'Desktop', 'Şimdi Başlat': 'Start Now',
     'Başlatınca masaüstü resmin gösterilir.': 'Uses your desktop wallpaper when started.',
     'Ekranı kilitlemez. Çıkmak için bir tuşa bas veya tıkla.': 'The screen stays unlocked. Press any key or click to exit.',
@@ -215,6 +219,8 @@
     // hub: CPU gauge and its detail
     'İşlemci': 'CPU', 'İşlemci Kullanımı': 'CPU Usage', 'Neyin ne kadar işlemci kullandığını gör': 'See what uses the CPU',
     // hub: VPN card
+    'Durum Belirsiz': 'Unverified', 'Doğrulanıyor…': 'Verifying…',
+    'Sunucu': 'Server', 'Rota Farklı': 'Other Route', 'Rota Belirsiz': 'Route Unknown',
     'Gecikme': 'Latency', 'Çok İyi': 'Excellent', 'İyi': 'Good', 'Yavaş': 'Slow',
     "Etkinlik İzleyicisi'nde Aç": 'Open in Activity Monitor', 'Çalışıyor': 'Running', 'Boşta': 'Idle',
     "claude.ai'de aç": 'Open on claude.ai', 'Claude Oturumları': 'Claude Sessions', 'Açık oturum yok.': 'No open sessions.',

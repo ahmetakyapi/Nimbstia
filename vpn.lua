@@ -1,6 +1,5 @@
 -- VPN clients the hub's Connect / Disconnect button can drive (config: devCheck.vpn = { client, service, profile }).
--- Connection STATE never comes from here: status.lua checks the route to devCheck.host and a TCP connect, so the
--- card is right whichever app made the tunnel. This module only answers "what does the button do".
+-- The service, the route and the TCP target are distinct signals. A failed lookup is not a disconnect.
 --   forticlient            FortiTray's own "Connect to <profile>" item (status.lua, it holds the saved login)
 --   wireguard/openvpn/system  scutil --nc start|stop "<service>" (status.lua's existing path)
 --   tailscale              the CLI inside Tailscale.app: up / down (uses the signed-in account)
@@ -10,6 +9,28 @@
 -- `python3 bin/setup.py detect` lists the clients and service names on a Mac.
 local M = {}
 local Keep = require("keep")
+
+-- Called once both service status and route are from the same check. nil means
+-- unknown: keep the last confirmed state without announcing a transition.
+function M.link(status, iface, hasService)
+  local tunnel = iface and (iface:match("^utun%d+$") or iface:match("^ppp%d+$")
+    or iface:match("^ipsec%d+$") or iface:match("^tun%d+$") or iface:match("^tap%d+$"))
+  if status == "Connected" then
+    if not iface then return true, "Rota Belirsiz" end
+    if not tunnel then return true, "Rota Farklı" end
+    return true
+  end
+  if status == "Connecting" or status == "Disconnecting" or status == "Reasserting" then
+    return nil, "Doğrulanıyor…"
+  end
+  if status == "Disconnected" then
+    if tunnel then return nil, "Durum Belirsiz" end
+    return false
+  end
+  if tunnel then return true end
+  if not iface or hasService then return nil, "Durum Belirsiz" end
+  return false
+end
 
 local APPS = {
   forticlient = { name = "FortiClient", bid = "com.fortinet.FortiClient" },

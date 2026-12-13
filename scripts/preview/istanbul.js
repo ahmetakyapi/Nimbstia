@@ -1,4 +1,4 @@
-// Regenerate the local artwork for the native screen saver. All randomness is seeded.
+// Regenerate the legacy fallback used when the native saver cannot open an image. All randomness is seeded.
 // The top centre stays clear for the clock. The app loads a still image, never a browser.
 const {chromium} = require('playwright');
 const path = require('node:path');
