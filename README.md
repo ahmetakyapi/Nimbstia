@@ -35,7 +35,7 @@
 
 **Why.** A few everyday moves cost too many clicks on macOS: finding what you copied an hour ago, putting two windows side by side, grabbing a marked-up screenshot, jumping into the right repository. Nimbstia turns each one into a single shortcut and a panel that gets out of your way.
 
-- **Native and light** — plain Lua and small HTML panels inside [Hammerspoon](https://www.hammerspoon.org). No Electron, idle CPU ~0 %, memory stays flat (≈ 140 MB after ten screenshots).
+- **Native and light** — plain Lua and small HTML panels inside [Hammerspoon](https://www.hammerspoon.org). Tool panels load on demand. Full-size screen saver art stays on local disk.
 - **Private by default** — everything stays on your Mac. Password-manager copies are never recorded.
 - **Calm by design** — one shared design system (`theme.css`): bright neutral surfaces, colour only where it means something, native system type with Inter bundled offline, real light and dark themes with a one-click switch, only the hints you need.
 
@@ -43,18 +43,18 @@
 
 ## Nimbstia — the hub
 
-Click the N in the menu bar to check your VPN, local servers, Claude usage and running sessions. [Watch the 14-second tour](assets/screens/pulstia-demo.mp4).
+Click the N in the menu bar to check your VPN, local servers, Claude usage and running sessions. [Watch the 17-second tour](assets/screens/pulstia-demo.mp4).
 
 <p align="center">
   <img src="assets/screens/popover-dark.png" width="360" alt="Nimbstia status popover">
 </p>
 
-- **Connection** — VPN + TCP check to your host every 30 s and right after wake or a network change; a chart shows the last 24 consecutive successful checks. Choose `none` as the VPN client for a TCP-only check.
+- **Connection** — VPN + TCP check to your host every 30 s and right after wake or a network change; a chart shows the last 24 consecutive successful checks. A disconnect alert requires two negative checks at least three seconds apart. The card separates server reachability from VPN status. Choose `none` as the VPN client for a TCP-only check.
 - **Claude usage** — a dial for a single full-width limit or bars for comparing usage, reset time and open sessions (opens the session on claude.ai), read from the files Claude Code keeps locally.
 - **Dev servers** — recognised local servers with ports and project folders. Open one in the browser or confirm a stop. The hub rechecks the process ID, command and listening socket before sending the stop signal.
 - **Quick Actions** — Click anywhere on a card to toggle the microphone <kbd>Ctrl</kbd> <kbd>Opt</kbd> <kbd>M</kbd> or Always Awake <kbd>Ctrl</kbd> <kbd>Opt</kbd> <kbd>K</kbd>. The calendar icon controls meeting alerts.
 - **Always Awake** — Use the clock icon for 30 minutes, 1 hour, 2 hours or no timer. The configured `awakeMaxHours` cap and battery floor still apply. Reloading preserves the deadline.
-- **Screen Saver** — Click the card to start. Use the settings icon to choose Istanbul, Midnight or Desktop and an optional idle delay. Automatic start is off by default. Your selection overrides `saverIdleMinutes` until you reset it. Press a key or click to exit. The screen stays unlocked. Use Lock Screen to secure the Mac.
+- **Screen Saver** — Click the card to start. Open the [gallery](assets/screens/pulstia-saver-light.png) for Istanbul, nine nature and art scenes, Midnight or Desktop. Use the arrow keys to browse and **Hide Clock** to remove the date and time. **Show in Hub** brings any of the nine new scenes to the [header](assets/screens/pulstia-art-dark.png). Otherwise the Bosphorus panorama follows local time. Choose an optional idle delay below the gallery. Automatic start is off by default. Your selection overrides `saverIdleMinutes` until you reset it. Press a key or click to exit. The screen stays unlocked. Use Lock Screen to secure the Mac.
 - **System** — CPU and memory (tap either for the apps using it), battery and free disk at a glance.
 - **Battery** — tap the battery tile: which apps are drawing the most energy right now, how long the Mac has been up and since its last wake, time on battery since you unplugged, charge cycles, health and the charger's wattage.
 - **Shortcuts** — every shortcut in one searchable list, grouped by tools, windows, apps and system. Click a row and press the new keys to reassign it; a clash with another Nimbstia shortcut is shown before anything changes, and each row resets to its default. Changes apply at once, no reload.

@@ -5,12 +5,17 @@ const {POP,SOLO,BATT,HUB_WIDTH} = require('./demo');
 const read = file => fs.readFileSync(path.join(__dirname, '../..', file));
 const inline = (file, mime) => 'data:' + mime + ';base64,' + read(file).toString('base64');
 const theme = read('theme.css').toString().replace(/assets\/fonts\/[\w.-]+\.woff2/g, f => inline(f,'font/woff2'));
+const gallery = {};
+for (const file of fs.readdirSync(path.join(__dirname,'../../assets/saver'))) {
+  if (file.endsWith('-preview.jpg')) gallery[file.split('-')[0]]=inline('assets/saver/'+file,'image/jpeg');
+}
 const out = path.join(__dirname,'out','Nimbstia.html');
 
 function preview(demo) {
   const pick = document.getElementById('preset');
   const notice = document.getElementById('notice');
   const overlay = document.getElementById('simulated');
+  const galleryStyle = id => window.NB_GALLERY[id] ? 'var(--scene-'+id+')' : '';
   let prefs = {style:'istanbul',idle:0}, model, timeout;
   function size() {
     const z = Math.min(1,innerWidth/demo.width);
@@ -49,6 +54,8 @@ function preview(demo) {
     if(m.action==='toggleTheme')model.theme=model.theme==='light'?'dark':'light';
     else if(m.action==='toggle' && m.id==='saver'){
       overlay.className='scene '+prefs.style;
+      overlay.classList.toggle('clockless',prefs.clock===false);
+      overlay.style.setProperty('--art',galleryStyle(prefs.style));
       overlay.querySelector('time').textContent=new Date().toTimeString().slice(0,5);
       overlay.querySelector('small').textContent=new Date().toLocaleDateString('tr-TR',{weekday:'long',day:'numeric',month:'long'});
       overlay.hidden=false;
@@ -61,6 +68,8 @@ function preview(demo) {
       model.awakeSince=Date.now()/1000;
       model.power.awakeUntil=m.minutes ? model.awakeSince+m.minutes*60 : null;
     }else if(m.action==='saverStyle')prefs.style=model.power.style=m.style;
+    else if(m.action==='saverClock')prefs.clock=model.power.clock=m.enabled;
+    else if(m.action==='saverHub')prefs.matchHub=model.power.matchHub=m.enabled;
     else if(m.action==='saverIdle')prefs.idle=model.power.idle=Math.max(m.minutes,0);
     else if(m.action==='battery')return Pulse.setBattery({...demo.battery,...model.system.battery});
     else if(m.action==='procs'){
@@ -91,6 +100,7 @@ body{margin:auto;background:none}
 #simulated{position:fixed;inset:0;color:white;z-index:15;background-color:#060c1b;text-align:center;padding-top:12vh;isolation:isolate}
 #simulated time{display:block;font-size:min(16vw,18vh);font-weight:600;line-height:1.1}
 #simulated small{font-size:clamp(16px,2.4vh,40px)}
+#simulated.clockless :is(time,small){display:none}
 #simulated .hint{position:absolute;bottom:4%;left:0;right:0;opacity:.84}
 #simulated:not([hidden]){animation:nb-rise .45s var(--ease-out) both}
 `;
@@ -99,7 +109,8 @@ const page = read('pulstia.html').toString()
   .replace('<link rel="stylesheet" href="theme.css">',()=>'<style>'+theme+'</style>')
   .replace(/<script src="(motion|i18n)\.js"><\/script>/g,(_,name)=>'<script>'+read(name+'.js')+'</script>')
   .replace('</head>',()=>'<style>'+style+'</style></head>')
-  .replace('assets/istanbul-preview.jpg',()=>inline('assets/istanbul-preview.jpg','image/jpeg'))
+  .replace(/assets\/ui\/[a-z]+\.jpg/g,file=>inline(file,'image/jpeg'))
+  .replace('</head>',()=>'<script>window.NB_GALLERY='+JSON.stringify(gallery)+'</script></head>')
   .replace('<body>',`<body><nav id="demo-nav"><b>Nimbstia · Önizleme</b><select id="preset" aria-label="Senaryo"><option value="solo">Kişisel</option><option value="work">Geliştirici</option></select><button id="replay">Tekrar Oynat</button></nav>`)
   .replace(/const post = m => .+/, 'const post = m => window.simulate?.(m);')
   .replace('</body>',()=>`<div id="notice" role="status" hidden></div><div id="simulated" hidden><small></small><time></time><div class="hint">Önizleme · Çıkmak için tıkla</div></div>

@@ -60,7 +60,7 @@ end
 assert(saver.style()=="istanbul")
 saver.chooseStyle("untrusted")
 saver.start()
-assert(#images==1 and images[1]:match("assets/istanbul.jpg$") and canvas[5].text:match("^%d%d:%d%d$"))
+assert(#images==1 and images[1]:match("assets/saver/istanbul%.png$") and canvas[5].text:match("^%d%d:%d%d$"))
 status.toggleAwake(30)
 assert(holds.displayIdle and holds.systemIdle and settings[endKey]==now+1800)
 input.fire(event("keyDown"))
@@ -152,3 +152,38 @@ assert(holds.systemIdle)
 saver.stop()
 assert(not holds.systemIdle)
 print("Idle rules, locked display and stale task cancellation OK")
+
+assert(saver.clockVisible() and not saver.matchHub())
+saver.setClock(false)
+saver.setMatchHub(true)
+saver.setClock("true")
+saver.setMatchHub(0)
+assert(not saver.clockVisible() and saver.matchHub())
+local vertical = {fullFrame=function() return {x=0,y=0,w=900,h=1600} end}
+displays = {screen,vertical}
+local open = io.open
+io.open = function(file, mode)
+  return open((file:gsub("^.*/%.hammerspoon/", "")),mode)
+end
+hs.base64 = {encode=function(bytes) assert(bytes:sub(1,2)=="\255\216"); return "jpeg" end}
+assert(not next(saver.previews({["../config.local.lua"]=true, desktop=true})))
+for _,id in ipairs({"istanbul","summit","moonsea","dunes","silk","nebula","aurora","forest","bloom","koi"}) do
+  saver.chooseStyle(id)
+  saver.chooseStyle("../secrets")
+  assert(saver.style()==id)
+  local previews = saver.previews({[id]=true})
+  assert(previews[id]=="data:image/jpeg;base64,jpeg")
+  local count, ticks = #images, #timers
+  saver.start()
+  assert(saver.active and #images==count+1 and images[#images]:match("assets/saver/"..id.."%.png$"))
+  assert(canvas[4].text=="" and canvas[5].text=="" and canvas[3].fillGradientColors[1].alpha==0)
+  assert(#timers==ticks+1 and timers[#timers].interval==3)
+  local frame = canvas[1].frame
+  assert(frame.h==1600 and frame.x<=0 and frame.x+frame.w>=900)
+  if id=="summit" then assert(frame.x < -1200) end
+  saver.stop()
+end
+io.open = open
+saver.setClock(true)
+assert(saver.clockVisible())
+print("Gallery settings, safe local previews, portrait crop, per-display cache and hidden clock OK")

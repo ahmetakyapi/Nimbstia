@@ -619,32 +619,15 @@ button.ss:hover .go{color:var(--text);transform:translate(2px,-2px)}
 .eb i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#ffcd66,#e9912b);transform-origin:left;animation:grow var(--dur-4) var(--ease-out) both}
 .ev{font-size:12.5px;font-weight:650;text-align:right;font-variant-numeric:tabular-nums}
 .scroll.still .bbar i,.scroll.still .eb i{animation:none!important}
-/* Waterfront. Four local-time palettes. The illustration sits behind the controls, while
-   the far bank, sun and ferry each settle once, without any work at rest. */
-.hero{position:relative;isolation:isolate;margin:0 -16px;overflow:hidden;
-  --zenith:#2e6485;--horizon:#b0e7f4;--sun:#fff6d7;--sea:#4ba2c7;--shore:#275d83;--bridge:#234964;
-  background:linear-gradient(180deg,var(--zenith),var(--horizon) 80%);color:white}
-.hero[data-hour=dawn]{--zenith:#695fa1;--horizon:#ffd5a5;--sun:#fff8da;--sea:#b9819c;--shore:#775d89;--bridge:#473b60}
-.hero[data-hour=dusk]{--zenith:#644576;--horizon:#ffb36c;--sun:#ffe4a2;--sea:#ae6681;--shore:#77445d;--bridge:#432940}
-.hero[data-hour=night]{--zenith:#0e1c42;--horizon:#4579ad;--sun:#fff4ce;--sea:#1e426a;--shore:#1a3459;--bridge:#102339}
-.skyline,.hero::after{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-2}
-.hero::after{content:"";z-index:-1;background:linear-gradient(90deg,#081932a8,#08193250 26%,transparent 44%,transparent 58%,#0a18364d 76%,#0a18369e),linear-gradient(0deg,#081a3326,transparent 70%)}
-.hero .sun{position:absolute;z-index:-3;left:53.75%;top:31%;width:32px;height:32px;margin:-16px;border-radius:50%;background:var(--sun);
-  box-shadow:0 0 16px 5px color-mix(in srgb,var(--sun) 38%,transparent),0 0 48px 17px color-mix(in srgb,var(--sun) 42%,transparent)}
-.skyline .stars,.skyline .lights,.skyline .meteor{opacity:0}
-.skyline .haze{opacity:.23}
-[data-hour=night] .haze{opacity:0}
-.app.show .scroll:not(.still) [data-hour=night] .meteor{animation:shooting-star .82s .18s both}
-.scroll:not(.still) .reflection{animation:ripple .89s var(--ease-out) .15s both}
-.scroll:not(.still) .birds{animation:flock 1.05s var(--ease-out) both}
-.hero:hover .ferry path:last-child{animation:wake .9s ease-out}
-@keyframes shooting-star{from{opacity:0;transform:translate(55px,-26px)}35%{opacity:.96}to{opacity:0;transform:translate(-55px,26px)}}
-@keyframes ripple{from{opacity:0;transform:translateY(7px)}}
-@keyframes flock{from{transform:translate(-14px,5px)}}
-@keyframes wake{50%{opacity:0;transform:translateX(-8px)}}
-[data-hour=night] .stars,[data-hour=night] .lights,[data-hour=dusk] .lights{opacity:1}
-.skyline .birds{opacity:.75}
-[data-hour=night] .birds{opacity:0}
+/* Leave the centre of the panorama clear. Contrast is local to each column. */
+.hero{position:relative;isolation:isolate;margin:0 -16px;overflow:hidden;background:#112748;color:white;--coast:url("assets/ui/day.jpg")}
+.hero[data-hour=dawn],.hero[data-hour=dusk]{--coast:url("assets/ui/dusk.jpg")}
+.hero[data-hour=night]{--coast:url("assets/ui/night.jpg")}
+.hero::before,.hero::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:-2}
+.hero::before{background:var(--art,var(--coast)) center var(--crop,50%)/cover}
+.hero::after{z-index:-1;background:linear-gradient(90deg,#05132bd4,#05132b84 24%,transparent 44%,transparent 59%,#08193380 79%,#06132bbd),linear-gradient(0deg,#03172e54,transparent 32%,transparent 80%,#04132d38)}
+.app.show .scroll:not(.still) .hero::before{animation:landscape-in .88s var(--ease-out)}
+@keyframes landscape-in{from{opacity:.68;transform:scale(1.046)}}
 .app .hero{padding:18px 22px 56px;gap:25px}
 .app.tight .hero{padding:16px 21px 46px;gap:18px}
 .app.tighter .hero{padding:14px 20px 34px;gap:14px}
@@ -658,7 +641,7 @@ button.ss:hover .go{color:var(--text);transform:translate(2px,-2px)}
 .app .hero .hgreet small{color:#f2f8ff;font-weight:520;font-size:13.5px;text-shadow:0 1px 4px #11234455}
 .app .hero .hclock{font-size:44px;font-weight:500;letter-spacing:-.045em}
 .app .hero .hclock i{animation:none;opacity:.76;top:-2px}
-.app .hero .hbar :is(.ib,.hstat){color:white;background:#0b1d3f47;box-shadow:inset 0 0 0 .75px #ffffff36,0 1px 2px #0b153114;backdrop-filter:none;-webkit-backdrop-filter:none}
+.app .hero .hbar :is(.ib,.hstat){color:white;background:#07183288;box-shadow:inset 0 0 0 .75px #ffffff36,0 1px 2px #0b153114;backdrop-filter:none;-webkit-backdrop-filter:none}
 .app .hero .hbar .hstat{font-weight:540;font-size:12px;max-width:56%}
 .hstat.ok{--hs:#69f7bd}
 .hstat.warn{--hs:#ffcf71}
@@ -683,11 +666,15 @@ button.ss:hover .go{color:var(--text);transform:translate(2px,-2px)}
 .w.claude .cbt{color:var(--muted);font-size:12.5px}
 .w.claude .cbm{height:7px}
 .w.claude .cbx{font-size:11.5px}
-.w.claude.featured{position:relative;--brand:#e88157;padding:22px 23px;min-height:172px;
+.w.claude.featured{position:relative;isolation:isolate;--brand:#e88157;padding:22px 23px;min-height:172px;
   background:radial-gradient(ellipse 54% 145% at 87% 48%,color-mix(in srgb,var(--brand) 14%,transparent),transparent),var(--card)}
-.w.featured .threads{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;color:var(--brand);opacity:.4;z-index:0}
-.scroll:not(.still) .threads{animation:unfold .82s var(--ease-out) both}
-@keyframes unfold{from{opacity:0;transform:translate(34px,12px)}}
+.w.featured::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;opacity:.72;
+  background:url("assets/ui/copper.jpg") center/cover;mask-image:linear-gradient(105deg,transparent 27%,#000 78%);-webkit-mask-image:linear-gradient(105deg,transparent 27%,#000 78%)}
+:root[data-theme=light] .w.featured::before{opacity:.51;filter:invert(1) hue-rotate(180deg)}
+@media (prefers-color-scheme:light){:root:not([data-theme=dark]) .w.featured::before{opacity:.51;filter:invert(1) hue-rotate(180deg)}}
+.scroll:not(.still) .w.featured::before{animation:unfold .76s var(--ease-out)}
+@keyframes unfold{from{transform:translateX(24px);opacity:0}}
+.dial::before{content:"";position:absolute;inset:13px;background:color-mix(in srgb,var(--card) 82%,transparent);border-radius:50%;z-index:-1}
 .featured:hover .dial svg{transform:scale(1.035)}
 .dial svg{transition:transform .32s var(--ease-spring)}
 .dial .arc{filter:drop-shadow(0 2px 4px #e5845033)}
@@ -715,12 +702,17 @@ button.ss:hover .go{color:var(--text);transform:translate(2px,-2px)}
 .w.tools .tw{margin:0}
 .w.tools .ti{padding:2px 0 0;gap:0}
 .w.tools .ti .ico{height:48px;width:48px;border-radius:14px;margin:0 0 9px;transition:transform .28s var(--ease-spring),box-shadow .24s var(--ease-out)}
-.w.tools .ti .ico svg{width:26px;height:26px}
+.w.tools .ti .ico{background:var(--art) center/cover}
+.ti[data-id=clip]{--art:url("assets/ui/pastia.jpg")}
+.ti[data-id=shot]{--art:url("assets/ui/clipstia.jpg")}
+.ti[data-id=layout]{--art:url("assets/ui/panestia.jpg")}
+.ti[data-id=repo]{--art:url("assets/ui/repostia.jpg")}
+.ti[data-id=text]{--art:url("assets/ui/lexstia.jpg")}
 .w.tools .ti{cursor:pointer}
 .w.tools .ti .ico{overflow:hidden}
 .w.tools .ti .ico::after{content:"";position:absolute;inset:-25%;background:linear-gradient(108deg,transparent 34%,#ffffff5e 47%,transparent 61%);transform:translateX(-84%);pointer-events:none}
 .w.tools .ti:is(:hover,:focus-visible) .ico::after{animation:gloss .52s var(--ease-out)}
-.w.tools .ti:is(:hover,:focus-visible) svg{animation:nb-pop .37s var(--ease-spring)}
+
 @keyframes gloss{to{transform:translateX(84%)}}
 .app.tight .tools{padding-block:12px}
 .app.tighter .tools .ti .ico{height:44px;width:44px;margin-bottom:7px}
@@ -829,20 +821,40 @@ button.ss:hover .go{color:var(--text);transform:translate(2px,-2px)}
 .power-actions button:disabled{opacity:.5}
 .power .power-art{overflow:hidden;isolation:isolate;position:relative;border-radius:20px;box-shadow:var(--rim),var(--elev-1)}
 .power-art.awake{padding:23px;display:flex;flex-direction:column;gap:7px;background:radial-gradient(ellipse at 96% 120%,#df7247,#62334a 42%,#1d223d 82%);color:#fff}
-.power-art.awake>svg{position:absolute;width:200px;right:0;bottom:0;z-index:-1}
+.power-art.awake::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#160f23b8,transparent 72%),url("assets/ui/coffee.jpg") center/cover;z-index:-1}
+.scroll:not(.still) .power-art.awake::before{animation:landscape-in .8s var(--ease-out)}
 .power-art.awake b{font-size:14px;font-weight:550}
 .power-art.awake strong{font:630 32px/1.2 var(--font-display);letter-spacing:-.04em;font-variant-numeric:tabular-nums}
 .power-art.awake small{font-size:12.5px;color:#ffeece}
-.power-art .steam{stroke-dasharray:24;stroke-dashoffset:0}
-.scroll:not(.still) .power-art .steam{animation:coffee .86s var(--ease-out)}
-@keyframes coffee{from{opacity:0;stroke-dashoffset:24;transform:translateY(7px)}}
 .power-art.scene{aspect-ratio:16/9;color:white;text-align:center;background:linear-gradient(145deg,#050815,#152135);display:flex;flex-direction:column;align-items:center;padding-top:6.4%;text-shadow:0 3px 16px #060e314f}
 .scene time{font:650 51px/1.12 var(--font-display);font-variant-numeric:tabular-nums;letter-spacing:-.045em}
 .scene small{font-size:12px;font-weight:550}
-.scene.istanbul::before{content:"";position:absolute;inset:0;background:linear-gradient(#0003,transparent 55%),url("assets/istanbul-preview.jpg") center/cover;z-index:-1}
-.scroll:not(.still) .scene.istanbul::before{animation:scene-in .84s var(--ease-out)}
-@keyframes scene-in{from{transform:scale(1.055);opacity:.3}}
-.scene.desktop{background:linear-gradient(155deg,#122d4e,#2b6b8a 56%,#614798)}
+.scene::before,.sample::before{content:"";position:absolute;inset:0;background:var(--art,none) center/cover;z-index:-2}
+.scene:not(.clockless)::after{content:"";position:absolute;inset:0;background:linear-gradient(#0006,transparent 55%);pointer-events:none;z-index:-1}
+.scene.clockless :is(time,small){display:none}
+.scroll:not(.still) .scene::before{animation:landscape-in .66s var(--ease-out)}
+.scene.desktop,.sample.desktop{--art:linear-gradient(155deg,#122d4e,#2b6b8a 56%,#614798)}
+.scene.midnight,.sample.midnight{--art:linear-gradient(145deg,#050815,#152135)}
+.vhead .clock-choice{display:flex;align-items:center;gap:6px;margin-left:auto;font-weight:550;padding:7px 11px;color:var(--text);background:var(--ctl);font-size:12px;border-radius:14px;cursor:pointer}
+.clock-choice svg{width:16px;height:16px}
+.scene .nav{position:absolute;top:calc(50% - 16px);border-radius:50%;display:grid;place-items:center;cursor:pointer;color:white;background:#07152c69;box-shadow:inset 0 0 0 1px #ffffff30;width:32px;height:32px}
+.scene .nav:hover{background:#07152caf}
+.scene .nav svg{width:16px;height:16px}
+.scene .prev{left:12px}.scene .next{right:12px}.scene .next svg{transform:rotate(180deg)}
+.power .gallery{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:14px}
+.sample{cursor:pointer;position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:end;justify-content:center;min-height:67px;border-radius:12px;color:white;background:#122038;font:590 11.5px/1.2 var(--font-ui);padding:0 3px 8px;text-shadow:0 1px 4px #0009;box-shadow:inset 0 0 0 1px #ffffff1c}
+.sample::before{transition:transform .34s var(--ease-out)}
+.sample:hover::before{transform:scale(1.09)}
+.sample::after{position:absolute;inset:0;content:"";background:linear-gradient(transparent 30%,#040816e6);z-index:-1}
+.sample[aria-pressed=true]{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--tint)}
+.sample i,.use-art i{display:grid;place-items:center;width:17px;height:17px;background:#fff;color:#31278f;border-radius:50%}
+.sample i{position:absolute;top:6px;right:6px}
+.sample i svg,.use-art svg{width:12px;height:12px}
+.sample>svg{position:absolute;top:13px;width:20px;height:20px}
+.power .line-head .use-art{display:flex;align-items:center;gap:6px;color:var(--text);padding:4px}
+.use-art i{background:var(--ctl);box-shadow:inset 0 0 0 1px var(--line2)}
+.use-art[aria-pressed=true] i{background:#6559df;color:white}
+.use-art[aria-pressed=false] svg{visibility:hidden}
 .scene.desktop span{margin-top:auto;padding:0 15px 16px;font-size:12px}
 .power .line-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .power .line-head button{font-size:12px;color:var(--accent-ink);font-weight:560;cursor:pointer}
@@ -895,7 +907,6 @@ const ICONS = {
 const TOOL_COLOR = { clip: '#3b82f6', shot: '#22c55e', layout: '#8b5cf6', repo: '#f59e0b', text: '#14b8a6' };
 ICONS.lock = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="10" height="7" rx="2" fill="currentColor" fill-opacity=".28"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>';
 ICONS.moonf = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13 9.4A5.6 5.6 0 0 1 6.6 3a5.6 5.6 0 1 0 6.4 6.4z" fill="currentColor" fill-opacity=".28"/></svg>';
-const TOOL_ICON = { clip: 'clip', shot: 'shot', layout: 'layout', repo: 'repo', text: 'text' };
 const W_ICON = {
   spark: `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${Array.from({length:12},(_,i)=>`<path transform="rotate(${i*30-9} 12 12)" d="M11.55 12 10.7 ${i%3 ? 2 : .8}l2.4-.3L12.6 12Z"/>`).join('')}</svg>`,
   grid: '<svg viewBox="0 0 16 16" fill="currentColor"><rect x="2" y="2" width="5" height="5" rx="1.5"/><rect x="9" y="2" width="5" height="5" rx="1.5"/><rect x="2" y="9" width="5" height="5" rx="1.5"/><rect x="9" y="9" width="5" height="5" rx="1.5" opacity=".6"/></svg>',
@@ -952,12 +963,6 @@ const pctAfter = () => document.documentElement.lang === 'en';
 const limTone = p => p >= 90 ? 'bad' : p >= 70 ? 'warn' : '';
 const today = () => { const s = new Date().toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long' }); return s.charAt(0).toLocaleUpperCase('tr') + s.slice(1); };
 // Widget header: small coloured glyph + name, optional right side.
-// A static guilloché pattern for the Claude card. The paths are decorative, not usage data.
-const filaments = `<svg class="threads" viewBox="0 0 480 172" preserveAspectRatio="none" aria-hidden="true">
-  <defs><linearGradient id="filament"><stop stop-color="currentColor" stop-opacity="0"/><stop offset=".5" stop-color="currentColor"/><stop offset=".79" stop-color="currentColor" stop-opacity=".12"/><stop offset="1" stop-color="currentColor" stop-opacity=".7"/></linearGradient></defs>
-  <g stroke="url(#filament)" fill="none" stroke-width=".72">${Array.from({length:23},(_,i) =>
-    `<path d="M68 ${190-i*2.3}C179 ${122+i*2.2} 226 ${194-i*4.1} 302 ${83+i*2.8}S439 ${41-i*4.2} 494 ${79-i*2.9}"/>`).join('')}</g>
-</svg>`;
 // A single limit has space for a dedicated gauge and the full reset date.
 function claudeDial(l, percent, label) {
   const title = l.label === 'Haftalık Limit' ? 'Haftalık Kullanım' : l.label === 'Oturum Limiti' ? 'Oturum Kullanımı' : l.label;
@@ -980,47 +985,6 @@ const wh = (icon, label, right, color) => `<div class="wh"><span class="wi"${col
 
 let updAuto = false; // folded by render() because the full card would not fit this screen
 let updFolded = false; // "Sonra": the update card folds to one row until the hub reloads
-// Hand-drawn, offline header. All geometry stays local to the 480 × 140 artboard.
-const waterfront = `<svg class="skyline" viewBox="0 0 480 140" preserveAspectRatio="none" aria-hidden="true">
-  <defs>
-    <linearGradient id="tail"><stop stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
-    <linearGradient id="light-path"><stop stop-color="#ffcc8c" stop-opacity="0"/><stop offset=".5" stop-color="#fff4c1"/><stop offset="1" stop-color="#ffcc8c" stop-opacity="0"/></linearGradient>
-    <linearGradient id="water" x2="0" y2="1"><stop stop-color="var(--sea)"/><stop offset="1" stop-color="var(--bridge)"/></linearGradient>
-    <pattern id="city" width="28" height="7" patternUnits="userSpaceOnUse"><path d="M1 4h2m1-1h1m6 2h2m1-2h3m4 1h1m3-2h2" stroke="#ffdb92" stroke-width=".9"/></pattern>
-  </defs>
-  <g class="stars" fill="#edfaff"><circle cx="177" cy="18" r="1"/><circle cx="218" cy="44" r=".8"/><circle cx="349" cy="17" r=".9"/><circle cx="294" cy="32" r=".7"/><circle cx="322" cy="44" r="1"/><circle cx="197" cy="33" r=".65"/><circle cx="233" cy="12" r=".8"/><circle cx="270" cy="22" r=".5"/><path d="m314 9 1 3 3 1-3 1-1 3-1-3-3-1 3-1z"/></g>
-  <g class="stars" fill="#ebfaff">
-    <path d="m161 35 .65 2.4 2.4.6-2.4.65-.65 2.35-.65-2.35-2.35-.65 2.35-.6Z"/>
-    <path class="meteor" d="M285 5 252 21 254 19Z" fill="url(#tail)"/>
-    <path d="M172 43h1m11-34h1m14 9h1m12 15h1m10-13h1m39 4h1m10 5h1m14 8h1m32-20h1m17 7h1m-46 23h1m59 1h1m-125 15h1" stroke="#edf9ff" stroke-linecap="round" opacity=".65"/>
-  </g>
-  <g class="haze" fill="white"><path d="M140 54h45q-1-5-10-4-4-10-17-1-9-1-18 5Zm178-12h49q-4-5-13-4-9-8-18 0-10-2-18 4Z"/></g>
-  <g class="birds" stroke="var(--bridge)" stroke-width="1.35" stroke-linecap="round" fill="none"><path d="M204 33q4-2 7 2 2-5 7-5m-29 12q4-1 6 2 1-4 5-4m28-19q3-1 5 2 2-3 5-3"/></g>
-  <g class="far-bank" fill="var(--shore)"><path opacity=".45" d="M0 82Q80 59 147 82C197 78 244 109 300 83S388 54 480 85V122H0Z"/>
-    <path opacity=".78" d="M0 80 56 99 94 88 148 98 155 95 163 96 180 90 186 91 189 87 203 92 230 99 243 95 274 99 312 93 351 83 412 88 480 82V115H0Z"/>
-    <path fill="var(--bridge)" d="M0 87 104 101 156 98v-5h6v6l6 1v-8h2v-4h2v-8l1-3 1 3v8h2v4h2v5h3v-2h7v4h9v-3h5v5l37 4 42-4 29-4v-5h6v-5h4v5h3v-3h5v6l10-4 142-3v25H0Z"/>
-    <path class="lights" d="m0 97 157 5 46-1 34 6 67-8 176-6v15H0z" fill="url(#city)"/>
-  </g>
-  <path d="M0 108H480V140H0Z" fill="url(#water)"/>
-  <path class="reflection" fill="none" stroke="var(--sun)" opacity=".6" d="M247 109h21m-20 2h17m-11 2h18m-22 2h11m-6 2h15m-30 3h24m-9 3h6"/>
-  <path d="M129 111h52m-90 4h27m75-1h37m-46 5h17m102-7h34m-8 4h45m16-5h48m-355 1h45" fill="none" stroke="#fff" opacity=".26"/>
-  <g class="lights" fill="none" stroke="url(#light-path)" stroke-width="1.1">
-    <path opacity=".84" d="m127 109 78 1m-49 3 31 1m-15 3 32 1m-19 4 14 1m-19 1 23 1m-14 2 6 1m99-18 50 1m-40 2 28 1m-19 2 14 1m-21 3 21 1m-15 3 6 1"/>
-    <path opacity=".42" d="m139 119 18 1m42 2 41 1m-41 5 72 1m17-12 16 1m26-1 51 1m-52 8 17 1m-82-7 49 1"/>
-  </g>
-  <g fill="none" stroke="var(--bridge)">
-    <path d="M124 89Q159 86 195 54Q255 109 315 39Q340 78 391 82" stroke-width="1.6"/>
-    <path class="lights" opacity=".88" d="M124 89Q159 86 195 54Q255 109 315 39Q340 78 391 82" stroke="#f6ba83" stroke-dasharray=".5 4" stroke-linecap="round" stroke-width=".85"/>
-    <path d="M128 91 390 84" stroke-width="3"/>
-    <path d="M195 106V50m120 56V35" stroke-width="4"/>
-    <path d="M182 64v25m-10-18v19m-11-13v13m46-26v25m11-18v18m11-14v13m11-11v11m11-10v10m11-11v10m11-13v13m11-18v18m11-27v26m10-36v36m21-33v33m11-22v21m11-15v15m11-10v9m11-6v6" stroke-width=".9"/>
-    <path d="M191 54v47m119-60v65m1-61h4m-124 14h4m115 23h5m-124 3h4" stroke-width="1.6"/>
-    <path class="lights" d="M148 90.5 380 84.5" stroke="#ffe3a7" stroke-dasharray="2 4" stroke-width="1.3"/>
-    <path d="M195 49v2m120-17v2" stroke="#ff876a" stroke-width="2.5"/>
-  </g>
-  <g class="ferry"><path fill="var(--bridge)" d="M207 111h32l-5 4h-23z"/><path fill="#fff5d6" d="M212 108h21v3h-21zM216 105h13v3h-13z"/><path stroke="var(--bridge)" d="M214 109h17m-14-3h11m-6-1v-4"/><path stroke="#fff" opacity=".63" d="M189 115h22m-10 2h26"/></g>
-</svg>`;
-
 function latencyGraph(values) {
   if (!Array.isArray(values) || values.length < 2 || !values.every(Number.isFinite)) return '';
   const max = Math.max(12, ...values);
@@ -1054,7 +1018,10 @@ function renderMain() {
   // Two rows: a slim toolbar (mark, status, theme, close), then greeting and clock on one baseline.
   const calTip = d.toggles?.meetings ? 'Toplantı Uyarılarını Kapat' : 'Toplantı Uyarılarını Aç';
   const cal = `<button type="button" class="ib" data-act="toggle" data-id="meetings" data-tip="${calTip}" aria-label="${calTip}" aria-pressed="${!!d.toggles?.meetings}">${ICONS.cal}</button>`;
-  out.push(`<div class="hero" data-hour="${hour}"><i class="sun" aria-hidden="true"></i>${waterfront}<div class="hbar">${MARK}<span class="hstat ${st.tone}" role="status"><i></i><span>${esc(st.text)}</span></span>${meet}<span class="sp"></span>${cal}<button class="ib flip" data-act="flip" type="button"></button>${close}</div><div class="hrow"><div class="hgreet"><b>${greet}</b><small>${esc(today())}</small></div><div class="hclock" aria-label="${two(hr)}:${two(now.getMinutes())}">${two(hr)}<i>:</i>${two(now.getMinutes())}</div></div></div>`);
+  const scene = gallery.find(([id, , crop]) => d.power?.matchHub && crop && id === d.power.style);
+  if (scene) loadGallery([scene[0]]);
+  const artwork = scene ? ` style="--art:var(--scene-${scene[0]},var(--coast));--crop:${scene[2]}%"` : '';
+  out.push(`<div class="hero" data-hour="${hour}"${artwork}><div class="hbar">${MARK}<span class="hstat ${st.tone}" role="status"><i></i><span>${esc(st.text)}</span></span>${meet}<span class="sp"></span>${cal}<button class="ib flip" data-act="flip" type="button"></button>${close}</div><div class="hrow"><div class="hgreet"><b>${greet}</b><small>${esc(today())}</small></div><div class="hclock" aria-label="${two(hr)}:${two(now.getMinutes())}">${two(hr)}<i>:</i>${two(now.getMinutes())}</div></div></div>`);
 
   const errs = Array.isArray(d.errors) ? d.errors : [];
   if (errs.length) out.push(`<button class="banner" data-act="console">${ICONS.warn}<span>${errs.length} modül yüklenemedi</span><span class="go">Konsol</span></button>`);
@@ -1088,12 +1055,15 @@ function renderMain() {
     const ms = typeof dev.ms === 'number' ? dev.ms : null;
     const bars = tone === 'ok' ? (ms == null ? 3 : ms < 60 ? 3 : ms < 150 ? 2 : 1) : 0;
     const sig = `<span class="sig">${[1, 2, 3].map(i => `<i class="${i <= bars ? 'on' : ''}" style="height:${3 + i * 3}px"></i>`).join('')}</span>`;
-    const label = v && v.busy ? v.busy : tone === 'ok' ? 'Bağlı' : tone === 'warn' ? 'Yanıt Vermiyor' : tone === 'bad' ? 'Bağlı Değil' : 'Kontrol Ediliyor…';
+    const connected = v?.connected && !v.uncertain && !v.busy;
+    const label = v?.busy || dev.note || (connected || tone === 'ok' ? 'Bağlı' : tone === 'warn' ? 'Yanıt Vermiyor' : tone === 'bad' ? 'Bağlı Değil' : 'Kontrol Ediliyor…');
     const power = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 2v5.5"/><path d="M4.6 4.4a5 5 0 1 0 6.8 0"/></svg>';
     const action = !v ? '' : v.busy
       ? `<button class="vbtn" type="button" disabled>${esc(v.busy)}</button>`
       : v.openOnly
         ? `<button class="vbtn" data-act="vpn" data-v="open" type="button">${W_ICON.ext}<span>Uygulamayı Aç</span></button>`
+      : v.uncertain
+        ? `<button class="vbtn" data-act="check" type="button">${ICONS.refresh}<span>Yeniden Kontrol Et</span></button>`
       : v.connected
         ? `<button class="vbtn" data-act="vpn" data-v="disconnect" type="button">${power}Bağlantıyı Kes</button>`
         : `<button class="vbtn solid" data-act="vpn" data-v="connect" type="button">${power}Bağlan</button>`;
@@ -1102,7 +1072,7 @@ function renderMain() {
     const upMin = v && v.connected && !v.busy && typeof v.since === 'number' ? Math.max(1, Math.floor((Date.now() / 1000 - v.since) / 60)) : null;
     const upVal = upMin == null ? '' : upMin < 60 ? `${upMin}<em>dk</em>` : `${Math.floor(upMin / 60)}<em>sa</em> ${upMin % 60}<em>dk</em>`;
     // the card head is narrow: a short state word there, the full sentence stays in the header line
-    const chipWord = v && v.busy ? v.busy : tone === 'warn' ? 'Yanıt Yok' : label;
+    const chipWord = connected ? 'Bağlı' : label;
     const vTitle = esc(dev.title || 'VPN Bağlantısı'), vChip = `<span class="vchip" title="${esc(label)}"><i></i>${esc(chipWord)}</span>`;
     const vRefresh = `<button class="ib sm" data-act="check" type="button" data-tip="${esc(tip)}" aria-label="Yeniden Kontrol Et">${ICONS.refresh}</button>`;
     const vMetaShort = `${dev.host ? `<span class="mono">${esc(dev.host)}</span>` : ''}${tone === 'ok' && ms != null ? `<span>${ms} ms</span>` : (dev.checkedAgo ? `<span>${esc(dev.checkedAgo)}</span>` : '')}`;
@@ -1114,7 +1084,9 @@ function renderMain() {
       <div class="vtr"><span class="vic">${ICONS.shield}</span><div class="vt">${esc(dev.title || 'VPN Bağlantısı')}</div>${vChip}</div>
       <div class="vbody">
         ${upVal ? `<div class="vlat"><span>Bağlantı Süresi</span><span class="sp"></span><b>${upVal}</b></div>` : ''}
-        <div class="vlat"><span>Gecikme${quality ? ` · <i>${quality}</i>` : ''}</span><span class="sp"></span>${sig}<b>${latVal}</b></div>
+        ${tone === 'warn' && connected
+          ? `<div class="vlat"><span>Sunucu</span><span class="sp"></span><b>${esc(dev.note || 'Yanıt Yok')}</b></div>`
+          : `<div class="vlat"><span>Gecikme${quality ? ` · <i>${quality}</i>` : ''}</span><span class="sp"></span>${sig}<b>${latVal}</b></div>`}
         ${tone === 'ok' ? latencyGraph(dev.samples) : ''}
         <div class="vfoot">${dev.host ? `<span class="mono" title="${esc(dev.host)}">${esc(dev.host)}</span>` : ''}${dev.checkedAgo ? `<span class="ago">${esc(dev.checkedAgo)}</span>` : ''}<span class="sp"></span>${vRefresh}</div>
       </div>
@@ -1143,7 +1115,7 @@ function renderMain() {
     };
     const featured = !d.dev && lims.length === 1 && p != null;
     row1.push(`<section class="w claude${featured ? ' featured' : ''}">
-      ${featured ? filaments : ''}${wh(W_ICON.spark, 'Claude', parts.claude.plan)}
+      ${wh(W_ICON.spark, 'Claude', parts.claude.plan)}
       ${featured ? claudeDial(lim, p, fmtP(p)) : parts.claude.body}
       ${c.updatedAgo && lim ? `<div class="cup${c.stale ? ' stale' : ''}" title="Claude Code her yanıttan sonra günceller"><i></i><span>${esc(c.updatedAgo)}</span></div>` : ''}
       ${parts.claude.sess}
@@ -1191,7 +1163,7 @@ function renderMain() {
   const tools = Array.isArray(d.tools) ? d.tools : [];
   if (tools.length) {
     out.push(`<section class="w tools" aria-label="Araçlar"><div class="tw" style="--n:${Math.min(tools.length, 5)}">` + tools.map((t,i) =>
-      `<button class="ti" data-act="tool" data-id="${esc(t.id)}" style="--order:${i};--k:${TOOL_COLOR[t.id] || '#64748b'}" aria-label="${esc(t.name + ' · ' + t.what)}"><span class="ico">${ICONS[TOOL_ICON[t.id]] || ICONS.clip}</span><span class="nm">${esc(t.name)}</span><span class="wt">${esc(t.id === 'shot' ? 'Yakalama' : t.what)}</span>${t.keys ? `<kbd class="ky">${esc(t.keys)}</kbd>` : ''}</button>`).join('') + `</div></section>`);
+      `<button class="ti" data-act="tool" data-id="${esc(t.id)}" style="--order:${i};--k:${TOOL_COLOR[t.id] || '#64748b'}" aria-label="${esc(t.name + ' · ' + t.what)}"><span class="ico" aria-hidden="true"></span><span class="nm">${esc(t.name)}</span><span class="wt">${esc(t.id === 'shot' ? 'Yakalama' : t.what)}</span>${t.keys ? `<kbd class="ky">${esc(t.keys)}</kbd>` : ''}</button>`).join('') + `</div></section>`);
   }
 
   // ---- quick controls
@@ -1454,14 +1426,7 @@ function renderBattery() {
 
 const CLOCK_ICON = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="10" cy="10" r="7.6"/><path d="M10 5.8v4.4l3 1.8"/></svg>';
 const ADJUST_ICON = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2 6h3m5 0h8M2 14h8m5 0h3"/><circle cx="7.5" cy="6" r="2.25"/><circle cx="12.5" cy="14" r="2.25"/></svg>';
-const steamArt = `<svg viewBox="0 0 200 145" aria-hidden="true"><circle cx="120" cy="80" r="77" fill="#ffba7514"/>
-  <circle cx="120" cy="80" r="63" fill="#ffbb7418"/><circle cx="120" cy="80" r="51" fill="#ffbb741f"/>
-  <path d="M148 68c27-6 23 21 1 21" stroke="#ffcb85" stroke-width="6" fill="none"/>
-  <path d="M87 62h65l-5 29q-3 12-14 12h-27q-10 0-14-12Z" fill="#ffcf92"/>
-  <ellipse cx="119.5" cy="62" rx="32.5" ry="6" fill="#fff1c6"/><ellipse cx="119.5" cy="63" rx="28" ry="3.8" fill="#9e5036"/>
-  <path d="M83 106q36 10 73 0" stroke="#ffe5b3" stroke-width="4" stroke-linecap="round" fill="none"/>
-  <path class="steam" d="M108 51c-8-9 7-9 0-18m12 16c-8-9 8-12 0-21m12 23c-8-9 7-9 0-18" stroke="#fff5c8" stroke-width="2.8" stroke-linecap="round" fill="none"/></svg>`;
-const powerHead = title => `<div class="vhead"><button class="ib ring" data-act="back" aria-label="Geri">${ICONS.back}</button><div class="vht"><h2>${title}</h2></div></div>`;
+const powerHead = (title, accessory = '') => `<div class="vhead"><button class="ib ring" data-act="back" aria-label="Geri">${ICONS.back}</button><div class="vht"><h2>${title}</h2></div>${accessory}</div>`;
 const powerChoices = (act, options, value) => `<div class="options-grid">${options.map(([id,label]) =>
   `<button type="button" data-act="${act}" data-v="${id}" aria-pressed="${id === value}">${label}</button>`).join('')}</div>`;
 const hm = time => new Date(time).toTimeString().slice(0,5);
@@ -1477,7 +1442,7 @@ function renderAwake() {
   const choices = [[30,'30 <span>dk</span>'],[60,'1 <span>sa</span>'],[120,'2 <span>sa</span>'],[0,opt.maxHours ? 'Varsayılan' : 'Süresiz']];
   const cap = opt.maxHours > 0 ? `<p><span>Oturum Sınırı</span> · ${opt.maxHours} <span>sa</span></p>` : '';
   return powerHead('Her Zaman Uyanık') + `<div class="power">
-    <section class="power-art awake">${steamArt}<b>${!active ? 'Seçilen Süre' : end ? 'Kalan Süre' : 'Açık Kalma Süresi'}</b>
+    <section class="power-art awake"><b>${!active ? 'Seçilen Süre' : end ? 'Kalan Süre' : 'Açık Kalma Süresi'}</b>
     <strong>${active || time ? duration : opt.maxHours ? `${opt.maxHours} <span>sa</span>` : 'Süresiz'}</strong>
     <small>${!active ? 'Şu Anda Kapalı' : end ? `<span>Bitiş</span> · ${until}` : 'Süre Sınırı Yok'}</small></section>
     <section class="card"><h3>Uyanık Kalma Süresi</h3>
@@ -1490,16 +1455,58 @@ function renderAwake() {
       <p>Pil sınıra indiğinde normal uyku düzenine dönülür.</p></div></section>
     <div class="power-footer">Kapalı kapakta çalışma, sistem kurulumuna bağlıdır.</div></div>`;
 }
+// Crop percentages apply only to art that can also fill the panoramic hub header.
+const gallery = [
+  ['istanbul','İstanbul'], ['moonsea','Ay Işığı',53], ['summit','Kızıl Zirve',38], ['forest','Sis Ormanı',61],
+  ['aurora','Kuzey Işıkları',62], ['koi','Koi Bahçesi',82], ['dunes','Altın Kumlar',56], ['nebula','Yıldız Tozu',60],
+  ['bloom','Şakayık',66], ['silk','İpek',61], ['midnight','Gece Mavisi'], ['desktop','Masaüstü']
+];
+const pictures = gallery.filter(([id, ,crop]) => crop || id === 'istanbul').map(([id]) => id);
+const requested = new Set();
+function setGallery(images) {
+  for (const id of pictures) {
+    if (images[id]) document.documentElement.style.setProperty('--scene-'+id, `url("${images[id]}")`);
+  }
+}
+function loadGallery(ids) {
+  const needed = ids.filter(id => !requested.has(id));
+  if (!needed.length) return;
+  needed.forEach(id => requested.add(id));
+  if (window.NB_NATIVE) post({action:'saverGallery', ids:Object.fromEntries(needed.map(id => [id,true]))});
+  else setGallery(Object.fromEntries(needed.map(id => [id, window.NB_GALLERY?.[id] ||
+    `assets/saver/${id}-preview.jpg`])));
+}
+function selectScene(style) {
+  if (!gallery.some(([id]) => id === style)) return;
+  data.power = {...data.power,style};
+  post({action:'saverStyle',style});
+  render();
+}
+function changeScene(delta, keyboard = false) {
+  const index = gallery.findIndex(([id]) => id === scrollEl.querySelector('.scene')?.dataset.scene);
+  selectScene(gallery[(Math.max(0,index) + delta + gallery.length) % gallery.length][0]);
+  if (keyboard) scrollEl.querySelector('.sample[aria-pressed=true]')?.focus();
+}
 function renderSaver() {
-  const opt = data.power || {}, style = ['istanbul','desktop','midnight'].includes(opt.style) ? opt.style : 'istanbul';
-  const idle = opt.idle ?? 0, defaults = opt.defaultIdle ?? 0;
-  const scenes = [['istanbul','İstanbul'],['midnight','Gece Mavisi'],['desktop','Masaüstü']];
+  loadGallery(pictures);
+  const opt = data.power || {}, [style,title,crop] = gallery.find(([id]) => id === opt.style) || gallery[0];
+  const idle = opt.idle ?? 0, defaults = opt.defaultIdle ?? 0, clock = opt.clock !== false;
   const delays = [0,5,10,30];
   if (!delays.includes(defaults)) delays.push(defaults);
-  return powerHead('Ekran Koruyucu') + `<div class="power saver">
-    <div class="power-art scene ${style}"><small>${esc(today())}</small><time>${hm(Date.now())}</time>
+  const art = id => pictures.includes(id) ? `style="--art:var(--scene-${id})"` : '';
+  const check = '<i aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round"><path d="m3 8 3 3 7-7"/></svg></i>';
+  const choices = gallery.map(([id,label]) => `<button class="sample ${id}" data-act="saverStyle" data-v="${id}" ${art(id)} aria-pressed="${id === style}">
+    ${id === 'midnight' ? ICONS.moonf : id === 'desktop' ? ICONS.layout : ''}<span>${label}</span>${id === style ? check : ''}</button>`).join('');
+  const clockChoice = `<button class="clock-choice" data-act="saverClock">${CLOCK_ICON}<span>${clock ? 'Saati Gizle' : 'Saati Göster'}</span></button>`;
+  return powerHead('Ekran Koruyucu',clockChoice) + `<div class="power saver">
+    <div class="power-art scene ${style}${clock ? '' : ' clockless'}" data-scene="${style}" ${art(style)}>
+      <small>${esc(today())}</small><time>${hm(Date.now())}</time>
+      <button class="nav prev" data-act="saverMove" data-v="-1" aria-label="Önceki Görsel">${ICONS.back}</button>
+      <button class="nav next" data-act="saverMove" data-v="1" aria-label="Sonraki Görsel">${ICONS.back}</button>
       ${style === 'desktop' ? '<span>Başlatınca masaüstü resmin gösterilir.</span>' : ''}</div>
-    <section class="card"><h3>Görünüm</h3>${powerChoices('saverStyle',scenes,style)}
+    <section class="card"><div class="line-head"><h3 aria-live="polite">${title}</h3>
+      ${crop ? `<button class="use-art" data-act="saverHub" aria-pressed="${!!opt.matchHub}">${check}<span>Ana Panelde Göster</span></button>` : ''}</div>
+      <div class="gallery" role="group" aria-label="Görünüm">${choices}</div>
       <div class="power-actions"><button type="button" class="main" data-act="toggle" data-id="saver">${ICONS.moonf}<span>Şimdi Başlat</span></button></div>
       <p>Ekranı kilitlemez. Çıkmak için bir tuşa bas veya tıkla.</p>
     </section>
@@ -1554,7 +1561,12 @@ function render() {
   lastView = view; lastHTML = html;
   // keep keyboard focus (and the caret in the search field) across a live re-render
   const ae = document.activeElement, fk = ae && ae.dataset ? ae.dataset.fk : null, caret = ae && ae.selectionStart != null ? ae.selectionStart : null;
+  const priorScene = scrollEl.querySelector('.scene')?.dataset.scene;
   scrollEl.innerHTML = html;
+  if (priorScene && view === 'saver' && !NB.reduced()) {
+    const current = scrollEl.querySelector('.scene');
+    if (current.dataset.scene !== priorScene) current.animate([{opacity:.45,transform:'scale(.984)'},{opacity:1,transform:'scale(1)'}],{duration:260,easing:'ease-out'});
+  }
   if (fk) {
     const el = scrollEl.querySelector(`[data-fk="${CSS.escape(fk)}"]`);
     if (el) { el.focus({ preventScroll: true }); if (caret != null && el.setSelectionRange) try { el.setSelectionRange(caret, caret); } catch (e) {} }
@@ -1662,7 +1674,15 @@ document.addEventListener('click', e => {
       const minutes = selectedDuration ?? 30;
       selectedDuration = null; post({action:'awakeFor', minutes}); break;
     }
-    case 'saverStyle': post({action:'saverStyle', style:el.dataset.v}); break;
+    case 'saverStyle': selectScene(el.dataset.v); break;
+    case 'saverMove': changeScene(Number(el.dataset.v)); break;
+    case 'saverClock':
+    case 'saverHub': {
+      const action = el.dataset.act, key = action === 'saverClock' ? 'clock' : 'matchHub';
+      const enabled = key === 'clock' ? data.power?.clock === false : !data.power?.matchHub;
+      data.power = {...data.power,[key]:enabled};
+      post({action,enabled}); render(); break;
+    }
     case 'saverIdle': post({action:'saverIdle', minutes:Number(el.dataset.v)}); break;
     case 'toggle': justToggled = el.dataset.id; justAt = Date.now(); post({ action: 'toggle', id: el.dataset.id }); break;
     case 'theme': post({ action: 'theme', v: el.dataset.v }); break;
@@ -1704,6 +1724,10 @@ document.addEventListener('keydown', e => {
   if (view === 'main' && (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
     e.preventDefault(); footEl.querySelector('[data-act=keys]')?.click(); return;
   }
+  if (view === 'saver' && !e.altKey && !e.ctrlKey && !e.metaKey && e.target.matches('.sample')) {
+    const delta = {ArrowLeft:-1,ArrowRight:1,ArrowDown:4,ArrowUp:-4}[e.key];
+    if (delta) { e.preventDefault(); changeScene(delta,true); return; }
+  }
   if (view !== 'keys') {
     if (!e.altKey && !e.metaKey && !e.ctrlKey && ['End','Home','PageDown','PageUp'].includes(e.key)) {
       e.preventDefault();
@@ -1733,6 +1757,7 @@ function openDisk() {
 }
 
 window.Pulse = {
+  setGallery,
   go(v) { if (v === 'disk') openDisk(); else if (v === 'battery') openBattery(); else if (v === 'keys') { view = 'keys'; keyState = null; render(); } },
   // shortcut manager: what Lua made of a capture or a set (status.lua keyResult)
   keyResult(r) {

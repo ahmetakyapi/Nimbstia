@@ -91,7 +91,7 @@ function Panel.inline(html)
   -- The <script src> has no base URL to resolve against either: inline it, with the language first.
   html = html:gsub('<script src="i18n%.js"></script>', function()
     local js = Panel.i18nJS()
-    local out = '<script>window.NB_LANG="' .. Panel.lang() .. '";</script>'
+    local out = '<script>window.NB_NATIVE=true;window.NB_LANG="' .. Panel.lang() .. '";</script>'
     if js ~= "" then out = out .. "<script>" .. js .. "</script>" end
     return out
   end, 1)
@@ -100,11 +100,11 @@ function Panel.inline(html)
     local js = Panel.motionJS()
     return js ~= "" and ("<script>" .. js .. "</script>") or ""
   end, 1)
-  -- The saver preview is referenced once, only by the hub. The full artwork stays out of WebKit.
-  html = html:gsub("assets/istanbul%-preview%.jpg", function()
-    local image = readFile(BASE .. "assets/istanbul-preview.jpg")
+  -- Only embed the small interface assets referenced by this particular panel.
+  html = html:gsub("assets/ui/%l+%.jpg", function(path)
+    local image = readFile(BASE .. path)
     return image and ("data:image/jpeg;base64," .. hs.base64.encode(image)) or ""
-  end, 1)
+  end)
   return html
 end
 

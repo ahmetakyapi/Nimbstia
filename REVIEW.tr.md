@@ -6,7 +6,7 @@ Kurulum, panel açılışları, bağlantı göstergeleri ve dosya işlemlerinde 
 
 [Gece görünümü](assets/screens/popover-dark.png) · [Gündüz görünümü](assets/screens/popover-light.png) · [Pano](assets/screens/clipboard-dark.png) · [Pencereler](assets/screens/layouts-light.png) · [Projeler](assets/screens/projects-dark.png)
 
-Merkezin üst bölümündeki Boğaz çizimi yerel saate göre renk değiştiriyor. Köprü, vapur ve ışıklar tek bir SVG içinde çiziliyor. Giriş hareketleri kısa tutuldu. Beş araç bağlantı, Claude ve geliştirme sunucularının altında, hızlı işlemlerin üstünde duruyor. Kartın tamamı tıklanabiliyor. Başlık ve eylemlerde Title Case kullanılıyor. Dar ekranlarda içerik kaydırılabiliyor. Bağlantının durumu, kayıt ve mikrofon gibi önemli bilgiler renk yanında metinle de gösteriliyor.
+Merkezin üst bölümünde yerel saate göre üç farklı Boğaz panoraması gösteriliyor. Beş araç kendi simgesinin rengini arama, seçim çerçevesi ve ana işlem düğmesinde sürdürüyor. [Görseller ve ImageGen istemleri](assets/saver/ARTWORK.md) projede yer alıyor. Giriş hareketleri kısa tutuldu. Beş araç bağlantı, Claude ve geliştirme sunucularının altında, hızlı işlemlerin üstünde duruyor. Kartın tamamı tıklanabiliyor. Başlık ve eylemlerde Title Case kullanılıyor. Dar ekranlarda içerik kaydırılabiliyor. Bağlantının durumu, kayıt ve mikrofon gibi önemli bilgiler renk yanında metinle de gösteriliyor.
 
 Pastia, Repostia ve Panestia aynı konumda arama, belirgin klavye odağı, seçili öğe vurgusu ve kısa önizleme geçişleri kullanıyor. Arayüz sistem yazı tipini, kod ve adresler sabit genişlikli karakterleri kullanıyor. Türkçe arama için örneğin `kod agirlikli` yazmak yeterli. Hareketi azaltma tercihi korunuyor.
 
@@ -20,7 +20,7 @@ Görseller örnek verilerle üretildi. VPN süreleri, kullanım değerleri, proj
 
 - Tek limit ve tam genişlikteki Claude kartında yüzde, sıfırlanma zamanı, günlük değişim ve verinin yaşı birlikte görünüyor. Dalga deseni dekoratif. Birden fazla limit veya VPN olduğunda karşılaştırılabilir çubuklar kullanılıyor.
 - Uyanık kalma kartının saat düğmesi süre seçimini açıyor. Bitiş zamanı yeniden yüklediğinde de korunuyor. `awakeMaxHours` ilk başlama anından itibaren uygulanıyor. Yeni süre bu sınırı uzatmıyor.
-- Ekran koruyucuda İstanbul, Gece Mavisi ve Masaüstü seçenekleri var. Dinamik masaüstü resmi okunamazsa İstanbul çizimine dönülüyor. Denetim, daha önce açılmış başka bir uyku engelini kaldırmıyor. Şarj bağlı değilken pil alt sınırına gelinirse sahne açık kalsa bile normal uykuya izin veriliyor. Ekran koruyucu Mac’i kilitlemiyor.
+- [Galeride](assets/screens/pulstia-saver-dark.png) 12 seçenek bulunuyor. İstanbul sahnesi yenilendi. Dokuz doğa ve sanat eseri [ana panel başlığında](assets/screens/pulstia-art-dark.png) da kullanılabiliyor. Gece Mavisi ve Masaüstü korunuyor. Seçilen görüntü dikey ve geniş ekranlara odak noktasına göre sığıyor. Saat gizlendiğinde tarih, karartma ve dakika zamanlayıcısı devreden çıkıyor. WebKit yalnızca gerekli önizlemeleri istiyor. Dinamik masaüstü resmi okunamazsa İstanbul çizimine dönülüyor. Denetim, daha önce açılmış başka bir uyku engelini kaldırmıyor. Şarj bağlı değilken pil alt sınırına gelinirse sahne açık kalsa bile normal uykuya izin veriliyor. Ekran koruyucu Mac’i kilitlemiyor.
 - İşlemci ve bellek ayrıntılarında uygulama değerleri sistem toplamına uydurulmak için küçültülmüyor. Kısa çubuklar en yüksek uygulama değerine göre çiziliyor. Toplam ayrı ölçülüyor. Paylaşılan bellek ve ölçüm aralığı farkları nedeniyle satırların toplamı farklı olabilir.
 
 ## Bulgular ve uygulanan değişiklikler
@@ -34,10 +34,16 @@ Görseller örnek verilerle üretildi. VPN süreleri, kullanım değerleri, proj
 | Fotoğraf | Doğrudan Al seçeneği çekim öncesinde görünür. Eski bir oturuma ait gecikmiş yanıtlar yok sayılıyor. Kırpma, yazma ve panoya aktarma hataları ayrı ele alınıyor. |
 | Video | Mikrofon, imleç, geri sayım ve düzenleyicinin dışa aktarma biçimi seçim çubuğunda. GIF için ffmpeg gerekli. Ham kayıt ayrı tutuluyor. Dışa aktarmada parça sayısı ve gerçek dosya boyutu karşılaştırılıyor. Pastia kapanınca oynatma duruyor. |
 | Claude Code | Kullanım kartı eski durum dosyası olmadan da yerel limit önbelleğini okuyabiliyor. Oturumların çalışıp çalışmadığı arka planda kontrol ediliyor. Algılama çıktısı mevcut durum satırı komutunu göstermiyor. Köprü mevcut komutu zincirliyor. Canlı değerler Claude Code’un son yanıtına bağlı. |
-| VPN | Birden çok aday olduğunda otomatik seçim sınırlandı. `none` seçimi doğrudan TCP erişimini ölçüyor. Diğer profillerde tünel rotası ve hedef erişimi ayrı değerlendiriliyor. Grafik en fazla 24 ardışık başarılı TCP ölçümünü gösteriyor. Yalnız uygulama açabilen istemciler bunu düğmede belirtiyor. |
+| VPN | Birden çok aday olduğunda otomatik seçim sınırlandı. `none` seçimi doğrudan TCP erişimini ölçüyor. Diğer profillerde macOS servis durumu, tünel rotası ve hedef erişimi birlikte değerlendiriliyor. Boş rota sonucu kopma sayılmıyor. Bir kopma uyarısı için en az üç saniye arayla iki olumsuz sonuç gerekiyor. Grafik en fazla 24 ardışık başarılı TCP ölçümünü gösteriyor. Yalnız uygulama açabilen istemciler bunu düğmede belirtiyor. |
 | Geliştirme sunucuları | Liste açılışta ve merkez açıkken 30 saniyede bir yenileniyor. Durdurma için ikinci onay gerekiyor. Port, işlem kimliği ve komut eşleşmezse sinyal gönderilmiyor. Sinyalden sonra dinleyici yeniden kontrol ediliyor. Liste komut ve port tanıma kurallarına bağlı. |
 | Pencereler ve projeler | Geçersiz sıra numarası seçili öğeyi çalıştırmıyor. Varsayılan pencere oranına dönülünce özel oran siliniyor. Repostia istatistikleri ihtiyaç anında yenileniyor. |
 | Kısayollar ve metin | Merkezde ⌘K ile kısayol araması açılıyor. ⌘Q basılıyken ön uygulama değişirse sonradan odaklanan uygulamaya çıkış komutu gitmiyor. Twistia, kod adlarına dönüştürürken Türkçe harfleri koruyacak ASCII karşılıklarını kullanıyor. |
+
+### Yoğunlukta Kısayol ve Bağlantı Kontrolü
+
+- Clipstia için tuş eşleşmesi kaydedilirken hazırlanıyor. Dinleyici ekran yakalamayı ayrı bir çağrıya bırakıyor. macOS kısayol kaydı aynı tuş için yedek görevini üstleniyor. Tekrarlanan basışlar ve aynı olayın iki kez iletilmesi birleştiriliyor.
+- Ekran görüntüsü yazılırken diğer kısayollar çalışmaya devam edebilir. Sekiz saniyede tamamlanmayan işlem sonlandırılıyor. Başarısız çekimde eski dosya açılmıyor.
+- Taklit sistemle yapılan testler geciken VPN yanıtlarını, uyanma sırasındaki geçici değişiklikleri, doğrulanmış kopmayı ve bağlantının geri gelmesini kapsıyor. Gerçek VPN ve yüksek yükte fiziksel klavye denemesi ayrıca gerekli.
 
 ## Güç tüketimi ve performans
 
@@ -49,7 +55,7 @@ Görseller örnek verilerle üretildi. VPN süreleri, kullanım değerleri, proj
 | Kayıt süresi | Saniyede dört zamanlayıcı çağrısı | Saniye değişimine hizalı tek çağrı, duraklatıldığında zamanlayıcı kapalı |
 | Pano ve proje listeleri | Kapalıyken de 30 saniyelik zamanlayıcı | Yalnızca açıkken |
 | Güncelleme | Merkez açılışlarında beş dakikalık alt sınır | Başarılı kontrolden sonra 30 dakika. Ağ hatasında bir dakika sonra tekrar denenebilir |
-| Ekran koruyucu | Arka plan için 0,1 saniyede bir, saat için saniyede bir çağrı | Durağan sahne, dakika değişiminde saat ve konum yenileme. Giriş izleyicisini denetleyen zamanlayıcı etkin kaldığı sürece çalışıyor. |
+| Ekran koruyucu | Arka plan için 0,1 saniyede bir, saat için saniyede bir çağrı | Durağan sahne, saat görünürse dakika değişiminde saat ve konum yenileme. Giriş izleyicisini denetleyen zamanlayıcı etkin kaldığı sürece çalışıyor. |
 | Her Zaman Uyanık | Özellik kapalıyken de dakika denetimi | Etkin süre boyunca denetim ve bitişe göre son kısa zamanlayıcı |
 
 ### Liste Performansı
@@ -58,8 +64,8 @@ Aynı Mac ve Chromium sürümünde, iki ısınma turundan sonra dokuz tekrarın 
 
 | Örnek | Hazır sayfada liste açılışı | Tüm satırlarla eşleşen arama | Bir alt satıra geçiş |
 | --- | ---: | ---: | ---: |
-| Pastia · 300 öğe | 44,1 → 12,0 | 22,6 → 13,6 | 1,2 → 1,1 |
-| Repostia · 160 proje | 24,9 → 5,8 | 12,4 → 5,9 | 1,0 → 1,0 |
+| Pastia · 300 öğe | 44,1 → 12,0 | 22,6 → 13,6 | 1,2 → 1,2 |
+| Repostia · 160 proje | 24,9 → 6,0 | 12,4 → 6,1 | 1,0 → 1,0 |
 
 Test JavaScript çalışmasını ve eşzamanlı yerleşim hesabını kapsıyor. Disk erişimi, ilk yükleme, piksel çizimi ve yerel Hammerspoon işlemleri ölçümün dışında. Pil ömrü, gerçek bellek tüketimi ve uygulamanın soğuk açılışı ölçülmedi. Karşılaştırma için aynı Mac, güç kaynağı, ekran parlaklığı ve veri kümesinde iki sürümle 15 dakika boşta, 5 dakika merkez açık ve 5 dakika kayıt senaryoları tekrarlanmalı. Hammerspoon, WebKit ve çalışan yardımcı süreçler birlikte ölçülmeli. İlk açılışla tekrar açılış ayrı raporlanmalı.
 
@@ -71,6 +77,8 @@ Proje kökünde Python 3, Lua 5.4 ve Playwright kurulu bir geliştirme ortamınd
 python3 -B tests/test_setup.py -v
 lua tests/runtime.lua
 lua tests/power.lua
+lua tests/connection.lua
+lua tests/capture.lua
 node scripts/preview/bench.js
 node scripts/preview/showcase.js
 node scripts/preview/check.js
@@ -82,7 +90,7 @@ node scripts/preview/shoot.js scripts/preview/out
 
 - Sekiz Python testi geçti. Kurucu geçici bir ev dizininde ve taklit sistem komutlarıyla denendi. Yerel Git taraması gerçek bir geçici depoda çalıştı. Claude köprüsü örnek girişle sınandı.
 - Lua kontrolleri Hammerspoon’un LuaSkin çalışma zamanında, taklit sistem çağrılarıyla geçti. Zaman aşımı, güncelleme engelleri, bağlantı durumları, sunucu değişimi, ekran görüntüsü temizliği ve panel yaşam döngüsü kapsandı. Ek güç testlerinde zaman aşımı, pil eşiği, yeniden başlatma, iki kullanıcı özelliği arasında uyku yönetimi, kilitli ekran ve gecikmiş otomatik başlama yanıtı sınandı.
-- Chromium’da 35 durumun açık ve koyu tema çıktıları üretildi. Ayrı etkileşim testlerinde arama, onaylar, kısayollar, taslak, video seçenekleri, görünür kapaklar ve PNG şeffaflığı doğrulandı.
+- Chromium’da 35 durumun açık ve koyu tema çıktıları üretildi. Ayrı etkileşim testlerinde arama, filtreler, onaylar, kısayollar, taslak, video seçenekleri, görünür kapaklar ve PNG şeffaflığı doğrulandı. Galeride on JPEG önizlemenin çözümlenmesi, klavye seçimi, saat görünümü ve başlık eşleşmesi sınandı.
 - macOS WebKit’te yedi sayfanın hazır sinyali ve temel arayüz kontrolleri geçti. Nimbstia.app geçici hedefte derlendi, Info.plist ve başlatıcı betiği kontrol edildi.
 
 ## Sürüm öncesi gerçek cihaz kontrolleri

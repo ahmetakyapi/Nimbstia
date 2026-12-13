@@ -67,6 +67,8 @@ end
 
 -- Health of the configured host: "ok", "warn" (VPN up, host down), "down" (no VPN) or nil (not checked yet).
 local function health()
+  if state.linkNote then return "warn" end
+  if state.dev == nil then return nil end
   if state.vpn == nil then return nil end
   if hostOnly then return state.dev and "ok" or "warn" end
   if state.vpn and state.dev then return "ok" end
@@ -82,7 +84,8 @@ local function render()
     -- Only a coloured dot next to the N (green · amber · red); the words live in the tooltip and the hub.
     out = out .. text("●", { font = { name = FONT, size = 8 }, baselineOffset = 1.5,
       color = h == "ok" and GREEN or h == "warn" and AMBER or h == "down" and RED or GREY })
-    if h == "down" then tip = tip .. " · VPN Kapalı"
+    if state.linkNote then tip = tip .. " · " .. state.linkNote
+    elseif h == "down" then tip = tip .. " · VPN Kapalı"
     elseif h == "warn" then tip = tip .. " · " .. DEV_NAME .. " Yanıt Vermiyor"
     elseif h == "ok" then tip = tip .. (hostOnly and " · " .. DEV_NAME .. " Bağlı" or " · VPN Bağlı") end
   end
@@ -102,7 +105,14 @@ end
 
 -- ---------------------------------------------------------------- VPN / DEV checks (async)
 
-local checking = false
+local checking, checkStarted, checkSeq = false, 0, 0
+local verifyTimer, missingSince
+local function invalidateCheck()
+  checkSeq = checkSeq + 1
+  checking, missingSince = false, nil
+  Keep.cancel(verifyTimer)
+  verifyTimer = nil
+end
 -- The VPN service as macOS knows it (FortiClient and most VPN apps register a NetworkExtension
 -- service). config devCheck.vpnService names it explicitly; otherwise use only a single unambiguous match.
 local vpnName
@@ -111,7 +121,8 @@ local function vpnService()
   local named = Vpn.service(DEV)
   if named then return named end
   if vpnName ~= nil then return vpnName or nil end
-  local out = hs.execute("/usr/sbin/scutil --nc list") or ""
+  local out, success = hs.execute("/usr/sbin/scutil --nc list")
+  if not out or success == false then return nil end
   vpnName = false
   local provider = ({ forticlient = "fortinet", wireguard = "com.wireguard", openvpn = "org.openvpn" })[Vpn.client(DEV)]
   for line in out:gmatch("[^\n]+") do
@@ -139,7 +150,7 @@ local function parseNcStatus(out)
 end
 
 local function ncStatus(svc, cb)
-  return Keep.timedTask(5, "/usr/sbin/scutil", function(_, out) cb(parseNcStatus(out)) end, { "--nc", "status", svc })
+  return Keep.timedTask(5, "/usr/sbin/scutil", function(code, out) cb(parseNcStatus(code == 0 and out or "")) end, { "--nc", "status", svc })
 end
 
 local function applyNc(status, since)
@@ -188,7 +199,8 @@ local function fortiConnect(svc, done)
 end
 
 local function isForti(svc)
-  local out = hs.execute("/usr/sbin/scutil --nc list") or ""
+  local out, success = hs.execute("/usr/sbin/scutil --nc list")
+  if not out or success == false then return nil end
   for line in out:gmatch("[^\n]+") do
     if line:find('"' .. svc .. '"', 1, true) then return line:find("fortinet", 1, true) ~= nil end
   end
@@ -203,7 +215,10 @@ local function settle(svc, connect)
   local function finish(reached)
     state.vpnBusy = nil
     if not reached then hs.alert.show(connect and "VPN bağlanamadı" or "VPN bağlantısı kesilemedi", 2) end
-    state.vpn = state.ncStatus == "Connected"
+    if reached then
+      state.vpn, state.dev, state.devMs, state.linkNote, state.unverified = connect, nil, nil, nil, false
+      samples = {}
+    end
     render()
     checking = false -- the next check must run now, not be skipped by an older one
     M.check(false)
@@ -246,6 +261,7 @@ function M.vpn(connect)
   if state.vpnBusy then return end
   local kind = Vpn.kind(DEV)
   if kind == "none" then return end
+  invalidateCheck()
   if kind == "app" or kind == "cli" or kind == "script" then return vpnViaClient(connect) end
   local svc = vpnService()
   if not svc then hs.alert.show("VPN hizmeti bulunamadı", 1.5); return end
@@ -277,48 +293,97 @@ function M.vpn(connect)
   end
 end
 
-local checkStarted, checkSeq = 0, 0
+-- One extra check after a possible drop. Periodic or manual checks in the
+-- same burst cannot count as a second independent observation.
+local VERIFY_IN = 3
+local function verifyLater(delay)
+  if verifyTimer then return end
+  verifyTimer = Keep.after(delay, function()
+    verifyTimer = nil
+    M.check(false)
+  end)
+end
+
+local function publishCheck(result, manual)
+  local vpn, note
+  if hostOnly then vpn = false
+  else vpn, note = Vpn.link(result.status, result.iface, result.service ~= nil) end
+  local prevVpn, prevDev = state.vpn, state.dev
+  local now = hs.timer.secondsSinceEpoch()
+  if prevVpn == true and vpn == false then
+    if not missingSince or now - missingSince > 45 then missingSince = now end
+    local remaining = VERIFY_IN - (now - missingSince)
+    if remaining > 0 then
+      verifyLater(remaining)
+      state.linkNote, state.unverified = "Doğrulanıyor…", true
+      render()
+      return
+    end
+  end
+  missingSince = nil
+  if vpn == nil then
+    if state.linkNote ~= note then verifyLater(VERIFY_IN) end
+    state.linkNote, state.unverified = note, true
+    if manual then hs.alert.show(note, 1.5) end
+    render()
+    return
+  end
+  Keep.cancel(verifyTimer)
+  verifyTimer = nil
+  applyNc(result.status, result.since)
+  if not vpn then state.vpnSince = nil end
+  local dev = result.dev
+  state.vpn, state.dev, state.iface, state.unverified = vpn, dev, result.iface, false
+  state.devMs, state.checkedAt, state.linkNote = result.ms, os.time(), note
+  if dev and (vpn or hostOnly) and not note then
+    table.insert(samples, result.ms)
+    if #samples > 24 then table.remove(samples, 1) end
+  elseif not note then samples = {} end
+
+  if hostOnly then
+    if manual or (prevDev ~= nil and prevDev ~= dev) then
+      hs.alert.show(DEV_NAME .. (dev and " erişilebilir" or " erişilemiyor"), 1.5)
+    end
+  elseif prevVpn ~= nil and prevVpn ~= vpn then
+    local lost = result.status == "Disconnected" and "⚠︎ VPN bağlantısı koptu" or "⚠︎ VPN rotası kayboldu"
+    hs.alert.show(vpn and "VPN bağlandı" or lost, vpn and 1 or 3)
+  elseif prevDev ~= nil and prevDev ~= dev and vpn and not note then
+    hs.alert.show(dev and (DEV_NAME .. " sunucusuna erişim geri geldi") or ("⚠︎ " .. DEV_NAME .. " sunucusuna erişilemiyor"), 2)
+  elseif manual then
+    hs.alert.show((vpn and "VPN bağlı" or "VPN kapalı") .. " · " .. DEV_NAME .. (dev and " erişilebilir" or " erişilemiyor"), 1.2)
+  end
+  render()
+end
+
 function M.check(manual)
-  if not DEV then return end
-  -- A check that never reported back (task failed to start or hung) must not freeze the dot.
+  if not DEV or state.vpnBusy then return end
   if checking and os.time() - checkStarted < 15 then return end
   checking, checkStarted = true, os.time()
   checkSeq = checkSeq + 1
-  local seq = checkSeq
-  local svc = vpnService()
-  if svc then ncStatus(svc, function(...) if seq == checkSeq then applyNc(...) end end) end -- keeps the connected-since time for the hub
-  local t0 = hs.timer.secondsSinceEpoch()
-  local function probe(_, out)
-    if seq ~= checkSeq then return end
-    local iface = (out or ""):match("interface:%s*(%S+)")
-    local vpn = iface ~= nil and (iface:match("^utun") or iface:match("^ppp")) ~= nil
-    local t1 = hs.timer.secondsSinceEpoch()
-    Keep.timedTask(6, "/usr/bin/nc", function(code)
+  local seq, t0 = checkSeq, hs.timer.secondsSinceEpoch()
+  local result = { service = vpnService() }
+  local serviceDone = not result.service
+  local function complete()
+    if seq ~= checkSeq or not serviceDone or result.dev == nil then return end
+    checking = false
+    publishCheck(result, manual)
+  end
+  if result.service then
+    ncStatus(result.service, function(status, since)
       if seq ~= checkSeq then return end
-      checking = false
-      local dev = code == 0
-      local prevVpn, prevDev = state.vpn, state.dev
-      state.vpn, state.dev, state.iface = vpn, dev, iface
-      state.devMs = dev and math.floor((hs.timer.secondsSinceEpoch() - t1) * 1000) or nil
-      state.checkedAt = os.time()
-      if dev and (vpn or hostOnly) then
-        table.insert(samples, state.devMs)
-        if #samples > 24 then table.remove(samples, 1) end
-      else
-        samples = {}
-      end
-      if hostOnly then
-        if manual or (prevDev ~= nil and prevDev ~= dev) then
-          hs.alert.show(DEV_NAME .. (dev and " erişilebilir" or " erişilemiyor"), 1.5)
-        end
-      elseif prevVpn ~= nil and prevVpn ~= vpn then
-        hs.alert.show(vpn and "VPN bağlandı" or "⚠︎ VPN bağlantısı koptu", vpn and 1 or 3)
-      elseif prevDev ~= nil and prevDev ~= dev and vpn then
-        hs.alert.show(dev and (DEV_NAME .. " sunucusuna erişim geri geldi") or ("⚠︎ " .. DEV_NAME .. " sunucusuna erişilemiyor"), 2)
-      elseif manual then
-        hs.alert.show((vpn and "VPN bağlı" or "VPN kapalı") .. " · " .. DEV_NAME .. (dev and " erişilebilir" or " erişilemiyor"), 1.2)
-      end
-      render()
+      result.status, result.since, serviceDone = status, since, true
+      complete()
+    end)
+  end
+  local function probe(code, out)
+    if seq ~= checkSeq then return end
+    if code == 0 then result.iface = out:match("interface:%s*(%S+)") end
+    local t1 = hs.timer.secondsSinceEpoch()
+    Keep.timedTask(6, "/usr/bin/nc", function(exit)
+      if seq ~= checkSeq then return end
+      result.dev = exit == 0
+      if result.dev then result.ms = math.floor((hs.timer.secondsSinceEpoch() - t1) * 1000) end
+      complete()
     end, { "-z", "-G", "2", DEV_HOST, DEV_PORT })
   end
   if hostOnly then probe(0, "") else Keep.timedTask(5, "/sbin/route", probe, { "-n", "get", DEV_HOST }) end
@@ -570,6 +635,7 @@ local function overall(claudePeak)
   local errs = LOAD_ERRORS or {}
   if #errs > 0 then return { text = #errs .. " Modül Yüklenemedi", tone = "bad" } end
   local h = DEV and health()
+  if DEV and state.linkNote then return { text = state.linkNote, tone = "warn" } end
   if DEV and not h then return { text = "Kontrol Ediliyor…", tone = "warn" } end
   if h == "down" then return { text = "VPN Kapalı", tone = "bad" } end
   if h == "warn" then return { text = DEV_NAME .. " Yanıt Vermiyor", tone = "warn" } end
@@ -706,7 +772,8 @@ local function popoverData()
     awakeSince = awakeOn() and hs.settings.get(AWAKE_SINCE_KEY) or nil, now = os.time() }
   d.power = { awakeUntil = d.toggles.awake and awakeDeadline(d.awakeSince) or nil,
     floor = awakeFloor(), maxHours = tonumber(Config.awakeMaxHours) or 0,
-    style = Saver.style(), idle = Saver.idleMinutes(Config.saverIdleMinutes),
+    style = Saver.style(), clock = Saver.clockVisible(), matchHub = Saver.matchHub(),
+    idle = Saver.idleMinutes(Config.saverIdleMinutes),
     defaultIdle = tonumber(Config.saverIdleMinutes) or 0 }
   d.portsFolded = hs.settings.get("nimbstia.portsFolded") == true
   d.diskCare = DiskCare.data()
@@ -718,13 +785,16 @@ local function popoverData()
     local h = health()
     d.health = h
     d.dev = { name = DEV_NAME, title = DEV.title or (hostOnly and DEV_NAME or "VPN Bağlantısı"), host = DEV_HOST, samples = samples,
-      status = state.vpnBusy or h == nil and "Kontrol Ediliyor…" or h == "ok" and ("Bağlı · " .. state.devMs .. " ms")
+      note = state.linkNote, status = state.vpnBusy or state.linkNote or h == nil and "Kontrol Ediliyor…" or h == "ok" and ("Bağlı · " .. state.devMs .. " ms")
         or h == "warn" and "Yanıt Vermiyor" or "VPN Kapalı",
       checkedAgo = state.checkedAt > 0 and ago(state.checkedAt) or "", ms = state.devMs,
       state = state.vpnBusy and "busy" or h }
     d.forti = hs.application.pathForBundleID("com.fortinet.FortiClient") ~= nil
     local vk = Vpn.kind(DEV)
-    if vpnService() or vk == "app" or vk == "cli" or vk == "script" then d.vpn = { app = Vpn.appName(DEV), openOnly = vk == "app", connected = state.vpn == true, busy = state.vpnBusy, since = state.vpn and state.vpnSince or nil } end
+    if vpnService() or vk == "app" or vk == "cli" or vk == "script" then
+      d.vpn = { app = Vpn.appName(DEV), openOnly = vk == "app", connected = state.vpn == true,
+        uncertain = state.unverified, busy = state.vpnBusy, since = state.vpn and state.vpnSince or nil }
+    end
   end
   local u = Claude.usage()
   local peak
@@ -1280,7 +1350,12 @@ local function onPopMessage(p, msg)
     M.toggleAwake(msg.minutes)
   elseif a == "saverStyle" then
     Saver.chooseStyle(msg.style)
-    pushPopover()
+  elseif a == "saverClock" then
+    Saver.setClock(msg.enabled)
+  elseif a == "saverHub" then
+    Saver.setMatchHub(msg.enabled)
+  elseif a == "saverGallery" then
+    p:js("Pulse.setGallery(" .. hs.json.encode(Saver.previews(msg.ids)) .. ")")
   elseif a == "saverIdle" then
     Saver.configureIdle(msg.minutes, Config.saverIdleMinutes)
     pushPopover()
@@ -1385,7 +1460,10 @@ function M.start(help)
   Saver.watchIdle(Config.saverIdleMinutes)
   -- Re-check right away after wake or a network change instead of waiting for the next tick.
   M.wake = hs.caffeinate.watcher.new(function(ev)
-    if ev == hs.caffeinate.watcher.systemDidWake then
+    if ev == hs.caffeinate.watcher.systemWillSleep then
+      invalidateCheck()
+    elseif ev == hs.caffeinate.watcher.systemDidWake then
+      invalidateCheck()
       checkAwakeLimits()
       scheduleAwake()
       state.wokeAt = os.time() -- the Pil view's "Son uyanma" when sysctl has no kern.waketime
@@ -1395,6 +1473,7 @@ function M.start(help)
   if DEV then
     M.net = hs.network.configuration.open()
     M.net:setCallback(function()
+      invalidateCheck()
       Keep.cancel(M.netDelay)
       M.netDelay = Keep.after(2, function() vpnName = nil; M.check(false) end)
     end)

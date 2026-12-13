@@ -115,6 +115,12 @@ assert(tunneled._health() == "ok")
 tunneled.check(false)
 task.done(0,"interface: en0","")
 task.done(0,"","")
+assert(tunneled.state.vpn and tunneled.state.linkNote=="Doğrulanıyor…")
+now = now + 4
+timer.fire()
+assert(task.path=="/sbin/route")
+task.done(0,"interface: en0","")
+task.done(0,"","")
 assert(tunneled._health() == "down")
 print("VPN and direct host state OK")
 
@@ -228,3 +234,30 @@ assert(shows == 0)
 panel:show()
 assert(views == 1 and loads == 1 and shows == 1 and panel.visible)
 print("Lazy panel lifecycle OK")
+
+-- OCR completion must not split a Turkish character when clipping the notification.
+-- The pasteboard gets the entire result, including all lines.
+do
+  local message, copied, iconLoads = nil, nil, 0
+  local result = string.rep("a",59) .. "şimdi güzel\nİkinci Satır"
+  local oldRemove = os.remove
+  os.remove = function() return true end
+  hs.fs.attributes = function() return {mode="file"} end
+  hs.pasteboard = {setContents=function(text) copied=text end}
+  hs.eventtap = {event={types={}},new=function() return {} end}
+  hs.image = {imageFromPath=function(path)
+    assert(path:match("assets/ui/lexstia%.jpg$"))
+    iconLoads=iconLoads+1
+    return {setSize=function(_,size) return size end}
+  end}
+  hs.alert = {showWithImage=function(text,icon) assert(icon.w==36);message=text end}
+  package.loaded.ui, package.loaded.pb = {}, {}
+  package.loaded.keep = {task=function(path,cb)
+    assert(path=="/usr/sbin/screencapture" or path=="/usr/bin/osascript")
+    cb(0,result)
+  end}
+  dofile("tools.lua").ocr()
+  os.remove = oldRemove
+  assert(iconLoads==1 and copied==result and utf8.len(message) and message:match("ş…$"))
+  print("Lexstia UTF-8 preview, full clipboard result and icon reuse OK")
+end
