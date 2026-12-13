@@ -37,8 +37,9 @@ local shownSession = 0
 local openT0 = 0
 local failsafe
 local exporting = false   -- an export (crop + save) of the previous session is still running
-local exportGuard
+local exportGuard, pendingCapture, retryOpen
 function M.isExporting() return exporting end
+function M.isCapturing() return pendingCapture ~= nil or retryOpen ~= nil end
 
 local function readFile(p)
   local f = io.open(p, "rb")
@@ -128,16 +129,17 @@ function M.close(restore)
   Keep.after(1.5, function() if not M.visible then collectgarbage("collect") end end)
 end
 
--- Capture `screen` into TMP_IMG out of process (≈110 ms). Returns true on success.
-local function captureToFile(screen)
+-- Keep the run loop responsive during the out-of-process TIFF capture. Never
+-- show the overlay or dismiss an open menu before screencapture has finished.
+local function captureToFile(screen, done)
   hs.fs.mkdir(DIR .. "/clipdata")
   os.remove(TMP_IMG)
   local f = screen:fullFrame()
-  -- Started directly (no shell) and waited for: the overlay must not appear before the capture is done.
   local rect = string.format("-R%d,%d,%d,%d", math.floor(f.x), math.floor(f.y), math.floor(f.w), math.floor(f.h))
-  local t = hs.task.new("/usr/sbin/screencapture", nil, { "-x", "-t", "tiff", rect, TMP_IMG })
-  if t and t:start() then t:waitUntilExit() end
-  return hs.fs.attributes(TMP_IMG) ~= nil
+  Keep.timedTask(8, "/usr/sbin/screencapture", function(code)
+    local attrs = hs.fs.attributes(TMP_IMG)
+    done(code == 0 and attrs and attrs.size > 0)
+  end, { "-x", "-t", "tiff", rect, TMP_IMG })
 end
 
 -- Fallback when WKWebView refuses the file:// image: ship the PNG as a data URL.
@@ -292,6 +294,8 @@ local function create()
 end
 
 function M.destroy()
+  Keep.cancel(retryOpen)
+  retryOpen, pendingCapture, pendingStart = nil, nil, nil
   if failsafe then failsafe:stop(); failsafe = nil end
   dropCanvas()
   if wv then pcall(function() wv:hide(); wv:delete() end) end
@@ -306,37 +310,60 @@ function M.menuOpen()
   return false
 end
 
--- Entry point for ⌘. : if a menu is open, freeze the screen right now (the menu stays in the
--- shot), close the menu with Escape and open the editor a moment later, so that Escape can
--- never reach the overlay.
+-- keys.lua dispatches outside the event tap. Menu enumeration and screen I/O
+-- are never performed inside a keyDown callback.
 function M.trigger()
-  if Rec and Rec.active then return Rec.stop() end -- the same hotkey stops a recording
-  if M.visible or exporting or not M.menuOpen() then return Keep.after(0, M.start) end
-  local screen = hs.mouse.getCurrentScreen() or hs.screen.mainScreen()
-  local snap = screen:snapshot()
-  local ok = captureToFile(screen)
-  hs.eventtap.keyStroke({}, "escape", 0)
-  Keep.after(0.15, function() M.start({ captured = ok, snap = snap, screen = screen }) end)
+  M.start({ checkMenu = true })
 end
 
--- opts.captured / opts.snap / opts.screen: the screen was already frozen (see M.trigger).
+local function freeze(opts, screen)
+  local menu = opts.checkMenu and M.menuOpen()
+  local snap = screen:snapshot()
+  if not snap then hs.alert.show("Ekran görüntüsü alınamadı", 1.5); return end
+  pendingCapture = opts
+  captureToFile(screen, function(ok)
+    if pendingCapture ~= opts then return end
+    if not ok then
+      pendingCapture = nil
+      os.remove(TMP_IMG)
+      hs.alert.show("Ekran görüntüsü alınamadı", 1.5)
+      return
+    end
+    opts.captured, opts.snap, opts.screen = true, snap, screen
+    local function open()
+      if pendingCapture ~= opts then return end
+      pendingCapture = nil
+      M.start(opts)
+    end
+    if menu and M.menuOpen() and hs.mouse.getCurrentScreen() == screen then
+      Keep.after(0.15, open)
+      hs.eventtap.keyStroke({}, "escape", 0)
+    else open() end
+  end)
+end
+
 function M.start(opts)
+  if M.isCapturing() then return end
   if Rec and Rec.active then return Rec.stop() end
   opts = type(opts) == "table" and opts or {}
   if M.visible then return M.close(true) end
-  -- A previous capture is still being saved (≤ ~0.4 s): open right after it instead of
-  -- letting its late messages hit the new session.
-  if exporting then Keep.after(0.15, function() M.start(opts) end); return end
+  -- Coalesce retries into one pending open so repeated presses cannot immediately close it.
+  if exporting then
+    retryOpen = Keep.after(0.15, function() retryOpen = nil; M.start(opts) end)
+    return
+  end
   if not wv then create() end
-  local t0 = hs.timer.secondsSinceEpoch()
   local screen = opts.screen or hs.mouse.getCurrentScreen() or hs.screen.mainScreen()
+  if not opts.captured then
+    local request = { startedAt = hs.timer.secondsSinceEpoch(), checkMenu = opts.checkMenu,
+      mode = opts.mode, shape = opts.shape, direct = opts.direct }
+    return freeze(request, screen)
+  end
+  local t0 = opts.startedAt or hs.timer.secondsSinceEpoch()
   prevWin = hs.window.focusedWindow()
   prevApp = hs.application.frontmostApplication()
-
-  -- Freeze the screen before anything is shown so the overlay never ends up in the capture.
-  -- Editing an existing image (opts.noFreeze): TMP_IMG is already prepared, nothing to freeze.
-  local img = opts.noFreeze and true or (opts.snap or screen:snapshot())
-  if not (opts.captured or captureToFile(screen)) or not img then hs.alert.show("Ekran görüntüsü alınamadı", 1.5); return end
+  local img = opts.snap
+  opts.snap = nil
   local f = screen:fullFrame()
   local mode = screen:currentMode()
   cur = { scale = (mode and mode.scale) or 2, editRect = opts.editRect, screen = screen }
@@ -426,6 +453,7 @@ function M.start(opts)
     if M.visible and shownSession ~= s then
       print("shot: page image never loaded, aborting")
       M.close(true)
+      M.destroy() -- recreate a stalled WebKit page on the next press
       hs.alert.show("Ekran görüntüsü aracı açılamadı", 1.5)
     end
   end)
@@ -435,7 +463,7 @@ end
 -- the screen (out of process, with sips), and the editor starts with the image selected. Saving writes
 -- a new file; the original stays untouched.
 function M.editFile(path)
-  if M.visible or exporting or type(path) ~= "string" or not hs.fs.attributes(path) then return end
+  if M.visible or M.isCapturing() or exporting or type(path) ~= "string" or not hs.fs.attributes(path) then return end
   local screen = hs.mouse.getCurrentScreen() or hs.screen.mainScreen()
   local f = screen:fullFrame()
   local mode = screen:currentMode()
