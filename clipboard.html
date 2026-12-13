@@ -247,7 +247,7 @@ textarea{width:100%;height:100%;resize:none;border:0;outline:0;border-radius:16p
 .empty .fan .ico:nth-child(1){left:6px;transform:rotate(-12deg)}
 .empty .fan .ico:nth-child(2){right:6px;transform:rotate(12deg)}
 .empty .fan .ico:nth-child(3){left:34px;top:4px;width:52px;height:52px;border-radius:15px;z-index:1;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--k) var(--tile-ring),transparent),0 8px 16px -8px rgba(12,12,16,.22)}
-.empty .fan .ico:nth-child(3){background:url("assets/ui/pastia.jpg") center/cover}
+.empty .fan .ico:nth-child(3){background:url("assets/ui/pastia.svg") center/cover}
 .empty .fan .ico:nth-child(3) svg{display:none}
 .empty .fan+div{font:650 16px/1.35 var(--font-display);letter-spacing:var(--track-title);color:var(--text);max-width:300px;margin:0 auto}
 
@@ -257,7 +257,7 @@ textarea{width:100%;height:100%;resize:none;border:0;outline:0;border-radius:16p
 @keyframes fan{from{opacity:0;transform:translate(var(--fx,0),8px) rotate(0deg)}}
 .empty>div>svg{animation:nb-pop var(--dur-3) var(--ease-spring) both .04s}
 /* ---------------------------------------------------------------- Aurora round
-   The tool's own light sits behind the header and the filter bar (theme.css, TOOL IDENTITY); the
+   A subtle wash sits behind the header and filter bar; the
    list and the preview are calm surfaces under it. Colour means something everywhere else. */
 .app{border-radius:20px}
 .app::before{height:300px;z-index:-1;-webkit-mask-image:linear-gradient(180deg,#000 35%,transparent);mask-image:linear-gradient(180deg,#000 35%,transparent)}
@@ -368,7 +368,7 @@ footer>span{gap:6px}
    Every screen recording in the recordings folder: a grid of 16:9 poster cards (duration badge, format
    chip, hover scrub when a frame strip exists), a detail rail for the selected one and a lightbox player.
    Colours come from theme.css (accent only, calm like the rest of Pastia); red is kept for delete. */
-.app{--v-hue:var(--accent);--v-hue-deep:var(--accent-ink);--v-red:var(--rec-accent,#ff453a)}
+.app{--v-hue:var(--accent);--v-red:var(--rec-accent,#ff453a)}
 .f[data-k="video"]{--fk:var(--v-hue)}
 #vids{display:none;min-height:0;grid-column:1/-1;grid-template-columns:minmax(0,1fr) 312px;gap:10px}
 main.vmode #list,main.vmode #preview{display:none}
@@ -400,7 +400,7 @@ main.vmode #vids{display:grid}
 .vdur,.vfmt{position:absolute;bottom:7px;height:21px;padding:0 7px;border-radius:var(--r-pill);display:flex;align-items:center;font:650 var(--fs-key)/1 var(--font-ui);font-variant-numeric:tabular-nums;color:#fff;background:rgba(10,12,20,.62);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 .vdur{right:7px}
 .vfmt{left:7px;letter-spacing:.02em}
-.vfmt.gif{background:color-mix(in srgb,var(--v-hue-deep) 82%,transparent)}
+.vfmt.gif{background:var(--accent-fill);color:var(--on-accent)}
 .vplay{position:absolute;left:50%;top:50%;width:42px;height:42px;margin:-21px 0 0 -21px;border-radius:50%;display:grid;place-items:center;color:#fff;
   background:rgba(10,12,20,.48);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 0 0 1px rgba(255,255,255,.28);opacity:0;transform:scale(.88);transition:opacity var(--dur-2),transform var(--dur-2) var(--ease-spring)}
 .vplay svg{width:16px;height:16px;margin-left:2px}
@@ -501,9 +501,9 @@ main.vmode #vids{display:grid}
 </style>
 </head>
 <body>
-<div class="app grain" id="app" data-tool="pastia">
+<div class="app" id="app" data-tool="pastia">
   <header class="command-bar">
-    <img class="tmark" src="assets/ui/pastia.jpg" alt="" draggable="false">
+    <img class="tmark" src="assets/ui/pastia.svg" alt="" draggable="false">
     <strong class="tool-name">Pastia</strong>
     <div class="query">
       <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="8.5" cy="8.5" r="5.9"/><path d="m13 13 4.6 4.6"/></svg>
@@ -588,14 +588,14 @@ function syncGroup() {
   groupBtn.innerHTML = grouping === 'kind' ? G_KIND : G_DATE; groupBtn.dataset.tip = tip; groupBtn.setAttribute('aria-label', tip);
 }
 syncGroup();
-groupBtn.addEventListener('mousedown', e => {
+groupBtn.addEventListener('click', e => {
   e.preventDefault();
   grouping = grouping === 'kind' ? 'date' : 'kind';
   try { localStorage.setItem('pastia.group', grouping); } catch (err) {}
   syncGroup(); refresh(view[sel]?.id);
 });
-themeBtn.addEventListener('mousedown', e => { e.preventDefault(); post({ action: 'toggleTheme' }); });
-$('#closeBtn').addEventListener('mousedown', e => { e.preventDefault(); post({ action: 'close' }); });
+themeBtn.addEventListener('click', e => { e.preventDefault(); post({ action: 'toggleTheme' }); });
+$('#closeBtn').addEventListener('click', e => { e.preventDefault(); post({ action: 'close' }); });
 syncTheme();
 
 // Filter labels always stay readable: when the pills and the time range do not fit on one row,
@@ -996,7 +996,7 @@ listEl.addEventListener('mousedown', e => {
 listEl.addEventListener('dblclick', e => { if (e.target.closest('.row') && !e.target.closest('.cp')) act('paste'); });
 pvEl.addEventListener('mousedown', e => { const b = e.target.closest('.btn[data-act]'); if (b) { e.preventDefault(); act(b.dataset.act); } });
 document.addEventListener('contextmenu', e => e.preventDefault());
-document.addEventListener('mousedown', e => { if (!e.target.closest('.pv-text,.full,.pv-big,textarea,.vrename,video')) setTimeout(() => { if (!editing && !vrenaming) input.focus(); }, 0); });
+document.addEventListener('mousedown', e => { if (!e.target.closest('.command-bar,.pv-text,.full,.pv-big,textarea,.vrename,video')) setTimeout(() => { if (!editing && !vrenaming) input.focus(); }, 0); });
 
 function hasTextSelection() { const s = window.getSelection(); return s && !s.isCollapsed && !input.contains(s.anchorNode); }
 

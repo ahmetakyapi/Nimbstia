@@ -22,6 +22,62 @@ const D = require('./demo');
     await page.goto(pathToFileURL(resolve(__dirname, '../../' + name + '.html')).href + (query ? '?' + query : ''));
     return page;
   }
+  // Exercise the system colour scheme and both manual overrides, including app-local CSS.
+  // Measure both stops of the primary and selection gradients, not just the page background.
+  async function checkTheme(page) {
+    const results = await page.evaluate(async () => {
+      const root = document.documentElement, restore = root.getAttribute('data-theme');
+      const el = document.querySelector('[data-tool]') || document.body;
+      const faces = await Promise.all(['Geist','Geist Mono'].map(name => document.fonts.load('500 13px "' + name + '"', 'Çığ İşlem 123')));
+      const probe = document.createElement('span');
+      probe.style.setProperty('transition','none','important');
+      el.append(probe);
+      const luminance = token => {
+        probe.style.color = 'var(--' + token + ')';
+        return getComputedStyle(probe).color.match(/\d+/g).slice(0,3).reduce((sum, n, i) => {
+          const c = n / 255;
+          return sum + [0.2126,0.7152,0.0722][i] * (c <= .04045 ? c/12.92 : ((c+.055)/1.055)**2.4);
+        }, 0);
+      };
+      const themes = {};
+      for (const mode of ['auto','dark','light']) {
+        if (mode === 'auto') root.removeAttribute('data-theme');
+        else root.dataset.theme = mode;
+        const style = getComputedStyle(el);
+        const contrast = {};
+        function compare(fg, bg) {
+          const a = luminance(fg), b = luminance(bg);
+          contrast[fg + '/' + bg] = (Math.max(a,b)+.05) / (Math.min(a,b)+.05);
+        }
+        for (const bg of ['bg','card','pane','pv-bg','pv-card','selection','accent-soft']) {
+          for (const fg of ['text','muted','faint','accent-ink']) compare(fg,bg);
+        }
+        for (const fg of ['ok','danger','warn']) compare(fg,'card');
+        for (const bg of ['primary-base','primary-end']) compare('on-primary',bg);
+        compare('on-danger','danger-fill');
+        themes[mode] = {accent:style.getPropertyValue('--accent').trim(),contrast};
+      }
+      probe.remove();
+      if (restore === null) root.removeAttribute('data-theme');
+      else root.setAttribute('data-theme', restore);
+      const icons = Array.from(document.querySelectorAll('.ti .ico, img.mark, img.tmark, #hint img'));
+      const paths = icons.map(i => i.src || getComputedStyle(i).backgroundImage.slice(5,-2));
+      await Promise.all(paths.map(src => { const img = new Image(); img.src = src; return img.decode(); }));
+      return {fonts:faces.every(a => a.length > 0), paths, themes, system:matchMedia('(prefers-color-scheme: dark)').matches ? 'dark':'light'};
+    });
+    assert.ok(results.fonts, page.url());
+    assert.equal(results.themes.dark.accent,'#2dd4bf');
+    assert.equal(results.themes.light.accent,'#0d9488');
+    assert.deepEqual(results.themes.auto,results.themes[results.system]);
+    for (const name of ['light','dark']) {
+      for (const [pair,ratio] of Object.entries(results.themes[name].contrast)) {
+        assert.ok(ratio >= 4.5, `${page.url()} ${name} ${pair} ${ratio.toFixed(2)}:1`);
+      }
+    }
+    const expected = page.url().includes('pulstia.html') ? 6 : page.url().includes('rec.hud.html') ? 0 : 1;
+    assert.equal(new Set(results.paths).size, expected);
+    assert.ok(results.paths.every(p => p.endsWith('.svg')));
+  }
   const sent = (p, action) => p.evaluate(a => __msgs.filter(m => m.action === a), action);
   try {
     for (const lang of ['tr', 'en']) {
@@ -32,6 +88,7 @@ const D = require('./demo');
       assert.equal(await p.locator('.quota-title').textContent(), lang === 'tr' ? 'Haftalık Kullanım' : 'Weekly Usage');
       assert.equal(await p.locator('.quick [data-id=lock] small').textContent(), lang === 'tr' ? 'Hemen Kilitle' : 'Lock Now');
       assert.equal(await p.locator('.tools .ti').count(), 5);
+      await checkTheme(p);
       assert.equal(await p.locator('.tools .wt').first().isVisible(), true);
       assert.ok(await p.evaluate(() => document.querySelector('.claude').getBoundingClientRect().bottom < document.querySelector('.tools').getBoundingClientRect().top));
       await p.waitForFunction(() => document.fonts.status === 'loaded' && app.classList.contains('show') && scrollEl.scrollHeight <= scrollEl.clientHeight + 2, null, {timeout:2500});
@@ -163,10 +220,22 @@ const D = require('./demo');
     console.log('Gallery assets, lazy loading, keyboard navigation and header OK');
 
     async function checkSearch(page) {
+      await checkTheme(page);
       await page.fill('#q','example');
       await page.click('.clear-query');
       assert.equal(await page.inputValue('#q'),'');
       assert.equal(await page.locator('#q:focus').count(),1);
+      await page.keyboard.press('F6');
+      assert.equal(await page.locator('.command-bar .tb:focus').count(),1);
+      if (!await page.locator('#theme:focus').count()) await page.keyboard.press('ArrowRight');
+      await page.keyboard.press('Enter');
+      assert.equal((await sent(page,'toggleTheme')).length,1);
+      await page.keyboard.press('Tab');
+      assert.equal(await page.locator('#closeBtn:focus').count(),1);
+      await page.keyboard.press('Escape');
+      assert.equal(await page.locator('#q:focus').count(),1);
+      await page.click('#theme');
+      assert.equal((await sent(page,'toggleTheme')).length,2);
     }
     const c = await panel('clipboard', 1060, 660);
     await c.evaluate(d => Clip.open(d), D.CLIP);
@@ -211,6 +280,10 @@ const D = require('./demo');
         return a && b && ['left','top','width','height'].every(k => Math.abs(a[k]-b[k]) < 2);
       }, null, {timeout:3000});
     }
+    assert.ok(await l.evaluate(() => {
+      const cards = document.querySelector('.grid').querySelectorAll('.card');
+      return cards[5].getBoundingClientRect().bottom <= document.querySelector('#content').getBoundingClientRect().bottom;
+    }), 'two complete rows of window layouts at 980×680');
     await checkSearch(l);
     await l.fill('#q','kod agirlikli');
     await l.keyboard.press('Alt+ArrowRight');
@@ -246,6 +319,7 @@ const D = require('./demo');
       window.demo = c.toDataURL();
       Shot.begin({...init, mode:'photo',shape:'circle'}); Shot.setSrc(demo);
     }, D.SHOT_INIT);
+    await checkTheme(s);
     await s.click('#dock [data-opt=direct]');
     assert.equal((await sent(s, 'recPrefs')).at(-1).direct, true);
     await s.evaluate(() => {
@@ -276,8 +350,13 @@ const D = require('./demo');
     assert.ok(await s.isDisabled('#dock [data-fmt=gif]'));
     await s.close();
 
+    const editor = await panel('rec', 1212, 792);
+    await checkTheme(editor);
+    await editor.close();
+    console.log('Theme overrides, SVG icons, offline fonts, text contrast and command bar OK');
     const h = await panel('rec.hud?view=pill', 520, 100);
     await h.evaluate(d => Hud.pill(d), D.REC_PILL_PAUSED);
+    await checkTheme(h);
     await h.click('#discard');
     assert.equal((await sent(h, 'discard')).length, 0);
     await h.click('#discard');

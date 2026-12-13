@@ -235,6 +235,30 @@ panel:show()
 assert(views == 1 and loads == 1 and shows == 1 and panel.visible)
 print("Lazy panel lifecycle OK")
 
+-- System appearance only controls native notifications in automatic mode.
+do
+  package.loaded.panel = Panel
+  local style, changed = "Light"
+  hs.host.interfaceStyle = function() return style end
+  hs.distributednotifications = {new=function(cb, name)
+    assert(name == "AppleInterfaceThemeChangedNotification")
+    changed = cb
+    return {start=function(self) return self end}
+  end}
+  local ui = dofile("ui.lua")
+  ui.start()
+  assert(hs.alert.defaultStyle.fillColor.hex == "#FFFFFF")
+  style = "Dark"
+  changed()
+  assert(hs.alert.defaultStyle.fillColor.hex == "#18181B")
+  Panel.onThemeChange = ui.refresh
+  Panel.setTheme("light")
+  changed()
+  assert(hs.alert.defaultStyle.textColor.hex == "#0F172A")
+  Panel.setTheme("auto")
+  print("Native notifications follow system appearance and manual override OK")
+end
+
 -- OCR completion must not split a Turkish character when clipping the notification.
 -- The pasteboard gets the entire result, including all lines.
 do
@@ -243,21 +267,57 @@ do
   local oldRemove = os.remove
   os.remove = function() return true end
   hs.fs.attributes = function() return {mode="file"} end
-  hs.pasteboard = {setContents=function(text) copied=text end}
+  hs.pasteboard = {setContents=function(text) copied=text; return true end}
   hs.eventtap = {event={types={}},new=function() return {} end}
   hs.image = {imageFromPath=function(path)
-    assert(path:match("assets/ui/lexstia%.jpg$"))
+    assert(path:match("assets/ui/lexstia%.png$"))
     iconLoads=iconLoads+1
     return {setSize=function(_,size) return size end}
   end}
-  hs.alert = {showWithImage=function(text,icon) assert(icon.w==36);message=text end}
+  local pending, progress, closed, count = nil, nil, nil, 0
+  hs.alert = {
+    showWithImage=function(text,icon)
+      assert(icon.w==36)
+      message, count = text, count+1
+      return "progress"
+    end,
+    closeSpecific=function(id) closed=id end,
+  }
   package.loaded.ui, package.loaded.pb = {}, {}
-  package.loaded.keep = {task=function(path,cb)
-    assert(path=="/usr/sbin/screencapture" or path=="/usr/bin/osascript")
-    cb(0,result)
-  end}
-  dofile("tools.lua").ocr()
+  package.loaded.keep = {
+    task=function(path,cb)
+      assert(path=="/usr/sbin/screencapture")
+      cb(0)
+      return true
+    end,
+    timedTask=function(timeout,path,cb)
+      assert(timeout==30 and path=="/usr/bin/osascript")
+      pending = cb
+    end,
+    after=function(_,cb) progress=cb; return cb end,
+    cancel=function(cb) assert(cb==progress); progress=nil end,
+  }
+  local tools = dofile("tools.lua")
+  cfg.language="tr"
+  tools.ocr()
+  pending(0,result)
+  assert(count==1 and not progress and copied==result and utf8.len(message) and message:match("ş…$"))
+  cfg.language="en"
+  tools.ocr()
+  progress()
+  assert(message:find("Reading Text"))
+  pending(0,"One line")
+  assert(iconLoads==1 and closed=="progress" and message:find("Copied 1 Line\n") and copied=="One line")
+  tools.ocr()
+  pending(-1,"")
+  assert(message:find("Could Not Read") and copied=="One line")
+  tools.ocr()
+  pending(0,"")
+  assert(message:find("No Text Found") and copied=="One line")
+  hs.pasteboard.setContents=function() return false end
+  tools.ocr()
+  pending(0,"another")
+  assert(message:find("Could Not Copy"))
   os.remove = oldRemove
-  assert(iconLoads==1 and copied==result and utf8.len(message) and message:match("ş…$"))
-  print("Lexstia UTF-8 preview, full clipboard result and icon reuse OK")
+  print("Lexstia notices, UTF-8 preview, clipboard failure and icon reuse OK")
 end

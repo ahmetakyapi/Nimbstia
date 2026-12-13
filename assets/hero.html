@@ -9,17 +9,16 @@
 <style>
   html, body { margin: 0; width: 1600px; height: 980px; overflow: hidden; background: transparent; }
   .stage { position: relative; width: 1600px; height: 980px; overflow: hidden; border-radius: 28px; font-family: var(--font-ui); }
-  .light .stage { color: #0b0b0f; background:
-      radial-gradient(700px 420px at 12% 112%, rgba(14,165,233,.17), transparent 70%),
-      radial-gradient(720px 440px at 92% 108%, rgba(56,189,248,.14), transparent 70%),
+  .light .stage { color: #0f172a; background:
+      radial-gradient(700px 420px at 12% 112%, rgba(13,148,136,.17), transparent 70%),
+      radial-gradient(720px 440px at 92% 108%, rgba(45,212,191,.14), transparent 70%),
       radial-gradient(900px 400px at 50% 0%, #ffffff, transparent 70%),
-      #f4f5f8; }
-  .dark .stage { color: #f4f4f5; background:
-      radial-gradient(700px 420px at 12% 112%, rgba(56,189,248,.2), transparent 70%),
-      radial-gradient(720px 440px at 92% 108%, rgba(14,165,233,.14), transparent 70%),
-      radial-gradient(900px 400px at 50% 0%, #2a2b31, transparent 70%),
-      #1b1c20; }
-  .stage::after { content: ""; position: absolute; inset: 0; background-image: var(--grain); background-size: 160px; opacity: .05; mix-blend-mode: overlay; pointer-events: none; }
+      #f8fafc; }
+  .dark .stage { color: #fafafa; background:
+      radial-gradient(700px 420px at 12% 112%, rgba(45,212,191,.2), transparent 70%),
+      radial-gradient(720px 440px at 92% 108%, rgba(13,148,136,.14), transparent 70%),
+      radial-gradient(900px 400px at 50% 0%, #2d3843, transparent 70%),
+      #202830; }
   /* faint grid, like a drafting table */
   .grid { position: absolute; inset: 0; background-image: linear-gradient(var(--gl) 1px, transparent 1px), linear-gradient(90deg, var(--gl) 1px, transparent 1px); background-size: 80px 80px; background-position: -1px -1px;
     -webkit-mask-image: radial-gradient(1000px 520px at 50% 30%, #000 20%, transparent 75%); mask-image: radial-gradient(1000px 520px at 50% 30%, #000 20%, transparent 75%); }
@@ -27,11 +26,11 @@
   .copy { position: absolute; left: 0; right: 0; top: 70px; text-align: center; }
   .eyebrow { display: inline-flex; align-items: center; gap: 12px; height: 46px; padding: 0 20px 0 8px; border-radius: 999px; font: 600 17px/1 var(--font-ui); letter-spacing: -.01em; }
   .light .eyebrow { background: #fff; box-shadow: 0 0 0 1px rgba(20,24,40,.08), 0 6px 18px -8px rgba(20,24,40,.25); }
-  .dark .eyebrow { background: #26272c; box-shadow: 0 0 0 1px rgba(255,255,255,.1); }
+  .dark .eyebrow { background: #18181b; box-shadow: 0 0 0 1px rgba(255,255,255,.1); }
   .eyebrow span { opacity: .55; font-weight: 500; }
   .eyebrow img { width: 32px; height: 32px; }
   h1 { margin: 28px 0 0; font: 600 78px/1.02 var(--font-display); letter-spacing: -.045em; }
-  h1 span { opacity: .38; }
+  h1 span { color: var(--muted); }
   .keys { display: inline-flex; gap: 10px; margin-top: 30px; }
   .keys kbd { height: 34px; min-width: 34px; padding: 0 12px; font-size: 15px; border-radius: 9px; color: inherit; }
   .light .keys kbd { background: #fff; box-shadow: 0 0 0 1px rgba(12,12,16,.12), 0 2px 0 rgba(12,12,16,.14); }
@@ -49,7 +48,7 @@
   <div class="copy">
     <div class="eyebrow"><img src="logo.svg" alt="">Nimbstia <span>· A Workbench for macOS</span></div>
     <h1>Every Move, One Key.<br><span>Calm Panels for the Rest.</span></h1>
-    <div class="keys"><kbd>⌃V</kbd><kbd>⌃.</kbd><kbd>⌃Space</kbd><kbd>⌃⇧P</kbd></div>
+    <div class="keys"><kbd>⌃V</kbd><kbd>⌘.</kbd><kbd>⌃Space</kbd><kbd>⌃⇧P</kbd><kbd>⌃⇧O</kbd></div>
   </div>
   <canvas id="mid"></canvas>
   <canvas id="front"></canvas>
@@ -59,6 +58,7 @@
   // around the panel inside that window (the panel's own shadow lives there and is cropped away).
   const theme = new URLSearchParams(location.search).get('theme') || 'light';
   document.documentElement.className = theme;
+  document.documentElement.dataset.theme = theme;
   const LAYERS = [
     { id: 'mid', name: 'clipboard', winW: 1060, inset: 16 },
     { id: 'front', name: 'popover', winW: 532, inset: 10 },

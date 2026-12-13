@@ -57,7 +57,7 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent-rin
 .banner svg{width:16px;height:16px}
 .banner .go{margin-left:auto;font-size:12px;font-weight:600;opacity:.85}
 .banner:hover{background:color-mix(in srgb,var(--bad-bar) 16%,var(--card))}
-/* update card: the one sky surface in the hub, shown only while a newer version waits on origin/main.
+/* update card: shown only while a newer version waits on origin/main.
    Full card first (what changed + the button); "Sonra" folds it to one row. */
 .upd{position:relative;overflow:hidden;width:100%;border-radius:18px;background:var(--card);box-shadow:inset 0 0 0 1px var(--accent-line),var(--card-lift);flex:none;animation:upd-in var(--dur-4) var(--ease-out) both}
 .upd::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(120% 90% at 0% 0%,color-mix(in srgb,var(--accent) 20%,transparent),transparent 62%),radial-gradient(70% 80% at 100% 100%,color-mix(in srgb,var(--accent) 9%,transparent),transparent 70%)}
@@ -221,7 +221,6 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent-rin
 .rt small{display:block;margin-top:2px;font-size:11.5px;font-weight:550;color:var(--faint)}
 .rt.on{background:var(--card);box-shadow:inset 0 0 0 1px var(--line2),0 1px 3px rgba(20,24,40,.06)}
 .rt.on .rc{color:#fff;background:linear-gradient(150deg,color-mix(in srgb,var(--q) 75%,#fff),var(--q));box-shadow:0 4px 12px -3px color-mix(in srgb,var(--q) 60%,transparent)}
-/* state label in the toggle colour: 58% in light keeps amber at AA on white (4.9:1; 70% was 3.8:1) */
 .rt.on small{color:color-mix(in srgb,var(--q) 58%,var(--text))}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .rt.on small{color:color-mix(in srgb,var(--q) 70%,var(--text))}}
 :root[data-theme="dark"] .rt.on small{color:color-mix(in srgb,var(--q) 70%,var(--text))}
@@ -263,7 +262,7 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent-rin
 .sc .gi{display:grid;place-items:center;flex:none;width:16px;height:16px;color:color-mix(in srgb,var(--g) 78%,var(--text))}
 /* One soft hue per metric (bar + icon only); warn / bad / charging below still override it. */
 .sc[data-id="cpu"]{--g:#3b82f6} .sc[data-id="mem"]{--g:#8b5cf6} .sc[data-id="battery"]{--g:#22c55e} .sc[data-id="disk"]{--g:#14b8a6}
-.sc .gi svg{width:16px;height:16px}
+.sc .gi svg{width:17px;height:17px;stroke-width:1.5}
 .sc b{font:600 20px/1 var(--font-display);letter-spacing:-.03em;font-variant-numeric:tabular-nums;white-space:nowrap}
 .sc b em{font-style:normal;font-size:12px;font-weight:600;letter-spacing:0;color:var(--faint);margin-left:3px}
 .sbar{position:relative;display:block;height:4px;border-radius:99px;overflow:hidden;background:var(--chip)}
@@ -491,17 +490,17 @@ button.ss:hover .go{color:var(--text);transform:translate(2px,-2px)}
 .drow:first-child{border-top:0}
 .dck{flex:none;width:18px;height:18px;border-radius:6px;box-shadow:inset 0 0 0 1.5px var(--line2);display:grid;place-items:center;color:#fff;transition:background var(--dur-1),box-shadow var(--dur-1)}
 .dck svg{width:12px;height:12px;opacity:0;transition:opacity var(--dur-1)}
-.drow.on .dck{background:#8b5cf6;box-shadow:none}
+.drow.on .dck{background:var(--accent-fill);color:var(--on-accent);box-shadow:none}
 .drow.on .dck svg{opacity:1}
-.drow.bin.on .dck{background:var(--bad-bar)}
+.drow.bin.on .dck{background:var(--danger-fill);color:var(--on-danger)}
 .dtx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .dtx b{font-size:13px;font-weight:620;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dtx small{font-size:12px;color:var(--muted);line-height:1.5;overflow-wrap:anywhere}
 .dsz{flex:none;font-size:12.5px;font-weight:650;font-variant-numeric:tabular-nums}
 .dact{display:flex;gap:8px}
 .dact .fb.wide{flex:1}
-.fb.wide.go{background:#8b5cf6;color:#fff;box-shadow:none}
-.fb.wide.go.danger{background:var(--bad-bar)}
+.fb.wide.go{background:var(--primary);color:var(--on-primary);box-shadow:var(--primary-shadow)}
+.fb.wide.go.danger{background:var(--danger-fill);color:var(--on-danger)}
 .fb.wide[disabled]{opacity:.5;pointer-events:none}
 .dnote{font-size:12px;color:var(--faint);padding:2px 2px 0;line-height:1.45}
 .dok{font-size:12.5px;font-weight:600;color:var(--ok);padding:10px 0 2px}
@@ -635,7 +634,7 @@ button.ss:hover .go{color:var(--text);transform:translate(2px,-2px)}
 .app .hero .hstat{min-height:31px;padding-inline:12px}
 .app .hero .hgreet{gap:8px}
 .app .hbar{gap:8px}
-.app .hbar .mark{margin-right:1px;border-radius:9px;box-shadow:inset 0 0 0 1px #ffffff24}
+.app .hbar .mark{margin-right:1px;filter:drop-shadow(0 2px 4px #07162c40)}
 .app .hero .hgreet b,.app .hero .hclock{color:#fff;text-shadow:0 1px 5px #10244342}
 .app .hero .hgreet b{font-size:27px;font-weight:660}
 .app .hero .hgreet small{color:#f2f8ff;font-weight:520;font-size:13.5px;text-shadow:0 1px 4px #11234455}
@@ -656,7 +655,7 @@ button.ss:hover .go{color:var(--text);transform:translate(2px,-2px)}
 .scroll.still .hstat.ok i::after{animation:none}
 @keyframes rise-sun{from{opacity:0;transform:translateY(22px)}}
 @keyframes sail{from{opacity:0;transform:translateX(-28px)}}
-.w,.card{border-radius:20px;box-shadow:var(--elev-1),var(--rim)}
+.w,.card{border-radius:15px;box-shadow:var(--elev-1),var(--rim)}
 .w.vpn{background:linear-gradient(145deg,color-mix(in srgb,var(--vc) 6%,var(--card)),var(--card) 72%)}
 .w.claude{background:linear-gradient(145deg,color-mix(in srgb,#ed906b 8%,var(--card)),var(--card) 75%)}
 .w.claude .wh .wi{background:none;width:23px;height:23px;color:#e8835e}
@@ -701,13 +700,13 @@ button.ss:hover .go{color:var(--text);transform:translate(2px,-2px)}
 .w.tools{padding:16px 8px 14px;background:linear-gradient(175deg,color-mix(in srgb,var(--accent) 5%,var(--card)),var(--card) 68%)}
 .w.tools .tw{margin:0}
 .w.tools .ti{padding:2px 0 0;gap:0}
-.w.tools .ti .ico{height:48px;width:48px;border-radius:14px;margin:0 0 9px;transition:transform .28s var(--ease-spring),box-shadow .24s var(--ease-out)}
-.w.tools .ti .ico{background:var(--art) center/cover}
-.ti[data-id=clip]{--art:url("assets/ui/pastia.jpg")}
-.ti[data-id=shot]{--art:url("assets/ui/clipstia.jpg")}
-.ti[data-id=layout]{--art:url("assets/ui/panestia.jpg")}
-.ti[data-id=repo]{--art:url("assets/ui/repostia.jpg")}
-.ti[data-id=text]{--art:url("assets/ui/lexstia.jpg")}
+.w.tools .ti .ico{height:50px;width:50px;margin:0 0 9px;transition:transform .25s var(--ease-spring);background:var(--art) center/contain no-repeat;border-radius:30%;box-shadow:none;filter:drop-shadow(0 2px 2px #07162c1f)}
+.w.tools .ti .ico::before{display:none}
+.ti[data-id=clip]{--art:url("assets/ui/pastia.svg")}
+.ti[data-id=shot]{--art:url("assets/ui/clipstia.svg")}
+.ti[data-id=layout]{--art:url("assets/ui/panestia.svg")}
+.ti[data-id=repo]{--art:url("assets/ui/repostia.svg")}
+.ti[data-id=text]{--art:url("assets/ui/lexstia.svg")}
 .w.tools .ti{cursor:pointer}
 .w.tools .ti .ico{overflow:hidden}
 .w.tools .ti .ico::after{content:"";position:absolute;inset:-25%;background:linear-gradient(108deg,transparent 34%,#ffffff5e 47%,transparent 61%);transform:translateX(-84%);pointer-events:none}
@@ -725,8 +724,8 @@ button.ss:hover .go{color:var(--text);transform:translate(2px,-2px)}
 .w.tools .ti:hover{background:transparent}
 .w.tools .ti:focus-visible{outline-offset:2px}
 .app.show .scroll:not(.still) .ti{animation:nb-rise .32s var(--ease-out) backwards;animation-delay:calc(90ms + var(--order) * 34ms)}
-.w.tools .ti .wt{font-size:11.5px;font-weight:480;color:var(--faint);margin-top:2px;line-height:17px;transition:opacity .14s,transform .22s var(--ease-out)}
-.w.tools .ti .nm{font-weight:610;font-size:13.5px}
+.w.tools .ti .wt{font-size:12px;font-weight:480;color:var(--faint);margin-top:2px;line-height:17px;transition:opacity .14s,transform .22s var(--ease-out)}
+.w.tools .ti .nm{font-weight:620;font-size:14px}
 .w.tools .ti .ky{display:flex;position:absolute;bottom:0;top:auto;height:18px;opacity:0;transform:translateY(4px);transition:opacity .14s,transform .22s var(--ease-out);pointer-events:none}
 
 .w.tools .ti:is(:hover,:focus-visible) .ky{opacity:1;transform:none}
@@ -739,15 +738,18 @@ button.ss:hover .go{color:var(--text);transform:translate(2px,-2px)}
 .quick .rt:is(:hover,:focus-visible),.sys .sc:is(:hover,:focus-visible){box-shadow:var(--elev-2);transform:translateY(-1px)}
 .quick .rt:active,.sys .sc:active{transform:scale(.98)}
 /* Entire tile is the button. Status and action captions stay visible, even without hover. */
-.quick .rt{position:relative;isolation:isolate;cursor:pointer;overflow:hidden}
+.quick .rt{border-radius:14px;position:relative;isolation:isolate;cursor:pointer;overflow:hidden}
 .quick .rt::before{content:"";position:absolute;inset:0;z-index:-1;opacity:0;
   background:linear-gradient(118deg,color-mix(in srgb,var(--q) 13%,transparent),transparent 90%);
   box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--q) 24%,transparent);border-radius:inherit;transition:opacity .23s}
 .quick .rt:is(:hover,:focus-visible)::before{opacity:1}
 .quick .rt:is(:hover,:focus-visible) .rc{transform:scale(1.09) rotate(-5deg)}
-.quick .rt .rc{width:41px;height:41px;border-radius:14px;box-shadow:none}
-.quick .rt .rc svg{width:21px;height:21px}
-.quick .rt[aria-pressed=true] small{color:color-mix(in srgb,var(--q) 63%,var(--text))}
+.quick .rt .rc{width:40px;height:40px;border-radius:11px;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--q) 15%,transparent)}
+.quick .rt .rc svg{width:22px;height:22px;stroke-width:1.45}
+.quick .rt.on[data-id=awake] .rc{background:linear-gradient(140deg,#ffd575,#ffb63d);color:#683403}
+.quick .rt.on[data-id=mic] .rc{background:var(--danger-soft);color:var(--danger)}
+.quick .rt[aria-pressed=true] small{color:var(--ok)}
+.quick .rt[data-id=awake][aria-pressed=true] small{color:var(--warn)}
 .quick .rt[aria-pressed=true] small::before{content:"";display:inline-block;width:6px;height:6px;margin:0 6px 2px 0;border-radius:50%;background:var(--q)}
 .quick .rt.on[data-id=mic] small{color:var(--danger)}
 .app.tighter .quick .rt{padding:9px 11px}
@@ -779,10 +781,10 @@ button.ss:hover .go{color:var(--text);transform:translate(2px,-2px)}
 .w.vpn .vbtn[data-v=open]:enabled:hover{color:var(--accent-ink);background:var(--accent-soft)}
 .w.vpn .vbtn{white-space:nowrap;overflow:hidden}
 .w .vlat i,.w.vpn .vchip{color:color-mix(in srgb,var(--vc) 47%,var(--text))}
-.sys .sc{--s:var(--g);border-radius:17px;padding:13px;gap:8px;background:linear-gradient(145deg,color-mix(in srgb,var(--g) 8%,var(--card)),var(--card) 78%)}
-.sys .sc .sh{font-size:12.5px}
+.sys .sc{--s:var(--g);border-radius:14px;padding:13px;gap:8px;background:linear-gradient(145deg,color-mix(in srgb,var(--g) 8%,var(--card)),var(--card) 78%)}
+.sys .sc .sh{font-size:13px}
 .sys .sc b{font-size:23px}
-.sys .sc small{font-weight:500}
+.sys .sc small{font-size:12px;font-weight:500}
 .sys .sc .sbar{height:5px;background:color-mix(in srgb,var(--s) 12%,var(--chip))}
 .sys .sc .sbar.none{background:none}
 .sys .sc.warn{--s:var(--warn-bar)}
@@ -803,19 +805,17 @@ button.ss:hover .go{color:var(--text);transform:translate(2px,-2px)}
 .control-pair .options{position:absolute;top:50%;right:7px;transform:translateY(-50%);color:var(--faint);width:32px;height:32px;display:grid;place-items:center;border-radius:10px;cursor:pointer}
 .options svg{height:17px;width:17px}
 .options:is(:hover,:focus-visible){color:var(--text);background:var(--chip)}
-.power{display:grid;gap:14px;--tint:#e88a25}
-.power.saver{--tint:#7972e8}
+.power{display:grid;gap:14px;--tint:var(--accent)}
 .power .card{padding:18px}
 .power h3{font:650 15px var(--font-display);letter-spacing:-.018em;margin:0}
 .power p{font-size:12.5px;color:var(--muted);line-height:1.55;margin:8px 0 0}
 .power .options-grid{display:flex;gap:7px;margin-top:14px}
 .options-grid button{flex:1;min-width:0;font-size:12.5px;text-align:center;min-height:38px;padding:7px 3px;font-weight:560;border-radius:11px;background:var(--chip);cursor:pointer;transition:transform .15s,box-shadow .2s}
 .options-grid button:hover{transform:translateY(-2px)}
-.options-grid button[aria-pressed=true]{color:color-mix(in srgb,var(--tint) 64%,var(--text));background:color-mix(in srgb,var(--tint) 14%,var(--card));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tint) 70%,transparent)}
+.options-grid button[aria-pressed=true]{color:var(--accent-ink);background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent)}
 .power-actions{display:flex;gap:9px;margin-top:16px}
-.power-actions button{flex:1;cursor:pointer;display:flex;gap:8px;justify-content:center;align-items:center;min-height:41px;border-radius:13px;text-align:center;font-size:13px;font-weight:620;background:var(--chip)}
-.power-actions .main{background:linear-gradient(125deg,#ffce78,#ffac43);color:#452600}
-.power.saver .main{background:linear-gradient(125deg,#6861dc,#5951cf);color:#fff}
+.power-actions button{flex:1;cursor:pointer;display:flex;gap:8px;justify-content:center;align-items:center;min-height:41px;border-radius:9px;text-align:center;font-size:13px;font-weight:620;background:var(--chip)}
+.power-actions .main{background:var(--primary);color:var(--on-primary);box-shadow:var(--primary-shadow)}
 .power-actions button:enabled:hover{filter:brightness(1.08)}
 .power-actions svg{width:17px;height:17px}
 .power-actions button:disabled{opacity:.5}
@@ -847,13 +847,13 @@ button.ss:hover .go{color:var(--text);transform:translate(2px,-2px)}
 .sample:hover::before{transform:scale(1.09)}
 .sample::after{position:absolute;inset:0;content:"";background:linear-gradient(transparent 30%,#040816e6);z-index:-1}
 .sample[aria-pressed=true]{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--tint)}
-.sample i,.use-art i{display:grid;place-items:center;width:17px;height:17px;background:#fff;color:#31278f;border-radius:50%}
+.sample i,.use-art i{display:grid;place-items:center;width:17px;height:17px;background:var(--accent-fill);color:var(--on-accent);border-radius:50%}
 .sample i{position:absolute;top:6px;right:6px}
 .sample i svg,.use-art svg{width:12px;height:12px}
 .sample>svg{position:absolute;top:13px;width:20px;height:20px}
 .power .line-head .use-art{display:flex;align-items:center;gap:6px;color:var(--text);padding:4px}
 .use-art i{background:var(--ctl);box-shadow:inset 0 0 0 1px var(--line2)}
-.use-art[aria-pressed=true] i{background:#6559df;color:white}
+.use-art[aria-pressed=true] i{background:var(--accent-fill);color:var(--on-accent)}
 .use-art[aria-pressed=false] svg{visibility:hidden}
 .scene.desktop span{margin-top:auto;padding:0 15px 16px;font-size:12px}
 .power .line-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
@@ -878,13 +878,16 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&a
 const P = (soft, line) => `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><g fill="currentColor" fill-opacity=".28" stroke="none">${soft}</g>${line}</svg>`;
 const DOT = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="currentColor" stroke="none"/>`;
 const ICONS = {
-  bat:    P('<rect x="2" y="5" width="7" height="6" rx="1"/>', '<rect x="1.8" y="4.5" width="11" height="7" rx="2"/><path d="M14.4 7v2"/>'),
-  cpu:    P('<path d="M2.6 11.2a5.4 5.4 0 0 1 10.8 0z"/>', '<path d="M2.6 11.2a5.4 5.4 0 1 1 10.8 0M8 11.2l2.4-3.1M1.8 13.2h12.4"/>'),
+  bat:    P('<rect x="3" y="6" width="6.5" height="4" rx=".85"/>', '<rect x="1.2" y="4" width="11.4" height="8" rx="2"/><path d="M14.7 6.7v2.6"/>'),
+  cpu:    P('<path d="M1.5 11a6.5 6.5 0 0 1 13 0Z"/>', '<path d="M1.5 11a6.5 6.5 0 0 1 13 0M8 11l3-4M2 13h12"/>' + DOT(8,11,1.5)),
   memo:   P('<rect x="4.5" y="4.5" width="7" height="7" rx="1.2"/>', '<rect x="3" y="3" width="10" height="10" rx="2"/><path d="M6 1.5V3M10 1.5V3M6 13v1.5M10 13v1.5M1.5 6H3M1.5 10H3M13 6h1.5M13 10h1.5"/>'),
   disk:   P('<ellipse cx="8" cy="4.5" rx="5" ry="2"/>', '<ellipse cx="8" cy="4.5" rx="5" ry="2"/><path d="M3 4.5v7c0 1.1 2.2 2 5 2s5-.9 5-2v-7M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>'),
   box:    P('<path d="M8 2.2 13.5 5v6L8 13.8 2.5 11V5z"/>', '<path d="M8 2.2 13.5 5v6L8 13.8 2.5 11V5z"/><path d="M2.5 5 8 7.8 13.5 5M8 7.8v6"/>'),
-  cup:    P('<path d="M3 6.2h7.8v3.3a3.9 3.9 0 0 1-7.8 0z"/>', '<path d="M3 6.2h7.8v3.3a3.9 3.9 0 0 1-7.8 0z"/><path d="M10.8 7.2h.9a1.9 1.9 0 0 1 0 3.8h-1.1M5.4 2.4v1.6M8.4 2.4v1.6"/>'),
-  mic:    P('<rect x="5.6" y="1.8" width="4.8" height="8" rx="2.4"/>', '<rect x="5.6" y="1.8" width="4.8" height="8" rx="2.4"/><path d="M3.4 7.8a4.6 4.6 0 0 0 9.2 0M8 12.4v1.8"/>'),
+  cup:    P('<path d="M2 6h9v3a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4z"/>', '<path d="M2 6h9v3a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4zM11 6.6h1.1a2.1 2.1 0 0 1 0 4.2h-1.4M4.7 3.7c.6-.8-.6-1 .1-2M8 3.7c.6-.8-.6-1 .1-2M2 14.2h10"/>'),
+  mic:    P('<rect x="5.4" y="1.3" width="5.2" height="8.6" rx="2.6"/>', '<rect x="5.4" y="1.3" width="5.2" height="8.6" rx="2.6"/><path d="M2.7 7.5a5.3 5.3 0 0 0 10.6 0M8 12.8v2"/>'),
+  muted:  P('<path d="M5.4 5.4V8a2.6 2.6 0 0 0 4.1 2Z"/>', '<path d="M2 2l12 12M6.6 1.8a2.6 2.6 0 0 1 4 2.2v3M5.4 5.4V8a2.6 2.6 0 0 0 4.1 2M2.7 7.5a5.3 5.3 0 0 0 8.4 4.3M13.3 7.5q0 1.1-.5 2M8 12.8v2"/>'),
+  lock:   P('<rect x="2.4" y="6.3" width="11.2" height="8" rx="2.2"/>', '<rect x="2.4" y="6.3" width="11.2" height="8" rx="2.2"/><path d="M4.8 6V4.7a3.2 3.2 0 0 1 6.4 0V6M8 10v1.4"/>' + DOT(8,9.8,1.1)),
+  moonf:  P('<path d="M14 10a6.4 6.4 0 0 1-8-8 6.3 6.3 0 1 0 8 8Z"/>', '<path d="M14 10a6.4 6.4 0 0 1-8-8 6.3 6.3 0 1 0 8 8Z"/><path fill="currentColor" stroke="none" d="M11.4.6q.3 3.3 3.6 3.6-3.3.3-3.6 3.6Q11 4.5 8 4.2 11 3.9 11.4.6Z"/>'),
   cal:    P('<rect x="2.5" y="3.5" width="11" height="10" rx="2"/>', '<rect x="2.5" y="3.5" width="11" height="10" rx="2"/><path d="M2.5 7h11M5.5 2v3M10.5 2v3"/>'),
   clip:   P('<rect x="3.5" y="3" width="9" height="11" rx="1.8"/>', '<rect x="3.5" y="3" width="9" height="11" rx="1.8"/><path d="M6.2 3v-.6c0-.5.4-.9.9-.9h1.8c.5 0 .9.4.9.9V3"/><path d="M9.6 14v-2.2c0-.4.3-.7.7-.7h2.2"/>'),
   shot:   P('<circle cx="8" cy="8" r="3.3"/>', '<path d="M2.5 5.5v-2c0-.6.4-1 1-1h2M10.5 2.5h2c.6 0 1 .4 1 1v2M13.5 10.5v2c0 .6-.4 1-1 1h-2M5.5 13.5h-2c-.6 0-1-.4-1-1v-2"/>' + DOT(8, 8, 1.5)),
@@ -892,7 +895,7 @@ const ICONS = {
   repo:   P('<circle cx="4.5" cy="12" r="1.9"/>', '<circle cx="4.5" cy="3.8" r="1.7"/><circle cx="11.5" cy="6.2" r="1.7"/><circle cx="4.5" cy="12" r="1.9" fill="currentColor"/><path d="M4.5 5.5v4.6M11.5 7.9c0 2-2.6 2.2-5.2 3.4"/>'),
   text:   P('<rect x="4.6" y="4.6" width="6.8" height="6.8" rx="1.6"/>', '<path d="M2.5 5.5v-2c0-.6.4-1 1-1h2M10.5 2.5h2c.6 0 1 .4 1 1v2M13.5 10.5v2c0 .6-.4 1-1 1h-2M5.5 13.5h-2c-.6 0-1-.4-1-1v-2"/><path d="M6.2 6h3.6M8 6v4.2"/>'),
   refresh:P('', '<path d="M13.2 8A5.2 5.2 0 1 1 11.6 4.3"/><path d="M13.3 2.4v2.6h-2.6"/>'),
-  shield: P('<path d="M8 2 3.4 3.8v3.7c0 3 2 5 4.6 6.2 2.6-1.2 4.6-3.2 4.6-6.2V3.8z"/>', '<path d="M8 2 3.4 3.8v3.7c0 3 2 5 4.6 6.2 2.6-1.2 4.6-3.2 4.6-6.2V3.8z"/>'),
+  shield: P('<path d="M8 1.4 2.5 3.5V7q0 5 5.5 7.5Q13.5 12 13.5 7V3.5Z"/>', '<path d="M8 1.4 2.5 3.5V7q0 5 5.5 7.5Q13.5 12 13.5 7V3.5Z"/>'),
   play:   P('<path d="M5.6 3.8v8.4L12.4 8z"/>', '<path d="M5.6 3.8v8.4L12.4 8z"/>'),
   keys:   P('<rect x="1.8" y="3.8" width="12.4" height="8.4" rx="2"/>', '<rect x="1.8" y="3.8" width="12.4" height="8.4" rx="2"/><path d="M4.6 6.6h.01M7 6.6h.01M9.4 6.6h.01M11.6 6.6h.01M5 9.4h6"/>'),
   term:   P('<rect x="1.8" y="2.8" width="12.4" height="10.4" rx="2"/>', '<rect x="1.8" y="2.8" width="12.4" height="10.4" rx="2"/><path d="m4.8 6.4 2 1.7-2 1.7M8.4 10h2.8"/>'),
@@ -905,8 +908,6 @@ const ICONS = {
 };
 // App identity colours: each tool keeps the colour people learn it by.
 const TOOL_COLOR = { clip: '#3b82f6', shot: '#22c55e', layout: '#8b5cf6', repo: '#f59e0b', text: '#14b8a6' };
-ICONS.lock = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="10" height="7" rx="2" fill="currentColor" fill-opacity=".28"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>';
-ICONS.moonf = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13 9.4A5.6 5.6 0 0 1 6.6 3a5.6 5.6 0 1 0 6.4 6.4z" fill="currentColor" fill-opacity=".28"/></svg>';
 const W_ICON = {
   spark: `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${Array.from({length:12},(_,i)=>`<path transform="rotate(${i*30-9} 12 12)" d="M11.55 12 10.7 ${i%3 ? 2 : .8}l2.4-.3L12.6 12Z"/>`).join('')}</svg>`,
   grid: '<svg viewBox="0 0 16 16" fill="currentColor"><rect x="2" y="2" width="5" height="5" rx="1.5"/><rect x="9" y="2" width="5" height="5" rx="1.5"/><rect x="2" y="9" width="5" height="5" rx="1.5"/><rect x="9" y="9" width="5" height="5" rx="1.5" opacity=".6"/></svg>',
@@ -919,7 +920,7 @@ const W_ICON = {
 
 // Nimbstia mark: two white panes and the diagonal that makes them an N, on a blue-to-violet squircle.
 // Inline copy of assets/logo.svg for the 28 px header mark: same body, glyph and gradient, without the rim and shadow that do not survive at this size.
-const MARK = `<svg class="mark" viewBox="0 0 512 512" aria-hidden="true"><defs><linearGradient id="mk-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3ec1fa"/><stop offset=".5" stop-color="#0ea5e9"/><stop offset="1" stop-color="#0374b5"/></linearGradient></defs><path d="M328 0c64.41 0 96.61 0 121.21 12.53a115 115 0 0 1 50.26 50.26c12.53 24.6 12.53 56.8 12.53 121.21L512 328c0 64.41 0 96.61 -12.53 121.21a115 115 0 0 1 -50.26 50.26c-24.6 12.53 -56.8 12.53 -121.21 12.53L184 512c-64.41 0 -96.61 0 -121.21 -12.53a115 115 0 0 1 -50.26 -50.26c-12.53 -24.6 -12.53 -56.8 -12.53 -121.21L0 184c0 -64.41 0 -96.61 12.53 -121.21a115 115 0 0 1 50.26 -50.26c24.6 -12.53 56.8 -12.53 121.21 -12.53Z" fill="url(#mk-bg)"/><line x1="160" y1="160" x2="352" y2="352" stroke="#fff" stroke-opacity=".8" stroke-width="54" stroke-linecap="round"/><rect x="128" y="128" width="64" height="256" rx="21" fill="#fff"/><rect x="320" y="128" width="64" height="256" rx="21" fill="#fff"/></svg>`;
+const MARK = '<img class="mark" src="assets/logo.svg" alt="" draggable="false">';
 const ARROW = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10M9 4l4 4-4 4"/></svg>';
 const CHEV = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 4 4 4-4 4"/></svg>';
 
@@ -947,7 +948,7 @@ function keycaps(s) {
   const NAMES = { '⌃': 'Ctrl', '⌥': 'Opt', '⇧': 'Shift', '⌘': 'Cmd' };
   return parts.map(p => `<kbd>${esc(NAMES[p] || p)}</kbd>`).join('');
 }
-// Tool tiles are narrow: one symbol per keycap (⌃ ⇧ P); Inter has the macOS key glyphs.
+// Tool tiles are narrow: one symbol per keycap (⌃ ⇧ P).
 const keySym = s => { const out = []; let rest = ''; for (const ch of Array.from(String(s || ''))) { if ('⌃⌥⇧⌘'.includes(ch)) { if (rest) { out.push(rest); rest = ''; } out.push(ch); } else rest += ch; } if (rest) out.push(rest); return out.map(p => `<kbd>${esc(p === 'Space' ? '␣' : p)}</kbd>`).join(''); };
 
 const TONE = { ok: 'ok', warn: 'warn', bad: 'bad', down: 'bad' };
@@ -1184,7 +1185,7 @@ function renderMain() {
   let q = `<section class="w quick"><div class="rw">` +
     control('awake', 'Her Zaman Uyanık', 'cup', '#f59e0b', timeLeft ? `<span>Kalan Süre</span> · ${timeLeft} <span>dk</span>` : awakeFor ? `<span>Açık</span> · ${awakeFor}` : tg.awake ? 'Açık' : 'Kapalı', !!tg.awake) +
     control('lock', 'Kilit Ekranı', 'lock', '#0ea5e9', 'Hemen Kilitle') +
-    control('mic', 'Mikrofon', 'mic', tg.mic ? '#f43f5e' : 'var(--ok-bar)', micStatus, !tg.mic, tg.micUnavailable) +
+    control('mic', 'Mikrofon', tg.mic ? 'muted' : 'mic', tg.mic ? '#f43f5e' : 'var(--ok-bar)', micStatus, !tg.mic, tg.micUnavailable) +
     control('saver', 'Ekran Koruyucu', 'moonf', '#6366f1', tg.saver ? 'Çalışıyor' : 'Başlat') + `</div>`;
   const meets = Array.isArray(d.meetings) ? d.meetings : [];
   if (tg.meetings && meets.length) {

@@ -7,82 +7,20 @@
 <script src="i18n.js"></script>
 <script src="motion.js"></script>
 <style>
-  /* Clipstia chrome. Light is the default; dark mirrors the other panels' token structure.
-     Only on-screen chrome lives here: drawn annotations and the export use their own colours and fonts in JS. */
+  /* The chrome follows the panel theme. Annotation paint and the exported image
+     stay independent, including when the captured screen has the opposite theme. */
   :root {
-    --accent-sel: #0ea5e9; /* selection handles, hover frame, editor outline: theme-independent */
-    --dim: rgba(14, 12, 10, .52); /* focus veil outside the selection (warm, never in the export) */
-    --bar-bg: rgba(251, 251, 249, .88);
-    --bar-border: rgba(12, 12, 16, .10);
-    --bar-shadow: inset 0 1px 0 rgba(255, 255, 255, .85), 0 1px 2px rgba(12, 12, 16, .08), 0 8px 18px -6px rgba(12, 12, 16, .18), 0 24px 48px -16px rgba(12, 12, 16, .30);
-    --accent: #0ea5e9;
-    --fg: #0b0b0f;
-    --fg-dim: #4f4f58;
-    --sep: rgba(12, 12, 16, .09);
-    --btn-hover: rgba(12, 12, 16, .055);
-    --btn-press: rgba(12, 12, 16, .10);
-    --primary-bg: var(--primary);   /* Export control */
-    --primary-fg: var(--on-primary);
-    --tool-on-bg: color-mix(in srgb, var(--accent) 15%, transparent);   /* active tool: soft accent fill */
-    --tool-on-fg: #0369a1; /* sky ink (was a leftover royal blue from the old palette) */
-    --tool-on-ring: color-mix(in srgb, var(--accent) 34%, transparent);
-    --chip-bg: rgba(255, 255, 255, .92); /* dimension pill: frosted white in light, graphite in dark */
-    --chip-fg: #111320;
-    --chip-dim: rgba(17, 19, 32, .5);
-    --chip-ring: 0 0 0 .5px rgba(20, 24, 40, .16);
-    --tip-bg: rgba(251, 251, 249, .94);
-    --tip-shadow: 0 0 0 .5px rgba(12, 12, 16, .14), 0 6px 18px -4px rgba(12, 12, 16, .24);
-    --sw-ring: rgba(12, 12, 16, .16);
-    --sw-active: var(--accent);
-    --sz-dim: rgba(12, 12, 16, .38);
-    --key-bg: rgba(12, 12, 16, .06);
-    --key-fg: #4f4f58;
-  }
-  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-    --dim: rgba(6, 6, 8, .58);
-    --bar-bg: rgba(44, 45, 52, .8);
-    --bar-border: rgba(255, 255, 255, .11);
-    --bar-shadow: inset 0 1px 0 rgba(255, 255, 255, .07), 0 1px 2px rgba(0, 0, 0, .3), 0 10px 24px -8px rgba(0, 0, 0, .55), 0 28px 56px -18px rgba(0, 0, 0, .7);
-    --accent: #38bdf8;
-    --fg: #f4f4f5;
-    --fg-dim: #a8a8b2;
-    --sep: rgba(255, 255, 255, .09);
-    --btn-hover: rgba(255, 255, 255, .07);
-    --btn-press: rgba(255, 255, 255, .13);
-    --tool-on-bg: color-mix(in srgb, var(--accent) 22%, transparent);
-    --tool-on-fg: #7dd3fc;
-    --tool-on-ring: color-mix(in srgb, var(--accent) 45%, transparent);
-    --chip-bg: rgba(30, 32, 40, .88); --chip-fg: #f4f4f5; --chip-dim: rgba(244, 244, 245, .5); --chip-ring: 0 0 0 .5px rgba(255, 255, 255, .12);
-    --tip-bg: rgba(48, 49, 56, .95);
-    --tip-shadow: 0 0 0 .5px rgba(255, 255, 255, .14), 0 8px 22px -6px rgba(0, 0, 0, .6);
-    --sw-ring: rgba(255, 255, 255, .22);
-    --sw-active: var(--accent);
-    --sz-dim: rgba(244, 244, 245, .38);
-    --key-bg: rgba(255, 255, 255, .08);
-    --key-fg: #a8a8b2;
-  } }
-  :root[data-theme="dark"] {
-    --dim: rgba(6, 6, 8, .58);
-    --bar-bg: rgba(44, 45, 52, .8);
-    --bar-border: rgba(255, 255, 255, .11);
-    --bar-shadow: inset 0 1px 0 rgba(255, 255, 255, .07), 0 1px 2px rgba(0, 0, 0, .3), 0 10px 24px -8px rgba(0, 0, 0, .55), 0 28px 56px -18px rgba(0, 0, 0, .7);
-    --accent: #38bdf8;
-    --fg: #f4f4f5;
-    --fg-dim: #a8a8b2;
-    --sep: rgba(255, 255, 255, .09);
-    --btn-hover: rgba(255, 255, 255, .07);
-    --btn-press: rgba(255, 255, 255, .13);
-    --tool-on-bg: color-mix(in srgb, var(--accent) 22%, transparent);
-    --tool-on-fg: #7dd3fc;
-    --tool-on-ring: color-mix(in srgb, var(--accent) 45%, transparent);
-    --chip-bg: rgba(30, 32, 40, .88); --chip-fg: #f4f4f5; --chip-dim: rgba(244, 244, 245, .5); --chip-ring: 0 0 0 .5px rgba(255, 255, 255, .12);
-    --tip-bg: rgba(48, 49, 56, .95);
-    --tip-shadow: 0 0 0 .5px rgba(255, 255, 255, .14), 0 8px 22px -6px rgba(0, 0, 0, .6);
-    --sw-ring: rgba(255, 255, 255, .22);
-    --sw-active: var(--accent);
-    --sz-dim: rgba(244, 244, 245, .38);
-    --key-bg: rgba(255, 255, 255, .08);
-    --key-fg: #a8a8b2;
+    --accent-sel:var(--accent); --dim:rgba(7,14,24,.54);
+    --bar-bg:color-mix(in srgb,var(--pane) 96%,transparent); --bar-border:var(--line2);
+    --bar-shadow:var(--rim),0 8px 20px -5px #07162c38,0 24px 50px -18px #07162c4d;
+    --fg:var(--text); --fg-dim:var(--muted); --sep:var(--line2);
+    --btn-hover:var(--chip); --btn-press:var(--line);
+    --primary-bg:var(--primary); --primary-fg:var(--on-primary);
+    --tool-on-bg:var(--accent-soft); --tool-on-fg:var(--accent-ink); --tool-on-ring:var(--accent-line);
+    --chip-bg:var(--ctl); --chip-fg:var(--text); --chip-dim:var(--muted); --chip-ring:var(--hairline);
+    --tip-bg:var(--tt-bg); --tip-shadow:var(--tt-shadow);
+    --sw-ring:color-mix(in srgb,var(--text) 22%,transparent); --sw-active:var(--accent);
+    --sz-dim:var(--faint); --key-bg:var(--chip); --key-fg:var(--muted);
   }
   * { box-sizing: border-box; -webkit-user-select: none; user-select: none; }
   html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: transparent;
@@ -141,7 +79,7 @@
     background: transparent; color: var(--fg); cursor: default;
     transition: background var(--dur-1) var(--ease-out), color var(--dur-1) var(--ease-out), transform var(--dur-1) var(--ease-out), box-shadow var(--dur-1); }
   #actions .btn { width: 32px; }
-  .btn svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.55; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+  .btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
   .btn:hover { background: var(--btn-hover); }
   .btn:active { background: var(--btn-press); transform: scale(.94); }
   .btn.active, .btn.active:hover { background: var(--tool-on-bg); color: var(--tool-on-fg);
@@ -203,15 +141,11 @@
   #editor { position: absolute; display: none; z-index: 3; min-width: 4px; white-space: pre; outline: 1px dashed var(--accent-sel);
     outline-offset: 2px; box-shadow: 0 0 0 3px rgba(255, 255, 255, .22); -webkit-user-select: text; user-select: text; cursor: text; font-family: -apple-system, "SF Pro Text", sans-serif;
     font-weight: 600; line-height: 1.25; padding: 0; margin: 0; letter-spacing: normal; font-feature-settings: normal; }
-  /* ---- Aurora round: deeper glass, rounder chrome, the active tool is lit */
-  :root { --bar-bg: rgba(255, 255, 255, .86); --tool-on-bg: linear-gradient(160deg, rgba(14, 165, 233, .22), rgba(14, 165, 233, .1)); --tool-glow: 0 6px 14px -6px rgba(14, 165, 233, .6); }
-  :root[data-theme="dark"] { --bar-bg:rgba(26,28,37,.8); --bar-border:rgba(255,255,255,.14); --tip-bg:rgba(40,42,54,.95); --chip-bg:rgba(22,24,32,.88); --tool-on-bg:linear-gradient(160deg,rgba(56,189,248,.34),rgba(56,189,248,.16)); --tool-glow:0 6px 16px -6px rgba(56,189,248,.7) }
-  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bar-bg:rgba(26,28,37,.8); --bar-border:rgba(255,255,255,.14); --tip-bg:rgba(40,42,54,.95); --chip-bg:rgba(22,24,32,.88); --tool-on-bg:linear-gradient(160deg,rgba(56,189,248,.34),rgba(56,189,248,.16)); --tool-glow:0 6px 16px -6px rgba(56,189,248,.7) } }
-  .bar { padding: 7px; gap: 3px; border-radius: 18px; -webkit-backdrop-filter: blur(30px) saturate(1.8); backdrop-filter: blur(30px) saturate(1.8); }
+  .bar { padding: 7px; gap: 3px; border-radius: 14px; }
   #tools { width: 50px; }
   .btn { width: 36px; height: 34px; border-radius: 11px; }
   #actions .btn { width: 34px; }
-  .btn.active, .btn.active:hover, #tools .nb-glide { box-shadow: inset 0 0 0 1px var(--tool-on-ring), var(--tool-glow); }
+  .btn.active, .btn.active:hover, #tools .nb-glide { box-shadow: inset 0 0 0 1px var(--tool-on-ring), var(--sel-glow); }
   #tools .nb-glide { border-radius: 11px; }
   #actions .btn.primary { height: 34px; padding: 0 15px 0 12px; border-radius: 11px; }
   #pill { height: 24px; line-height: 24px; padding: 0 10px; border-radius: 999px; }
@@ -219,7 +153,7 @@
   #colors { grid-template-columns: 15px 15px; }
   .sw.active { box-shadow: inset 0 0 0 1px var(--sw-ring), 0 0 0 2px var(--bar-bg), 0 0 0 3.5px var(--sw-active), 0 4px 10px -2px var(--sw-active); }
   #tip { border-radius: 10px; height: 28px; }
-  .h { box-shadow: 0 1px 3px rgba(0, 0, 0, .35), 0 0 0 .5px rgba(0, 0, 0, .12), 0 0 0 3px rgba(14, 165, 233, .22); }
+  .h { box-shadow: 0 1px 3px rgba(0, 0, 0, .35), 0 0 0 .5px rgba(0, 0, 0, .12), 0 0 0 3px color-mix(in srgb,var(--accent-sel) 24%,transparent); }
 
   /* ---- Studio round: Fotoğraf / Video. One switch at the head of every bar; in video mode the
      annotation tools step aside and the bar holds the recording options. */
@@ -307,7 +241,7 @@
   .bar button:focus-visible { outline:2px solid var(--accent-sel); outline-offset:-2px }
   .bar .opt, .fmt button, .shapes button { transition:background var(--dur-1),color var(--dur-1),transform var(--dur-1) var(--ease-spring) }
   .bar button:active { transform:scale(.94) }
-  #vbar .drow .btn.primary { background:linear-gradient(165deg,#ea424a,#ca2335); box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 3px 7px -4px #af1639 }
+  #vbar .drow .btn.primary { background:linear-gradient(165deg,#d0283b,#b71e31); box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 3px 7px -4px #af1639 }
   #vbar .vsize { border-radius:8px; background:var(--btn-hover); padding:8px; white-space:nowrap; font-size:11.5px }
   @media(min-width:1150px) {
     #dock .shapes button, #dock .opt[data-opt=direct] { width:auto; padding-inline:10px }
@@ -334,9 +268,10 @@
   #cm.on { display: block; }
   .sz.active i, .sz.active:hover i { background: var(--accent); }
   #dock.top { top: 40px; bottom: auto; }
-  body[data-tool=clipstia]{--primary-bg:var(--primary);--primary-fg:var(--on-primary);--accent-sel:#22c67c;
-    --tool-on-fg:var(--accent-ink);--tool-on-bg:var(--accent-soft);--tool-on-ring:var(--accent-line);--sw-active:var(--accent)}
-  .bar,.bar .drow,#hint{background-image:linear-gradient(135deg,#29cd8010,transparent 48%)}
+  .bar :is(.mode,.shapes,.fmt) button.on { color:var(--accent-ink) }
+  .bar :is(.mode,.shapes) .seg-thumb { background:var(--accent-soft); box-shadow:inset 0 0 0 1px var(--accent-line) }
+  .bar :is(.mode,.shapes,.fmt) button:enabled,.bar .btn:not(.disabled),.bar .opt:not(.dis){ cursor:pointer }
+  #actions .btn.primary,#vbar .btn.primary,#dock .btn.wide { border-radius:var(--r-sm) }
   .bar button:focus-visible{outline-color:var(--accent)}
 </style>
 </head>
@@ -350,7 +285,7 @@
   <div id="cm"></div>
   <canvas id="ann"></canvas>
   <div id="pill"></div>
-  <div id="hint"><img width="24" height="24" src="assets/ui/clipstia.jpg" alt="">Alan seçmek için sürükle<span class="hs"></span><span class="hk"><span class="k">Esc</span>Kapat</span></div>
+  <div id="hint"><img width="24" height="24" src="assets/ui/clipstia.svg" alt="">Alan seçmek için sürükle<span class="hs"></span><span class="hk"><span class="k">Esc</span>Kapat</span></div>
   <div id="tools" class="bar"></div>
   <div id="actions" class="bar"></div>
   <div id="vbar" class="bar"></div>

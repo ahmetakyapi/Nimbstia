@@ -5,29 +5,33 @@ local UI = {}
 
 local FONT = ".AppleSystemUIFont"
 
--- One calm HUD style for every toast, matching the panels' ink pill (theme.css --ink): near-black,
--- hairline rim, fully rounded, quick fades.
-function UI.start()
-  hs.alert.defaultStyle = {
-    strokeWidth = 1,
-    strokeColor = { white = 1, alpha = 0.12 },
-    fillColor = { red = 0.149, green = 0.153, blue = 0.173, alpha = 0.95 }, -- graphite #26272c, the dark panel card (no near-black ink, #115)
-    textColor = { white = 1, alpha = 0.96 },
-    textFont = FONT,
-    textSize = 14,
-    radius = 22,
-    padding = 14,
-    atScreenEdge = 0,
-    fadeInDuration = 0.12,
-    fadeOutDuration = 0.22,
-    textStyle = { paragraphStyle = { alignment = "center", lineSpacing = 3 } },
-  }
-end
-
 local function isDark()
   local t = Panel.theme()
   if t == "auto" then return hs.host.interfaceStyle() == "Dark" end
   return t == "dark"
+end
+
+-- Resolve the user's choice for native alerts too, including Lexstia's OCR preview.
+function UI.refresh()
+  local dark = isDark()
+  hs.alert.defaultStyle = {
+    strokeWidth = 1,
+    strokeColor = { hex = dark and "#424C57" or "#CBD5E1" },
+    fillColor = { hex = dark and "#18181B" or "#FFFFFF", alpha = 0.98 },
+    textColor = { hex = dark and "#FAFAFA" or "#0F172A" },
+    textFont = FONT, textSize = 14, radius = 14, padding = 14,
+    atScreenEdge = 0, fadeInDuration = 0.12, fadeOutDuration = 0.18,
+    textStyle = { paragraphStyle = { alignment = "center", lineSpacing = 3 } },
+  }
+end
+
+function UI.start()
+  UI.refresh()
+  if hs.distributednotifications then
+    UI.appearanceWatcher = hs.distributednotifications.new(function()
+      if Panel.theme() == "auto" then UI.refresh() end
+    end, "AppleInterfaceThemeChangedNotification"):start()
+  end
 end
 
 -- Theme a chooser right before it is shown, so it follows the light/dark switch.
@@ -35,8 +39,8 @@ function UI.styleChooser(ch)
   if not ch then return ch end
   local dark = isDark()
   ch:bgDark(dark)
-  ch:fgColor(dark and { white = 0.96 } or { red = 0.043, green = 0.043, blue = 0.059 })
-  ch:subTextColor(dark and { red = 0.66, green = 0.66, blue = 0.70 } or { red = 0.31, green = 0.31, blue = 0.35 })
+  ch:fgColor({ hex = dark and "#FAFAFA" or "#0F172A" })
+  ch:subTextColor({ hex = dark and "#B4BDC9" or "#475569" })
   return ch
 end
 

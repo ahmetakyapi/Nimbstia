@@ -78,24 +78,10 @@ A single lustrous espresso cup, handmade rich amber and flame-orange glazed ston
 
 ## Uygulama Simgeleri
 
-Square 1:1, full bleed custom artwork for a luxury macOS productivity app. Entire image filled to ALL edges with the specified richly saturated smooth luminous colour gradient, light at upper left, deep at bottom right. ABSOLUTELY NO CONTAINER SHAPE, NO APP TILE OR BORDER, no rounded outer square, no margin, no white background. In the precise middle, floating on this coloured surface, a single tactile 3D miniature icon symbol. Orthographic head on view with zero tilt, centered, perfectly symmetrical light, premium polished ceramic and frosted glass materials, smooth thick bevels and crisp details, soft small shadow below. The symbol occupies 66% of width, generous clear margins on every edge. Bold instantly readable silhouette at tiny size. Beautifully restrained, almost photographic studio lighting. No extra sparkles, decoration, clutter, text or brand.
+Nimbstia ve beş aracının simgeleri elle çizilmiş yerel SVG dosyalarıdır.
+Ana simge [logo.svg](../logo.svg) dosyasında, diğerleri [ui](../ui) klasöründedir.
+Lexstia bildirimi için aynı çizimden AppKit ile bir PNG üretilir.
 
-### [pastia.jpg](../ui/pastia.jpg)
-
-Symbol: a bold miniature white porcelain clipboard with a vivid blue metal clip, a folded corner on the white paper and two simple embossed short horizontal strokes. Background: azure to deep cobalt blue.
-
-### [clipstia.jpg](../ui/clipstia.jpg)
-
-Symbol: four thick rounded, white porcelain viewfinder corners framing a single large central glossy white pearl capture button, green glass lens inset within the pearl. Background: brilliant mint green to rich emerald green.
-
-### [panestia.jpg](../ui/panestia.jpg)
-
-Symbol: EXACTLY THREE rounded glossy porcelain tiles arranged like a split window, one vertical tall rectangle at left, two smaller squares stacked at right, aligned and neatly separated by violet channels. Pale lavender and white, luminous soft edges. Background: periwinkle to saturated royal purple.
-
-### [repostia.jpg](../ui/repostia.jpg)
-
-Symbol: a bold white porcelain git branch symbol, a vertical line connecting two pearly white circular nodes, with a curved arm branching off from the bottom up to a third node in the upper right. All three circular nodes have a little orange hole. Background: golden yellow to rich tangerine orange.
-
-### [lexstia.jpg](../ui/lexstia.jpg)
-
-Symbol: four thick rounded white porcelain scanning corner brackets framing a single bold white capital serif letter T. Background: brilliant turquoise cyan to deep petrol teal. No other lettering.
+```sh
+osascript -l JavaScript scripts/svg2png.js assets/ui/lexstia.svg assets/ui/lexstia.png 128
+```

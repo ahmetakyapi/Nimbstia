@@ -101,10 +101,14 @@ function Panel.inline(html)
     return js ~= "" and ("<script>" .. js .. "</script>") or ""
   end, 1)
   -- Only embed the small interface assets referenced by this particular panel.
-  html = html:gsub("assets/ui/%l+%.jpg", function(path)
+  local function embed(path)
     local image = readFile(BASE .. path)
-    return image and ("data:image/jpeg;base64," .. hs.base64.encode(image)) or ""
-  end)
+    local mime = path:match("%.svg$") and "image/svg+xml" or "image/jpeg"
+    return image and ("data:" .. mime .. ";base64," .. hs.base64.encode(image)) or ""
+  end
+  html = html:gsub("assets/ui/%l+%.jpg", embed)
+  html = html:gsub("assets/ui/%l+%.svg", embed)
+  html = html:gsub("assets/logo%.svg", embed)
   return html
 end
 

@@ -40,20 +40,12 @@ local function micMuted(device)
   return muted == true or volume == 0
 end
 
--- Menu bar glyph: the Nimbstia N (two rounded bars + a diagonal), drawn at 2x and marked as a
--- template so macOS tints it for light/dark menu bars.
+-- Monochrome fold from assets/logo-mono.svg. Integer stems stay sharp at 1x.
 local function glyph()
-  local k = 2
-  local c = hs.canvas.new({ x = 0, y = 0, w = 18 * k, h = 18 * k })
-  local ink = { white = 0, alpha = 1 }
-  -- Same geometry as assets/logo-mono.svg, on whole points so the uprights are crisp: panes 3 pt wide
-  -- (x 3-6 and 12-15, y 3-15, radius 1), link 2.5 pt at 45 degrees between the centres of the pane ends.
-  c[1] = { type = "segments", action = "stroke", strokeColor = ink, strokeWidth = 2.5 * k, strokeCapStyle = "round",
-    coordinates = { { x = 4.5 * k, y = 4.5 * k }, { x = 13.5 * k, y = 13.5 * k } } }
-  c[2] = { type = "rectangle", action = "fill", fillColor = ink, roundedRectRadii = { xRadius = 1 * k, yRadius = 1 * k },
-    frame = { x = 3 * k, y = 3 * k, w = 3 * k, h = 12 * k } }
-  c[3] = { type = "rectangle", action = "fill", fillColor = ink, roundedRectRadii = { xRadius = 1 * k, yRadius = 1 * k },
-    frame = { x = 12 * k, y = 3 * k, w = 3 * k, h = 12 * k } }
+  local c = hs.canvas.new({ x = 0, y = 0, w = 36, h = 36 })
+  c[1] = { type = "segments", action = "fill", closed = true, fillColor = { white = 0 },
+    coordinates = { {x=6,y=32}, {x=6,y=8}, {x=12,y=4}, {x=24,y=20}, {x=24,y=8},
+                    {x=30,y=4}, {x=30,y=28}, {x=24,y=32}, {x=12,y=16}, {x=12,y=28} } }
   local img = c:imageFromCanvas()
   c:delete()
   return img:setSize({ w = 18, h = 18 }):template(true)
@@ -1409,7 +1401,10 @@ function M.start(help)
   })
   M.popover = pop
   Update.start(function() if pop and pop.visible then pushPopover() end end)
-  Panel.onThemeChange = function() pushPopover() end
+  Panel.onThemeChange = function()
+    if UIStyle then UIStyle.refresh() end
+    pushPopover()
+  end
   -- Disk Temizliği: a weekly scan (and one when space runs low); its notification opens the hub on that view.
   DiskCare.onChange = function() pushPopover() end
   DiskCare.start(function()

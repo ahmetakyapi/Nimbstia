@@ -17,12 +17,12 @@
      ?view=card  the result card after saving: poster, duration, size, folder and the next steps.
      ?view=fail  a recording that could not be saved: what happened and where the log is.
    Colours come from theme.css; the recording red is a local variable so the identity work can re-point it. */
-:root{--rec-red:var(--rec-accent,#ff453a);--rec-red-soft:color-mix(in srgb,var(--rec-red) 16%,transparent)}
+:root{--rec-red:var(--bad-bar)}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:transparent;overflow:hidden;-webkit-user-select:none;user-select:none;cursor:default}
 body{font:var(--fs-ui)/1.3 var(--font-ui);color:var(--text);-webkit-font-smoothing:antialiased}
 svg{display:block;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:default}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
 .view{display:none}
 body[data-view="pill"] #pill,body[data-view="card"] #card{display:flex}
 
@@ -58,7 +58,7 @@ body[data-view="fail"] #fail{display:flex}
   transition:background var(--dur-1),color var(--dur-1),box-shadow var(--dur-1),transform var(--dur-1) var(--ease-out)}
 .pb:active{transform:scale(.96)}
 .pb svg{width:15px;height:15px}
-.pb.stop{background:var(--rec-red);color:#fff;box-shadow:0 1px 0 rgba(255,255,255,.25) inset,0 6px 14px -6px var(--rec-red)}
+.pb.stop{background:var(--danger-fill);color:var(--on-danger);box-shadow:0 1px 0 rgba(255,255,255,.25) inset,0 6px 14px -6px var(--rec-red)}
 .pb.stop:hover{filter:brightness(1.07)}
 .pb.stop i{width:10px;height:10px;border-radius:2.5px;background:currentColor}
 .pb.stop svg{fill:currentColor;stroke:none;width:13px;height:13px;margin-left:1px}
@@ -72,7 +72,7 @@ body[data-view="fail"] #fail{display:flex}
 .pb:disabled{pointer-events:none}
 .pb.ghost{color:var(--muted);box-shadow:inset 0 0 0 1px var(--line2)}
 .pb.ghost:hover{color:var(--text);background:var(--hover)}
-.pb.ghost.arm{color:var(--rec-red);background:var(--rec-red-soft);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--rec-red) 40%,transparent)}
+.pb.ghost.arm{color:var(--danger);background:var(--danger-soft);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--rec-red) 40%,transparent)}
 /* tooltip with keycaps, in the transparent band above the pill */
 .tip{position:fixed;top:6px;left:0;z-index:5;display:flex;align-items:center;gap:7px;height:28px;padding:0 6px 0 10px;border-radius:9px;white-space:nowrap;pointer-events:none;
   font:550 var(--fs-sm)/1 var(--font-ui);color:var(--text);background:color-mix(in srgb,var(--card) 96%,transparent);
@@ -109,7 +109,7 @@ body[data-view="fail"] #fail{display:flex}
 .x:hover{background:var(--hover);color:var(--text)}
 .x svg{width:13px;height:13px}
 .acts{display:flex;gap:6px;padding:0 14px 14px}
-.cb{flex:1 1 auto;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 10px;border-radius:var(--r-pill);font:600 var(--fs-ui)/1 var(--font-ui);white-space:nowrap;
+.cb{flex:1 1 auto;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 10px;border-radius:var(--r-sm);font:600 var(--fs-ui)/1 var(--font-ui);white-space:nowrap;
   color:var(--text);background:var(--ctl);box-shadow:inset 0 0 0 1px var(--line2),var(--ctl-shadow);transition:background var(--dur-1),filter var(--dur-1),transform var(--dur-1) var(--ease-out)}
 .cb:hover{background:var(--hover)}
 .cb:active{transform:scale(.97)}

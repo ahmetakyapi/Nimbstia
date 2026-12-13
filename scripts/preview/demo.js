@@ -138,7 +138,7 @@ exports.REC_DEMO = `async function (desk) {
     x.drawImage(img, 245, 108, 950, 648, 0, 0, W, H);
     if (t > 1.6) { x.fillStyle = 'rgba(14,165,233,.14)'; rr(X(257), Y(195), S(210), S(30), S(8)); x.fill(); }
     if (t > 3.6) { const a = Math.min(1, (t - 3.6) / .25); x.globalAlpha = a; x.fillStyle = 'rgba(17,19,28,.92)'; rr(X(955), Y(352) - S(8) * (1 - a), S(112), S(34), S(9)); x.fill();
-      x.fillStyle = '#fff'; x.font = '600 ' + S(14) + 'px Inter, sans-serif'; x.fillText('$31,420 · Sat', X(966), Y(374)); x.globalAlpha = 1; }
+      x.fillStyle = '#fff'; x.font = '600 ' + S(14) + 'px Geist, sans-serif'; x.fillText('$31,420 · Sat', X(966), Y(374)); x.globalAlpha = 1; }
     if (t > 4.4) { x.fillStyle = 'rgba(255,255,255,.18)'; rr(X(978), Y(397), S(65), S(272), S(6)); x.fill(); }
     if (t > 6.0) { x.strokeStyle = '#0ea5e9'; x.lineWidth = S(2.5); rr(X(953), Y(214), S(206), S(112), S(12)); x.stroke(); }
     const live = .5 + .5 * Math.sin(t * 4); x.fillStyle = 'rgba(34,197,94,' + (.35 + .65 * live) + ')'; x.beginPath(); x.arc(X(1170), Y(150), S(5), 0, 7); x.fill();

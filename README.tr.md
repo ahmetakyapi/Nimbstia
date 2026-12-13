@@ -32,7 +32,7 @@
 
 - **Yerel ve hafif** — [Hammerspoon](https://www.hammerspoon.org) içinde çalışan Lua ve küçük HTML panelleri. Araç panelleri ihtiyaç anında yüklenir. Ekran koruyucunun tam boy görselleri yerel diskte tutulur.
 - **Varsayılan olarak gizli** — her şey Mac'inde kalır. Parola yöneticisinden kopyalananlar hiç kaydedilmez.
-- **Sakin tasarım** — tek bir ortak tasarım sistemi (`theme.css`): aydınlık nötr yüzeyler, yalnız anlam taşıyan yerde renk, macOS sistem yazı tipi ve gömülü Inter yedeği, tek tıkla geçilen gerçek açık ve koyu tema, yalnız gereken ipuçları.
+- **Açık ve koyu tema** — Bir tema seçebilir veya macOS görünümünü izleyebilirsin. Her aracın kendine özgü bir simgesi var. Klavye odağını, seçili satırları ve ana işlemleri tüm panellerde turkuaz vurgu gösterir.
 
 ## Nimbstia — merkez
 
@@ -190,9 +190,9 @@ return {
 
 ## Tasarım ve önizleme
 
-Tüm paneller tek bir stil dosyasını kullanır: [`theme.css`](theme.css). Açık/koyu renk değişkenleri, arayüz için macOS sistem yazı tipi ve Inter yedeği,
-kod, hash ve adresler için Geist Mono (`assets/fonts` içinde gömülü, internetten indirilmez), tuş kapakları ve
-hareket eğrileri burada. `panel.lua` dosyayı fontlarıyla birlikte panele gömer; paneller tamamen çevrimdışı kalır.
+Panellerde renk, yazı ve hareket ayarlarını [ortak stil dosyası](theme.css) belirler. Arayüzde Geist, kod ve adreslerde Geist Mono kullanılır. İki yazı tipi ve altı SVG simgesi uygulamayla birlikte gelir. Lexstia’nın macOS bildirimi sistem yazı tipini ve aynı simgenin PNG sürümünü kullanır.
+
+Pastia, Panestia ve Repostia’da arama alanındayken **F6** ile araç çubuğuna geçebilirsin. **Tab** veya sağ ve sol ok tuşlarıyla düğmeler arasında gezin. **Enter** seçili işlemi çalıştırır, **Esc** aramaya geri döner.
 
 [İnceleme, testler ve doğrulama kapsamı](REVIEW.tr.md)
 

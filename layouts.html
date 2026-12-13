@@ -182,7 +182,6 @@ mark{background:var(--mark);color:inherit;border-radius:3px;padding:0 1px}
 :root[data-theme="dark"]{--screen:radial-gradient(80% 110% at 0% 0%,#2a3b60 0%,transparent 62%),radial-gradient(70% 100% at 100% 100%,#1f3a44 0%,transparent 60%),linear-gradient(140deg,#1b2030 0%,#1a1e2a 50%,#1b212b 100%);--win:rgba(34,36,46,.86);--win-bar:rgba(50,53,66,.92);--lift:0 0 0 1px var(--line2),inset 0 1px 0 rgba(255,255,255,.06),0 24px 44px -22px #000;--sel-ring:0 0 0 2px var(--accent),0 18px 44px -18px var(--accent)}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--screen:radial-gradient(80% 110% at 0% 0%,#2a3b60 0%,transparent 62%),radial-gradient(70% 100% at 100% 100%,#1f3a44 0%,transparent 60%),linear-gradient(140deg,#1b2030 0%,#1a1e2a 50%,#1b212b 100%);--win:rgba(34,36,46,.86);--win-bar:rgba(50,53,66,.92);--lift:0 0 0 1px var(--line2),inset 0 1px 0 rgba(255,255,255,.06),0 24px 44px -22px #000;--sel-ring:0 0 0 2px var(--accent),0 18px 44px -18px var(--accent)}}
 /* the violet stays in the badge; the canvas only hints at it */
-.app[data-tool]{--wash-1:16%}
 .app{border-radius:20px;isolation:isolate}
 .app::before{content:"";position:absolute;inset:0 0 auto;height:280px;background:var(--wash);pointer-events:none;z-index:-1;-webkit-mask-image:linear-gradient(180deg,#000 30%,transparent);mask-image:linear-gradient(180deg,#000 30%,transparent)}
 header{height:64px;gap:13px;padding-left:16px;background:none}
@@ -191,10 +190,10 @@ header{height:64px;gap:13px;padding-left:16px;background:none}
 .target .live{width:7px;height:7px;box-shadow:0 0 0 3px color-mix(in srgb,var(--ok-bar) 24%,transparent)}
 .target.none .live{box-shadow:none}
 h2.eyebrow{font-size:13.5px}
-.card{border-radius:22px;padding:8px 8px 15px}
+.card{border-radius:15px;padding:8px 8px 15px}
 .card:hover{transform:translateY(-2px)}
 .card.sel{background:var(--sel-bg)}
-.screen{background:linear-gradient(#41359435,#18103245),url("assets/ui/wall.jpg") center/cover;border-radius:15px;box-shadow:inset 0 0 0 1px var(--screen-line),inset 0 1px 0 rgba(255,255,255,.25)}
+.screen{background:linear-gradient(#0d737b26,#100d2b42),url("assets/ui/wall.jpg") center/cover;border-radius:10px;box-shadow:inset 0 0 0 1px var(--screen-line),inset 0 1px 0 rgba(255,255,255,.25)}
 .win{border-radius:8px}
 .win .body{background:radial-gradient(90% 70% at 50% 0%,color-mix(in srgb,var(--c) 9%,transparent),transparent 75%)}
 .app-ic{width:26px;height:26px;border-radius:8px;font-size:12.5px;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.12),inset 0 1px 0 rgba(255,255,255,.3),0 4px 8px -3px color-mix(in srgb,var(--c) 75%,transparent)}
@@ -243,8 +242,10 @@ footer kbd+kbd{margin-left:-2px}
 .app #content{padding-inline:16px}
 .app h2.eyebrow{padding:12px 4px 10px;font-size:14px}
 .app .grid:not(.small){gap:14px}
-.app .grid:not(.small) .card{border-radius:18px;padding:7px 7px 12px}
-.app .grid:not(.small) .screen{border-radius:12px}
+/* Fit two complete rows at the default window size, keeping the display's real aspect.
+   Shorter windows scroll instead of shrinking the app labels indefinitely. */
+.app .grid:not(.small) .card{border-radius:15px;padding:9px 8px 10px}
+.app .grid:not(.small) .screen{border-radius:9px;margin-inline:auto;max-width:max(93%,calc((50vh - 179px)*var(--aspect)))}
 .app .win .body{background:linear-gradient(152deg,color-mix(in srgb,var(--c) 15%,transparent),transparent 86%)}
 .app .grid:not(.small) .app-ic{width:28px;height:28px;transition:transform .26s var(--ease-spring)}
 .app .grid .card:hover .app-ic{transform:translateY(-2px) scale(1.075)}
@@ -255,7 +256,7 @@ footer kbd+kbd{margin-left:-2px}
 .app #content{mask-image:linear-gradient(#000 calc(100% - 7px),transparent);-webkit-mask-image:linear-gradient(#000 calc(100% - 7px),transparent)}
 .app .grid .adj{bottom:7px}
 .app .card.sel .last{background:var(--card)}
-.app .grid .card.sel .idx{background:var(--accent-fill);color:white}
+.app .grid .card.sel .idx{background:var(--accent-fill);color:var(--on-accent)}
 .app .grid .card.sel .cell.focus .win{box-shadow:0 0 0 1.5px var(--accent),var(--win-shadow)}
 .app .screen{container-type:inline-size}
 @container (max-width:230px){.win .body{gap:2px}.win .body em{display:none}.app .grid:not(.small) .app-ic{width:21px;height:21px}}
@@ -263,9 +264,9 @@ footer kbd+kbd{margin-left:-2px}
 </style>
 </head>
 <body>
-<div class="app grain" id="app" data-tool="panestia">
+<div class="app" id="app" data-tool="panestia">
   <header class="command-bar">
-    <img class="tmark" src="assets/ui/panestia.jpg" alt="" draggable="false">
+    <img class="tmark" src="assets/ui/panestia.svg" alt="" draggable="false">
     <strong class="tool-name">Panestia</strong>
     <div class="query">
       <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="8.5" cy="8.5" r="5.9"/><path d="m13 13 4.6 4.6"/></svg>
@@ -301,8 +302,8 @@ function syncTheme() {
 }
 new MutationObserver(syncTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 darkMQ.addEventListener('change', syncTheme);
-themeBtn.addEventListener('mousedown', e => { e.preventDefault(); post({ action: 'toggleTheme' }); });
-$('#closeBtn').addEventListener('mousedown', e => { e.preventDefault(); post({ action: 'close' }); });
+themeBtn.addEventListener('click', e => { e.preventDefault(); post({ action: 'toggleTheme' }); });
+$('#closeBtn').addEventListener('click', e => { e.preventDefault(); post({ action: 'close' }); });
 syncTheme();
 const pct = v => '%' + Math.round(v * 100);
 
@@ -319,8 +320,8 @@ function descOf(L) {
 const MENUBAR = '<div class="mb"><i></i><i></i><i></i><i></i><s></s><u></u></div>';
 const pctHTML = v => `%${Math.round(v * 100)}`;
 function screenHTML(cells, overlay = '') {
-  const ratio = (1 / data.aspect) * 100;
-  return `<div class="screen" style="padding-top:${ratio.toFixed(2)}%">${MENUBAR}<div class="area">${cells.join('')}</div>${overlay}</div>`;
+  const aspect = Number(data.aspect) || 1.6;
+  return `<div class="screen" style="--aspect:${aspect};aspect-ratio:var(--aspect)">${MENUBAR}<div class="area">${cells.join('')}</div>${overlay}</div>`;
 }
 // One little window: title bar with traffic lights (tinted with the app colour) and a body.
 function cellHTML(rect, inner, color, cls = '') {
@@ -458,7 +459,7 @@ contentEl.addEventListener('mousedown', e => {
 contentEl.addEventListener('click', e => { if (e.target.closest('.adj')) return; if (e.target.closest('.card')) apply(); });
 let enterT = 0, enterFrame;
 document.addEventListener('contextmenu', e => e.preventDefault());
-document.addEventListener('mousedown', () => setTimeout(() => input.focus(), 0));
+document.addEventListener('mousedown', e => { if (!e.target.closest('.command-bar')) setTimeout(() => input.focus(), 0); });
 
 document.addEventListener('keydown', e => {
   if (e.isComposing || (e.key === 'Enter' && e.target.closest('button'))) return;

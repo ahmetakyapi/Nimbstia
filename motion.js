@@ -21,8 +21,26 @@
   // Keep the insertion point in the query when operating a menu. Native buttons also
   // accept VoiceOver activation (click without mousedown) and expose pressed state.
   NB.commandBar = function (input) {
-    var query = input.closest('.query');
-    query.addEventListener('mousedown', function (e) {
+    var query = input.closest('.query'), bar = input.closest('.command-bar');
+    // F6 visits the toolbar without taking over Tab in the search field (filter/layout shortcut).
+    bar.addEventListener('keydown', function (e) {
+      if (e.isComposing || e.metaKey || e.ctrlKey || e.altKey) return;
+      var button = e.target.closest('button');
+      if (e.key === 'F6' || (button && e.key === 'Escape')) {
+        e.preventDefault();
+        e.stopPropagation();
+        (button ? input : bar.querySelector('.tb:enabled')).focus();
+      } else if (button && ['Tab','ArrowLeft','ArrowRight'].includes(e.key)) {
+        var items = Array.from(bar.querySelectorAll('button:enabled')).filter(function (b) { return b.offsetWidth; });
+        var step = e.shiftKey || e.key === 'ArrowLeft' ? -1 : 1;
+        e.preventDefault();
+        e.stopPropagation();
+        (items[items.indexOf(button) + step] || input).focus();
+      } else if (button && (e.key === 'Enter' || e.key === ' ')) {
+        e.stopPropagation(); // native click, no panel-level shortcut
+      }
+    });
+    bar.addEventListener('mousedown', function (e) {
       if (e.target !== input) { e.preventDefault(); input.focus(); }
     });
     query.querySelector('.clear-query').addEventListener('click', function () {
