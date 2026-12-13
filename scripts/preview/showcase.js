@@ -5,8 +5,12 @@ const {POP,SOLO,BATT,HUB_WIDTH} = require('./demo');
 const read = file => fs.readFileSync(path.join(__dirname, '../..', file));
 const inline = (file, mime) => 'data:' + mime + ';base64,' + read(file).toString('base64');
 const theme = read('theme.css').toString().replace(/assets\/fonts\/[\w.-]+\.woff2/g, f => inline(f,'font/woff2'));
-const gallery = {};
+const gallery = {}, originals = [];
 for (const file of fs.readdirSync(path.join(__dirname,'../../assets/saver'))) {
+  if (file.endsWith('-5k.jpg')) {
+    const url = inline('assets/saver/'+file,'image/jpeg');
+    originals.push(`<script type="text/plain" id="full-${file.split('-')[0]}">${url}</script>`);
+  }
   if (file.endsWith('-preview.jpg')) gallery[file.split('-')[0]]=inline('assets/saver/'+file,'image/jpeg');
 }
 const out = path.join(__dirname,'out','Nimbstia.html');
@@ -15,7 +19,11 @@ function preview(demo) {
   const pick = document.getElementById('preset');
   const notice = document.getElementById('notice');
   const overlay = document.getElementById('simulated');
-  const galleryStyle = id => window.NB_GALLERY[id] ? 'var(--scene-'+id+')' : '';
+  const galleryStyle = id => {
+    const full = document.getElementById('full-'+id);
+    if (full) return `url("${full.textContent}")`;
+    return window.NB_GALLERY[id] ? 'var(--scene-'+id+')' : '';
+  };
   let prefs = {style:'istanbul',idle:0}, model, timeout;
   function size() {
     const z = Math.min(1,innerWidth/demo.width);
@@ -41,7 +49,7 @@ function preview(demo) {
     if (model.vpn) model.vpn.since = model.now-4520;
     Pulse.open(model);
   }
-  function dismiss() { overlay.hidden=true; }
+  function dismiss() { overlay.hidden=true; overlay.style.removeProperty('background-image'); }
   overlay.onclick=dismiss;
   document.addEventListener('keydown',e=>{
     if(!overlay.hidden){e.preventDefault();e.stopImmediatePropagation();dismiss()}
@@ -55,7 +63,8 @@ function preview(demo) {
     else if(m.action==='toggle' && m.id==='saver'){
       overlay.className='scene '+prefs.style;
       overlay.classList.toggle('clockless',prefs.clock===false);
-      overlay.style.setProperty('--art',galleryStyle(prefs.style));
+      // Multi-megabyte data URLs exceed the custom property limit in Chromium.
+      overlay.style.backgroundImage=galleryStyle(prefs.style);
       overlay.querySelector('time').textContent=new Date().toTimeString().slice(0,5);
       overlay.querySelector('small').textContent=new Date().toLocaleDateString('tr-TR',{weekday:'long',day:'numeric',month:'long'});
       overlay.hidden=false;
@@ -97,7 +106,7 @@ body{margin:auto;background:none}
 #demo-nav b{margin-right:auto;font-weight:560;font-size:13px}
 #demo-nav button,#demo-nav select{cursor:pointer;background:#ffffff11;color:inherit;border:none;border-radius:10px;padding:8px 10px;font:inherit}
 #notice{position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:#121827;color:white;border-radius:16px;padding:12px 20px;white-space:nowrap;z-index:12}
-#simulated{position:fixed;inset:0;color:white;z-index:15;background-color:#060c1b;text-align:center;padding-top:12vh;isolation:isolate}
+#simulated{position:fixed;inset:0;color:white;z-index:15;background:#060c1b center/cover;text-align:center;padding-top:12vh;isolation:isolate}
 #simulated time{display:block;font-size:min(16vw,18vh);font-weight:600;line-height:1.1}
 #simulated small{font-size:clamp(16px,2.4vh,40px)}
 #simulated.clockless :is(time,small){display:none}
@@ -109,12 +118,12 @@ const page = read('pulstia.html').toString()
   .replace('<link rel="stylesheet" href="theme.css">',()=>'<style>'+theme+'</style>')
   .replace(/<script src="(motion|i18n)\.js"><\/script>/g,(_,name)=>'<script>'+read(name+'.js')+'</script>')
   .replace('</head>',()=>'<style>'+style+'</style></head>')
-  .replace(/assets\/(?:ui\/[a-z]+\.(?:jpg|svg)|logo\.svg)/g,file=>inline(file,file.endsWith('.svg') ? 'image/svg+xml' : 'image/jpeg'))
+  .replace(/assets\/ui\/[a-z]+\.(jpg|svg|png)/g,(file,ext)=>inline(file, {jpg:'image/jpeg',svg:'image/svg+xml',png:'image/png'}[ext]))
   .replace('</head>',()=>'<script>window.NB_GALLERY='+JSON.stringify(gallery)+'</script></head>')
   .replace('<body>',`<body><nav id="demo-nav"><b>Nimbstia · Önizleme</b><select id="preset" aria-label="Senaryo"><option value="solo">Kişisel</option><option value="work">Geliştirici</option></select><button id="replay">Tekrar Oynat</button></nav>`)
   .replace(/const post = m => .+/, 'const post = m => window.simulate?.(m);')
   .replace('</body>',()=>`<div id="notice" role="status" hidden></div><div id="simulated" hidden><small></small><time></time><div class="hint">Önizleme · Çıkmak için tıkla</div></div>
-    <script>(${preview})(${JSON.stringify({width:HUB_WIDTH,work:POP,solo:SOLO,battery:BATT}).replace(/</g,'\\u003c')})</script></body>`);
+    ${originals.join("")}\n    <script>(${preview})(${JSON.stringify({width:HUB_WIDTH,work:POP,solo:SOLO,battery:BATT}).replace(/</g,'\\u003c')})</script></body>`);
 if (page.includes('window.webkit.messageHandlers')) throw Error('Native bridge still present');
 fs.mkdirSync(path.dirname(out),{recursive:true});
 fs.writeFileSync(out,page);

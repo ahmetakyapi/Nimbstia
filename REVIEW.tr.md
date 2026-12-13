@@ -6,7 +6,7 @@ Kurulum, panel açılışları, bağlantı göstergeleri ve dosya işlemlerinde 
 
 [Gece görünümü](assets/screens/popover-dark.png) · [Gündüz görünümü](assets/screens/popover-light.png) · [Pano](assets/screens/clipboard-dark.png) · [Pencereler](assets/screens/layouts-light.png) · [Projeler](assets/screens/projects-dark.png)
 
-Merkezin üst bölümünde yerel saate göre üç farklı Boğaz panoraması gösteriliyor. Nimbstia ve beş aracın simgeleri aynı 64 birimlik ızgarada çizildi. Araçları şekil ve renkleriyle ayırt edebilirsin. Arama odağı, seçili satır ve ana işlem için tüm paneller turkuaz kullanıyor. [Görseller ve ImageGen istemleri](assets/saver/ARTWORK.md) projede yer alıyor. Giriş hareketleri kısa tutuldu. Beş araç bağlantı, Claude ve geliştirme sunucularının altında, hızlı işlemlerin üstünde duruyor. Kartın tamamı tıklanabiliyor. Başlık ve eylemlerde Title Case kullanılıyor. Dar ekranlarda içerik kaydırılabiliyor. Bağlantının durumu, kayıt ve mikrofon gibi önemli bilgiler renk yanında metinle de gösteriliyor.
+Merkezin üst bölümünde yerel saate göre üç farklı Boğaz panoraması gösteriliyor. Menü çubuğunda 16 puntoluk vektör N, Dock ve panelde renkli sürüm kullanılıyor. Simgenin bilgi balonunda mikrofon durumu, yapılandırılmışsa bağlantı bilgisi ve süreli uyanıklığın bitiş saati bulunuyor. Bu bilgiler mevcut denetimlerden alınıyor. Beş aracın simgeleri aynı 64 birimlik ızgarada çizildi. Hızlı işlemlerin her birinde ayrı bir görsel var. Mikrofon sessizdeyken simgenin üstüne bir çizgi ekleniyor. Araçları şekil ve renkleriyle ayırt edebilirsin. Arama odağı, seçili satır ve ana işlem için tüm paneller turkuaz kullanıyor. [Görseller ve ImageGen istemleri](assets/saver/ARTWORK.md) projede yer alıyor. Giriş hareketleri kısa tutuldu. Beş araç bağlantı, Claude ve geliştirme sunucularının altında, hızlı işlemlerin üstünde duruyor. Kartın tamamı tıklanabiliyor. Başlık ve eylemlerde Title Case kullanılıyor. Dar ekranlarda içerik kaydırılabiliyor. Bağlantının durumu, kayıt ve mikrofon gibi önemli bilgiler renk yanında metinle de gösteriliyor.
 
 Pastia, Repostia ve Panestia aynı konumda arama, belirgin klavye odağı, seçili öğe vurgusu ve kısa önizleme geçişleri kullanıyor. Panel metinlerinde Geist, kod ve adreslerde Geist Mono kullanılıyor. F6 ile aramadan araç çubuğuna, Esc ile aramaya geçilebiliyor. Türkçe arama için örneğin `kod agirlikli` yazmak yeterli. Hareketi azaltma tercihi korunuyor.
 
@@ -60,6 +60,12 @@ Lexstia hızlı okumalarda yalnızca sonucu gösteriyor. Okuma 350 milisaniyeyi 
 | Ekran koruyucu | Arka plan için 0,1 saniyede bir, saat için saniyede bir çağrı | Durağan sahne, saat görünürse dakika değişiminde saat ve konum yenileme. Giriş izleyicisini denetleyen zamanlayıcı etkin kaldığı sürece çalışıyor. |
 | Her Zaman Uyanık | Özellik kapalıyken de dakika denetimi | Etkin süre boyunca denetim ve bitişe göre son kısa zamanlayıcı |
 
+### Ekran Koruyucu Çözünürlüğü
+
+On sahnenin 1672 × 941 piksellik kaynaklarını Apple VideoToolbox ile dört kat büyütüp 5120 × 2880 boyutuna örnekledim. Galeri ve merkez başlığında 960 piksel genişliğindeki önizlemeler kullanılıyor. Tam ekranda yatay veya dikey piksel ihtiyacı kaynağı aşarsa 5K sürümü açılıyor. Bağlı ekranlar aynı sahneyi paylaşıyor. 5K sürüm okunamazsa özgün PNG açılıyor.
+
+Tam çözünürlüklü JPEG dosyaları toplam yaklaşık 26 MiB. 5K bir kare dört baytlık piksel biçiminde yaklaşık 56 MiB yer tutuyor. Bu tahmin yalnızca piksel verisini kapsıyor. Panele tüm koleksiyon yüklenmiyor.
+
 ### Liste Performansı
 
 Aynı Mac ve Chromium sürümünde, iki ısınma turundan sonra dokuz tekrarın ortancası alındı. Süreler milisaniye cinsinden. İlk değer `6fe81e6` sürümüne, ikinci değer güncel koda ait.
@@ -92,7 +98,7 @@ node scripts/preview/shoot.js scripts/preview/out
 
 - Sekiz Python testi geçti. Kurucu geçici bir ev dizininde ve taklit sistem komutlarıyla denendi. Yerel Git taraması gerçek bir geçici depoda çalıştı. Claude köprüsü örnek girişle sınandı.
 - Lua kontrolleri Hammerspoon’un LuaSkin çalışma zamanında, taklit sistem çağrılarıyla geçti. Zaman aşımı, güncelleme engelleri, bağlantı durumları, sunucu değişimi, ekran görüntüsü temizliği ve panel yaşam döngüsü kapsandı. Ek güç testlerinde zaman aşımı, pil eşiği, yeniden başlatma, iki kullanıcı özelliği arasında uyku yönetimi, kilitli ekran ve gecikmiş otomatik başlama yanıtı sınandı.
-- Chromium’da 35 durumun açık ve koyu tema çıktıları üretildi. Ayrı etkileşim testlerinde arama, filtreler, onaylar, kısayollar, taslak, video seçenekleri, görünür kapaklar ve PNG şeffaflığı doğrulandı. Galeride on JPEG önizlemenin çözümlenmesi, klavye seçimi, saat görünümü ve başlık eşleşmesi sınandı.
+- Chromium’da 35 durumun açık ve koyu tema çıktıları üretildi. Ayrı etkileşim testlerinde arama, filtreler, onaylar, kısayollar, taslak, video seçenekleri, görünür kapaklar ve PNG şeffaflığı doğrulandı. On küçük önizleme ve on 5K dosya çözümlendi. Klavye seçimi, saat görünümü ve başlık eşleşmesi sınandı. Çevrimdışı demoda 2560 × 1440 boyutlu, 2× ölçekli bir görünümde tam ekran arka planının 5120 × 2880 olduğu doğrulandı.
 - Chromium testleri tema başına 34 metin ve zemin renk çiftinde en az 4,5:1 kontrast arıyor. Bunlar düz renkler ve geçişlerin uç değerleri. Fotoğraf üstündeki metinler ve devre dışı düğmeler bu ölçümün dışında.
 - macOS WebKit’te yedi sayfanın hazır sinyali, yerel yazı tipleri, simgelerin yüklenmesi ve temel arayüz kontrolleri geçti. Nimbstia.app geçici hedefte derlendi, Info.plist ve başlatıcı betiği kontrol edildi.
 

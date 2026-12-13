@@ -8,13 +8,14 @@ const path = require('path'), fs = require('fs');
 const { chromium } = require('playwright');
 const D = require('./demo.js');
 const ROOT = path.resolve(__dirname, '../..');
-//   --lang en (anywhere in the arguments) renders the English interface; --readme always uses English.
+//   --lang en (anywhere in the arguments) renders the English interface; --readme defaults to English. Add --lang tr for the Turkish edition.
 const argv = process.argv.slice(2), li = argv.indexOf('--lang');
 const args = li >= 0 ? argv.filter((_, i) => i !== li && i !== li + 1) : argv, readme = args[0] === '--readme';
 const lang = li >= 0 ? (argv[li + 1] || 'tr') : (readme ? 'en' : 'tr');
-const out = readme ? path.join(ROOT, 'assets/screens') : (args[0] || path.join(__dirname, 'out'));
+const turkish = readme && lang === 'tr';
+const out = readme ? path.join(ROOT, 'assets/screens', turkish ? 'tr' : '') : (args[0] || path.join(__dirname, 'out'));
 const only = args.slice(1);
-const scale = readme || process.env.SCALE === '2' ? 2 : 1;
+const scale = (readme && !turkish) || process.env.SCALE === '2' ? 2 : 1;
 
 // The Clipstia demo: select the report window of desktop.html and mark two things on it.
 const WIN = { x: 245, y: 108, w: 950, h: 648 };
@@ -107,7 +108,10 @@ const PANELS = {
   let desk = null;
   for (const [name, P] of Object.entries(PANELS)) {
     if (only.length && !only.includes(name)) continue;
-    if (readme && (P.readme === false || P.page === 'pulstia')) continue; // working states, not README pictures
+    const detail = P.page === 'pulstia';
+    if (readme && (P.readme === false || (detail && !['pulstia-awake','pulstia-saver','pulstia-solo','pulstia-art'].includes(name)))) continue;
+    if (readme && !turkish && ['pulstia-solo','pulstia-art'].includes(name)) continue;
+    const density = turkish && detail ? 2 : scale;
     if (P.desktop && !desk) {
       const pg = await b.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: scale });
       await pg.goto('file://' + path.join(__dirname, 'desktop.html'));
@@ -116,7 +120,7 @@ const PANELS = {
       await pg.close();
     }
     for (const theme of ['light', 'dark']) {
-      const pg = await b.newPage({ viewport: { width: P.w, height: P.h }, deviceScaleFactor: scale, colorScheme: theme });
+      const pg = await b.newPage({ viewport: { width: P.w, height: P.h }, deviceScaleFactor: density, colorScheme: theme });
       const errs = [];
       pg.on('pageerror', e => errs.push(e.message));
       await pg.addInitScript(([d, lang]) => {
@@ -144,7 +148,9 @@ const PANELS = {
         await pg.setViewportSize({ width: P.w, height: h });
         await pg.waitForTimeout(100);
       }
-      const file = path.join(out, `${readme ? (P.file || name) : name}-${theme}.png`);
+      const dir = turkish && detail ? path.dirname(out) : out;
+      const basename = readme && !turkish ? (detail ? 'en-'+name : P.file || name) : name;
+      const file = path.join(dir, `${basename}-${theme}.png`);
       await pg.screenshot({ path: file, omitBackground: true, clip: P.clip });
       if (errs.length) process.exitCode = 1;
       if (errs.length) console.log(`${name} (${theme}):\n  ` + errs.join('\n  '));
@@ -153,10 +159,10 @@ const PANELS = {
   }
   if (readme) { // compose the README hero from the fresh screenshots
     for (const theme of ['light', 'dark']) {
-      const pg = await b.newPage({ viewport: { width: 1600, height: 980 }, deviceScaleFactor: 1.5 });
-      await pg.goto('file://' + path.join(ROOT, 'assets/hero.html') + '?theme=' + theme);
+      const pg = await b.newPage({ viewport: { width: 1600, height: 980 }, deviceScaleFactor: 1 });
+      await pg.goto('file://' + path.join(ROOT, 'assets/hero.html') + '?theme=' + theme + '&lang=' + lang);
       await pg.waitForFunction(() => document.title === 'ready');
-      await pg.screenshot({ path: path.join(ROOT, `assets/hero-${theme}.png`), omitBackground: true });
+      await pg.screenshot({ path: path.join(ROOT, `assets/hero-${turkish ? 'tr-' : ''}${theme}.png`), omitBackground: true });
       await pg.close();
     }
   }

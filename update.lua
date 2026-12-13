@@ -142,7 +142,7 @@ function M.apply()
               hs.alert.show("Güncelleme hazır · Clipstia kapanınca Yeniden Yükle’ye bas", 3)
             end
             -- the app icon is built from the logo: rebuild it only when its sources changed
-            if files:find("assets/logo%.svg") or files:find("scripts/build%-app%.sh") or files:find("scripts/svg2png%.js") then
+            if files:find("assets/logo.png", 1, true) or files:find("scripts/build%-app%.sh") or files:find("scripts/svg2png%.js") then
               local t = Keep.task("/bin/bash", reload, { DIR .. "/scripts/build-app.sh" })
               if not t then reload() end
             else

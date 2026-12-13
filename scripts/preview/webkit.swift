@@ -6,6 +6,14 @@ import WebKit
 let fixtures = String(decoding: FileHandle.standardInput.readDataToEndOfFile(), as: UTF8.self)
 guard fixtures.hasPrefix("{") else { fatalError("Pipe the output of demo.js to this script") }
 let root = URL(fileURLWithPath: FileManager.default.currentDirectoryPath, isDirectory: true)
+// Check the native status template, fallback mark and hub icon at their intrinsic sizes.
+for (file, size) in [("ui/menubar.svg",16), ("logo-mark.png",512), ("ui/nimbstia.png",128)] {
+    guard let image = NSImage(contentsOf: root.appendingPathComponent("assets/" + file)),
+          image.isValid, image.size == NSSize(width: size, height: size)
+    else { fatalError("Invalid app icon: " + file) }
+}
+print("Menu template and app marks OK")
+
 let probes: [(String, String, Int, Int, String)] = [
     ("pulstia", "pulse", 532, 820, """
         Pulse.open(d.SOLO);
@@ -76,13 +84,13 @@ for (name, channel, w, h, js) in probes {
         if (!((d) => {\(js)})(\(fixtures))) return false;
         const fonts = await Promise.all(['Geist', 'Geist Mono'].map(f => document.fonts.load('500 13px "' + f + '"', 'İşlem')));
         if (fonts.some(f => !f.length)) throw new Error('Missing panel font');
-        const marks = [...document.querySelectorAll('img.mark, img.tmark, #hint img')];
+        const marks = [...document.querySelectorAll('img.mark, img.tmark, #hint img, .quick .rc img')];
         const tiles = [...document.querySelectorAll('.tools .ti .ico')].map(el => {
             const img = new Image();
             img.src = getComputedStyle(el).backgroundImage.slice(5, -2);
             return img;
         });
-        if (document.querySelector('.tools') && tiles.length !== 5) return false;
+        if (document.querySelector('.tools') && (tiles.length !== 5 || marks.length !== 5)) return false;
         await Promise.all([...marks, ...tiles].map(img => img.decode()));
         return true;
         """

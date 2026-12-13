@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 32 32">
+  <!-- macOS applies the menu foreground to the alpha of this 16-point template. -->
+  <defs>
+    <linearGradient id="fold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset=".18" stop-opacity=".47"/>
+      <stop offset=".68" stop-opacity="1"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#fold)" d="M2 10 Q5 5 10 9 V22 Q10 25.5 7.4 27 L3.6 29.3 Q2 30.2 2 28.3Z"/>
+  <path fill="url(#fold)" transform="rotate(180 16 16)" d="M2 10 Q5 5 10 9 V22 Q10 25.5 7.4 27 L3.6 29.3 Q2 30.2 2 28.3Z"/>
+  <path d="M2 11 C2 2.5 10 -1 15.6 6.3 L25.4 19.1 Q28.7 23.4 30 19.2 V21 C30 29.5 22 33 16.4 25.7 L6.6 12.9 Q3.3 8.6 2 12.8Z"/>
+</svg>
