@@ -120,7 +120,20 @@ local function changed() if M.onChange then pcall(M.onChange) end end
 -- ---------------------------------------------------------------- binding
 
 M.suspended = false
-local tapDefs = {} -- tap = true definitions, matched by the one shared event tap
+local tapDefs = {} -- only assigned tap shortcuts, parsed once per binding
+local function dispatch(d)
+  if M.suspended or not d.parsed or d.pending then return end
+  local now = hs.timer.secondsSinceEpoch()
+  -- A key can reach both the event tap and the native hotkey on a busy Mac.
+  if d.lastPress and now >= d.lastPress and now - d.lastPress < 0.24 then return end
+  d.lastPress = now
+  d.pending = Keep.after(0, function()
+    d.pending = nil
+    if M.suspended or not d.parsed then return end
+    local ok, err = pcall(d.fn)
+    if not ok then print("keys: " .. d.id .. ": " .. tostring(err)) end
+  end)
+end
 
 -- One keyDown tap for every tap = true definition: it sees the key before any app or open menu, so
 -- Clipstia works while a menu is open (and the menu ends up in the shot). Only cmd/alt/ctrl/shift are
@@ -138,12 +151,10 @@ local function ensureTap()
     if M.suspended then return false end
     local key = hs.keycodes.map[e:getKeyCode()]
     if not key then return false end
-    local f = e:getFlags()
-    for _, d in ipairs(tapDefs) do
-      local p = parse(current(d))
-      if p and p.key == key and flagsMatch(f, p.want) then
-        local ok, err = pcall(d.fn) -- heavy work must defer itself (Shot.trigger does)
-        if not ok then print("keys: " .. d.id .. ": " .. tostring(err)) end
+    for _, d in pairs(tapDefs) do
+      local p = d.parsed
+      if p.key == key and flagsMatch(e:getFlags(), p.want) then
+        if e:getProperty(hs.eventtap.event.properties.keyboardEventAutorepeat) ~= 1 then dispatch(d) end
         return true
       end
     end
@@ -157,15 +168,28 @@ local function ensureTap()
 end
 
 local function unbind(d)
+  if d.tap then
+    Keep.cancel(d.pending)
+    tapDefs[d.id], d.parsed, d.pending, d.lastPress = nil, nil, nil, nil
+  end
   if d.hk then pcall(function() d.hk:delete() end); d.hk = nil end
 end
 
 local function bind(d)
   unbind(d)
-  if d.tap then return end -- matched live by the tap, nothing to register
   local p = parse(current(d))
   if not p then return end
-  local ok, hk = pcall(hs.hotkey.new, p.mods, p.key, d.fn, d.release)
+  local press = d.fn
+  if d.tap then
+    d.parsed, tapDefs[d.id] = p, d
+    -- A native binding still fires if macOS suspended the tap. Repair on that very press.
+    press = function()
+      if M.suspended or d.parsed ~= p then return end
+      dispatch(d)
+      if M.tap and not M.tap:isEnabled() then M.tap:start() end
+    end
+  end
+  local ok, hk = pcall(hs.hotkey.new, p.mods, p.key, press, d.release)
   if not ok or not hk then print("keys: cannot bind " .. d.id .. " (" .. p.spec .. "): " .. tostring(hk)); return end
   d.hk = hk
   if not M.suspended then hk:enable() end
@@ -178,12 +202,7 @@ function M.define(d)
   if M.defs[d.id] then unbind(M.defs[d.id]) else table.insert(M.order, d.id) end
   d.group = d.group or "Araçlar"
   M.defs[d.id] = d
-  if d.tap then
-    local found = false
-    for _, t in ipairs(tapDefs) do if t.id == d.id then found = true end end
-    if not found then table.insert(tapDefs, d) end
-    ensureTap()
-  end
+  if d.tap then ensureTap() end
   local s = current(d)
   if s then
     for _, id in ipairs(M.order) do
@@ -259,6 +278,7 @@ end
 
 local function suspend()
   M.suspended = true
+  for _, d in pairs(tapDefs) do Keep.cancel(d.pending); d.pending = nil end
   for _, id in ipairs(M.order) do local d = M.defs[id]; if d.hk then d.hk:disable() end end
 end
 local function resume()

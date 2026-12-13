@@ -110,7 +110,7 @@ end
 -- Never reload away a capture, an export or an editor with unsaved work.
 function M.canReload()
   return not ((Rec and (Rec.active or (Rec.isEditorOpen and Rec.isEditorOpen())))
-    or (Shot and (Shot.visible or (Shot.isExporting and Shot.isExporting()))))
+    or (Shot and (Shot.visible or (Shot.isCapturing and Shot.isCapturing()) or (Shot.isExporting and Shot.isExporting()))))
 end
 
 function M.apply()
