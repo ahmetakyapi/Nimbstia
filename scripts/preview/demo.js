@@ -2,7 +2,7 @@
 const now = Math.floor(Date.now()/1000), DAY = 86400;
 const ti = (id, text, ago, app, pinned) => ({ id, kind: 'text', text, t: now - ago, app, pinned: !!pinned, len: [...text].length, lines: text.split('\n').length, words: text.split(/\s+/).filter(Boolean).length });
 exports.CLIP = { now, items: [
-  ti('d1', "const total = cart.items.reduce((sum, item) => sum + item.price, 0);\nconsole.log(`Total: ${total} USD`);", 40, 'Visual Studio Code'),
+  ti('d1', "const total = cart.items.reduce(\n  (sum, { price, quantity }) => sum + price * quantity,\n  0\n);\n\nconsole.log(`Total: ${total.toFixed(2)} USD`);", 40, 'Visual Studio Code'),
   ti('d2', 'https://github.com/ahmetakyapi/Nimbstia', 260, 'Google Chrome', true),
   ti('d3', '#0A84FF', 950, 'Figma'),
   ti('d4', 'Release note: clipboard history now always shows the newest item first.', 2500, 'Notes'),
@@ -15,7 +15,7 @@ exports.CLIP = { now, items: [
 const P = '/Users/demo/Projects/';
 const proj = (name, o) => Object.assign(o, { name, path: P + name, mtime: o.ct });
 exports.PROJECTS = { scanning: false, busy: { fetching: false, pullAll: false, pulling: [], fetched: now - 540 }, items: [
-  proj('Nimbstia', { branch: 'main', sha: '4f2c9e1', ct: now - 600, subject: 'feat: menu bar status with VPN check', dirty: 2, ahead: 1, behind: 0 }),
+  proj('Nimbstia', { branch: 'main', sha: '4f2c9e1', ct: now - 600, subject: 'feat: menu bar status with VPN check', dirty: 3, ahead: 1, behind: 0 }),
   proj('website', { branch: 'main', sha: 'a91b3d0', ct: now - 5400, subject: 'docs: refresh landing copy', dirty: 0, ahead: 0, behind: 0 }),
   proj('api-server', { branch: 'feature/auth-refresh', sha: '77de210', ct: now - 9000, subject: 'fix: rotate refresh tokens', dirty: 5, ahead: 2, behind: 3 }),
   proj('mobile-app', { branch: 'develop', sha: 'c03f8aa', ct: now - DAY - 4000, subject: 'chore: bump SDK to 51', dirty: 0, ahead: 0, behind: 0 }),

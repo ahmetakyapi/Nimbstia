@@ -360,14 +360,48 @@ kbd.hit,.kbd.hit{animation:nb-key var(--dur-2) var(--ease-out);color:var(--accen
   .nb-skel{animation:none;background:var(--chip)}
 }
 
+/* Tool identity stays in the title area. Search, selection and primary actions keep
+   the same teal vocabulary as the menu bar hub. */
+.app[data-tool=pastia]{--identity:#3685f5}
+.app[data-tool=repostia]{--identity:#e99545}
+.app[data-tool=panestia]{--identity:#9560f1}
+.app:is([data-tool=pastia],[data-tool=repostia],[data-tool=panestia]){
+  --card:var(--hub-panel);--pane:var(--card);--pv-card:var(--card);--card-lift:var(--hub-shadow);
+  --pv-bg:color-mix(in srgb,var(--hub-base) 76%,var(--card));
+  --sel-bg:linear-gradient(105deg,color-mix(in srgb,var(--accent) 18%,var(--card)),color-mix(in srgb,var(--accent) 7%,var(--card)));
+  background:radial-gradient(ellipse 55% 56% at 4% -9%,color-mix(in srgb,var(--identity) 13%,transparent),transparent),
+    linear-gradient(142deg,color-mix(in srgb,var(--hub-base) 93%,#5287af),var(--hub-base) 66%);
+  border-radius:22px;
+}
+.app:is([data-tool=pastia],[data-tool=repostia],[data-tool=panestia])::before{display:none}
+.app[data-tool] .command-bar .tmark{width:38px;height:38px;filter:drop-shadow(0 3px 5px color-mix(in srgb,var(--identity) 20%,transparent))}
+.app[data-tool] .command-bar .tb{background:color-mix(in srgb,var(--card) 74%,transparent);box-shadow:0 0 0 1px var(--hub-edge)}
+.app[data-tool] .command-bar .tb:not(#closeBtn):hover{background:var(--card);box-shadow:var(--hub-shadow);color:var(--accent-ink)}
+.app[data-tool] .command-bar #closeBtn:hover{background:var(--danger-fill);color:white}
+.app[data-tool] .pv-actions .btn:not(.primary){
+  background:color-mix(in srgb,var(--chip) 80%,transparent);box-shadow:inset 0 0 0 1px var(--hub-edge)}
+.app[data-tool] .pv-actions .btn.primary{box-shadow:var(--primary-shadow),inset 0 1px #ffffff38}
+.app[data-tool] .pv-actions .btn.danger:hover{background:var(--danger-soft);color:var(--danger)}
+.app[data-tool] .pv-actions .btn:not(.primary):not(.sq) svg{color:var(--muted)}
+.app[data-tool] .pv-actions .btn.on{color:var(--accent-ink);background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent-line)}
+.app[data-tool] .pv-actions .btn:not(.primary):is(:hover,.on) svg{color:currentColor}
+.app[data-tool] .bar .seg{background:color-mix(in srgb,var(--card) 58%,transparent);box-shadow:inset 0 0 0 1px var(--hub-edge)}
+.app[data-tool] #list .group{background:var(--pane);padding-inline:17px;-webkit-backdrop-filter:none;backdrop-filter:none}
+.app[data-tool] #list .group::after{background:var(--hub-edge)}
+.app[data-tool] #list .group span{min-width:21px;padding:2px 6px;border-radius:7px;background:var(--chip);text-align:center;font-variant-numeric:tabular-nums}
+@media(prefers-contrast:more){
+  .app[data-tool] .command-bar .query:focus-within{outline:2px solid var(--accent-ink)}
+  .app[data-tool] #list,.app[data-tool] #preview{outline:1px solid var(--line2)}
+}
+
 /* Command panels share a stable left edge and search target. Keep the keyboard in the
    query field as the highlighted row moves through results. */
 .app .command-bar{display:flex;align-items:center;height:74px;gap:10px;padding:0 17px 0 20px}
-.command-bar .tool-name{font:650 18px/1.2 var(--font-display);letter-spacing:var(--track-display);margin-right:10px}
+.command-bar .tool-name{font:650 19px/1.2 var(--font-display);letter-spacing:-.032em;margin-right:10px}
 .command-bar .query{display:flex;align-items:center;gap:9px;padding:0 11px 0 13px;
-  flex:1;min-width:0;height:40px;border-radius:var(--r-md);background:color-mix(in srgb,var(--card) 76%,transparent);
-  box-shadow:inset 0 0 0 1px var(--line2),var(--rim);transition:box-shadow var(--dur-2) var(--ease-out),background var(--dur-2)}
-.command-bar .query:focus-within{background:var(--card);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tool) 60%,var(--line2)),0 0 0 3px color-mix(in srgb,var(--tool) 11%,transparent),var(--elev-1)}
+  flex:1;min-width:0;height:42px;border-radius:13px;background:var(--card);
+  box-shadow:var(--hub-shadow);transition:box-shadow var(--dur-2) var(--ease-out),background var(--dur-2)}
+.command-bar .query:focus-within{box-shadow:inset 0 0 0 1.25px color-mix(in srgb,var(--accent) 62%,transparent),0 0 0 3px color-mix(in srgb,var(--accent) 9%,transparent),var(--hub-shadow)}
 .command-bar .query>svg{width:17px;height:17px;flex:none;color:var(--muted)}
 .command-bar .query:focus-within>svg{color:color-mix(in srgb,var(--tool) 70%,var(--text))}
 .command-bar .query #q{font:450 15px/1.25 var(--font-ui);letter-spacing:-.012em;width:100%}
@@ -377,9 +411,9 @@ kbd.hit,.kbd.hit{animation:nb-key var(--dur-2) var(--ease-out);color:var(--accen
 .command-bar .clear-query{border:0;padding:0;display:grid;place-items:center;flex:none;width:24px;height:24px;border-radius:50%;background:var(--chip);color:var(--muted);cursor:pointer}
 .command-bar .clear-query:hover{background:var(--accent-soft);color:var(--accent-ink)}
 .command-bar .clear-query svg{width:14px;height:14px}
-.app[data-tool] .pv-actions{border-bottom:1px solid var(--line)}
+.app[data-tool] .pv-actions{border-bottom:1px solid var(--hub-edge)}
 .app[data-tool] .pv-actions .btn:not(.primary):not(.danger):hover,.command-bar .tb:not(#closeBtn):hover{background:var(--accent-soft);color:var(--accent-ink)}
-.app[data-tool] .pv-actions .btn{cursor:pointer;border-radius:var(--r-sm);transition:background .15s,color .15s,transform .2s var(--ease-spring)}
+.app[data-tool] .pv-actions .btn{cursor:pointer;border-radius:9px;transition:background .15s,color .15s,transform .2s var(--ease-spring)}
 .app[data-tool] .pv-actions .btn:active{transform:scale(.965)}
 .app .command-bar .tb{width:34px;height:34px;border-radius:var(--r-md);cursor:pointer}
 .app .command-bar .tb svg{width:17px;height:17px}
@@ -387,7 +421,7 @@ kbd.hit,.kbd.hit{animation:nb-key var(--dur-2) var(--ease-out);color:var(--accen
 .command-bar .tb:hover{background:var(--card);box-shadow:var(--elev-1)}
 .command-bar #theme svg,.hbar .flip svg{animation:nb-turn .32s var(--ease-spring)}
 @keyframes nb-turn{from{opacity:.3;transform:rotate(-38deg) scale(.8)}}
-.app[data-tool] #preview,.app[data-tool] #list{box-shadow:var(--elev-1),var(--rim);border-radius:12px;-webkit-backdrop-filter:none;backdrop-filter:none}
+.app[data-tool] #preview,.app[data-tool] #list{box-shadow:var(--hub-shadow);border-radius:17px;-webkit-backdrop-filter:none;backdrop-filter:none}
 .app[data-tool] #preview{background:var(--pv-bg)}
 .app[data-tool] #list{padding-inline:9px}
 .app[data-tool] .pv-actions{padding:13px 17px;background:var(--card);flex-wrap:wrap;gap:7px}
@@ -395,8 +429,8 @@ kbd.hit,.kbd.hit{animation:nb-key var(--dur-2) var(--ease-out);color:var(--accen
 .app[data-tool] .pv-actions .btn.primary .k{background:color-mix(in srgb,var(--on-primary) 8%,transparent);border-radius:var(--r-xs)}
 .app[data-tool] .pv-actions .btn.primary .k{transition:transform .22s var(--ease-spring)}
 .app[data-tool] .pv-actions .btn.primary:hover .k{transform:translateX(1px) scale(1.06)}
-.app[data-tool] .bar .seg{border-radius:var(--r-md);background:var(--chip);box-shadow:inset 0 0 0 1px var(--line);backdrop-filter:none;-webkit-backdrop-filter:none}
-.app[data-tool] .bar .seg :is(.f,.t,.seg-thumb){border-radius:var(--r-sm)}
+.app[data-tool] .bar .seg{border-radius:12px;backdrop-filter:none;-webkit-backdrop-filter:none}
+.app[data-tool] .bar .seg :is(.f,.t,.seg-thumb){border-radius:9px}
 .app[data-tool] :is(.bar,.tabs) .seg .seg-thumb{
   background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 11%,var(--card)),var(--card));
   box-shadow:inset 0 0 0 1px var(--accent-line),var(--rim),0 2px 5px #14264412}
@@ -407,19 +441,21 @@ kbd.hit,.kbd.hit{animation:nb-key var(--dur-2) var(--ease-out);color:var(--accen
 .app[data-tool] .bar .seg .on{color:var(--text)}
 .app[data-tool] .bar .f.on svg{color:var(--accent-ink)}
 .app[data-tool] .bar .f.on b{background:var(--accent-soft);color:var(--accent-ink)}
-.app #list .row{border-radius:var(--r-md);content-visibility:auto;contain-intrinsic-size:auto var(--row-h)}
+.app #list .row{border-radius:12px;content-visibility:auto;contain-intrinsic-size:auto var(--row-h)}
 .app #list .group{letter-spacing:.006em;font-weight:620}
-.app #list .row .su{font-size:var(--fs-sm)}
-.app #list .row .ti{font-size:var(--fs-row)}
+.app #list .row .su{font-size:12.5px;line-height:1.4}
+.app #list .row .ti{font-size:var(--fs-row);font-weight:560;letter-spacing:-.012em}
 .app #list .row.sel .su{color:var(--muted)}
-.app #list .row.sel .ti{font-weight:640}
-.app #list .nb-glide{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--sel-line) 54%,transparent),var(--sel-glow)}
+.app #list .row.sel .ti{font-weight:650}
+.app #list .row .cp{border-radius:9px}
+.app #list .nb-glide{border-radius:12px;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 40%,transparent)}
 .app #list .nb-glide::before{content:"";position:absolute;left:0;top:15px;bottom:15px;border-radius:2px;width:3px;background:var(--accent)}
 .app #list .row .cp:hover{color:var(--accent-ink);background:var(--accent-soft)}
 .app #list .row.sel .cp{color:var(--accent-ink);background:color-mix(in srgb,var(--card) 80%,transparent)}
 .app[data-tool] main:has(>#list:only-child),.app[data-tool] main:has(>#preview:empty):not(.vmode){grid-template-columns:1fr}
 .app[data-tool] #preview:empty{display:none}
 .app[data-tool] footer{font-variant-numeric:tabular-nums}
+.app:is([data-tool=pastia],[data-tool=repostia],[data-tool=panestia]) footer{color:var(--muted)}
 .app[data-tool] .empty{max-width:100%}
 @media(max-width:960px){
   .app .command-bar{height:64px;padding-inline:14px;gap:8px}

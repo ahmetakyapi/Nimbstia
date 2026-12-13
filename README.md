@@ -107,7 +107,7 @@ Browse with the arrow keys. Choose Istanbul, nine nature and art scenes, Midnigh
   <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screens/screenshot-dark.png"><img src="assets/screens/screenshot-light.png" width="48%" alt="Clipstia annotation tools"></picture>
 </p>
 
-**Pastia** groups text, links, colours and images by kind or day. Edit, pin or copy an item with **⌘ C** without closing the panel. Use [Videos](assets/screens/clipboard-videos-dark.png) to play, rename or edit recordings. After 30 days, Clipstia moves its own unpinned, unmodified screenshots to the Trash. Files without an export record stay in place.
+**Pastia** groups text, links, colours and images by kind or day. Preview code with line numbers and switch line wrapping on or off. Edit, pin or copy an item with **⌘ C** without closing the panel. Use [Videos](assets/screens/clipboard-videos-dark.png) to play, rename or edit recordings. After 30 days, Clipstia moves its own unpinned, unmodified screenshots to the Trash. Files without an export record stay in place.
 
 **Clipstia** freezes the screen, including open menus. Select an area, a window, the full screen, a square or a circle. Add arrows, labels, numbered steps or blur. **⌃ C** saves and copies. **⌘ S** saves to disk only.
 
@@ -124,7 +124,7 @@ Browse with the arrow keys. Choose Istanbul, nine nature and art scenes, Midnigh
 
 **Panestia** places several apps into a layout together. Snap a window to either side with **⌃ ⌥ ←** or **⌃ ⌥ →**. Press again for one third or two thirds. **⌃ ⌥ Z** undoes a placement.
 
-**Repostia** scans Git repositories in `~/Projects`. Check branches, local changes, ahead and behind counts and recent commits. Open a project in VS Code, Terminal, Claude Code, GitHub Desktop or Finder. The activity strip shows contributions by day, week or month and opens a searchable 90-day commit history.
+**Repostia** scans Git repositories in `~/Projects`. Check the branch, local changes, ahead and behind counts and recent commits. Click the copy icon next to the project path or press **⌘ C** to copy it. Open a project in VS Code, Terminal, Claude Code, GitHub Desktop or Finder. The activity strip shows contributions by day, week or month and opens a searchable 90-day commit history.
 
 ### Lexstia
 

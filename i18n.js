@@ -62,7 +62,7 @@
 
     // Pastia (clipboard.html, clipboard.lua)
     'Pano geçmişinde ara…': 'Search clipboard history…',
-    'Çok Satırlı Metin': 'Multi-Line Text', 'E-Posta': 'Email', 'Dosya Yolu': 'File Path', 'Sayı': 'Number',
+    'Satır Kaydırma': 'Wrap Lines', 'Çok Satırlı Metin': 'Multi-Line Text', 'E-Posta': 'Email', 'Dosya Yolu': 'File Path', 'Sayı': 'Number',
     'Kopyalanan Görsel': 'Copied Image', 'Her Zaman': 'Any Time', '7 Gün': '7 Days', '30 Gün': '30 Days',
     'Pano Geçmişi Boş': 'Clipboard History Is Empty', 'Bir şey kopyaladığında burada görünür.': 'Anything you copy shows up here.',
     'Tür': 'Type', 'Boyut': 'Size', 'Dosya': 'File', 'Uzunluk': 'Length', 'Kaynak': 'Source',
@@ -250,8 +250,6 @@
     'Şablon Seç (ya da ;anahtar)': 'Pick Snippet (or ;key)', 'Jira Anahtarını Aç': 'Open Jira Key',
     // Pastia, Repostia, Panestia (studio round)
     'Seç': 'Select', 'VS Code’da aç': 'Open in VS Code', 'Net Değişim': 'Net Change',
-    'Yalnız bu Mac’te duruyor; push edince GitHub’a gider. Listede “push edilmedi” ile işaretli.': 'Only on this Mac; pushing sends it to GitHub. Marked “not pushed” in the list.',
-    'Henüz hiçbir commit’e girmedi. Satır farkı aşağıda.': 'Not in any commit yet. Line changes below.',
     'Bu dal GitHub’a hiç push edilmedi': 'This branch was never pushed to GitHub',
     'Push edilene kadar karşılaştırılacak bir uzak dal yok.': 'Until it is pushed there is no remote branch to compare with.',
   };
@@ -516,7 +514,7 @@
   var PAGES = {
     // Pastia: item titles and the preview text are clipboard contents. Image/screenshot rows show a
     // UI fallback title ("Görsel"), so those titles allow exact entries.
-    clip: { sel: '.ti,.pv-text,.pv-url,.pv-big,dd', mode: function (el) {
+    clip: { sel: '.ti,.pv-text,.pv-code ol,.pv-url,.pv-big,dd', mode: function (el) {
       if (el.matches('dd')) return dtIs(el, ['Ad', 'Kaynak', 'Name', 'Source']) ? 1 : 0;
       if (el.matches('.ti')) { var row = el.closest('.row'); return row && row.querySelector('[data-tid]') ? 2 : 1; }
       return 1;

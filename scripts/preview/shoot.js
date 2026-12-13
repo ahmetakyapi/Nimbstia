@@ -111,7 +111,7 @@ const PANELS = {
     const detail = P.page === 'pulstia';
     if (readme && (P.readme === false || (detail && !['pulstia-awake','pulstia-saver','pulstia-solo','pulstia-art'].includes(name)))) continue;
     if (readme && !turkish && ['pulstia-solo','pulstia-art'].includes(name)) continue;
-    const density = turkish && detail ? 2 : scale;
+    const density = turkish && (detail || ['clipboard','projects','layouts'].includes(name)) ? 2 : scale;
     if (P.desktop && !desk) {
       const pg = await b.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: scale });
       await pg.goto('file://' + path.join(__dirname, 'desktop.html'));

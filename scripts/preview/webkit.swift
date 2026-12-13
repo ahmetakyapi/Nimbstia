@@ -34,7 +34,12 @@ let probes: [(String, String, Int, Int, String)] = [
         """),
     ("clipboard", "clip", 1060, 660, """
         Clip.open(d.CLIP);
-        return document.querySelectorAll('#list [role=option]').length > 0;
+        const wrap = document.querySelector('.wrap-lines');
+        wrap.click();
+        const line = document.querySelector('.pv-code li');
+        if (getComputedStyle(line).whiteSpace !== 'pre') return false;
+        wrap.click();
+        return getComputedStyle(line).whiteSpace === 'pre-wrap' && document.querySelectorAll('#list [role=option]').length > 0;
         """),
     ("layouts", "layouts", 980, 680, """
         Layouts.open(d.LAYOUTS);
@@ -42,7 +47,8 @@ let probes: [(String, String, Int, Int, String)] = [
         """),
     ("projects", "projects", 1180, 700, """
         Projects.setGitHub(d.GH); Projects.open(d.PROJECTS);
-        return !!document.querySelector('#list .sel');
+        return !!document.querySelector('#list .sel') && !!document.querySelector('.copy-path') &&
+          document.querySelector('.pv-path').textContent === '/Users/demo/Projects/Nimbstia';
         """),
     ("shot", "shot", 1440, 900, """
         Shot.begin(d.SHOT_INIT); Shot.test({x:100,y:120,w:600,h:520},{objs:[]});
