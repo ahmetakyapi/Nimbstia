@@ -32,9 +32,14 @@ const D = require('./demo');
       const probe = document.createElement('span');
       probe.style.setProperty('transition','none','important');
       el.append(probe);
+      // color-mix() resolves to color(srgb …) with fractional channels. Sample the
+      // rendered colour instead of parsing it as an integer rgb() string.
+      const ctx = document.createElement('canvas').getContext('2d', {willReadFrequently:true});
       const luminance = token => {
         probe.style.color = 'var(--' + token + ')';
-        return getComputedStyle(probe).color.match(/\d+/g).slice(0,3).reduce((sum, n, i) => {
+        ctx.fillStyle = getComputedStyle(probe).color;
+        ctx.fillRect(0,0,1,1);
+        return ctx.getImageData(0,0,1,1).data.subarray(0,3).reduce((sum, n, i) => {
           const c = n / 255;
           return sum + [0.2126,0.7152,0.0722][i] * (c <= .04045 ? c/12.92 : ((c+.055)/1.055)**2.4);
         }, 0);
@@ -53,6 +58,9 @@ const D = require('./demo');
           for (const fg of ['text','muted','faint','accent-ink']) compare(fg,bg);
         }
         for (const fg of ['ok','danger','warn']) compare(fg,'card');
+        if (el.dataset.tool === 'pastia') {
+          for (const fg of ['key','str','num','com','fn','punc','prop']) compare('c-'+fg,'pv-card');
+        }
         for (const bg of ['primary-base','primary-end']) compare('on-primary',bg);
         compare('on-danger','danger-fill');
         themes[mode] = {accent:style.getPropertyValue('--accent').trim(),contrast};
@@ -251,6 +259,31 @@ const D = require('./demo');
       assert.equal((await sent(page,'toggleTheme')).length,2);
     }
     const c = await panel('clipboard', 1060, 660);
+    const longCode = 'const value = "' + 'x'.repeat(1800) + '";\nKaydet\nSil';
+    const codeData = {...D.CLIP, items:[{...D.CLIP.items[0], text:longCode, len:longCode.length, lines:3}]};
+    await c.evaluate(d => Clip.open(d), codeData);
+    const wrap = c.locator('.pv-code .wrap-lines');
+    const lines = c.locator('.pv-code ol');
+    const source = await lines.textContent();
+    await wrap.click();
+    assert.equal(await wrap.getAttribute('aria-pressed'), 'false');
+    assert.equal(await lines.evaluate(el => getComputedStyle(el.firstChild).whiteSpace), 'pre');
+    assert.ok(await lines.evaluate(el => el.scrollWidth > el.clientWidth));
+    await c.focus('#closeBtn');
+    await c.keyboard.press('Tab');
+    assert.ok(await wrap.evaluate(el => document.activeElement === el));
+    await c.keyboard.press('Enter');
+    assert.equal(await wrap.getAttribute('aria-pressed'), 'true');
+    assert.equal(await lines.evaluate(el => getComputedStyle(el.firstChild).whiteSpace), 'pre-wrap');
+    assert.ok(await lines.evaluate(el => el.scrollWidth <= el.clientWidth));
+    assert.equal(await lines.textContent(), source);
+    await c.keyboard.press('Escape');
+    assert.equal(await c.locator('#q:focus').count(), 1);
+    const codeEn = await panel('clipboard', 800, 600, 'en');
+    await codeEn.evaluate(d => Clip.open(d), codeData);
+    assert.equal(await codeEn.locator('.wrap-lines').getAttribute('aria-label'), 'Wrap Lines');
+    assert.deepEqual(await codeEn.locator('.pv-code li').allTextContents(), longCode.split('\n'));
+    await codeEn.close();
     await c.evaluate(d => Clip.open(d), D.CLIP);
     await checkSearch(c);
     await c.click('#kinds [data-k=link]');
@@ -311,12 +344,26 @@ const D = require('./demo');
     await r.evaluate(() => Projects.open({items:{},busy:{pulling:{},removing:{}}}));
     assert.equal(await r.locator('#list .row').count(),0);
     await r.evaluate(([items,gh]) => {Projects.setGitHub(gh); Projects.open(items);}, [D.PROJECTS, D.GH]);
+    await r.evaluate(d => Projects.worktree('/Users/demo/Projects/Nimbstia',d), D.WT);
+    for (const [width,height] of [[1180,700],[880,600],[720,600]]) {
+      await r.setViewportSize({width,height});
+      await r.waitForFunction(() => {
+        const body = document.querySelector('.pv-body');
+        return body.scrollWidth <= body.clientWidth &&
+          document.querySelector('.wt-n.add b').getBoundingClientRect().bottom <= body.getBoundingClientRect().bottom;
+      }, null, {timeout:3000});
+    }
+    await r.setViewportSize({width:1180,height:700});
     await checkSearch(r);
     await r.keyboard.press('Shift+Tab');
     assert.equal(await r.locator('#kinds [aria-pressed=true]').count(),1);
     await r.keyboard.press('Tab');
     assert.equal(await r.locator('#kinds [data-k=all]').getAttribute('aria-pressed'),'true');
     await r.fill('#q','Nimbstia');
+    await r.click('.copy-path');
+    assert.equal(await r.locator('.pv-path').textContent(), '/Users/demo/Projects/Nimbstia');
+    assert.deepEqual((await sent(r,'copy')).map(m => m.path), ['/Users/demo/Projects/Nimbstia']);
+    await r.focus('#q');
     await r.keyboard.press('Meta+9');
     assert.equal((await sent(r, 'vscode')).length, 0);
     await r.keyboard.press('Enter');

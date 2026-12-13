@@ -180,8 +180,8 @@ body{-webkit-font-smoothing:auto}
 .chip .br{min-width:0;overflow:hidden;text-overflow:ellipsis;-webkit-user-select:text}
 .su .dt{font:600 10.5px/1 var(--font-ui);color:var(--warn);background:var(--warn-soft);padding:2px 5px;border-radius:var(--r-pill);margin-right:5px}
 /* status card: one sentence per state, the action it asks for on the right */
-.stc{border-radius:14px;background:var(--pv-card);box-shadow:var(--card-lift);padding:2px 0}
-.stl{display:flex;align-items:center;gap:12px;min-height:52px;padding:8px 10px 8px 16px;border-top:1px solid var(--line)}
+.stc{margin-top:12px;border-radius:14px;background:var(--pv-card);box-shadow:var(--card-lift);padding:2px 0}
+.stl{display:flex;align-items:center;gap:12px;min-height:42px;padding:6px 10px 6px 16px;border-top:1px solid var(--line)}
 .stl:first-child{border-top:0}
 .stl>i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--faint);opacity:.6}
 .stl.warn>i{background:var(--warn);opacity:1}
@@ -210,11 +210,11 @@ body{-webkit-font-smoothing:auto}
 .dbar i.d{background:var(--danger);box-shadow:none}
 /* uncommitted changes: three calm numbers and a proportional bar */
 .wt{border-radius:14px;background:var(--pv-card);box-shadow:var(--card-lift);padding:16px 18px 16px}
-.wt-nums{display:flex;align-items:flex-end;gap:28px}
-.wt-n{display:flex;flex-direction:column;gap:6px;font:500 12px/1 var(--font-ui);color:var(--faint)}
+.wt-nums{display:flex;flex-wrap:wrap;align-items:flex-end;gap:14px 0}
+.wt-n{flex:1 0 max-content;padding-right:10px;display:flex;flex-direction:column;gap:6px;font:500 12px/1 var(--font-ui);color:var(--faint)}
 .wt-n b{font:560 24px/1 var(--font-display);letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--text)}
 .wt-n.add b{color:var(--ok)} .wt-n.del b{color:var(--danger)}
-.wt-n+.wt-n{padding-left:28px;border-left:1px solid var(--line)}
+.wt-n+.wt-n{padding-left:16px;border-left:1px solid var(--line)}
 .wt-ratio{display:flex;height:6px;margin-top:16px;border-radius:var(--r-pill);overflow:hidden;background:var(--chip);gap:2px}
 .wt-ratio i{display:block;min-width:4px}
 .wt-ratio .a{background:var(--ok-bar)} .wt-ratio .d{background:var(--danger)}
@@ -232,9 +232,14 @@ body{-webkit-font-smoothing:auto}
 .commit .st .n{display:flex;gap:6px;min-width:84px;justify-content:flex-end}
 .commit .st .fz{font-weight:500;color:var(--faint);font-variant-numeric:tabular-nums}
 .pv-note{font:500 12.5px/1.3 var(--font-ui);color:var(--faint);padding:14px 16px}
-.pv-path{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 14px;border-radius:12px;background:var(--chip);box-shadow:inset 0 0 0 1px var(--line)}
-.pv-path code{flex:1;min-width:0;font:12.5px/1.5 var(--font-mono);color:var(--muted);word-break:break-all;-webkit-user-select:text;cursor:text}
-.pv-path .cp{display:grid;flex:none;width:28px;height:28px}
+.repo-label{flex:1;min-width:0}
+.repo-line{display:flex;align-items:center;flex-wrap:wrap;gap:5px 10px}
+.repo-line .pv-name,.pv-path{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.pv-path{display:block;margin-top:4px;font:12px/1.4 var(--font-mono);color:var(--muted);-webkit-user-select:text;cursor:text}
+.copy-path{flex:none;display:grid;place-items:center;width:34px;height:34px;border:0;border-radius:10px;cursor:pointer;color:var(--muted);background:var(--chip);box-shadow:inset 0 0 0 1px var(--hub-edge);transition:background .16s,color .16s}
+.copy-path svg{width:17px;height:17px}
+.copy-path:hover,.copy-path.ok{background:var(--accent-soft);color:var(--accent-ink)}
+.copy-path:focus-visible{outline:2px solid var(--accent)}
 
 /* "Bugün" strip: Shoji-style stats row */
 .today[hidden]{display:none}
@@ -471,9 +476,9 @@ footer{border-top:0;background:none;-webkit-backdrop-filter:none;backdrop-filter
 .stl>i{--d:var(--faint);background:var(--d);box-shadow:0 0 0 4px color-mix(in srgb,var(--d) 18%,transparent)}
 .stl.warn>i{--d:var(--warn-bar);background:var(--d)} .stl.act>i{--d:var(--accent)} .stl.ok>i{--d:var(--ok-bar)}
 /* uncommitted changes: big numbers over a glowing ratio bar */
-.wt{padding:18px 20px}
-.wt-n b{font-size:28px;font-weight:620}
-.wt-ratio{height:8px;margin-top:18px;background:none;gap:3px;overflow:visible}
+.wt{padding:14px 18px}
+.wt-n b{font-size:25px;font-weight:650}
+.wt-ratio{height:7px;margin-top:12px;background:none;gap:3px;overflow:visible}
 .wt-ratio i{border-radius:var(--r-pill)}
 .wt-ratio .a{background:linear-gradient(90deg,#34d399,#22c55e);box-shadow:0 4px 12px -3px rgba(34,197,94,.65)}
 .wt-ratio .d{background:linear-gradient(90deg,#fb7185,#f43f5e);box-shadow:0 4px 12px -3px rgba(244,63,94,.65)}
@@ -489,7 +494,6 @@ footer{border-top:0;background:none;-webkit-backdrop-filter:none;backdrop-filter
 .dbar i{width:6px;height:11px;border-radius:3px}
 .dbar i.a{background:linear-gradient(180deg,#4ade80,#22c55e)}
 .dbar i.d{background:linear-gradient(180deg,#fb7185,#f43f5e)}
-.pv-path{border-radius:14px;padding:8px 8px 8px 16px}
 /* real app icons on the actions that open an app */
 .btn .aic{width:18px;height:18px;flex:none;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.22))}
 .btn.has-aic{padding-left:8px}
@@ -678,17 +682,40 @@ footer span em{margin-left:6px}
 .pv-body{-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 20px),transparent);mask-image:linear-gradient(180deg,#000 calc(100% - 20px),transparent)}
 .empty .hint{max-width:320px;text-wrap:balance}
 /* Repository header and period strip. Keep the working tree visible on shorter displays. */
-.app #gh.today{margin:0 12px 2px;padding:10px 12px 10px 16px;background:linear-gradient(120deg,color-mix(in srgb,var(--tool) 8%,var(--card)),var(--card) 46%);box-shadow:var(--elev-1),var(--rim)}
+.app #gh.today{margin:0 12px 2px;padding:10px 12px 10px 16px;background:linear-gradient(114deg,color-mix(in srgb,var(--identity) 11%,var(--card)),var(--card) 35%,color-mix(in srgb,var(--accent) 7%,var(--card)));box-shadow:var(--hub-shadow)}
 .app #gh .gs b{letter-spacing:-.034em;font-weight:670;font-variant-numeric:tabular-nums}
 .app #gh .gs.cm b{color:var(--accent-ink)}
 .app #gh .bars i{transform-origin:50% 100%;animation:activity-in .38s var(--ease-out) backwards}
 @keyframes activity-in{from{transform:scaleY(.14);opacity:.38}}
 .app .bar{padding:13px 14px 12px;gap:10px}
-.app #preview .pv-head{padding:13px 16px;gap:12px;border-radius:15px}
+.app #preview .pv-head{padding:13px 16px;gap:12px;border-radius:15px;flex-wrap:nowrap}
+.app #preview .pv-body{padding:16px 18px 24px}
+.app #list .sy{color:var(--accent-ink);background:var(--accent-soft);padding:4px 6px;border-radius:7px;font-weight:630}
+.app #list .end{gap:6px}
 .app .pv-head .rid.lg{width:43px;height:43px;border-radius:13px;font-size:16px}
 .app .pv-head .pv-name{font-size:23px}
-.app .pv-body .sec{margin-top:18px}
+.app .pv-body .sec{margin:17px 0 10px}
+.app .pv-body .pv-sub{margin:10px 4px 0}
 .app .pv-actions .btn.sq:hover{background:var(--accent-soft);color:var(--accent-ink)}
+@media(max-width:880px){
+  #foot kbd[data-key]{font-size:0}
+  #foot kbd[data-key]::after{content:attr(data-key);font-size:12px}
+  #foot span i{margin-inline:2px}
+}
+@media(max-height:660px){
+  .app #gh.today{padding-block:5px}
+  .app #gh.today .gs,.app .bar{padding-block:7px}
+  .app #preview .pv-actions{padding-block:8px}
+  .app #preview .pv-body{padding:10px 12px 20px}
+  .app #preview .pv-head{padding:9px 12px}
+  .app .pv-head .pv-name{font-size:20px}
+  .app .pv-body .stc{margin-top:8px}
+  .app .stl{min-height:34px;padding-block:4px}
+  .app .pv-body .pv-sub{margin-top:7px}
+  .app .pv-body .sec{margin:12px 0 7px}
+  .app .wt{padding:10px 14px}
+  .app .wt-n b{font-size:22px}
+}
 @media(max-width:960px){.app #gh.today{overflow-x:auto}.app #gh.today:has(.gpop){overflow:visible}.app .bar{flex-wrap:nowrap;gap:7px}.app .bar .f,.app .bar .t{padding-inline:8px}.app .bar #kinds{overflow-x:auto;scrollbar-width:none}}
 </style>
 </head>
@@ -744,11 +771,11 @@ const ICONS = {
   code:   P('<rect x="5" y="3" width="6" height="10" rx="1.5"/>', '<path d="M6 3H4.6c-.6 0-1.1.5-1.1 1.1v7.8c0 .6.5 1.1 1.1 1.1H6M10 3h1.4c.6 0 1.1.5 1.1 1.1v7.8c0 .6-.5 1.1-1.1 1.1H10"/>' + DOT(8, 8, 1)),
   spark:  P('<path d="M8 2.2c.5 3 1.3 3.8 4.3 4.3-3 .5-3.8 1.3-4.3 4.3-.5-3-1.3-3.8-4.3-4.3 3-.5 3.8-1.3 4.3-4.3z"/>', '<path d="M8 2.2c.5 3 1.3 3.8 4.3 4.3-3 .5-3.8 1.3-4.3 4.3-.5-3-1.3-3.8-4.3-4.3 3-.5 3.8-1.3 4.3-4.3zM12.4 10.6v3M10.9 12.1h3"/>'),
   term:   P('<path d="M1.8 5.4V4.8c0-1.1.9-2 2-2h8.4c1.1 0 2 .9 2 2v.6z"/>', '<rect x="1.8" y="2.8" width="12.4" height="10.4" rx="2"/><path d="m4.8 7.6 1.8 1.5-1.8 1.5M8.4 10.8h2.6"/>'),
-  gh:     P('<circle cx="8" cy="8" r="2.6"/>', '<circle cx="8" cy="8" r="2.6"/><path d="M1.8 8h3.6M10.6 8h3.6"/>'),
+  gh:     P('<circle cx="8" cy="8" r="6.5"/>', '<circle cx="8" cy="8" r="6.5"/><path d="M6 10V5.5M6 9c0-2 4-1 4-3.5"/><circle cx="6" cy="10.8" r="1"/><circle cx="10" cy="5" r=".7"/>'),
   folder: P('<path d="M2 4.8c0-.9.7-1.6 1.6-1.6h2.3c.4 0 .7.1.9.4l.9 1.1h4.7c.9 0 1.6.7 1.6 1.6v.7H2z"/>', '<path d="M2 4.8c0-.9.7-1.6 1.6-1.6h2.3c.4 0 .7.1.9.4l.9 1.1h4.7c.9 0 1.6.7 1.6 1.6v5.3c0 .9-.7 1.6-1.6 1.6H3.6c-.9 0-1.6-.7-1.6-1.6z"/>'),
   copyi:  P('<rect x="5.6" y="5.6" width="8" height="8" rx="1.8"/>', '<rect x="5.6" y="5.6" width="8" height="8" rx="1.8"/><path d="M10.4 5.6V4.2c0-1-.8-1.7-1.7-1.7H4.2c-1 0-1.7.8-1.7 1.7v4.5c0 1 .8 1.7 1.7 1.7h1.4"/>'),
-  pinO:   P('<path d="M8 14.2s4.3-3.9 4.3-7.4a4.3 4.3 0 1 0-8.6 0c0 3.5 4.3 7.4 4.3 7.4z"/>', '<path d="M8 14.2s4.3-3.9 4.3-7.4a4.3 4.3 0 1 0-8.6 0c0 3.5 4.3 7.4 4.3 7.4z"/><circle cx="8" cy="6.8" r="1.5"/>'),
-  pin:    '<svg viewBox="0 0 16 16" fill="currentColor"><path fill-rule="evenodd" d="M8 14.2s4.3-3.9 4.3-7.4a4.3 4.3 0 1 0-8.6 0c0 3.5 4.3 7.4 4.3 7.4zM8 8.5a1.7 1.7 0 1 0 0-3.4 1.7 1.7 0 0 0 0 3.4z"/></svg>',
+  pinO:   P('', '<path d="M5 2h6l-.5 5 2 2v1H3.5V9l2-2zM8 10v4" transform="rotate(36 8 8)"/>'),
+  pin:    P('', '<path d="M5 2h6l-.5 5 2 2v1H3.5V9l2-2zM8 10v4" fill="currentColor" transform="rotate(36 8 8)"/>'),
   up:     P('<circle cx="8" cy="8" r="5.6"/>', '<circle cx="8" cy="8" r="5.6"/><path d="M8 10.8V5.4M5.6 7.6 8 5.2l2.4 2.4"/>'),
   down:   P('<circle cx="8" cy="8" r="5.6"/>', '<circle cx="8" cy="8" r="5.6"/><path d="M8 5.2v5.4M5.6 8.4 8 10.8l2.4-2.4"/>'),
   broom:  P('<path d="M3 13.6c.4-2.4 1.6-4 3.6-4.6l2.6 2.6c-.6 2-2.2 3.2-4.6 3.6z"/>', '<path d="M3 13.6c.4-2.4 1.6-4 3.6-4.6l2.6 2.6c-.6 2-2.2 3.2-4.6 3.6zM7.9 10.3l5.3-5.3a1.3 1.3 0 0 0-1.8-1.8L6.1 8.5"/>'),
@@ -1095,8 +1122,8 @@ function statusCard(p) {
     else row('act', `GitHub’da ${num(p.behind)} yeni commit var`, `<div class="btn${pulling ? ' busy' : ''}" data-act="pull" title="Pull (⌘U)">${ICONS.down}${pulling ? 'Çekiliyor…' : 'Pull'}</div>`,
       p.dirty > 0 ? 'Pull bunları indirir; commit’lenmemiş değişiklik aynı dosyalara dokunuyorsa git durdurur, hiçbir şey kaybolmaz.' : 'Pull bunları bu klasöre indirir (yalnız ileri sarma, birleştirme yapmaz). Aşağıda neler geleceği listeleniyor.');
   }
-  if (p.ahead > 0 && !(p.behind > 0)) row('act', `${num(p.ahead)} commit GitHub’a push edilmedi`, ghBtn, 'Yalnız bu Mac’te duruyor; push edince GitHub’a gider. Listede “push edilmedi” ile işaretli.');
-  if (p.dirty > 0) row('warn', `${num(p.dirty)} dosyada commit’lenmemiş değişiklik`, '', 'Henüz hiçbir commit’e girmedi. Satır farkı aşağıda.');
+  if (p.ahead > 0 && !(p.behind > 0)) row('act', `${num(p.ahead)} commit GitHub’a push edilmedi`, ghBtn);
+  if (p.dirty > 0) row('warn', `${num(p.dirty)} dosyada commit’lenmemiş değişiklik`);
   const unknown = p.dirty == null, hasUp = p.ahead != null;
   if (unknown) row('mute', 'Durum hesaplanıyor…');
   else if (!rows.length) row('ok', hasUp ? 'Güncel ve temiz' : 'Temiz', '', hasUp ? 'GitHub ile aynı, commit’lenmemiş değişiklik yok.' : 'Commit’lenmemiş değişiklik yok.');
@@ -1105,7 +1132,7 @@ function statusCard(p) {
     else if (p.branch) row('mute', 'Bu dal GitHub’a hiç push edilmedi', '', 'Push edilene kadar karşılaştırılacak bir uzak dal yok.');
     else row('mute', 'Bir dalda değil (detached HEAD)', '', 'Belli bir commit açık. Burada yapılan yeni commit’ler bir dala ait olmaz; çalışacaksan önce dal oluştur.');
   }
-  return `<div class="stc">${rows.join('')}</div>`;
+  return `<div class="stc" role="group" aria-label="Durum">${rows.join('')}</div>`;
 }
 
 function renderPreview() {
@@ -1135,13 +1162,18 @@ function renderPreview() {
   if (busy.fetched) sub.push(`<span title="${esc(fullTime(busy.fetched))}"><em>Uzak Kontrol</em>${esc(rel(busy.fetched))}</span>`);
 
   pvEl.innerHTML = `<div class="pv-actions">${acts}</div>` +
-    `<div class="pv-body"><div class="pv-head" style="--h:${hueOf(p.name)}">${ridHTML(p, 'lg')}<div class="pv-name">${esc(titleOf(p))}</div>${chips.join('')}</div>` +
-    `<div class="sec">Durum</div>${statusCard(p)}${sub.length ? `<div class="pv-sub">${sub.join('')}</div>` : ''}` +
+    `<div class="pv-body"><div class="pv-head" style="--h:${hueOf(p.name)}">${ridHTML(p, 'lg')}
+      <div class="repo-label">
+        <div class="repo-line"><div class="pv-name" title="${esc(titleOf(p))}">${esc(titleOf(p))}</div>${chips.join('')}</div>
+        <code class="pv-path" title="${esc(p.path)}">${esc(p.path)}</code>
+      </div>
+      <button class="copy-path" data-preview-control type="button" title="Yolu Kopyala" aria-label="Yolu Kopyala">${ICONS.copyi}</button>
+    </div>` +
+    `${statusCard(p)}${sub.length ? `<div class="pv-sub">${sub.join('')}</div>` : ''}` +
     worktreeHTML(p) +
     incomingHTML(p, lg) +
     `<div class="sec">Son Commit’ler${commitSum}</div><div class="commits">${commits}</div>` +
-    wtCardHTML(p) +
-    `<div class="sec">Konum</div><div class="pv-path"><code>${esc(p.path)}</code><div class="cp" data-act="copy" title="Yolu Kopyala">${ICONS.copyi}</div></div></div>`;
+    wtCardHTML(p) + '</div>';
   if (keepScroll) pvEl.querySelector('.pv-body').scrollTop = keepScroll;
   renderFooter();
   wantLog(p);
@@ -1230,12 +1262,14 @@ function wantLog(p) {
 }
 
 function renderFooter() {
-  // keys spelled out: symbols alone (⌥↩) are hard to read; each chip says the key and what it opens
-  const K = (keys, label, tip) => `<span title="${tip}">${keys.map(k => `<kbd>${k}</kbd>`).join('<i>+</i>')}<em>${label}</em></span>`;
-  const h = !view.length ? (q ? [K(['Esc'], 'Aramayı Temizle', 'Esc')] : [K(['⌘ Cmd','R'], 'Uzaktan Kontrol Et', '⌘R')]) : [K(['Enter'], 'VS Code’da aç', 'Enter: seçili projeyi VS Code’da açar'),
+  // Retain the full key names for assistive technology in narrow windows.
+  const glyph = { '⌘ Cmd': '⌘', '⌥ Option': '⌥', Enter: '↩' };
+  const cap = k => glyph[k] ? `<kbd data-key="${glyph[k]}" aria-label="${k}">${k}</kbd>` : `<kbd>${k}</kbd>`;
+  const K = (keys, label, tip) => `<span title="${tip}">${keys.map(cap).join('<i>+</i>')}<em>${label}</em></span>`;
+  const h = !view.length ? (q ? [K(['Esc'], 'Aramayı Temizle', 'Esc')] : [K(['⌘ Cmd','R'], 'Uzaktan Kontrol Et', '⌘R')]) : [K(['Enter'], "VS Code'da Aç", 'Enter: seçili projeyi VS Code’da açar'),
     K(['⌥ Option', 'Enter'], 'Claude', 'Option + Enter: projede Terminal açıp Claude Code başlatır'),
     K(['⌘ Cmd', 'Enter'], 'Terminal', 'Cmd + Enter: projede Terminal açar'),
-    K(['⌘ Cmd', 'C'], 'Yolu kopyala', 'Cmd + C: klasör yolunu panoya kopyalar')];
+    K(['⌘ Cmd', 'C'], 'Yolu Kopyala', 'Cmd + C: klasör yolunu panoya kopyalar')];
   if (view[sel] && canPull(view[sel])) h.push(K(['⌘ Cmd', 'U'], 'Pull', 'Cmd + U: GitHub’daki yeni commit’leri indirir'));
   footEl.innerHTML = h.join('') + `<span class="sp"></span><span class="cnt"><b>${num(view.length)}</b>Proje</span>`;
 }
@@ -1345,9 +1379,15 @@ listEl.addEventListener('mousedown', e => {
   if (b) act(b.dataset.act);
 });
 listEl.addEventListener('dblclick', e => { if (e.target.closest('.row') && !e.target.closest('.cp')) act('vscode'); });
+pvEl.addEventListener('click', e => {
+  const button = e.target.closest('.copy-path');
+  if (!button) return;
+  act('copy');
+  NB.confirm(button);
+});
 pvEl.addEventListener('mousedown', e => { const b = e.target.closest('[data-act]'); if (b) { e.preventDefault(); act(b.dataset.act); } });
 document.addEventListener('contextmenu', e => e.preventDefault());
-document.addEventListener('mousedown', e => { if (!histOpen && !e.target.closest('.command-bar,.pv-path code,.pv-name,.commit .s')) setTimeout(() => input.focus(), 0); });
+document.addEventListener('mousedown', e => { if (!histOpen && !e.target.closest('.command-bar,.pv-path,.pv-name,.commit .s')) setTimeout(() => input.focus(), 0); });
 
 function hasTextSelection() { const s = window.getSelection(); return s && !s.isCollapsed && !input.contains(s.anchorNode); }
 

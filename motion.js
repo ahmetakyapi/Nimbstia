@@ -35,9 +35,23 @@
         var step = e.shiftKey || e.key === 'ArrowLeft' ? -1 : 1;
         e.preventDefault();
         e.stopPropagation();
-        (items[items.indexOf(button) + step] || input).focus();
+        var next = items[items.indexOf(button) + step];
+        if (!next && e.key === 'Tab' && !e.shiftKey) {
+          var preview = D.querySelector('[data-preview-control]');
+          if (preview && preview.offsetWidth) next = preview;
+        }
+        (next || input).focus();
       } else if (button && (e.key === 'Enter' || e.key === ' ')) {
         e.stopPropagation(); // native click, no panel-level shortcut
+      }
+    });
+    // Reach the current preview action after the toolbar. Tab still filters from search.
+    bar.closest('.app').addEventListener('keydown', function (e) {
+      if (!e.target.closest('[data-preview-control]') || e.isComposing) return;
+      if (e.key === 'Tab' || e.key === 'Escape' || e.key === 'F6') {
+        e.preventDefault();
+        e.stopPropagation();
+        (e.key === 'Tab' && e.shiftKey ? bar.querySelector('#closeBtn') : input).focus();
       }
     });
     bar.addEventListener('mousedown', function (e) {
