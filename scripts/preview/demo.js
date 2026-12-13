@@ -47,7 +47,7 @@ exports.POP = { health: 'ok', status: { text: 'Her Şey Yolunda', tone: 'ok' },
   claude: { plan: 'Max', updatedAgo: '2 dk önce', limits: [{ label: 'Haftalık Limit', percent: 33, resets: 'Cumartesi 12:00', today: 7 }, { label: 'Oturum Limiti', percent: 71, resets: '14:20', fullAt: '13:40', perHour: 22 }],
     sessions: [{ name: 'Nimbstia docs', busy: true, url: 'https://claude.ai' }, { name: 'api-server', busy: true, url: 'https://claude.ai' }, { name: 'website', busy: false, url: 'https://claude.ai' }] },
   tools: [{ id: 'clip', name: 'Pastia', what: 'Pano', keys: '⌃V' }, { id: 'shot', name: 'Clipstia', what: 'Ekran Görüntüsü', keys: '⌃.' }, { id: 'layout', name: 'Panestia', what: 'Düzen', keys: '⌃Space' }, { id: 'repo', name: 'Repostia', what: 'Projeler', keys: '⌃⇧P' }, { id: 'text', name: 'Lexstia', what: 'Metin Oku', keys: '⌃⇧O' }],
-  toggles: { awake: true, mic: false, meetings: false, appearance: false }, awakeSince: Math.floor(Date.now() / 1000) - 5100, now: Math.floor(Date.now() / 1000),
+  toggles: { awake: true, mic: false, appearance: false }, awakeSince: Math.floor(Date.now() / 1000) - 5100, now: Math.floor(Date.now() / 1000),
   system: { cpu: 37, cores: 10, battery: { pct: 82, charging: false }, mem: 58, disk: 412, diskUsedGB: 582, diskUsed: 57 },
   diskCare: { at: now - 2 * DAY, free: 412e9, total: 994e9, reclaim: 9.8e9, possible: 16.4e9, everyDays: 7, lowGB: 20, items: [
     { id: 'npm', group: 'safe', kind: 'cache', title: 'npm Önbelleği', note: 'Paketler gerekince yeniden iner', bytes: 4.2e9, on: true },
@@ -69,7 +69,7 @@ const L = (id, group, name, cells, ratio, extra) => Object.assign({ id, group, n
 exports.SOLO = { ...exports.POP, status:{ text:'Claude %99', tone:'bad' }, dev:null, vpn:null, ports:[],
   claude:{ plan:'Ultra', updatedAgo:'44 dk önce', stale:true,
     limits:[{ label:'Haftalık Limit', percent:99, resets:'Bugün 11:59', today:24 }], sessions:[] },
-  toggles:{ awake:false, mic:false, meetings:false },
+  toggles:{ awake:false, mic:false },
   system:{ ...exports.POP.system, battery:{ pct:99, charging:true }, mem:72, disk:52, diskUsed:79, diskUsedGB:196 }
 };
 

@@ -55,7 +55,7 @@ package.loaded.config = cfg
 local saver, status = require("saver"), require("status")
 local endKey, onKey, sinceKey = "nimbstia.awakeUntil","nimbstia.awake","nimbstia.awakeSince"
 local function event(key,x,y)
-  return {getType=function() return key end, getProperty=function(_,p) return p=="mouseEventDeltaX" and x or y end}
+  return {getType=function() return key end, getProperty=function(_,p) return (p=="mouseEventDeltaX" or p=="scrollWheelEventPointDeltaAxis2") and x or y end}
 end
 
 assert(saver.style()=="istanbul")
@@ -78,6 +78,19 @@ now=now+2
 input.fire(event("mouseMoved",2,1))
 assert(saver.active)
 input.fire(event("mouseMoved",180,1))
+assert(saver.active, "one quick movement should not close the saver")
+now = now + 1
+input.fire(event("mouseMoved",900,0))
+assert(saver.active, "a pointer jump after a pause must not wake it")
+for _=1,40 do
+  now = now + 0.1
+  input.fire(event("mouseMoved",9,0))
+end
+assert(saver.active, "slow drift must not accumulate indefinitely")
+now = now + 1
+input.fire(event("mouseMoved",155,0))
+now = now + 0.12
+input.fire(event("mouseMoved",-155,0))
 assert(not saver.active and not holds.systemIdle and input.stopped)
 holds.systemIdle=true
 saver.chooseStyle("midnight")
@@ -85,7 +98,21 @@ saver.start()
 watched.fire("screensDidLock")
 assert(not saver.active and holds.systemIdle and #images==2)
 holds.systemIdle=false
-print("Shared sleep hold, display cache, scenes and wake gestures OK")
+saver.start()
+input.fire(event("mouseMoved",160,0))
+input.fire(event("mouseMoved",-160,0))
+assert(saver.active, "ignore the launch gesture")
+now = now + 2
+input.fire(event("mouseMoved",140,0))
+input.fire(event("scrollWheel",0,50))
+assert(saver.active, "scroll and pointer movement must not combine")
+input.fire(event("scrollWheel",0,110))
+assert(not saver.active)
+saver.start()
+now = now + 2
+input.fire(event("leftMouseDown"))
+assert(not saver.active)
+print("Shared sleep hold, display cache, scenes, drift filtering and wake gestures OK")
 
 status._onPopMessage({}, {action="awakeFor",minutes=-5})
 assert(not holds.displayIdle)

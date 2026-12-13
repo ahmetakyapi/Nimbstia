@@ -89,6 +89,13 @@ const D = require('./demo');
       assert.equal(await p.locator('.quota-title').textContent(), lang === 'tr' ? 'Haftalık Kullanım' : 'Weekly Usage');
       assert.equal(await p.locator('.quick [data-id=lock] small').textContent(), lang === 'tr' ? 'Hemen Kilitle' : 'Lock Now');
       assert.equal(await p.locator('.tools .ti').count(), 5);
+      assert.equal(await p.locator('.quota-line .delta').count(), 1);
+      await p.evaluate(d => {
+        d.claude.limits[0].today = 0;
+        Pulse.set(d);
+      }, D.SOLO);
+      assert.equal(await p.locator('.quota-line .delta').count(), 0);
+      assert.equal(await p.locator('.sys .sw4 button').count(), 4);
       await checkTheme(p);
       assert.equal(await p.locator('.tools .wt').first().isVisible(), true);
       assert.ok(await p.evaluate(() => document.querySelector('.claude').getBoundingClientRect().bottom < document.querySelector('.tools').getBoundingClientRect().top));
@@ -182,8 +189,7 @@ const D = require('./demo');
       await p.click('[data-act=portAsk][data-port="3000"]');
       await p.click('[data-act=port][data-v=stop]');
       assert.deepEqual(await sent(p, 'port'), [{action:'port', v:'stop', port:3000, instance:101}]);
-      await p.click('[data-id=meetings]');
-      assert.equal((await sent(p, 'toggle')).at(-1).id, 'meetings');
+      assert.deepEqual(await p.locator('.hbar button').evaluateAll(els => els.map(el => el.dataset.act)), ['flip','close']);
       await p.click('[data-act=vpn]');
       assert.equal((await sent(p, 'vpn')).at(-1).v, 'disconnect');
       await p.evaluate(d => Pulse.set({...d,health:'warn',dev:{...d.dev,ms:null}}), D.POP);
@@ -388,6 +394,12 @@ const D = require('./demo');
     await demo.keyboard.press('Escape');
     assert.ok(await overlay.isHidden());
     assert.equal(await overlay.evaluate(el => el.style.backgroundImage),'');
+    await demo.click('.quick [data-id=saver]');
+    await demo.waitForTimeout(1050);
+    await overlay.evaluate(el => el.dispatchEvent(new MouseEvent('mousemove',{movementX:300})));
+    assert.ok(await overlay.isVisible());
+    await overlay.evaluate(el => el.dispatchEvent(new MouseEvent('mousemove',{movementX:-170})));
+    assert.ok(await overlay.isHidden());
     await demo.click('.quick [data-id=mic]');
     assert.deepEqual(await demo.locator('.quick [data-id=mic]').evaluate(el => [
       el.querySelector('small').textContent, el.getAttribute('aria-pressed'),

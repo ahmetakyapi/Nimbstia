@@ -236,17 +236,24 @@ local function rebuild()
   if not ok then M.stop(); error(err) end
 end
 
--- Wake on any key or click at once; the mouse has to travel WAKE_PX within a short burst, so a bumped
--- desk or a twitch of the trackpad does not wake it. Movement fades back if it stops for MOVE_GAP.
-local WAKE_PX, MOVE_GAP = 160, 0.6
-local travel, lastMove = 0, 0
-local function onMove(dx, dy)
+-- Sum the path in both directions so a short shake works even at a screen edge.
+-- Cap a single pointer jump and drain slow drift on input, without a polling timer.
+local WAKE_DISTANCE, MOVE_GAP, DRIFT_PER_SEC = 280, 0.45, 120
+local travel, lastMove, scrolling = 0, 0, false
+local function onMove(dx, dy, scroll)
   local now = hs.timer.secondsSinceEpoch()
-  if now - lastMove > MOVE_GAP then travel = 0 end
-  lastMove = now
+  local elapsed = now - lastMove
+  if elapsed > MOVE_GAP or elapsed < 0 or scrolling ~= scroll then travel = 0 end
+  lastMove, scrolling = now, scroll
   dx, dy = dx or 0, dy or 0
-  travel = travel + math.sqrt(dx * dx + dy * dy)
-  if travel >= WAKE_PX then M.stop() end
+  local distance = math.sqrt(dx * dx + dy * dy)
+  if scroll then
+    travel = travel + distance
+    if travel >= 160 then M.stop() end
+  else
+    travel = math.max(0, travel - math.max(0, elapsed) * DRIFT_PER_SEC) + math.min(distance, 170)
+    if travel >= WAKE_DISTANCE then M.stop() end
+  end
 end
 
 local ET = hs.eventtap.event.types
@@ -257,10 +264,10 @@ local function onEvent(e)
   local t = e:getType()
   if t ~= ET.keyDown and hs.timer.secondsSinceEpoch() - startedAt < GRACE_SEC then return t ~= ET.mouseMoved end
   if t == ET.mouseMoved or t == ET.leftMouseDragged or t == ET.rightMouseDragged then
-    onMove(e:getProperty(P.mouseEventDeltaX), e:getProperty(P.mouseEventDeltaY))
+    onMove(e:getProperty(P.mouseEventDeltaX), e:getProperty(P.mouseEventDeltaY), false)
     return false
   elseif t == ET.scrollWheel then
-    onMove(e:getProperty(P.scrollWheelEventPointDeltaAxis2), e:getProperty(P.scrollWheelEventPointDeltaAxis1))
+    onMove(e:getProperty(P.scrollWheelEventPointDeltaAxis2), e:getProperty(P.scrollWheelEventPointDeltaAxis1), true)
     return true
   end
   -- keys, modifiers and clicks: wake, and keep the event itself from reaching the app underneath

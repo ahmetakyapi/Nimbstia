@@ -18,6 +18,10 @@ Lexstia hızlı okumalarda yalnızca sonucu gösteriyor. Okuma 350 milisaniyeyi 
 
 ## Merkez ve Güç Ayarları
 
+Takvim hatırlatıcıları ve arka plandaki takvim sorgusu kaldırıldı. Panestia’nın Toplantı düzeni yalnızca Teams ve Chrome pencerelerini yerleştirir. Ana paneldeki dört sistem ölçümü ortak bir yüzeyde ayrı düğmelerdir. Günlük Claude kullanımı değişmediyse artış etiketi gizlenir.
+
+Ekran koruyucu fare hareketinin iki yöndeki toplamını izler. Tek bir sıçrama çıkışa yetmez. Yavaş kayma hareketten düşülür ve 450 milisaniyeden uzun duraklamada sayaç sıfırlanır. Bu hesap yalnız giriş olaylarında yapılır.
+
 [Animasyonlu tur](assets/screens/pulstia-demo.mp4) · [Kişisel görünüm](assets/screens/pulstia-solo-dark.png) · [Açık tema](assets/screens/pulstia-solo-light.png) · [Süre seçimi](assets/screens/pulstia-awake-dark.png) · [Ekran koruyucu](assets/screens/pulstia-saver-dark.png)
 
 - Tek limit ve tam genişlikteki Claude kartında yüzde, sıfırlanma zamanı, günlük değişim ve verinin yaşı birlikte görünüyor. Dalga deseni dekoratif. Birden fazla limit veya VPN olduğunda karşılaştırılabilir çubuklar kullanılıyor.
@@ -107,4 +111,4 @@ node scripts/preview/shoot.js scripts/preview/out
 1. Temiz bir macOS hesabında oturum açılışı, Dock’tan ilk açılış, izin reddi ve yeniden yükleme. Güncellemeyi temiz, yerel değişiklikli ve çevrimdışı durumlarda deneme.
 2. Retina ve harici ekranlarda farklı ölçeklerle alan, pencere, tam ekran, kare ve daire çekimi. Mikrofonlu kayıt, duraklatma, birleştirme, ses eşleşmesi, disk dolması ve MP4/GIF çıktısının başka oynatıcıda açılması.
 3. Kullanıcının VPN istemcisiyle bağlantı, kopma, uyanma ve hedef erişilememe. Claude Code yanıtı sonrası güncellik, mevcut durum satırı ve oturum bağlantılarının denetlenmesi.
-4. Takvim izni, gerçek kısayol çakışmaları, OCR, şablonlar, Jira, çoklu ekran yerleşimi, ekran koruyucu, kapalı kapak ve pil eşiği. Disk temizliği yalnızca atılabilir test verileriyle denenmeli. Ekran koruyucu macOS kilidinin sağladığı erişim korumasını sağlamaz.
+4. Gerçek kısayol çakışmaları, OCR, şablonlar, Jira, çoklu ekran yerleşimi, ekran koruyucu, kapalı kapak ve pil eşiği. Disk temizliği yalnızca atılabilir test verileriyle denenmeli. Ekran koruyucu macOS kilidinin sağladığı erişim korumasını sağlamaz.

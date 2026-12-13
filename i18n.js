@@ -174,11 +174,11 @@
     'Saati Gizle': 'Hide Clock', 'Saati Göster': 'Show Clock', 'Önceki Görsel': 'Previous Scene', 'Sonraki Görsel': 'Next Scene',
     'İstanbul': 'Istanbul', 'Gece Mavisi': 'Midnight', 'Masaüstü': 'Desktop', 'Şimdi Başlat': 'Start Now',
     'Başlatınca masaüstü resmin gösterilir.': 'Uses your desktop wallpaper when started.',
-    'Ekranı kilitlemez. Çıkmak için bir tuşa bas veya tıkla.': 'The screen stays unlocked. Press any key or click to exit.',
+    'Ekranı kilitlemez. Çıkmak için fareyi hareket ettir, tıkla veya bir tuşa bas.': 'The screen stays unlocked. Move the mouse, click or press any key to exit.',
     'Otomatik Başlat': 'Start Automatically', 'Varsayılana Dön': 'Reset to Default',
     'Mac boşta kaldığında başlar. Ekran uyanık tutuluyorsa bekler.': 'Starts when your Mac is idle. Pauses while the display is kept awake.',
     'Günlük Durum Paneli': 'Daily Status Panel', 'Her Zaman Uyanık': 'Always Awake', 'Daralt': 'Collapse', 'Genişlet': 'Expand', 'Geliştirme Sunucuları': 'Dev Servers', 'Daha Az Göster': 'Show Less', 'Durdur': 'Stop',
-    'Koyu Görünüm': 'Dark Mode', 'Ekran Koruyucu': 'Screen Saver', 'Açık Görünüm': 'Light Mode', 'Sıfırlanma': 'Resets', 'Son kontrol': 'Checked', 'Son Kontrol': 'Checked', 'Çevrimiçi': 'Online', 'Her Şey Yolunda': 'All Good',
+    'Koyu Görünüm': 'Dark Mode', 'Ekran Koruyucu': 'Screen Saver', 'Açık Görünüm': 'Light Mode', 'Sıfırlanma': 'Resets', 'Son Güncelleme': 'Last Updated', 'Son kontrol': 'Checked', 'Son Kontrol': 'Checked', 'Çevrimiçi': 'Online', 'Her Şey Yolunda': 'All Good',
     'Bağlantı Yok': 'No Connection', 'Dikkat': 'Attention', 'Bağlı': 'Online', 'Bağlı Değil': 'Offline',
     'Yanıt Vermiyor': 'Not Responding', 'Kontrol Ediliyor…': 'Checking…', 'Bağlantıyı Kes': 'Disconnect', 'Bağlantı Süresi': 'Connected For', 'sa': 'h', 'dk': 'min',
     'Bağlan': 'Connect', 'Bağlanıyor…': 'Connecting…', 'Bağlantı Kesiliyor…': 'Disconnecting…',
@@ -188,7 +188,7 @@
     'aktif': 'active', 'oturum': 'session', 'boşta': 'idle', 'Başlat': 'Start', 'Başlatıcıyı Çalıştır': 'Run Launcher',
     'Yakalama': 'Capture', 'Kullanılamıyor': 'Unavailable', 'Hemen Kilitle': 'Lock Now', 'Çalışıyor': 'Running', 'Araçlar': 'Tools', 'Pano': 'Clipboard', 'Ekran Al': 'Screenshot', 'Düzen': 'Layouts', 'Projeler': 'Projects',
     'Metin Oku': 'Read Text', 'Hızlı Ayarlar': 'Quick Settings', 'Uyanık Tut': 'Keep Awake', 'Mikrofon': 'Microphone',
-    'Toplantılar': 'Meetings', 'Kilitle': 'Lock', 'Boş': 'Free', 'Kilit Ekranı': 'Lock Screen', 'Açık': 'On', 'Kapalı': 'Off', 'Sessiz': 'Muted', 'Sistem': 'System',
+    'Kilitle': 'Lock', 'Boş': 'Free', 'Kilit Ekranı': 'Lock Screen', 'Açık': 'On', 'Kapalı': 'Off', 'Sessiz': 'Muted', 'Sistem': 'System',
     'Pil': 'Battery', 'Şarj': 'Charging', 'Şarjda': 'Charging', 'Bellek': 'Memory', 'Boş Disk': 'Free Disk', 'Disk': 'Disk', 'Kullanılan': 'Used', 'Kalan': 'Left',
     'Pil Ayarları': 'Battery Settings', 'Depolama Ayarları': 'Storage Settings',
     'Disk Temizliği': 'Disk Cleanup', 'Güvenle Silinebilir · Yeniden Oluşur': 'Safe to Remove · Rebuilt When Needed', 'Gözden Geçir': 'Review', 'Çöp Kutusu': 'Trash',
@@ -238,7 +238,6 @@
     "Yerel Değişiklik Var · Önce Commit'le ya da Geri Al": 'Local Changes Found · Commit or Revert Them First',
     'Bağlantı Yok · Sonra Yeniden Dene': 'No Connection · Try Again Later',
     'Güncelleme Uygulanamadı · Ayrıntı Konsolda': 'Update Could Not Be Applied · Details in the Console',
-    'Takvim izni yok · Sistem Ayarları › Gizlilik › Takvimler': 'No calendar access · System Settings › Privacy › Calendars',
     // shortcut labels (init.lua HELP, tools.lua bind), shown in the hub's shortcuts view
     'Pano Geçmişi': 'Clipboard History', 'Pencere Düzenleri': 'Window Layouts',
     'Ekran Görüntüsü (⌘S Kaydet, ⌃C Kopyala)': 'Screenshot (⌘S Save, ⌃C Copy)',
@@ -264,7 +263,7 @@
   };
   // Extra strings (e.g. new hub copy): add them here, or call window.NB_I18N.add({ 'Türkçe': 'English' }).
   var EXTRA = {
-    'Uygulamayı Aç': 'Open App', 'Toplantı Uyarılarını Aç': 'Enable Meeting Alerts', 'Toplantı Uyarılarını Kapat': 'Disable Meeting Alerts',
+    'Uygulamayı Aç': 'Open App',
     // hub: shortcut manager, battery view, calmer header (studio round)
     'Pencereler': 'Windows', 'Uygulamalar': 'Apps', 'Değiştirmek için satıra tıkla': 'Click a row to change it',
     'Kısayol ara…': 'Search shortcuts…', 'Kısayol ara': 'Search shortcuts', 'Temizle': 'Clear', 'Tuşlara Bas…': 'Press Keys…',
@@ -529,8 +528,8 @@
     } },
     // Panestia: the focused window (app + title) and app names in the previews.
     layouts: { sel: '#target,#target b,.win b,.app-ic,.eyebrow em', mode: function (el) { return el.id === 'target' || el.tagName === 'EM' ? 2 : 1; } },
-    // Hub: launcher title, host, meeting titles, process names, session names, dev server commands.
-    hub: { sel: '.lt,.hostin,.mrow,.pn,.ss-tx b,.pp small', mode: function () { return 1; } },
+    // Hub: launcher title, host, process names, session names, dev server commands.
+    hub: { sel: '.lt,.hostin,.pn,.ss-tx b,.pp small', mode: function () { return 1; } },
     shot: { sel: '#editor,#pill', mode: function () { return 1; } },
   };
   function detect() {
