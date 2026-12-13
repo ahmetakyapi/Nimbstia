@@ -1,5 +1,5 @@
 -- One menu bar item for the day: VPN + DEV reachability, keep-awake, microphone mute,
--- upcoming meetings (opt-in, macOS Calendar) and the list of every shortcut.
+-- and the list of every shortcut.
 local Keep = require("keep")
 local M = {}
 
@@ -12,25 +12,16 @@ local samples = {} -- current run only: up to 24 real consecutive TCP timings
 local DEV_HOST, DEV_PORT = DEV and DEV.host, DEV and tostring(DEV.port or 22)
 local DEV_NAME = DEV and (DEV.name or "DEV") or nil
 local CHECK_EVERY = 30
-local MEET_EVERY = 60
-local MEET_KEY = "status.meetings"
 local Claude = require("claude")
 local DiskCare = require("diskcare")
 
-local state = { vpn = nil, dev = nil, devMs = nil, iface = nil, checkedAt = 0, meetings = {}, meetErr = nil }
+local state = { vpn = nil, dev = nil, devMs = nil, iface = nil, checkedAt = 0 }
 local bar
 
 -- ---------------------------------------------------------------- title
 
 local GREEN, RED, AMBER, GREY = { hex = "#30d158" }, { hex = "#ff453a" }, { hex = "#ff9f0a" }, { white = .55 }
 local FONT = ".AppleSystemUIFont"
-
-local function nextMeeting()
-  local now = os.time()
-  for _, m in ipairs(state.meetings) do
-    if m.start > now - 300 and m.start - now < 15 * 60 then return m end
-  end
-end
 
 local function micMuted(device)
   local d = device or hs.audiodevice.defaultInputDevice()
@@ -133,14 +124,6 @@ local function render()
       color = h == "ok" and GREEN or h == "warn" and AMBER or h == "down" and RED or GREY })
   end
   if muted then out = out .. text(EN and "  ● Mic Muted" or "  ● Mikrofon Sessiz", { color = RED }) end
-  -- Claude usage lives in the hub only; the menu bar stays quiet about it.
-  local m = nextMeeting()
-  if m then
-    local mins = math.floor((m.start - os.time()) / 60)
-    local title = utf8.len(m.title) > 22 and (m.title:sub(1, utf8.offset(m.title, 22) - 1) .. "…") or m.title
-    local when = mins <= 0 and (EN and "Now" or "Şimdi") or (mins .. (EN and " min" or " dk"))
-    out = out .. text("  " .. when .. " · " .. title, { color = mins <= 1 and AMBER or nil })
-  end
   if awake then out = out .. text("  ☕︎", { font = { name = FONT, size = 12 } }) end
   bar:setTitle(#out:getString() > 0 and out or nil)
   bar:setTooltip(menuTooltip(muted, awake))
@@ -585,62 +568,6 @@ function M.toggleMic()
   render()
 end
 
--- ---------------------------------------------------------------- meetings (macOS Calendar via EventKit)
-
-local alerted = {}
-local meetTask
-local function meetingsEnabled() return hs.settings.get(MEET_KEY) == true end
-
-local function notifyMeeting(m)
-  local n = hs.notify.new(function() if m.url ~= "" then hs.urlevent.openURL(m.url) end end, {
-    title = "Toplantı başlıyor: " .. m.title,
-    informativeText = os.date("%H:%M", m.start) .. (m.location ~= "" and (" · " .. m.location) or ""),
-    hasActionButton = m.url ~= "", actionButtonTitle = "Katıl", withdrawAfter = 0, soundName = "Glass",
-  })
-  n:send()
-  hs.alert.show("📅  " .. m.title .. "  ·  " .. os.date("%H:%M", m.start), { textSize = 22, radius = 14 }, 5)
-end
-
-function M.fetchMeetings()
-  if not meetingsEnabled() or (meetTask and meetTask:isRunning()) then return end
-  meetTask = Keep.timedTask(25, "/usr/bin/osascript", function(code, out)
-    if not meetingsEnabled() then return end
-    local ok, data = pcall(hs.json.decode, out or "")
-    if code ~= 0 or not ok or type(data) ~= "table" then state.meetErr = "okunamadı"; render(); return end
-    if data.error then state.meetErr = "izin yok"; state.meetings = {}; render(); return end
-    table.sort(data, function(a, b) return a.start < b.start end)
-    state.meetings, state.meetErr = data, nil
-    local now = os.time()
-    for _, m in ipairs(data) do
-      local key = m.id .. "@" .. m.start
-      if not alerted[key] and m.start - now <= 70 and m.start - now > -120 then
-        alerted[key] = true
-        notifyMeeting(m)
-      end
-    end
-    render()
-  end, { "-l", "JavaScript", HOME .. "/.hammerspoon/bin/events.js" })
-end
-
-local function scheduleMeetings()
-  if M.meetTimer then M.meetTimer:stop(); M.meetTimer = nil end
-  if meetingsEnabled() then
-    M.meetTimer = hs.timer.doEvery(MEET_EVERY, M.fetchMeetings)
-    M.fetchMeetings()
-  end
-end
-
-local function toggleMeetings()
-  local on = not meetingsEnabled()
-  hs.settings.set(MEET_KEY, on)
-  scheduleMeetings()
-  if on then
-    hs.alert.show("Toplantı uyarısı açıldı · macOS takvim izni isteyebilir", 2)
-  else
-    state.meetings, state.meetErr = {}, nil; render()
-  end
-end
-
 -- ---------------------------------------------------------------- popover (pulstia.html)
 
 local Panel = require("panel")
@@ -795,7 +722,7 @@ local function popoverData()
   local d = { errors = LOAD_ERRORS or {}, theme = Panel.theme(),
     shortcuts = (Keys and Keys.help and Keys.help()) or M.help or {},
     keys = Keys and Keys.list and Keys.list() or nil,
-    toggles = { awake = awakeOn(), mic = muted, micUnavailable = muted == nil, meetings = meetingsEnabled(),
+    toggles = { awake = awakeOn(), mic = muted, micUnavailable = muted == nil,
       saver = Saver.active },
     awakeSince = awakeOn() and hs.settings.get(AWAKE_SINCE_KEY) or nil, now = os.time() }
   d.power = { awakeUntil = d.toggles.awake and awakeDeadline(d.awakeSince) or nil,
@@ -861,15 +788,6 @@ local function popoverData()
   d.tools = {}
   for _, t in ipairs(TOOLS) do
     if t.ok() then table.insert(d.tools, { id = t.id, name = t.name, what = t.what, keys = Keys and Keys.keys and Keys.keys(t.key) or "" }) end
-  end
-  if d.toggles.meetings then
-    d.meetErr = state.meetErr and ("Takvim izni yok · Sistem Ayarları › Gizlilik › Takvimler") or nil
-    d.meetings = {}
-    for _, m in ipairs(state.meetings) do
-      if #d.meetings < 3 and m["end"] > os.time() then
-        table.insert(d.meetings, { time = os.date("%H:%M", m.start), title = m.title, url = m.url })
-      end
-    end
   end
   d.system = systemData()
   d.update = Update.data()
@@ -1390,7 +1308,6 @@ local function onPopMessage(p, msg)
   elseif a == "toggle" then
     if msg.id == "awake" then return M.toggleAwake()
     elseif msg.id == "mic" then return M.toggleMic()
-    elseif msg.id == "meetings" then toggleMeetings()
     elseif msg.id == "lock" then
       after(hs.caffeinate.lockScreen, 0.2)
       return
@@ -1451,7 +1368,6 @@ function M.start(help)
   render()
   M.check(false)
   if DEV then M.timer = hs.timer.doEvery(CHECK_EVERY, function() M.check(false) end) end
-  scheduleMeetings()
   -- Git history and PRs are consumed exclusively by Repostia, which refreshes on open.
   M.statsTimer = hs.timer.doEvery(900, function()
     if Projects and Projects.panel and Projects.panel.visible then M.fetchDevStats(false) end

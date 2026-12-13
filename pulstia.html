@@ -245,12 +245,6 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent-rin
 .pmore .chev{display:inline-flex;transform:rotate(90deg)}
 .pmore .chev.open{transform:rotate(-90deg)}
 .pmore .chev svg{width:12px;height:12px}
-.meets{margin:12px 0 0;padding:8px 0 0;border-top:1px solid var(--line)}
-.mrow{display:flex;align-items:center;gap:10px;width:calc(100% + 16px);margin:0 -8px;padding:0 8px;height:32px;border-radius:9px;font-size:13px}
-.mrow.link:hover{background:var(--hover)}
-.mrow time{font-size:12px;font-weight:650;color:var(--accent-ink);flex:none;min-width:40px;font-variant-numeric:tabular-nums}
-.mrow span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.muted{font-size:12px;color:var(--faint);padding:8px 0 0}
 
 /* system: meter tiles in one neutral language; only a threshold (or charging) colours the bar */
 .sw4{display:grid;grid-template-columns:repeat(var(--n),1fr);gap:8px}
@@ -324,8 +318,11 @@ button.ss:hover .go{color:var(--text);transform:translate(2px,-2px)}
 .reading span:last-child,.reading.labels,.usage-note{font-size:12px;color:var(--muted);font-weight:500}
 .usage-note{padding:12px 5px;line-height:1.5}
 /* ---- premium pass: material, rings */
-/* Flat canvas (Ribbon round): the coloured tints and grain of the old premium pass are gone. */
-.app{background:var(--app-bg)}
+/* The panorama and all home controls share one canvas. */
+.app:has(.hero){
+  --card:var(--hub-panel);--card-lift:var(--hub-shadow);
+  background:linear-gradient(158deg,color-mix(in srgb,#5694bd 14%,var(--hub-base)),var(--hub-base) 69%);
+}
 .app::before{display:none}
 .w{border-radius:24px;box-shadow:var(--card-lift);transition:box-shadow var(--dur-2),transform var(--dur-2) var(--ease-out)}
 .w > *{position:relative;z-index:1}
@@ -453,10 +450,6 @@ button.ss:hover .go{color:var(--text);transform:translate(2px,-2px)}
 .hstat.ok i::after{content:"";position:absolute;inset:-3px;border-radius:50%;border:1.5px solid var(--hs);opacity:0;animation:ping 1.6s var(--ease-out) .3s 2}
 .hstat.warn{--hs:var(--warn-bar);color:var(--warn);font-weight:600}
 .hstat.bad{--hs:var(--bad-bar);color:var(--danger);font-weight:600}
-.hmeet{flex:0 1 auto;display:inline-flex;align-items:center;gap:6px;min-width:0;margin-left:8px;padding-left:10px;font-size:12.5px;color:var(--faint);white-space:nowrap;box-shadow:inset 1px 0 0 var(--line2)}
-.hmeet svg{width:14px;height:14px;flex:none}
-.hmeet time{font-weight:650;color:var(--accent-ink);font-variant-numeric:tabular-nums}
-.hmeet span{overflow:hidden;text-overflow:ellipsis}
 
 /* cards float on the light: a little translucent at rest, a hair of top light */
 .card{background:color-mix(in srgb,var(--card) 88%,transparent)}
@@ -624,12 +617,13 @@ button.ss:hover .go{color:var(--text);transform:translate(2px,-2px)}
 .hero[data-hour=night]{--coast:url("assets/ui/night.jpg")}
 .hero::before,.hero::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:-2}
 .hero::before{background:var(--art,var(--coast)) center var(--crop,50%)/cover}
-.hero::after{z-index:-1;background:linear-gradient(90deg,#05132bd4,#05132b84 24%,transparent 44%,transparent 59%,#08193380 79%,#06132bbd),linear-gradient(0deg,#03172e54,transparent 32%,transparent 80%,#04132d38)}
+.hero::after{z-index:-1;background:linear-gradient(90deg,#061329cc,#07132880 24%,transparent 44%,transparent 59%,#07163080 79%,#06132bc9),
+  linear-gradient(0deg,#03172e90,transparent 33%,transparent 81%,#04132d44)}
 .app.show .scroll:not(.still) .hero::before{animation:landscape-in .88s var(--ease-out)}
 @keyframes landscape-in{from{opacity:.68;transform:scale(1.046)}}
-.app .hero{padding:18px 22px 56px;gap:25px}
-.app.tight .hero{padding:16px 21px 46px;gap:18px}
-.app.tighter .hero{padding:14px 20px 34px;gap:14px}
+.app .hero{padding:18px 22px 81px;gap:25px;margin-bottom:-25px}
+.app.tight .hero{padding:16px 21px 71px;gap:18px}
+.app.tighter .hero{padding:14px 20px 59px;gap:14px}
 .app .hero .mark,.app .hbar .ib{width:33px;height:33px}
 .app .hero .hstat{min-height:31px;padding-inline:12px}
 .app .hero .hgreet{gap:8px}
@@ -640,22 +634,26 @@ button.ss:hover .go{color:var(--text);transform:translate(2px,-2px)}
 .app .hero .hgreet small{color:#f2f8ff;font-weight:520;font-size:13.5px;text-shadow:0 1px 4px #11234455}
 .app .hero .hclock{font-size:44px;font-weight:500;letter-spacing:-.045em}
 .app .hero .hclock i{animation:none;opacity:.76;top:-2px}
-.app .hero .hbar :is(.ib,.hstat){color:white;background:#07183288;box-shadow:inset 0 0 0 .75px #ffffff36,0 1px 2px #0b153114;backdrop-filter:none;-webkit-backdrop-filter:none}
+.app .hero .hbar :is(.ib,.hstat){color:white;background:#06132773;box-shadow:inset 0 0 0 .75px #eef6ff35,inset 0 1px #ffffff0d,0 2px 5px #00112b22;
+  -webkit-backdrop-filter:blur(12px) saturate(135%);backdrop-filter:blur(12px) saturate(135%)}
 .app .hero .hbar .hstat{font-weight:540;font-size:12px;max-width:56%}
 .hstat.ok{--hs:#69f7bd}
 .hstat.warn{--hs:#ffcf71}
 .hstat.bad{--hs:#ff8591}
-.app .hero .hbar .ib:is(:hover,:focus-visible),.app .hero .hbar .ib[aria-pressed=true]{background:#ffffff3b}
+.app .hero .hbar .ib:is(:hover,:focus-visible){background:#ffffff3b}
 .app .hero .hbar [data-act=close]:hover{background:var(--danger-fill)}
-.hbar .hmeet,.hbar .hmeet time{color:#fff}
-.hbar .hmeet{margin-left:0;box-shadow:none;padding-left:1px}
+@media(prefers-reduced-transparency:reduce){
+  .app .hero .hbar :is(.ib,.hstat){background:#0e213a;-webkit-backdrop-filter:none;backdrop-filter:none}
+}
 .app.show .scroll:not(.still) .sun{animation:rise-sun 850ms var(--ease-out) both}
 .app.show .scroll:not(.still) .ferry{animation:sail 1.08s var(--ease-out) both}
 .app.show .scroll:not(.still) .far-bank{animation:nb-rise 620ms var(--ease-out) both}
 .scroll.still .hstat.ok i::after{animation:none}
 @keyframes rise-sun{from{opacity:0;transform:translateY(22px)}}
 @keyframes sail{from{opacity:0;transform:translateX(-28px)}}
-.w,.card{border-radius:15px;box-shadow:var(--elev-1),var(--rim)}
+.w,.card{border-radius:17px;box-shadow:var(--elev-1),var(--rim)}
+.scroll:has(.hero) .w{box-shadow:var(--hub-shadow);background-color:var(--card)}
+.scroll .w.claude.featured{border-radius:19px;box-shadow:var(--hub-shadow),0 7px 16px -12px #431a1544}
 .w.vpn{background:linear-gradient(145deg,color-mix(in srgb,var(--vc) 6%,var(--card)),var(--card) 72%)}
 .w.claude{background:linear-gradient(145deg,color-mix(in srgb,#ed906b 8%,var(--card)),var(--card) 75%)}
 .w.claude .wh .wi{background:none;width:23px;height:23px;color:#e8835e}
@@ -666,14 +664,16 @@ button.ss:hover .go{color:var(--text);transform:translate(2px,-2px)}
 .w.claude .cbm{height:7px}
 .w.claude .cbx{font-size:11.5px}
 .w.claude.featured{position:relative;isolation:isolate;--brand:#e88157;padding:22px 23px;min-height:172px;
-  background:radial-gradient(ellipse 54% 145% at 87% 48%,color-mix(in srgb,var(--brand) 14%,transparent),transparent),var(--card)}
-.w.featured::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;opacity:.72;
-  background:url("assets/ui/copper.jpg") center/cover;mask-image:linear-gradient(105deg,transparent 27%,#000 78%);-webkit-mask-image:linear-gradient(105deg,transparent 27%,#000 78%)}
-:root[data-theme=light] .w.featured::before{opacity:.51;filter:invert(1) hue-rotate(180deg)}
-@media (prefers-color-scheme:light){:root:not([data-theme=dark]) .w.featured::before{opacity:.51;filter:invert(1) hue-rotate(180deg)}}
+  background:linear-gradient(117deg,var(--card) 10%,color-mix(in srgb,var(--brand) 8%,var(--card)) 55%,var(--card))}
+.w.featured::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;opacity:.86;
+  background:url("assets/ui/copper.jpg") center/cover;mask-image:linear-gradient(105deg,transparent 31%,#000 85%);-webkit-mask-image:linear-gradient(105deg,transparent 31%,#000 85%)}
+:root[data-theme=light] .w.featured::before{opacity:.68;filter:invert(1) hue-rotate(180deg) saturate(1.16)}
+@media (prefers-color-scheme:light){:root:not([data-theme=dark]) .w.featured::before{opacity:.68;filter:invert(1) hue-rotate(180deg) saturate(1.16)}}
 .scroll:not(.still) .w.featured::before{animation:unfold .76s var(--ease-out)}
 @keyframes unfold{from{transform:translateX(24px);opacity:0}}
-.dial::before{content:"";position:absolute;inset:13px;background:color-mix(in srgb,var(--card) 82%,transparent);border-radius:50%;z-index:-1}
+.dial::before{content:"";position:absolute;inset:11px;border-radius:50%;z-index:-1;
+  background:linear-gradient(150deg,color-mix(in srgb,var(--card) 88%,#f19772),var(--card) 85%);
+  box-shadow:0 6px 16px -4px #32110c30,inset 0 1px 1px var(--hub-glint)}
 .featured:hover .dial svg{transform:scale(1.035)}
 .dial svg{transition:transform .32s var(--ease-spring)}
 .dial .arc{filter:drop-shadow(0 2px 4px #e5845033)}
@@ -690,23 +690,24 @@ button.ss:hover .go{color:var(--text);transform:translate(2px,-2px)}
 .quota-line svg{width:13px;height:13px}
 .quota-line .delta{font-weight:600;color:var(--accent-ink)}
 .quota-line .forecast{color:var(--warn)}
-.featured .cup{margin-top:14px;font-size:12px}
+.featured .cup{margin-top:14px;font-size:12px;gap:5px}
+.featured .cup i{margin-right:2px}
 .featured .slink{padding-top:12px;margin-right:132px}.featured .quota{min-height:52px}
-.dial{position:absolute;top:20px;right:22px;width:132px;aspect-ratio:1;display:grid;place-items:center}
+.dial{isolation:isolate;position:absolute;top:20px;right:22px;width:132px;aspect-ratio:1;display:grid;place-items:center}
 .dial svg{position:absolute;inset:0;width:100%;height:100%}
 .dial strong{font:610 28px/1 var(--font-display);letter-spacing:-.045em;font-variant-numeric:tabular-nums}
 .scroll:not(.still) .dial .arc{animation:quota-sweep .76s var(--ease-out) .12s backwards}
 @keyframes quota-sweep{from{stroke-dasharray:0 100}}
-.w.tools{padding:16px 8px 14px;background:linear-gradient(175deg,color-mix(in srgb,var(--accent) 5%,var(--card)),var(--card) 68%)}
+.w.tools{padding:16px 8px 14px;background:linear-gradient(168deg,color-mix(in srgb,#65c4df 6%,var(--card)),var(--card) 53%)}
 .w.tools .tw{margin:0}
 .w.tools .ti{padding:2px 0 0;gap:0}
-.w.tools .ti .ico{height:50px;width:50px;margin:0 0 9px;transition:transform .25s var(--ease-spring);background:var(--art) center/contain no-repeat;border-radius:30%;box-shadow:none;filter:drop-shadow(0 2px 2px #07162c1f)}
+.w.tools .ti .ico{height:50px;width:50px;margin:0 0 9px;transition:transform .25s var(--ease-spring);background:var(--art) center/contain no-repeat;border-radius:30%;box-shadow:none;filter:drop-shadow(0 3px 4px color-mix(in srgb,var(--tint) 18%,transparent))}
 .w.tools .ti .ico::before{display:none}
-.ti[data-id=clip]{--art:url("assets/ui/pastia.svg")}
-.ti[data-id=shot]{--art:url("assets/ui/clipstia.svg")}
-.ti[data-id=layout]{--art:url("assets/ui/panestia.svg")}
-.ti[data-id=repo]{--art:url("assets/ui/repostia.svg")}
-.ti[data-id=text]{--art:url("assets/ui/lexstia.svg")}
+.ti[data-id=clip]{--tint:#448aff;--art:url("assets/ui/pastia.svg")}
+.ti[data-id=shot]{--tint:#18af80;--art:url("assets/ui/clipstia.svg")}
+.ti[data-id=layout]{--tint:#8556f5;--art:url("assets/ui/panestia.svg")}
+.ti[data-id=repo]{--tint:#f39239;--art:url("assets/ui/repostia.svg")}
+.ti[data-id=text]{--tint:#00a8bd;--art:url("assets/ui/lexstia.svg")}
 .w.tools .ti{cursor:pointer}
 .w.tools .ti .ico{overflow:hidden}
 .w.tools .ti .ico::after{content:"";position:absolute;inset:-25%;background:linear-gradient(108deg,transparent 34%,#ffffff5e 47%,transparent 61%);transform:translateX(-84%);pointer-events:none}
@@ -732,13 +733,14 @@ button.ss:hover .go{color:var(--text);transform:translate(2px,-2px)}
 .w.tools .ti:has(.ky):is(:hover,:focus-visible) .wt{opacity:0;transform:translateY(-4px)}
 .w.tools .ti:is(:hover,:focus-visible) .ico{transform:translateY(-3px) scale(1.07)}
 .w.tools .ti:active .ico{transform:scale(.94)}
-.scroll .quick,.scroll .sys{padding:0;background:none;box-shadow:none;overflow:visible}
-.quick .rt,.quick .rt.on,.sys .sc{background:var(--card);box-shadow:var(--elev-1),var(--rim)}
-.quick .rt.on{background:linear-gradient(105deg,color-mix(in srgb,var(--q) 13%,var(--card)),var(--card))}
-.quick .rt:is(:hover,:focus-visible),.sys .sc:is(:hover,:focus-visible){box-shadow:var(--elev-2);transform:translateY(-1px)}
+.scroll .w.quick{padding:0;background:transparent;box-shadow:none;overflow:visible}
+.quick .rt,.quick .rt.on{--strength:12%;box-shadow:var(--hub-shadow);
+  background:radial-gradient(ellipse 46% 140% at 10% 35%,color-mix(in srgb,var(--q) var(--strength),transparent),transparent),var(--card)}
+.quick .rt.on{--strength:21%}
+.quick .rt:is(:hover,:focus-visible){box-shadow:var(--hub-shadow),0 5px 12px -6px color-mix(in srgb,var(--q) 28%,transparent);transform:translateY(-1px)}
 .quick .rt:active,.sys .sc:active{transform:scale(.98)}
 /* Entire tile is the button. Status and action captions stay visible, even without hover. */
-.quick .rt{border-radius:14px;position:relative;isolation:isolate;cursor:pointer;overflow:hidden}
+.quick .rt{border-radius:16px;position:relative;isolation:isolate;cursor:pointer;overflow:hidden}
 .quick .rt::before{content:"";position:absolute;inset:0;z-index:-1;opacity:0;
   background:linear-gradient(118deg,color-mix(in srgb,var(--q) 13%,transparent),transparent 90%);
   box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--q) 24%,transparent);border-radius:inherit;transition:opacity .23s}
@@ -789,9 +791,20 @@ button.ss:hover .go{color:var(--text);transform:translate(2px,-2px)}
 .w.vpn .vbtn[data-v=open]:enabled:hover{color:var(--accent-ink);background:var(--accent-soft)}
 .w.vpn .vbtn{white-space:nowrap;overflow:hidden}
 .w .vlat i,.w.vpn .vchip{color:color-mix(in srgb,var(--vc) 47%,var(--text))}
-.sys .sc{--s:var(--g);border-radius:14px;padding:13px;gap:8px;background:linear-gradient(145deg,color-mix(in srgb,var(--g) 8%,var(--card)),var(--card) 78%)}
+.sys .sc{--s:var(--g);position:relative;padding:14px;gap:8px;border-radius:0;box-shadow:none;
+  background:linear-gradient(165deg,color-mix(in srgb,var(--g) 7%,transparent),transparent 65%)}
+/* One continuous strip with four separate focus targets. */
+.scroll .sys{padding:0}
+.sys .sw4{gap:0}
+.sys .sc:first-child{border-top-left-radius:17px;border-bottom-left-radius:17px}
+.sys .sc:last-child{border-top-right-radius:17px;border-bottom-right-radius:17px}
+.sys .sc+.sc::before{content:"";position:absolute;left:0;top:15%;bottom:15%;width:1px;background:var(--hub-edge)}
+.sys .sc:is(:hover,:focus-visible){background:color-mix(in srgb,var(--s) 10%,var(--card));outline-offset:-3px}
+.sys .sc:focus-visible{outline:2px solid var(--accent)}
+.foot .fb.ring{background:color-mix(in srgb,var(--card) 78%,transparent);box-shadow:var(--hub-shadow)}
+.foot .fb.ring:hover{background:var(--card);color:var(--accent-ink)}
 .sys .sc .sh{font-size:13px}
-.sys .sc b{font-size:23px}
+.sys .sc b{font-size:24px}
 .sys .sc small{font-size:12px;font-weight:500}
 .sys .sc .sbar{height:5px;background:color-mix(in srgb,var(--s) 12%,var(--chip))}
 .sys .sc .sbar.none{background:none}
@@ -810,7 +823,7 @@ button.ss:hover .go{color:var(--text);transform:translate(2px,-2px)}
 .control-pair{position:relative;display:grid;min-width:0}
 .control-pair .rt,.app.tighter .control-pair .rt{padding-right:43px}
 .control-pair .rt{height:100%}
-.control-pair .options{position:absolute;top:50%;right:7px;transform:translateY(-50%);color:var(--faint);width:32px;height:32px;display:grid;place-items:center;border-radius:10px;cursor:pointer}
+.control-pair .options{position:absolute;top:50%;right:7px;transform:translateY(-50%);color:var(--faint);width:32px;height:32px;display:grid;place-items:center;border-radius:50%;cursor:pointer;background:color-mix(in srgb,var(--chip) 68%,transparent)}
 .options svg{height:17px;width:17px}
 .options:is(:hover,:focus-visible){color:var(--text);background:var(--chip)}
 .power{display:grid;gap:14px;--tint:var(--accent)}
@@ -893,7 +906,6 @@ const ICONS = {
   box:    P('<path d="M8 2.2 13.5 5v6L8 13.8 2.5 11V5z"/>', '<path d="M8 2.2 13.5 5v6L8 13.8 2.5 11V5z"/><path d="M2.5 5 8 7.8 13.5 5M8 7.8v6"/>'),
   cup:    P('<path d="M2 6h9v3a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4z"/>', '<path d="M2 6h9v3a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4zM11 6.6h1.1a2.1 2.1 0 0 1 0 4.2h-1.4M4.7 3.7c.6-.8-.6-1 .1-2M8 3.7c.6-.8-.6-1 .1-2M2 14.2h10"/>'),
   moonf:  P('<path d="M14 10a6.4 6.4 0 0 1-8-8 6.3 6.3 0 1 0 8 8Z"/>', '<path d="M14 10a6.4 6.4 0 0 1-8-8 6.3 6.3 0 1 0 8 8Z"/><path fill="currentColor" stroke="none" d="M11.4.6q.3 3.3 3.6 3.6-3.3.3-3.6 3.6Q11 4.5 8 4.2 11 3.9 11.4.6Z"/>'),
-  cal:    P('<rect x="2.5" y="3.5" width="11" height="10" rx="2"/>', '<rect x="2.5" y="3.5" width="11" height="10" rx="2"/><path d="M2.5 7h11M5.5 2v3M10.5 2v3"/>'),
   clip:   P('<rect x="3.5" y="3" width="9" height="11" rx="1.8"/>', '<rect x="3.5" y="3" width="9" height="11" rx="1.8"/><path d="M6.2 3v-.6c0-.5.4-.9.9-.9h1.8c.5 0 .9.4.9.9V3"/><path d="M9.6 14v-2.2c0-.4.3-.7.7-.7h2.2"/>'),
   shot:   P('<circle cx="8" cy="8" r="3.3"/>', '<path d="M2.5 5.5v-2c0-.6.4-1 1-1h2M10.5 2.5h2c.6 0 1 .4 1 1v2M13.5 10.5v2c0 .6-.4 1-1 1h-2M5.5 13.5h-2c-.6 0-1-.4-1-1v-2"/>' + DOT(8, 8, 1.5)),
   layout: P('<rect x="9" y="2.5" width="4.5" height="4.5" rx="1.2"/><rect x="9" y="9" width="4.5" height="4.5" rx="1.2"/>', '<rect x="2.5" y="2.5" width="4.8" height="11" rx="1.4"/><rect x="9" y="2.5" width="4.5" height="4.5" rx="1.2"/><rect x="9" y="9" width="4.5" height="4.5" rx="1.2"/>'),
@@ -979,14 +991,14 @@ function claudeDial(l, percent, label) {
   return `<div class="quota ${limTone(percent)}">
     <div class="quota-title">${esc(title)}</div>
     <div class="quota-line">${l.reset ? '<span>Sıfırlandı</span>' : l.resets ? `<span>${ICONS.refresh}<span>${esc(l.resets)}</span></span>` : ''}
-      ${typeof l.today === 'number' ? `<span class="delta">Bugün +%${l.today}</span>` : ''}
+      ${Number.isFinite(l.today) && l.today > 0 ? `<span class="delta">Bugün +%${l.today}</span>` : ''}
       ${l.fullAt ? `<span class="forecast"><span>Bu Hızla</span> ${esc(l.fullAt)}<span>’de Dolar</span></span>` : ''}
     </div>
     <div class="dial">
       <svg viewBox="0 0 112 112" fill="none" aria-hidden="true">
         <defs><linearGradient id="cl-arc" x2="1" y2="1"><stop stop-color="#ffb478"/><stop offset="1" stop-color="var(--end)"/></linearGradient></defs>
         <circle cx="56" cy="56" r="53" stroke="var(--muted)" stroke-opacity=".48" stroke-width="3.5" pathLength="120" stroke-dasharray=".42 1.58"/>
-        <circle cx="56" cy="56" r="44" stroke="var(--chip)" stroke-width="8"/>
+        <circle cx="56" cy="56" r="44" stroke="var(--hub-edge)" stroke-width="7"/>
         <circle class="arc" cx="56" cy="56" r="44" stroke="url(#cl-arc)" stroke-width="8" stroke-linecap="${percent > 0 && percent < 97 ? 'round' : 'butt'}" pathLength="100" stroke-dasharray="${percent} 100" transform="rotate(-90 56 56)"/>
       </svg><strong data-roll="b1">${label}</strong>
     </div></div>`;
@@ -1020,18 +1032,12 @@ function renderMain() {
   const hour = hr < 5 || hr >= 22 ? 'night' : hr < 8 ? 'dawn' : hr < 17 ? 'day' : 'dusk';
   const greet = hour === 'night' ? 'İyi Geceler' : hr < 11 ? 'Günaydın' : hr < 17 ? 'İyi Günler' : 'İyi Akşamlar';
   const two = n => String(n).padStart(2, '0');
-  // One quiet status line under the greeting: a dot and a sentence. Colour only when something needs
-  // attention; servers and sessions already have their own cards below, so they are not repeated here.
-  const nextM = Array.isArray(d.meetings) && d.meetings[0];
-  const meet = nextM ? `<span class="hmeet">${ICONS.cal}<time>${esc(nextM.time)}</time><span>${esc(nextM.title)}</span></span>` : '';
   const close = `<button class="ib" data-act="close" type="button" aria-label="Kapat" data-tip="Kapat · Esc"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg></button>`;
   // Two rows: a slim toolbar (mark, status, theme, close), then greeting and clock on one baseline.
-  const calTip = d.toggles?.meetings ? 'Toplantı Uyarılarını Kapat' : 'Toplantı Uyarılarını Aç';
-  const cal = `<button type="button" class="ib" data-act="toggle" data-id="meetings" data-tip="${calTip}" aria-label="${calTip}" aria-pressed="${!!d.toggles?.meetings}">${ICONS.cal}</button>`;
   const scene = gallery.find(([id, , crop]) => d.power?.matchHub && crop && id === d.power.style);
   if (scene) loadGallery([scene[0]]);
   const artwork = scene ? ` style="--art:var(--scene-${scene[0]},var(--coast));--crop:${scene[2]}%"` : '';
-  out.push(`<div class="hero" data-hour="${hour}"${artwork}><div class="hbar">${MARK}<span class="hstat ${st.tone}" role="status"><i></i><span>${esc(st.text)}</span></span>${meet}<span class="sp"></span>${cal}<button class="ib flip" data-act="flip" type="button"></button>${close}</div><div class="hrow"><div class="hgreet"><b>${greet}</b><small>${esc(today())}</small></div><div class="hclock" aria-label="${two(hr)}:${two(now.getMinutes())}">${two(hr)}<i>:</i>${two(now.getMinutes())}</div></div></div>`);
+  out.push(`<div class="hero" data-hour="${hour}"${artwork}><div class="hbar">${MARK}<span class="hstat ${st.tone}" role="status"><i></i><span>${esc(st.text)}</span></span><span class="sp"></span><button class="ib flip" data-act="flip" type="button"></button>${close}</div><div class="hrow"><div class="hgreet"><b>${greet}</b><small>${esc(today())}</small></div><div class="hclock" aria-label="${two(hr)}:${two(now.getMinutes())}">${two(hr)}<i>:</i>${two(now.getMinutes())}</div></div></div>`);
 
   const errs = Array.isArray(d.errors) ? d.errors : [];
   if (errs.length) out.push(`<button class="banner" data-act="console">${ICONS.warn}<span>${errs.length} modül yüklenemedi</span><span class="go">Konsol</span></button>`);
@@ -1108,12 +1114,11 @@ function renderMain() {
     const busy = sess.filter(x => x.busy).length;
     const short = l => String(l.label || '').replace(/ Limiti?$/, '');
     const pct = l => l && typeof l.percent === 'number' ? Math.max(0, Math.min(100, Math.round(l.percent))) : null;
-    // Bar view: one thick meter per limit; today's share drawn as a lighter tail at the end.
     // One meter per limit, each with its own reset time; today's share is a lighter tail at the end.
     const barRow = (l, k) => {
       const v = pct(l), t = typeof l.today === 'number' ? Math.min(v, Math.max(0, Math.round(l.today))) : 0;
       // what the number means right now: a window that reset, or when it would fill at this pace
-      const sub = (l.reset ? `<span class="td ok">Sıfırlandı</span>` : '') + (l.resets ? `<span>↻ ${esc(l.resets)}</span>` : '') + (typeof l.today === 'number' ? `<span class="td">Bugün +%${l.today}</span>` : '') +
+      const sub = (l.reset ? `<span class="td ok">Sıfırlandı</span>` : '') + (l.resets ? `<span>↻ ${esc(l.resets)}</span>` : '') + (Number.isFinite(l.today) && l.today > 0 ? `<span class="td">Bugün +%${l.today}</span>` : '') +
         (l.fullAt ? `<span class="td hot" title="Son 45 dakikanın hızıyla"><span>Bu Hızla</span> ${esc(l.fullAt)}<span>’de Dolar</span></span>` : typeof l.perHour === 'number' && l.perHour > 0 ? `<span class="td">+%${l.perHour}<span>/sa</span></span>` : '');
       return `<div class="cbr ${limTone(v)}"><div class="cbt"><span>${esc(short(l))}</span><b data-roll="b${k}">${fmtP(v)}</b></div><div class="cbm b${k}"><i style="width:${Math.max(0, v - t)}%"></i>${t ? `<i class="tday" style="width:${t}%"></i>` : ''}</div>${sub ? `<div class="cbx">${sub}</div>` : ''}</div>`;
     };
@@ -1127,7 +1132,7 @@ function renderMain() {
     row1.push(`<section class="w claude${featured ? ' featured' : ''}">
       ${wh(W_ICON.spark, 'Claude', parts.claude.plan)}
       ${featured ? claudeDial(lim, p, fmtP(p)) : parts.claude.body}
-      ${c.updatedAgo && lim ? `<div class="cup${c.stale ? ' stale' : ''}" title="Claude Code her yanıttan sonra günceller"><i></i><span>${esc(c.updatedAgo)}</span></div>` : ''}
+      ${c.updatedAgo && lim ? `<div class="cup${c.stale ? ' stale' : ''}" title="Claude Code her yanıttan sonra günceller"><i></i>${featured ? '<span>Son Güncelleme</span> · ' : ''}<span>${esc(c.updatedAgo)}</span></div>` : ''}
       ${parts.claude.sess}
       </section>`);
   }
@@ -1191,20 +1196,11 @@ function renderMain() {
   };
   const timeLeft = tg.awake && d.power?.awakeUntil ? Math.max(0, Math.ceil((d.power.awakeUntil - Date.now()/1000)/60)) : 0;
   const micStatus = tg.micUnavailable ? 'Kullanılamıyor' : tg.mic ? 'Sessiz' : 'Açık';
-  let q = `<section class="w quick"><div class="rw">` +
+  out.push(`<section class="w quick"><div class="rw">` +
     control('awake', 'Her Zaman Uyanık', '#f59e0b', timeLeft ? `<span>Kalan Süre</span> · ${timeLeft} <span>dk</span>` : awakeFor ? `<span>Açık</span> · ${awakeFor}` : tg.awake ? 'Açık' : 'Kapalı', !!tg.awake) +
     control('lock', 'Kilit Ekranı', '#0ea5e9', 'Hemen Kilitle') +
     control('mic', 'Mikrofon', tg.mic ? '#f43f5e' : 'var(--ok-bar)', micStatus, !tg.mic, tg.micUnavailable) +
-    control('saver', 'Ekran Koruyucu', '#6366f1', tg.saver ? 'Çalışıyor' : 'Başlat') + `</div>`;
-  const meets = Array.isArray(d.meetings) ? d.meetings : [];
-  if (tg.meetings && meets.length) {
-    q += `<div class="meets">` + meets.slice(0, 3).map(m => {
-      const inner = `<time>${esc(m.time)}</time><span>${esc(m.title)}</span>`;
-      return m.url ? `<button class="mrow link" data-act="url" data-url="${esc(m.url)}">${inner}</button>` : `<div class="mrow">${inner}</div>`;
-    }).join('') + `</div>`;
-  }
-  if (d.meetErr) q += `<div class="muted">${esc(d.meetErr)}</div>`;
-  out.push(q + '</section>');
+    control('saver', 'Ekran Koruyucu', '#6366f1', tg.saver ? 'Çalışıyor' : 'Başlat') + '</div></section>');
 
   // ---- system: meter tiles
   const sy = d.system || {};
@@ -1518,7 +1514,7 @@ function renderSaver() {
       ${crop ? `<button class="use-art" data-act="saverHub" aria-pressed="${!!opt.matchHub}">${check}<span>Ana Panelde Göster</span></button>` : ''}</div>
       <div class="gallery" role="group" aria-label="Görünüm">${choices}</div>
       <div class="power-actions"><button type="button" class="main" data-act="toggle" data-id="saver">${ICONS.moonf}<span>Şimdi Başlat</span></button></div>
-      <p>Ekranı kilitlemez. Çıkmak için bir tuşa bas veya tıkla.</p>
+      <p>Ekranı kilitlemez. Çıkmak için fareyi hareket ettir, tıkla veya bir tuşa bas.</p>
     </section>
     <section class="card"><div class="line-head"><h3>Otomatik Başlat</h3>${idle !== defaults ? '<button data-act="saverIdle" data-v="-1">Varsayılana Dön</button>' : ''}</div>
       ${powerChoices('saverIdle',delays.map(n => [n,n ? `${n} <span>dk</span>` : 'Kapalı']),idle)}

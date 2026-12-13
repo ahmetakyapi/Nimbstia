@@ -59,7 +59,7 @@ The [agent guide](AGENTS.md) checks for VPN clients, an existing Claude status l
 
 ## Menu Bar
 
-Hover over **N** for microphone status, your configured VPN connection and the end time of an active wake timer. Click to open the hub. The Bosphorus panorama follows local time. Use the sun or moon to switch themes and the calendar to manage meeting alerts.
+Hover over **N** for microphone status, your configured VPN connection and the end time of an active wake timer. Click to open the hub. The Bosphorus panorama follows local time. Use the sun or moon to switch themes.
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screens/popover-dark.png"><img src="assets/screens/popover-light.png" width="365" alt="Office VPN, Claude usage and development servers"></picture>
@@ -96,7 +96,7 @@ Click a picture to open its **5120 × 2880** version. All [ten artworks](assets/
 
 Browse with the arrow keys. Choose Istanbul, nine nature and art scenes, Midnight or Desktop. Hide the clock or use **Show in Hub** to bring one of the nine scenes into the header. Automatic start is off by default. An idle delay set here overrides `saverIdleMinutes` until reset.
 
-**The screen saver leaves your Mac unlocked.** A key or click takes you back to the desktop. Choose **Lock Screen** when you step away.
+**The screen saver leaves your Mac unlocked.** Move the mouse deliberately, click or press a key to return to the desktop. Choose **Lock Screen** when you step away.
 
 ## Using the Tools
 
@@ -189,7 +189,7 @@ return {
 
 - Clipboard history stays in Hammerspoon settings. Images and thumbnails live in the Git-ignored `clipdata/` directory. Copies marked as concealed by password managers are excluded.
 - The Claude card reads local session files and the optional `~/.claude/cache/rate-limits.json` cache. Your VPN client handles authentication. Nimbstia does not require your password or token.
-- Update checks contact the Git remote. Repostia can access remote repositories and GitHub. The connection check contacts the host you configure. Meeting alerts read the local calendar when enabled.
+- Update checks contact the Git remote. Repostia can access remote repositories and GitHub. The connection check contacts the host you configure.
 
 ## Design and Previews
 
@@ -230,7 +230,7 @@ vpn.lua             VPN clients: macOS services, FortiClient, Tailscale, Tunnelb
 layouts.lua/.html   Panestia: window layouts
 projects.lua/.html  Repostia: project opener (+ bin/projects-scan.py)
 tools.lua           Hopstia app keys, Lexstia OCR, Twistia transforms, Snipstia snippets, Jira
-bin/                small helpers (OCR and Calendar via JavaScript for Automation, transforms, setup.py for agents)
+bin/                small helpers (OCR via JavaScript for Automation, transforms, setup.py for agents)
 scripts/            maintenance (README screenshots and hero image, demo data only, Claude status line bridge)
 scripts/preview/    browser preview of every panel with demo data (no Mac needed)
 assets/fonts/       Geist + Geist Mono (SIL Open Font License)

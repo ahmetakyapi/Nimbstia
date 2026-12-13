@@ -51,6 +51,17 @@ function preview(demo) {
   }
   function dismiss() { overlay.hidden=true; overlay.style.removeProperty('background-image'); }
   overlay.onclick=dismiss;
+  // Mirror the desktop saver in the interactive tour. Ignore the pointer that opened it.
+  let ignoreUntil, lastMove, travel;
+  overlay.onmousemove = e => {
+    const now = performance.now();
+    if (now < ignoreUntil) return;
+    const elapsed = now - lastMove;
+    const distance = Math.hypot(e.movementX,e.movementY);
+    travel = (elapsed > 450 ? 0 : Math.max(0,travel - elapsed * .12)) + Math.min(distance,170);
+    lastMove = now;
+    if (travel >= 280) dismiss();
+  };
   document.addEventListener('keydown',e=>{
     if(!overlay.hidden){e.preventDefault();e.stopImmediatePropagation();dismiss()}
   },true);
@@ -67,9 +78,11 @@ function preview(demo) {
       overlay.style.backgroundImage=galleryStyle(prefs.style);
       overlay.querySelector('time').textContent=new Date().toTimeString().slice(0,5);
       overlay.querySelector('small').textContent=new Date().toLocaleDateString('tr-TR',{weekday:'long',day:'numeric',month:'long'});
+      ignoreUntil = lastMove = performance.now() + 1000;
+      travel = 0;
       overlay.hidden=false;
       return;
-    }else if(m.action==='toggle'&&['awake','mic','meetings'].includes(m.id)){
+    }else if(m.action==='toggle'&&['awake','mic'].includes(m.id)){
       model.toggles[m.id]=!model.toggles[m.id];
       if(m.id==='awake'){model.awakeSince=Date.now()/1000;model.power.awakeUntil=null}
     }else if(m.action==='awakeFor'){
@@ -122,7 +135,7 @@ const page = read('pulstia.html').toString()
   .replace('</head>',()=>'<script>window.NB_GALLERY='+JSON.stringify(gallery)+'</script></head>')
   .replace('<body>',`<body><nav id="demo-nav"><b>Nimbstia · Önizleme</b><select id="preset" aria-label="Senaryo"><option value="solo">Kişisel</option><option value="work">Geliştirici</option></select><button id="replay">Tekrar Oynat</button></nav>`)
   .replace(/const post = m => .+/, 'const post = m => window.simulate?.(m);')
-  .replace('</body>',()=>`<div id="notice" role="status" hidden></div><div id="simulated" hidden><small></small><time></time><div class="hint">Önizleme · Çıkmak için tıkla</div></div>
+  .replace('</body>',()=>`<div id="notice" role="status" hidden></div><div id="simulated" hidden><small></small><time></time><div class="hint">Önizleme · Çıkmak için fareyi hareket ettir veya tıkla</div></div>
     ${originals.join("")}\n    <script>(${preview})(${JSON.stringify({width:HUB_WIDTH,work:POP,solo:SOLO,battery:BATT}).replace(/</g,'\\u003c')})</script></body>`);
 if (page.includes('window.webkit.messageHandlers')) throw Error('Native bridge still present');
 fs.mkdirSync(path.dirname(out),{recursive:true});

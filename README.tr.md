@@ -57,7 +57,7 @@ değiştirmeden önce onayımı al. İzinleri nasıl açacağımı Türkçe anla
 
 ## Menü Çubuğu
 
-**N** simgesinin üzerinde bekleyerek mikrofon durumunu, varsa VPN bağlantısını ve uyanık kalma süresinin bitiş saatini görebilirsin. Simgeye tıklayarak merkezi aç. Saat ve tarih İstanbul manzarasının üzerinde görünür. Güneş ve ay düğmesi temayı, takvim düğmesi toplantı uyarılarını yönetir.
+**N** simgesinin üzerinde bekleyerek mikrofon durumunu, varsa VPN bağlantısını ve uyanık kalma süresinin bitiş saatini görebilirsin. Simgeye tıklayarak merkezi aç. Saat ve tarih İstanbul manzarasının üzerinde görünür. Güneş veya ay düğmesiyle temayı değiştirebilirsin.
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screens/tr/pulstia-dark.png"><img src="assets/screens/tr/pulstia-light.png" width="365" alt="VPN, Claude ve geliştirme sunucuları"></picture>
@@ -97,7 +97,7 @@ Bir görsele tıklayarak **5120 × 2880** sürümünü açabilirsin. [On sahneni
 
 Ok tuşlarıyla sahneler arasında gez. İstanbul ve dokuz sanat çalışmasına ek olarak **Gece Mavisi** veya **Masaüstü** seçebilirsin. Saati gizleyebilir, dokuz sahneden birini merkez başlığına taşıyabilir veya otomatik başlama süresini ayarlayabilirsin. Otomatik başlama varsayılan olarak kapalıdır. Panelden seçtiğin süre, sıfırlayana kadar `saverIdleMinutes` ayarının önüne geçer.
 
-**Ekran koruyucu Mac’i kilitlemez.** Bir tuş veya tıklama seni masaüstüne döndürür. Bilgisayarın başından ayrılırken **Kilit Ekranı** kartını kullan.
+**Ekran koruyucu Mac’i kilitlemez.** Masaüstüne dönmek için fareyi belirgin şekilde hareket ettir, tıkla veya bir tuşa bas. Bilgisayarın başından ayrılırken **Kilit Ekranı** kartını kullan.
 
 ## Araçlarla Çalışma
 
@@ -194,7 +194,7 @@ return {
 
 - Pano geçmişi Hammerspoon ayarlarında, görseller ve küçük resimler Git dışında tutulan `clipdata/` klasöründe saklanır. Parola yöneticilerinin gizli olarak işaretlediği içerikler geçmişe eklenmez.
 - Claude kartı yerel oturum dosyalarını ve isteğe bağlı kullanım önbelleğini okur. VPN uygulamasında açtığın oturum kullanılır. Nimbstia’ya parola veya erişim anahtarı girmen gerekmez.
-- Güncellemeler Git sunucusuna, Repostia uzak depolara ve GitHub’a, bağlantı denetimi seçtiğin sunucuya erişebilir. Toplantı uyarıları etkinse yerel takvim okunur.
+- Güncellemeler Git sunucusuna, Repostia uzak depolara ve GitHub’a, bağlantı denetimi seçtiğin sunucuya erişebilir.
 
 ## Tasarım ve Önizleme
 
