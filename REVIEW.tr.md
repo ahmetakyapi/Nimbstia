@@ -6,13 +6,15 @@ Kurulum, panel açılışları, bağlantı göstergeleri ve dosya işlemlerinde 
 
 [Gece görünümü](assets/screens/popover-dark.png) · [Gündüz görünümü](assets/screens/popover-light.png) · [Pano](assets/screens/clipboard-dark.png) · [Pencereler](assets/screens/layouts-light.png) · [Projeler](assets/screens/projects-dark.png)
 
-Merkezin üst bölümünde yerel saate göre üç farklı Boğaz panoraması gösteriliyor. Beş araç kendi simgesinin rengini arama, seçim çerçevesi ve ana işlem düğmesinde sürdürüyor. [Görseller ve ImageGen istemleri](assets/saver/ARTWORK.md) projede yer alıyor. Giriş hareketleri kısa tutuldu. Beş araç bağlantı, Claude ve geliştirme sunucularının altında, hızlı işlemlerin üstünde duruyor. Kartın tamamı tıklanabiliyor. Başlık ve eylemlerde Title Case kullanılıyor. Dar ekranlarda içerik kaydırılabiliyor. Bağlantının durumu, kayıt ve mikrofon gibi önemli bilgiler renk yanında metinle de gösteriliyor.
+Merkezin üst bölümünde yerel saate göre üç farklı Boğaz panoraması gösteriliyor. Nimbstia ve beş aracın simgeleri aynı 64 birimlik ızgarada çizildi. Araçları şekil ve renkleriyle ayırt edebilirsin. Arama odağı, seçili satır ve ana işlem için tüm paneller turkuaz kullanıyor. [Görseller ve ImageGen istemleri](assets/saver/ARTWORK.md) projede yer alıyor. Giriş hareketleri kısa tutuldu. Beş araç bağlantı, Claude ve geliştirme sunucularının altında, hızlı işlemlerin üstünde duruyor. Kartın tamamı tıklanabiliyor. Başlık ve eylemlerde Title Case kullanılıyor. Dar ekranlarda içerik kaydırılabiliyor. Bağlantının durumu, kayıt ve mikrofon gibi önemli bilgiler renk yanında metinle de gösteriliyor.
 
-Pastia, Repostia ve Panestia aynı konumda arama, belirgin klavye odağı, seçili öğe vurgusu ve kısa önizleme geçişleri kullanıyor. Arayüz sistem yazı tipini, kod ve adresler sabit genişlikli karakterleri kullanıyor. Türkçe arama için örneğin `kod agirlikli` yazmak yeterli. Hareketi azaltma tercihi korunuyor.
+Pastia, Repostia ve Panestia aynı konumda arama, belirgin klavye odağı, seçili öğe vurgusu ve kısa önizleme geçişleri kullanıyor. Panel metinlerinde Geist, kod ve adreslerde Geist Mono kullanılıyor. F6 ile aramadan araç çubuğuna, Esc ile aramaya geçilebiliyor. Türkçe arama için örneğin `kod agirlikli` yazmak yeterli. Hareketi azaltma tercihi korunuyor.
 
 [Çekim çubuğu](assets/screens/shot-video-dark.png) · [Video düzenleyici](assets/screens/rec-dark.png) · [Video arşivi](assets/screens/clipboard-videos-dark.png)
 
 Görseller örnek verilerle üretildi. VPN süreleri, kullanım değerleri, projeler ve dosyalar gerçek kullanıcı bilgisi içermiyor.
+
+Lexstia hızlı okumalarda yalnızca sonucu gösteriyor. Okuma 350 milisaniyeyi geçerse önce ilerleme bildirimi görünüyor. Sonuç geldiğinde bu bildirim kapanıyor. Okuma hatası, boş alan ve panoya yazma hatası ayrı mesajlarla bildiriliyor.
 
 ## Merkez ve Güç Ayarları
 
@@ -64,8 +66,8 @@ Aynı Mac ve Chromium sürümünde, iki ısınma turundan sonra dokuz tekrarın 
 
 | Örnek | Hazır sayfada liste açılışı | Tüm satırlarla eşleşen arama | Bir alt satıra geçiş |
 | --- | ---: | ---: | ---: |
-| Pastia · 300 öğe | 44,1 → 12,0 | 22,6 → 13,6 | 1,2 → 1,2 |
-| Repostia · 160 proje | 24,9 → 6,0 | 12,4 → 6,1 | 1,0 → 1,0 |
+| Pastia · 300 öğe | 44,1 → 11,9 | 22,6 → 13,5 | 1,2 → 1,0 |
+| Repostia · 160 proje | 24,9 → 5,8 | 12,4 → 5,7 | 1,0 → 1,0 |
 
 Test JavaScript çalışmasını ve eşzamanlı yerleşim hesabını kapsıyor. Disk erişimi, ilk yükleme, piksel çizimi ve yerel Hammerspoon işlemleri ölçümün dışında. Pil ömrü, gerçek bellek tüketimi ve uygulamanın soğuk açılışı ölçülmedi. Karşılaştırma için aynı Mac, güç kaynağı, ekran parlaklığı ve veri kümesinde iki sürümle 15 dakika boşta, 5 dakika merkez açık ve 5 dakika kayıt senaryoları tekrarlanmalı. Hammerspoon, WebKit ve çalışan yardımcı süreçler birlikte ölçülmeli. İlk açılışla tekrar açılış ayrı raporlanmalı.
 
@@ -91,7 +93,8 @@ node scripts/preview/shoot.js scripts/preview/out
 - Sekiz Python testi geçti. Kurucu geçici bir ev dizininde ve taklit sistem komutlarıyla denendi. Yerel Git taraması gerçek bir geçici depoda çalıştı. Claude köprüsü örnek girişle sınandı.
 - Lua kontrolleri Hammerspoon’un LuaSkin çalışma zamanında, taklit sistem çağrılarıyla geçti. Zaman aşımı, güncelleme engelleri, bağlantı durumları, sunucu değişimi, ekran görüntüsü temizliği ve panel yaşam döngüsü kapsandı. Ek güç testlerinde zaman aşımı, pil eşiği, yeniden başlatma, iki kullanıcı özelliği arasında uyku yönetimi, kilitli ekran ve gecikmiş otomatik başlama yanıtı sınandı.
 - Chromium’da 35 durumun açık ve koyu tema çıktıları üretildi. Ayrı etkileşim testlerinde arama, filtreler, onaylar, kısayollar, taslak, video seçenekleri, görünür kapaklar ve PNG şeffaflığı doğrulandı. Galeride on JPEG önizlemenin çözümlenmesi, klavye seçimi, saat görünümü ve başlık eşleşmesi sınandı.
-- macOS WebKit’te yedi sayfanın hazır sinyali ve temel arayüz kontrolleri geçti. Nimbstia.app geçici hedefte derlendi, Info.plist ve başlatıcı betiği kontrol edildi.
+- Chromium testleri tema başına 34 metin ve zemin renk çiftinde en az 4,5:1 kontrast arıyor. Bunlar düz renkler ve geçişlerin uç değerleri. Fotoğraf üstündeki metinler ve devre dışı düğmeler bu ölçümün dışında.
+- macOS WebKit’te yedi sayfanın hazır sinyali, yerel yazı tipleri, simgelerin yüklenmesi ve temel arayüz kontrolleri geçti. Nimbstia.app geçici hedefte derlendi, Info.plist ve başlatıcı betiği kontrol edildi.
 
 ## Sürüm öncesi gerçek cihaz kontrolleri
 

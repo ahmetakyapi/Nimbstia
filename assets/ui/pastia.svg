@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="base" x1="0.18" y1="0" x2="0.8" y2="1">
+      <stop stop-color="#68bafc"/><stop offset=".5" stop-color="#3376eb"/><stop offset="1" stop-color="#1d3eaf"/>
+    </linearGradient>
+    <linearGradient id="paper" x1="0.3" y1="0" x2="0.75" y2="1">
+      <stop stop-color="#fff"/><stop offset="1" stop-color="#d3e9ff"/>
+    </linearGradient>
+    <linearGradient id="edge" x1="0" y1="0" x2="0.25" y2="1">
+      <stop stop-color="#fff" stop-opacity=".48"/><stop offset=".65" stop-color="#fff" stop-opacity=".04"/><stop offset="1" stop-color="#07162c" stop-opacity=".22"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#base)" d="M22 0H42C57 0 64 7 64 22V42C64 57 57 64 42 64H22C7 64 0 57 0 42V22C0 7 7 0 22 0Z"/>
+  <path fill="#fff" opacity=".085" d="M0 38V22C0 7 7 0 22 0H42Q52 0 57 5C35 7 37 32 0 38Z"/>
+  <path fill="#07162c" opacity=".11" d="M7 59C35 59 32 36 64 28V42C64 57 57 64 42 64H22Q12 64 7 59Z"/>
+  <path transform="translate(.6 .6) scale(.98125)" d="M22 0H42C57 0 64 7 64 22V42C64 57 57 64 42 64H22C7 64 0 57 0 42V22C0 7 7 0 22 0Z" fill="none" stroke="url(#edge)" stroke-width="1.2"/>
+  <rect transform="rotate(-12 32 32)" x="14" y="15" width="30" height="36" rx="5.5" fill="#133b93" opacity=".45"/>
+  <rect transform="rotate(-12 32 32)" x="14" y="13" width="30" height="36" rx="5.5" fill="#94ceff"/>
+  <path fill="#173c90" opacity=".45" d="M20 23Q20 17 26 17H44Q50 17 50 23V43L40 53H26Q20 53 20 47Z"/>
+  <path fill="url(#paper)" d="M20 21Q20 15 26 15H44Q50 15 50 21V41L40 51H26Q20 51 20 45Z"/>
+  <path fill="#92c5ff" d="M40 51V45Q40 41 44 41H50Z"/>
+  <rect x="27" y="11" width="16" height="8" rx="4" fill="#234fc2"/>
+  <path stroke="#377dec" stroke-linecap="round" stroke-width="3.5" d="M28 28H42M28 35H37"/>
+</svg>

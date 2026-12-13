@@ -72,9 +72,25 @@ for (name, channel, w, h, js) in probes {
     waitUntil { bridge.ready }
     var result: Bool?
     if bridge.ready {
-        view.evaluateJavaScript("((d) => {\(js)})(\(fixtures))") { value, error in
-            if let error = error { print(name, error) }
-            result = value as? Bool ?? false
+        let probe = """
+        if (!((d) => {\(js)})(\(fixtures))) return false;
+        const fonts = await Promise.all(['Geist', 'Geist Mono'].map(f => document.fonts.load('500 13px "' + f + '"', 'İşlem')));
+        if (fonts.some(f => !f.length)) throw new Error('Missing panel font');
+        const marks = [...document.querySelectorAll('img.mark, img.tmark, #hint img')];
+        const tiles = [...document.querySelectorAll('.tools .ti .ico')].map(el => {
+            const img = new Image();
+            img.src = getComputedStyle(el).backgroundImage.slice(5, -2);
+            return img;
+        });
+        if (document.querySelector('.tools') && tiles.length !== 5) return false;
+        await Promise.all([...marks, ...tiles].map(img => img.decode()));
+        return true;
+        """
+        view.callAsyncJavaScript(probe, arguments: [:], in: nil, in: .page) { outcome in
+            switch outcome {
+            case .success(let value): result = value as? Bool ?? false
+            case .failure(let error): print(name, error); result = false
+            }
         }
         waitUntil { result != nil }
     }

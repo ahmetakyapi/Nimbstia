@@ -90,7 +90,7 @@ end
 local lexIcon
 local function ocrNotice(text, seconds)
   if lexIcon == nil then
-    local img = hs.image.imageFromPath(HOME .. "/.hammerspoon/assets/ui/lexstia.jpg")
+    local img = hs.image.imageFromPath(HOME .. "/.hammerspoon/assets/ui/lexstia.png")
     lexIcon = img and img:setSize({ w = 36, h = 36 }) or false
   end
   if lexIcon and hs.alert.showWithImage then
@@ -100,22 +100,44 @@ local function ocrNotice(text, seconds)
 end
 
 local function ocr()
-  local img = TMP .. "/ocr-" .. os.time() .. ".png"
-  Keep.task("/usr/sbin/screencapture", function()
+  local en = Config.language == "en"
+  local img = TMP .. "/ocr-" .. math.floor(hs.timer.secondsSinceEpoch() * 1000000) .. ".png"
+  local capture = Keep.task("/usr/sbin/screencapture", function()
     if not hs.fs.attributes(img) then return end -- selection cancelled
-    ocrNotice("Metin okunuyor…", 0.6)
-    Keep.task("/usr/bin/osascript", function(code, out)
+    -- Fast results only need one notice. A slow read gets a progress message of its own.
+    local reading
+    local delay = Keep.after(0.35, function()
+      reading = ocrNotice(en and "Lexstia · Reading Text…" or "Lexstia · Metin Okunuyor…", 30)
+    end)
+    Keep.timedTask(30, "/usr/bin/osascript", function(code, out)
+      Keep.cancel(delay)
+      if reading then hs.alert.closeSpecific(reading, 0) end
       os.remove(img)
       local text = (out or ""):gsub("%s+$", "")
-      if code ~= 0 or text == "" then ocrNotice("Seçilen alanda metin bulunamadı", 1.2); return end
-      hs.pasteboard.setContents(text)
+      if code ~= 0 then
+        ocrNotice(en and "Lexstia · Could Not Read Text" or "Lexstia · Metin Okunamadı", 2)
+        return
+      end
+      if text == "" then
+        ocrNotice(en and "Lexstia · No Text Found" or "Lexstia · Metin Bulunamadı", 1.6)
+        return
+      end
+      if not hs.pasteboard.setContents(text) then
+        ocrNotice(en and "Lexstia · Could Not Copy Text" or "Lexstia · Metin Kopyalanamadı", 2)
+        return
+      end
       local lines = select(2, text:gsub("\n", "")) + 1
       local first = text:match("[^\n]*")
       local cut = utf8.offset(first, 61)
       if cut then first = first:sub(1, cut - 1) .. "…" end
-      ocrNotice("Metin kopyalandı · " .. lines .. " satır\n" .. first, 1.6)
+      local copied = en and ("Copied " .. lines .. (lines == 1 and " Line" or " Lines"))
+        or ("Metin Kopyalandı · " .. lines .. " satır")
+      ocrNotice("Lexstia · " .. copied .. "\n" .. first, 1.8)
     end, { "-l", "JavaScript", BIN .. "/ocr.js", img })
   end, { "-i", "-x", img })
+  if not capture then
+    ocrNotice(en and "Lexstia · Could Not Start Capture" or "Lexstia · Yakalama Başlatılamadı", 2)
+  end
 end
 
 -- ---------------------------------------------------------------- text transforms (⌃⌥T)

@@ -37,7 +37,7 @@
 
 - **Native and light** — plain Lua and small HTML panels inside [Hammerspoon](https://www.hammerspoon.org). Tool panels load on demand. Full-size screen saver art stays on local disk.
 - **Private by default** — everything stays on your Mac. Password-manager copies are never recorded.
-- **Calm by design** — one shared design system (`theme.css`): bright neutral surfaces, colour only where it means something, native system type with Inter bundled offline, real light and dark themes with a one-click switch, only the hints you need.
+- **Light and dark themes** — Choose a theme or follow macOS. Each tool has a distinct icon. A shared teal highlight marks focus, selected rows and primary actions.
 
 > The interface is Turkish by default (the author's daily language) and fully English with `language = "en"` in `config.local.lua`. One small layer, [`i18n.js`](i18n.js), translates every panel; adding a language is one table — PRs welcome.
 
@@ -226,14 +226,15 @@ tools.lua           Hopstia app keys, Lexstia OCR, Twistia transforms, Snipstia 
 bin/                small helpers (OCR and Calendar via JavaScript for Automation, transforms, setup.py for agents)
 scripts/            maintenance (README screenshots and hero image, demo data only, Claude status line bridge)
 scripts/preview/    browser preview of every panel with demo data (no Mac needed)
-assets/fonts/       Inter + Geist Mono (SIL Open Font License)
+assets/fonts/       Geist + Geist Mono (SIL Open Font License)
 AGENTS.md           install runbook for AI coding agents
 ```
 
 ## Design and previews
 
-Every panel links one stylesheet, [`theme.css`](theme.css): colour tokens for light and dark, system fonts with Inter as a fallback
-and Geist Mono for code, hashes and hosts (bundled in `assets/fonts`, never fetched), keycaps and the motion curves. `panel.lua` inlines it, fonts included, so the panels stay fully offline.
+Every panel uses [the shared stylesheet](theme.css) for colour, typography and motion. The panels use Geist for text and Geist Mono for code, hashes and hosts. Both fonts and all six SVG icons ship with the app. The native Lexstia notification uses the system font and a PNG rendered from the same icon.
+
+In Pastia, Panestia and Repostia, press **F6** in search to move to the toolbar. Use **Tab** or the left and right arrows to move between buttons. Press **Enter** to activate a button or **Esc** to return to search.
 
 To work on the UI without a Mac, open the panels in a browser with demo data:
 
