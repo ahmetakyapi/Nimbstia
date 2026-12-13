@@ -40,8 +40,15 @@ local function micMuted(device)
   return muted == true or volume == 0
 end
 
--- Monochrome fold from assets/logo-mono.svg. Integer stems stay sharp at 1x.
+-- The menu bar uses only the ribbon's alpha channel. macOS supplies the foreground
+-- colour, independent of the panel theme. Keep the built-in fallback for partial updates.
 local function glyph()
+  local assets = HOME .. "/.hammerspoon/assets/"
+  -- Keep the vector at its intrinsic 16 pt. AppKit resolves its alpha at the display scale.
+  local ok, icon = pcall(hs.image.imageFromPath, assets .. "ui/menubar.svg")
+  if ok and icon then return icon end
+  local mark = hs.image.imageFromPath(assets .. "logo-mark.png")
+  if mark then return mark:setSize({ w = 16, h = 16 }):template(true) end
   local c = hs.canvas.new({ x = 0, y = 0, w = 36, h = 36 })
   c[1] = { type = "segments", action = "fill", closed = true, fillColor = { white = 0 },
     coordinates = { {x=6,y=32}, {x=6,y=8}, {x=12,y=4}, {x=24,y=20}, {x=24,y=8},
@@ -67,31 +74,76 @@ local function health()
   return state.vpn and "warn" or "down"
 end
 
+local AWAKE_KEY, AWAKE_SINCE_KEY = "nimbstia.awake", "nimbstia.awakeSince"
+local Saver = require("saver")
+local AWAKE_END_KEY = "nimbstia.awakeUntil"
+local AWAKE_REMIND_KEY = "nimbstia.awakeRemindedAt"
+local awakeWarned = {} -- "battery" / "time": warned during this awake session
+local function awakeFloor()
+  local f = tonumber(Config.awakeBatteryFloor) or 20
+  return math.max(5, math.min(50, math.floor(f)))
+end
+local function awakeOn() return hs.caffeinate.get("displayIdle") == true end
+local function awakeDeadline(since)
+  local endAt = tonumber(hs.settings.get(AWAKE_END_KEY))
+  local limit = tonumber(Config.awakeMaxHours) or 0
+  if limit > 0 and since then endAt = math.min(endAt or math.huge, since + limit * 3600) end
+  return endAt
+end
+local EN = Config.language == "en"
+local LINK_EN = {
+  ["Doğrulanıyor…"] = "Verifying…", ["Durum Belirsiz"] = "Unverified",
+  ["Rota Farklı"] = "Other Route", ["Rota Belirsiz"] = "Route Unknown",
+}
+
+-- Use already collected state. A fixed end time stays accurate without a menu bar timer.
+local function menuTooltip(muted, awake)
+  local title = "Nimbstia"
+  local h = DEV and health()
+  if state.linkNote then
+    title = title .. " · " .. (EN and LINK_EN[state.linkNote] or state.linkNote)
+  elseif h == "down" then
+    title = title .. (EN and " · VPN Off" or " · VPN Kapalı")
+  elseif h == "warn" then
+    title = title .. " · " .. DEV_NAME .. (EN and " Not Responding" or " Yanıt Vermiyor")
+  elseif h == "ok" then
+    title = title .. " · " .. (hostOnly and DEV_NAME or "VPN") .. (EN and " Connected" or " Bağlı")
+  end
+  local mic = muted == nil and (EN and "Microphone Unavailable" or "Mikrofon Kullanılamıyor")
+    or muted and (EN and "Microphone Muted" or "Mikrofon Sessiz")
+    or (EN and "Microphone On" or "Mikrofon Açık")
+  if not awake then return title .. "\n" .. mic end
+  local untilAt = awakeDeadline(tonumber(hs.settings.get(AWAKE_SINCE_KEY)))
+  local label = EN and "Always Awake" or "Her Zaman Uyanık"
+  if untilAt then
+    local time = os.date("%H:%M", math.floor(untilAt))
+    label = EN and ("Awake Until " .. time) or ("Uyanık · Bitiş " .. time)
+  end
+  return title .. "\n" .. mic .. "  ·  " .. label
+end
+
 local function render()
   if not bar then return end
   local out = text("")
-  local tip = "Nimbstia"
+  local muted, awake = micMuted(), awakeOn()
   if DEV then
     local h = health()
     -- Only a coloured dot next to the N (green · amber · red); the words live in the tooltip and the hub.
     out = out .. text("●", { font = { name = FONT, size = 8 }, baselineOffset = 1.5,
       color = h == "ok" and GREEN or h == "warn" and AMBER or h == "down" and RED or GREY })
-    if state.linkNote then tip = tip .. " · " .. state.linkNote
-    elseif h == "down" then tip = tip .. " · VPN Kapalı"
-    elseif h == "warn" then tip = tip .. " · " .. DEV_NAME .. " Yanıt Vermiyor"
-    elseif h == "ok" then tip = tip .. (hostOnly and " · " .. DEV_NAME .. " Bağlı" or " · VPN Bağlı") end
   end
-  if micMuted() then out = out .. text("  ● Mikrofon Kapalı", { color = RED }) end
+  if muted then out = out .. text(EN and "  ● Mic Muted" or "  ● Mikrofon Sessiz", { color = RED }) end
   -- Claude usage lives in the hub only; the menu bar stays quiet about it.
   local m = nextMeeting()
   if m then
     local mins = math.floor((m.start - os.time()) / 60)
     local title = utf8.len(m.title) > 22 and (m.title:sub(1, utf8.offset(m.title, 22) - 1) .. "…") or m.title
-    out = out .. text("  " .. (mins <= 0 and "Şimdi · " or (mins .. " dk · ")) .. title, { color = mins <= 1 and AMBER or nil })
+    local when = mins <= 0 and (EN and "Now" or "Şimdi") or (mins .. (EN and " min" or " dk"))
+    out = out .. text("  " .. when .. " · " .. title, { color = mins <= 1 and AMBER or nil })
   end
-  if hs.caffeinate.get("displayIdle") then out = out .. text("  ☕︎", { font = { name = FONT, size = 12 } }) end
+  if awake then out = out .. text("  ☕︎", { font = { name = FONT, size = 12 } }) end
   bar:setTitle(#out:getString() > 0 and out or nil)
-  bar:setTooltip(tip)
+  bar:setTooltip(menuTooltip(muted, awake))
   if M.pushPopover then M.pushPopover() end
 end
 
@@ -388,22 +440,6 @@ end
 -- closed too (clamshell.lua sets `pmset disablesleep` while it is on), so Remote Control, the VPN and
 -- long jobs keep running. Restore the original start and end on reload. A preset can shorten a
 -- session, but never extend it past awakeMaxHours. Battery protection takes priority.
-local AWAKE_KEY, AWAKE_SINCE_KEY = "nimbstia.awake", "nimbstia.awakeSince"
-local Saver = require("saver")
-local AWAKE_END_KEY = "nimbstia.awakeUntil"
-local AWAKE_REMIND_KEY = "nimbstia.awakeRemindedAt"
-local awakeWarned = {} -- "battery" / "time": warned during this awake session
-local function awakeFloor()
-  local f = tonumber(Config.awakeBatteryFloor) or 20
-  return math.max(5, math.min(50, math.floor(f)))
-end
-local function awakeOn() return hs.caffeinate.get("displayIdle") == true end
-local function awakeDeadline(since)
-  local endAt = tonumber(hs.settings.get(AWAKE_END_KEY))
-  local limit = tonumber(Config.awakeMaxHours) or 0
-  if limit > 0 and since then endAt = math.min(endAt or math.huge, since + limit * 3600) end
-  return endAt
-end
 local awakeTimer, remindNote
 local checkAwakeLimits, remindAwake, scheduleAwake
 local function setAwake(on)
@@ -1482,6 +1518,7 @@ function M.start(help)
 end
 
 M.render = render
+M._menuTooltip = menuTooltip
 M._popoverData = popoverData -- exposed for tests
 function M.githubData() return githubData and githubData() or nil end
 -- What Repostia's strip shows before the first result: still counting, or why it failed.

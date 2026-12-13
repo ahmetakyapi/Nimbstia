@@ -68,7 +68,22 @@ gitResult("status", " M init.lua")
 assert(not update.updating() and update.data().error:find("Yerel"))
 timer.fire()
 assert(not next(Keep.live))
-print("Tasks, timeouts, reload and update guards OK")
+-- A logo-only fast-forward must finish rebuilding the Dock launcher before reloading.
+local reloaded = false
+hs.reload = function() reloaded = true end
+hs.settings.set = function(key,n) assert(key=="nimbstia.updated" and n==2) end
+update.apply()
+gitResult("rev-parse", "main")
+gitResult("status", "")
+gitResult("rev-parse", "abc123")
+gitResult("pull", "")
+gitResult("diff", "assets/logo.png\n")
+assert(task.path == "/bin/bash" and task.stream[1]:match("/scripts/build%-app%.sh$") and not reloaded)
+task.done(0, "", "")
+assert(reloaded and not next(Keep.live))
+hs.reload, hs.settings.set = nil, nil
+package.loaded.update = nil
+print("Tasks, timeouts, reload, update guards and Dock icon rebuild OK")
 
 local claude = require("claude")
 local future = os.time() + 600

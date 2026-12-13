@@ -1,7 +1,7 @@
 -- Standalone Lua 5.4, no real displays, power settings, input or timer callbacks.
 assert(not hs, "run outside Hammerspoon")
 local settings, holds, timers, now = {}, {}, {}, 1740000000
-local input, poll, watched, pending, canvas, displays, images, notes
+local input, poll, watched, pending, canvas, displays, images, notes, displayWatcher
 local percent, idle, source = 71, 601, "Battery Power"
 os.time = function() return now end
 local function handle(cb)
@@ -31,10 +31,11 @@ hs = {
   timer={secondsSinceEpoch=function() return now end,doEvery=timer,doAfter=timer},
   notify={new=function(n) return {send=function() table.insert(notes,n) end} end},
   eventtap={event={types=symbols,properties=symbols},new=function(_,cb) input=handle(cb);return input end},
-  screen={watcher={new=handle},allScreens=function() return displays end},
+  screen={watcher={new=function(cb) displayWatcher=handle(cb); return displayWatcher end},allScreens=function() return displays end},
   image={imageFromPath=function(path)
     table.insert(images,path)
-    return {size=function() return {w=3200,h=1800} end}
+    local high = path:match("%-5k%.jpg$")
+    return {size=function() return high and {w=5120,h=2880} or {w=1672,h=941} end}
   end},
   canvas={windowLevels={screenSaver=1},new=function()
     canvas={canvasMouseEvents=noOp,mouseCallback=noOp,level=noOp,behavior=noOp,hide=noOp,show=noOp,delete=noOp,
@@ -60,9 +61,12 @@ end
 assert(saver.style()=="istanbul")
 saver.chooseStyle("untrusted")
 saver.start()
-assert(#images==1 and images[1]:match("assets/saver/istanbul%.png$") and canvas[5].text:match("^%d%d:%d%d$"))
+assert(#images==1 and images[1]:match("assets/saver/istanbul%-5k%.jpg$") and canvas[5].text:match("^%d%d:%d%d$"))
 status.toggleAwake(30)
 assert(holds.displayIdle and holds.systemIdle and settings[endKey]==now+1800)
+assert(status._menuTooltip(false,true)=="Nimbstia\nMikrofon Açık  ·  Uyanık · Bitiş "..os.date("%H:%M",now+1800))
+assert(status._menuTooltip(true,false)=="Nimbstia\nMikrofon Sessiz")
+assert(status._menuTooltip(nil,false)=="Nimbstia\nMikrofon Kullanılamıyor")
 input.fire(event("keyDown"))
 assert(not saver.active and holds.systemIdle)
 saver.chooseStyle("desktop")
@@ -175,15 +179,58 @@ for _,id in ipairs({"istanbul","summit","moonsea","dunes","silk","nebula","auror
   assert(previews[id]=="data:image/jpeg;base64,jpeg")
   local count, ticks = #images, #timers
   saver.start()
-  assert(saver.active and #images==count+1 and images[#images]:match("assets/saver/"..id.."%.png$"))
+  assert(saver.active and #images==count+1 and images[#images]:match("assets/saver/"..id.."%-5k%.jpg$"))
   assert(canvas[4].text=="" and canvas[5].text=="" and canvas[3].fillGradientColors[1].alpha==0)
   assert(#timers==ticks+1 and timers[#timers].interval==3)
   local frame = canvas[1].frame
-  assert(frame.h==1600 and frame.x<=0 and frame.x+frame.w>=900)
+  assert(canvas[1].imageScaling=="scaleProportionally")
+  assert(frame.h==1600 and frame.x<=0 and frame.x+frame.w>=900 and frame.x%1==0)
   if id=="summit" then assert(frame.x < -1200) end
   saver.stop()
 end
+-- One shared decode, even when the highest-density screen is connected last.
+local small = {fullFrame=function() return {x=0,y=0,w=1440,h=900} end}
+local retina = {fullFrame=small.fullFrame,currentMode=function() return {scale=2} end}
+saver.chooseStyle("koi")
+for _,case in ipairs({{{small},"%.png$"},{{small,retina},"%-5k%.jpg$"},{{vertical},"%-5k%.jpg$"}}) do
+  displays = case[1]
+  local count = #images
+  saver.start()
+  assert(#images==count+1 and images[#images]:match("koi"..case[2]))
+  saver.stop()
+end
+-- Changing scale without changing the frame must replace the artwork and keep it aligned.
+displays = {small}
+saver.start()
+local count = #images
+displays = {retina}
+displayWatcher.fire()
+local first = timers[#timers]
+displayWatcher.fire()
+assert(first.stopped and #images==count)
+timers[#timers].fire()
+assert(saver.active and #images==count+1 and images[#images]:match("koi%-5k%.jpg$"))
+assert(canvas[1].frame.w==1600 and canvas[1].frame.h==900 and canvas[1].frame.x*2%1==0)
+saver.stop()
+assert(displayWatcher.stopped)
+
+-- Both missing and corrupt renditions fall back once per file, even on multiple displays.
+local loadImage = hs.image.imageFromPath
+for _,failure in ipairs({"missing","invalid","exception"}) do
+  hs.image.imageFromPath = function(file)
+    local img = loadImage(file)
+    if not file:match("%-5k%.jpg$") then return img end
+    if failure=="exception" then error("unreadable") end
+    if failure=="invalid" then return {size=function() return {w=0,h=0} end} end
+  end
+  displays = {retina,retina}
+  count = #images
+  saver.start()
+  assert(#images==count+2 and images[#images]:match("koi%.png$") and canvas[1].type=="image")
+  saver.stop()
+end
+hs.image.imageFromPath = loadImage
 io.open = open
 saver.setClock(true)
 assert(saver.clockVisible())
-print("Gallery settings, safe local previews, portrait crop, per-display cache and hidden clock OK")
+print("Gallery, portrait crop, Retina mode changes, shared decode, fallback and hidden clock OK")

@@ -1,8 +1,25 @@
 # Nimbstia Görsel Koleksiyonu
 
-Görseller yerleşik OpenAI ImageGen ile üretildi. Her görsel için bölümün ortak yönergesi ve dosyanın altındaki açıklama birlikte kullanıldı. İstanbul sahnesi için ortak yönergedeki şehir kısıtını sahne açıklaması geçersiz kılıyor. Aşağıdaki metinler üretim sırasında kullanılan özgün istemlerdir.
+Ekran koruyucu sahneleri, Boğaz panoramaları, kart görselleri, yeni N logosu, dört hızlı işlem simgesi ve kapak arka planları yerleşik OpenAI ImageGen ile üretildi. Özgün istemler aşağıda yer alıyor. Bölüm başındaki ortak istem ve görsele ait konu birlikte kullanıldı. Uygulama çalışırken bu görselleri yerel diskten okur.
 
-On ekran koruyucu 1672 × 941 piksel özgün PNG olarak saklanır. 960 piksel genişliğindeki JPEG kopyalar galeri içindir. Panestia pencere örneklerinde [İpek'in küçük bir kopyası](../ui/wall.jpg) kullanılır. Başlık ve kartlar için 1024 piksel genişliğinde, uygulama simgeleri için 160 × 160 piksel JPEG kopyalar hazırlandı. Uygulama çalışırken görsel üretimi veya ağdan görsel yüklemesi yapılmaz.
+## Ekrana Göre Boyutlandırma
+
+| Dosya | Piksel | Kullanım |
+|---|---|---|
+| `*-preview.jpg` | 960 × 540 | Galeri ve seçili panel başlığı |
+| `*.png` | 1672 × 941 | Özgün ImageGen çıktısı, küçük ekran ve yedek |
+| `*-5k.jpg` | 5120 × 2880 | Retina ve büyük ekranlar için önceden ölçeklenmiş sürüm |
+
+[İstanbul](istanbul-5k.jpg) · [Ay Işığı](moonsea-5k.jpg) · [Kızıl Zirve](summit-5k.jpg) · [Sis Ormanı](forest-5k.jpg) · [Kuzey Işıkları](aurora-5k.jpg) · [Koi Bahçesi](koi-5k.jpg) · [Altın Kumlar](dunes-5k.jpg) · [Yıldız Tozu](nebula-5k.jpg) · [Şakayık](bloom-5k.jpg) · [İpek](silk-5k.jpg)
+
+**Yalnızca koleksiyonu yeniden hazırlayanlar için.** Depo kökünden aşağıdaki komutları çalıştır. Dışa aktarma aracı Apple Silicon ve macOS 26 SDK'sı kullanır. İlk çalışmada gerekirse Apple'ın görüntü ölçekleme modelini indirir. VideoToolbox her sahneyi dört kat büyütür. Core Image, Lanczos örneklemesiyle 5K sRGB JPEG üretir. Hazır görseller kurulumla birlikte gelir. Nimbstia'nın bu aracı çalıştırması gerekmez.
+
+```sh
+clang -O2 -fobjc-arc -framework Foundation -framework VideoToolbox -framework CoreVideo \
+  -framework CoreImage -framework CoreMedia -framework CoreGraphics -framework ImageIO \
+  scripts/render-saver.m -o /tmp/nimbstia-render-saver
+/tmp/nimbstia-render-saver assets/saver/*.png
+```
 
 ## Ekran Koruyucu
 
@@ -10,7 +27,15 @@ Create a single extraordinary piece of finished fine art, full-bleed wide horizo
 
 ### [istanbul.png](istanbul.png)
 
+İlk İstanbul resmi için kullanılan istem
+
 Istanbul, dreamlike Bosphorus twilight, in a beautifully moody blue-hour oil painting. Wide vista from water level on the strait, glistening dark cobalt waves with ribbons of gold reflections fill the bottom third. On the far LEFT BANK only the magnificent historic Ortaköy mosque with two slender minarets, warm windows and lit stone carving, small waterfront houses and cypress trees. In the distance beyond, the Bosphorus suspension bridge with two red-lit towers and arcs of fine lights spanning hazy hills gracefully, just below mid-height. A single small white Istanbul passenger ferry with cream yellow chimneys steaming at lower right. A tiny ivory crescent moon on the far right. Atmospheric luminous orange-pink dusk low on the horizon blending smoothly up to a calm, dark indigo sky. Leave the upper middle very calm and dark to make space for a clock which you DO NOT draw. Sophisticated, richly tactile brushwork, brilliant urban lights, deep painterly chiaroscuro, strokes of light catching the water. A collector's painting. No clock graphics, no text.
+
+Son sürümde yukarıdaki görsel referans alınarak şu ayrı istem kullanıldı.
+
+Use case: style-transfer
+Asset type: full screen museum-quality desktop wallpaper, requested native 3840x2160 pixels, horizontal 16:9, 4K UHD output, maximum available resolution.
+Input 1 is the reference composition to remaster. Re-render this exact Bosphorus composition at greatly increased optical resolution. Preserve the framing, position of every subject, scale, night lighting and hues, Ottoman Ortaköy Mosque with two elegant slim minarets on the far left, Bosphorus Suspension Bridge at center, pearl-white Istanbul steam ferry at right, small fine crescent. Keep large upper central sky dark and clear for an overlay clock. Increase the fine physical detail of the warm mosque architectural reliefs and railings, windows and stairways, far hillside pinpricks, bridge lighting, gently rippling dark sea and the finely painted warm and cool reflections. Luminous deep navy, terracotta sunset band. Smooth tonal gradients even in the shadows, no visible grain or pixelation. Sophisticated luminous high-definition fine art landscape, clear sharp edges at full screen. No text or clock or numbers, no UI, no borders, no added landmarks, no oversized moon, no blocky texture, no posterization, no mosaic, no crunchy outlines or sharpening halos.
 
 ### [moonsea.png](moonsea.png)
 
@@ -78,10 +103,64 @@ A single lustrous espresso cup, handmade rich amber and flame-orange glazed ston
 
 ## Uygulama Simgeleri
 
-Nimbstia ve beş aracının simgeleri elle çizilmiş yerel SVG dosyalarıdır.
-Ana simge [logo.svg](../logo.svg) dosyasında, diğerleri [ui](../ui) klasöründedir.
-Lexstia bildirimi için aynı çizimden AppKit ile bir PNG üretilir.
+Beş araç için [yerel SVG çizimleri](../ui) kullanılır. Lexstia bildirimi için AppKit aynı çizimi PNG biçiminde dışa aktarır.
 
 ```sh
 osascript -l JavaScript scripts/svg2png.js assets/ui/lexstia.svg assets/ui/lexstia.png 128
 ```
+
+### [Dock simgesi](../logo.png) ve [panel simgesi](../ui/nimbstia.png)
+
+Use case: logo-design
+Asset type: Nimbstia macOS app icon, master PNG. Create a single exceptionally refined, instantly distinctive icon. Square canvas, straight-on orthographic view. The outer shape is one solid deep midnight petrol-blue rounded square with smooth continuous macOS squircle corners. It nearly fills the canvas. Outside these corners the background is truly TRANSPARENT. No cast shadow outside the icon.
+Primary symbol: one bold, custom uppercase "N" in the center, approximately 70 percent of the tile width. A single wide, flowing ribbon folded into an unmistakable capital N, two upright vertical stems linked by a diagonal descending from top left to bottom right. Design the softly rounded folds like the crests of two waves meeting in a strait. The center diagonal is luminous pearl-white to pale seafoam, the left upright is saturated mint turquoise, and the right upright is brilliant glacial cyan with a deep ocean-blue folded return. Both free terminals have a distinctive oblique cut. Clear negative space above and below the diagonal. Strong silhouette that reads as N at 24 px. No other letters or marks.
+Art direction: premium tactile industrial design, subtly dimensional frosted glass over luminous ceramic, satin faces with precisely controlled rim light, restrained internal reflections and a little soft occlusion where the folds overlap, deep navy shadows. Elegant, vivid, optically centered, extremely clean. The square background is very dark blue-green with a faint aurora-like wash of teal light from the upper left, a delicate thin inner bevel. Perfect edge detail.
+Constraints: one finished icon only. No writing except the custom N. No framing, no mockup, no extra borders, no metallic chrome, no glitter, no stars, no extra diagonals, no infinity loop, no scenery, no checkerboard, no typography specimen, no watermark.
+
+### [Bağımsız N](../logo-mark.png)
+
+[Menü çubuğu simgesi](../ui/menubar.svg) aşağıdaki N formuna göre elle çizilmiş, 16 punto boyutlu bir macOS şablonudur. Kıvrımda yarı saydam bir geçiş kullanılır. Açık ve koyu zeminde ön plan rengini macOS verir. Şablon yüklenemezse saydam PNG kullanılır. Aynı PNG koyu README kapağında da yer alır.
+
+Use case: background-removal
+Asset type: standalone Nimbstia brand symbol, square transparent PNG.
+Input image 1 is the edit target. Remove ONLY the dark navy rounded-square app tile behind the N. Isolate the EXACT luminous folded ribbon N logo itself on a genuinely transparent background with clean anti-aliased edges. Keep its precise original front view, contour, folds, turquoise left stem, bright pearl diagonal, blue right stem and oblique cut terminals. Retain the original gradients and proportions. Center and enlarge the N to fill 90 percent of the canvas. It must read as one confident bold capital N. No shadow outside the ribbon, no tile, no other elements, no background colour, no white frame, no letters besides this one N, no checkerboard.
+
+## Hızlı İşlemler
+
+Dört görsel 144 × 144 piksellik saydam PNG olarak dışa aktarıldı. Her konu aşağıdaki ortak istemin sonuna eklenir.
+
+Use case: logo-design
+Asset type: single production-ready miniature object icon for a premium macOS quick action, square canvas with genuine transparent background. Only the object, free standing, no rounded square, no tile, no disk, no drawn background. Heroic simple silhouette legible even when reduced to 38px. Designed like a tiny perfectly crafted sculpture. Use mostly satin ceramic, a little translucent frosted glass, bold material color, thick soft rounded bevels, fine luminous edge highlights and subtle contact shading between parts. Soft studio key light from upper left, tiny cool rim at the right edge. Orthographic, straight on, centered with generous even transparent clearance on all sides, fit the complete subject inside a square occupying 86% of its length. Absolutely no letters, words, labels, logos, decoration, frame, surrounding glow, border, fake checkerboard, no cast shadows outside the object.
+Subject:
+
+### [awake.png](../ui/awake.png)
+
+One plump low amber-orange espresso cup with a bold round open handle on the RIGHT, a slight view down into rich dark espresso with a single golden swirl of crema, and TWO short, thick, sculpted curling pale gold steam wisps rising above it. Bright warm tangerine at lower right, vivid honey gold at upper left. No saucer, no spoon, no beans, no face.
+
+### [lock.png](../ui/lock.png)
+
+A single closed sky blue padlock, perfectly front facing, unmistakably locked with both ends of the shackle inserted in the body. Beautiful thick U-shaped shackle of icy glacier-blue glass, bright azure satin ceramic rounded solid lock body deepening to cobalt blue at the base, and one sharply legible dark navy keyhole cutout in the center. No key, no extra marks.
+
+### [mic.png](../ui/mic.png)
+
+One modern upright emerald green broadcast microphone. Bold pill-shaped green capsule with only three deep dark horizontal grill slots across its upper front. A thick bright mint-green U-shaped cradle wraps underneath the capsule and connects to a short broad base. Small highlights of seafoam glass and deep forest green shadows. Strictly front facing. No cables, no audio waves, no extra accessories.
+
+### [saver.png](../ui/saver.png)
+
+A single plump, sculptural lilac and violet crescent moon, its rounded tips facing upper right. A single separate four-pointed luminous pale lavender star gleams in the negative space inside the crescent. Dreamy periwinkle upper left and deep royal violet lower right, fine icy rim. No other stars, no face, no clouds, no scenery.
+
+## README Kapakları
+
+[Kapak şablonu](../hero.html) aşağıdaki iki arka planı, Nimbstia logosunu ve örnek verilerle açılan gerçek paneli birleştirir.
+
+### [Koyu](../ribbon-dark.jpg)
+
+Use case: stylized-concept
+Asset type: luxurious macOS wallpaper for a software project's wide landscape cover image, 16:10. Only the full-bleed background art.
+A very dark midnight petrol blue atmosphere with a single extraordinary broad abstract ribbon wave across the LOWER THIRD, the rippling silhouette of a calm strait. This huge rolling wave is made of layered translucent optical glass with fine satin parallel striations that catch the light along the curved crest, as if a mint-green aurora were poured into sculpted sea glass. A soft moving crest rises from the bottom left, dips toward the lower center, then sweeps toward the upper RIGHT edge in an elegant S-like arc. Concentrate the brightest mint-turquoise edge highlights at the bottom left, the glacial cyan and dark cobalt folds at the far right. Deep blacks with a subtle haze of teal, quiet technical sophistication, photorealistic specimen of sculptural glass, soft broad lighting. Keep the upper and central LEFT 55% of the image very calm, mostly empty smooth deep navy negative space, for overlay text that will be added later. Refined contrast, subtle texture. No objects, no lettering, no type, no marks, no app UI, no logo, no stars, no specks or particles, no literal water, no scenery, no borders, no mockup.
+
+### [Açık](../ribbon-light.jpg)
+
+Use case: precise-object-edit
+Asset type: light-mode version of this landscape 16:10 wallpaper.
+Input image 1 is the edit target. Keep the entire composition and every contour of the satin glass ribbon waves in exactly their current positions along the bottom and up the right side. Only change this wallpaper from dark mode to light mode. Replace the midnight navy backdrop with very pale cool porcelain white, barely shaded by a wash of ice-blue. Keep the top two thirds at left smooth, quiet and nearly white. Make the glass ribbon translucent aquamarine, luminous turquoise and azure with subtle blue shadows and crisp bright white highlights. Elegant, extremely clean, luminous airy morning light with saturated blue and teal at the low crest, beautiful clarity and delicate striations. No text, no letters, no icons, no specks, no figures, no logo, no borders.

@@ -11,7 +11,7 @@ hs = {settings={get=function() end},host={},timer={secondsSinceEpoch=function() 
 os.time = function() return now end
 package.loaded.keep = {timedTask=timed,after=after,cancel=function(t) if t then t.cancelled=true end end}
 for _,name in ipairs({"diskcare","claude","panel","saver","update"}) do package.loaded[name]={} end
-package.loaded.config = {devCheck={host="internal.invalid",vpn={client="forticlient",service="Office"}}}
+package.loaded.config = {language="en",devCheck={host="internal.invalid",vpn={client="forticlient",service="Office"}}}
 local status = require("status")
 local state = status.state
 local function probe(service,iface,tcp,late)
@@ -26,12 +26,14 @@ local function probe(service,iface,tcp,late)
 end
 probe("Connected","utun2",0)
 assert(status._health()=="ok" and #alerts==0)
+assert(status._menuTooltip(false,false)=="Nimbstia · VPN Connected\nMicrophone On")
 local since = state.vpnSince
 now = now+20
 -- A slow Connected result must beat the earlier missing route. A split route
 -- remains visible as its own warning, without pretending the tunnel dropped.
 probe("Connected",nil,0,true)
 assert(state.vpn and state.linkNote=="Rota Belirsiz" and #alerts==0)
+assert(status._menuTooltip(true,false)=="Nimbstia · Route Unknown\nMicrophone Muted")
 probe("Connected","en0",0,true)
 assert(state.vpn and state.linkNote=="Rota Farklı" and state.vpnSince==since and #alerts==0)
 probe(nil,nil,1)

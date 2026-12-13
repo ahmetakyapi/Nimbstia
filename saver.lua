@@ -113,8 +113,9 @@ local function placePicture(c)
   if not i.iw then return end
   local f = i.f
   local scale = math.max(f.w / i.iw, f.h / i.ih)
-  local w, h = i.iw * scale, i.ih * scale
-  c[BG].frame = { x = (f.w - w) * i.focus[1], y = (f.h - h) * i.focus[2], w = w, h = h }
+  local function align(value) return math.floor(value * i.backing + 0.5) / i.backing end
+  local w, h = align(i.iw * scale), align(i.ih * scale)
+  c[BG].frame = { x = align((f.w - w) * i.focus[1]), y = align((f.h - h) * i.focus[2]), w = w, h = h }
 end
 
 -- Text frames, shifted by `drift` once a minute so nothing sits still for hours (burn-in).
@@ -129,7 +130,28 @@ local function layout(c)
   c[CLOCK].textSize = clockSize
 end
 
-local function picture(screen, cache)
+-- fullFrame uses points. Check both axes in pixels before cropping for portrait or ultrawide.
+-- Select once for all displays so the largest screen gets full detail without a second decode.
+local function displayPlan()
+  local targets, large = {}, false
+  for _, screen in ipairs(hs.screen.allScreens()) do
+    local f = screen:fullFrame()
+    local ok, mode = pcall(function() return screen:currentMode() end)
+    local backing = math.max(1, ok and mode and tonumber(mode.scale) or 1)
+    if f.w * backing > 1672 or f.h * backing > 941 then large = true end
+    table.insert(targets, { screen = screen, f = f, backing = backing })
+  end
+  return targets, large
+end
+
+-- A partially copied file can yield an image object with no usable representation.
+local function loadPicture(file)
+  local img = hs.image.imageFromPath(file)
+  local size = img and img:size()
+  if size and size.w > 0 and size.h > 0 then return { image = img, size = size } end
+end
+
+local function picture(screen, cache, large)
   local style, path = M.style(), nil
   if style == "midnight" then return end
   if style == "desktop" then
@@ -138,28 +160,35 @@ local function picture(screen, cache)
       path = url:sub(8):gsub("%%(%x%x)", function(h) return string.char(tonumber(h, 16)) end)
     end
   end
-  if ART[style] then path = ASSETS .. "saver/" .. style .. ".png" end
+  local files = {}
+  if ART[style] then
+    local base = ASSETS .. "saver/" .. style
+    if large then table.insert(files, base .. "-5k.jpg") end
+    table.insert(files, base .. ".png")
+  elseif path then
+    table.insert(files, path)
+  end
   local art = ASSETS .. "istanbul.jpg"
-  for _, file in ipairs({ path or art, art }) do
+  table.insert(files, art)
+  for _, file in ipairs(files) do
     if cache[file] == nil then
-      local ok, img = pcall(hs.image.imageFromPath, file)
+      local ok, img = pcall(loadPicture, file)
       cache[file] = ok and img or false
     end
     if cache[file] then return cache[file], file == art and ART.istanbul or ART[style] end
   end
 end
 
-local function build(screen, cache)
-  local f = screen:fullFrame()
-  local img, focus = picture(screen, cache)
+local function build(target, cache, large)
+  local f = target.f
+  local pic, focus = picture(target.screen, cache, large)
   local clock = M.clockVisible()
-  local sz = img and img:size()
-  if not sz or sz.w <= 0 or sz.h <= 0 then img, sz = nil, nil end
+  local sz = pic and pic.size
   local c = hs.canvas.new(f)
-  info[c] = { f = f, focus = focus or ART.istanbul, iw = sz and sz.w, ih = sz and sz.h }
+  info[c] = { f = f, backing = target.backing, focus = focus or ART.istanbul, iw = sz and sz.w, ih = sz and sz.h }
   local shadow = { blurRadius = 24, color = { white = 0, alpha = 0.35 }, offset = { h = -2, w = 0 } }
   c:appendElements(
-    img and info[c].iw and { type = "image", image = img, imageScaling = "scaleToFit", imageAlignment = "center" }
+    pic and { type = "image", image = pic.image, imageScaling = "scaleProportionally", imageAlignment = "center" }
       -- no picture (dynamic/aerial wallpaper): a deep macOS-like gradient instead
       or { type = "rectangle", action = "fill", fillGradient = "linear", fillGradientAngle = 60,
         fillGradientColors = { { red = 0.018, green = 0.023, blue = 0.054 }, { red = 0.08, green = 0.11, blue = 0.21 } } },
@@ -197,7 +226,8 @@ local function rebuild()
   local old, cache = canvases, {}
   canvases, info = {}, {}
   local ok, err = pcall(function()
-    for _, screen in ipairs(hs.screen.allScreens()) do table.insert(canvases, build(screen, cache)) end
+    local targets, large = displayPlan()
+    for _, target in ipairs(targets) do table.insert(canvases, build(target, cache, large)) end
     assert(#canvases > 0, "no screens")
     if M.clockVisible() then tickClock(true) end
     each(function(c) c:show(#old == 0 and 0.5 or 0) end)

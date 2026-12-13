@@ -60,7 +60,7 @@ const D = require('./demo');
       probe.remove();
       if (restore === null) root.removeAttribute('data-theme');
       else root.setAttribute('data-theme', restore);
-      const icons = Array.from(document.querySelectorAll('.ti .ico, img.mark, img.tmark, #hint img'));
+      const icons = Array.from(document.querySelectorAll('.ti .ico, img.mark, img.tmark, #hint img, .quick .rc img'));
       const paths = icons.map(i => i.src || getComputedStyle(i).backgroundImage.slice(5,-2));
       await Promise.all(paths.map(src => { const img = new Image(); img.src = src; return img.decode(); }));
       return {fonts:faces.every(a => a.length > 0), paths, themes, system:matchMedia('(prefers-color-scheme: dark)').matches ? 'dark':'light'};
@@ -74,9 +74,10 @@ const D = require('./demo');
         assert.ok(ratio >= 4.5, `${page.url()} ${name} ${pair} ${ratio.toFixed(2)}:1`);
       }
     }
-    const expected = page.url().includes('pulstia.html') ? 6 : page.url().includes('rec.hud.html') ? 0 : 1;
+    const expected = page.url().includes('pulstia.html') ? 10 : page.url().includes('rec.hud.html') ? 0 : 1;
     assert.equal(new Set(results.paths).size, expected);
-    assert.ok(results.paths.every(p => p.endsWith('.svg')));
+    assert.equal(results.paths.filter(p => p.endsWith('.png')).length,expected === 10 ? 5 : 0);
+    assert.ok(results.paths.every(p => /\.(svg|png)$/.test(p)));
   }
   const sent = (p, action) => p.evaluate(a => __msgs.filter(m => m.action === a), action);
   try {
@@ -113,7 +114,13 @@ const D = require('./demo');
         const urls = pictures.filter(v => v.startsWith('url('));
         for (const url of urls) {
           const img = new Image(); img.src = url.slice(5,-2); await img.decode();
-          if (img.naturalWidth < 800) return 0;
+          if (img.naturalWidth !== 960 || !img.src.endsWith('-preview.jpg')) return 0;
+          if (window.NB_LANG === 'tr') {
+            const full = new Image();
+            full.src = img.src.replace('-preview.jpg', '-5k.jpg');
+            await full.decode();
+            if (full.naturalWidth !== 5120 || full.naturalHeight !== 2880) throw Error(full.src);
+          }
         }
         return urls.length;
       }),10);
@@ -353,7 +360,7 @@ const D = require('./demo');
     const editor = await panel('rec', 1212, 792);
     await checkTheme(editor);
     await editor.close();
-    console.log('Theme overrides, SVG icons, offline fonts, text contrast and command bar OK');
+    console.log('Theme overrides, SVG and PNG icons, offline fonts, text contrast and command bar OK');
     const h = await panel('rec.hud?view=pill', 520, 100);
     await h.evaluate(d => Hud.pill(d), D.REC_PILL_PAUSED);
     await checkTheme(h);
@@ -363,6 +370,31 @@ const D = require('./demo');
     assert.equal((await sent(h, 'discard')).length, 1);
     await h.close();
     console.log('PNG transparency, capture preferences, video handoff and discard OK');
+
+    // A 5K data URL may decode fine as an Image but exceed the CSS variable size limit.
+    // Exercise the actual offline build and the background painted by the full-screen control.
+    require('node:child_process').execFileSync(process.execPath, [resolve(__dirname, 'showcase.js')]);
+    const demo = await browser.newPage({viewport:{width:2560,height:1440},deviceScaleFactor:2,reducedMotion:'reduce'});
+    demo.on('pageerror', e => errors.push(e.message));
+    await demo.goto(pathToFileURL(resolve(__dirname, 'out/Nimbstia.html')).href);
+    await demo.click('.quick [data-id=saver]');
+    const overlay = demo.locator('#simulated');
+    assert.deepEqual(await overlay.evaluate(async el => {
+      const img = new Image();
+      img.src = getComputedStyle(el).backgroundImage.slice(5,-2);
+      await img.decode();
+      return [img.naturalWidth, img.naturalHeight, el.clientWidth * devicePixelRatio, el.clientHeight * devicePixelRatio];
+    }), [5120,2880,5120,2880]);
+    await demo.keyboard.press('Escape');
+    assert.ok(await overlay.isHidden());
+    assert.equal(await overlay.evaluate(el => el.style.backgroundImage),'');
+    await demo.click('.quick [data-id=mic]');
+    assert.deepEqual(await demo.locator('.quick [data-id=mic]').evaluate(el => [
+      el.querySelector('small').textContent, el.getAttribute('aria-pressed'),
+      getComputedStyle(el.querySelector('.rc'),'::after').content !== 'none'
+    ]), ['Sessiz','false',true]);
+    await demo.close();
+    console.log('Offline 5K background, exit and muted mic OK');
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();

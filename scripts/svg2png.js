@@ -1,4 +1,4 @@
-// Render an SVG to a transparent PNG (AppKit draws SVG natively). Usage: svg2png.js in.svg out.png size [inset]
+// AppKit renders an SVG or scales a PNG onto a transparent canvas. Usage: svg2png.js input out.png size [inset]
 // inset = fraction of empty margin on each side (macOS app icons use ~0.1: a 824 px body in 1024).
 ObjC.import('AppKit');
 function run(argv) {
