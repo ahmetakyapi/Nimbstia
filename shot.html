@@ -28,6 +28,7 @@
   #stage { position: fixed; inset: 0; cursor: crosshair; visibility: hidden; }
   #stage.on { visibility: visible; }
   #bg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; -webkit-user-drag: none; }
+  #stage.live #bg { display: none; } /* live screen: the native freeze canvas under the page shows it; #bg is only read by the blur tool */
   #dim { position: absolute; inset: 0; background: var(--dim); pointer-events: none; opacity: 0; transition: opacity .16s var(--ease-out); }
   #dim.in { opacity: 1; }
   #dim.off { display: none; }
@@ -558,7 +559,7 @@
       }
       case 'blur': {
         var b = norm(o.a, o.b);
-        if (b.w < 1 || b.h < 1) break;
+        if (b.w < 1 || b.h < 1 || !si.img.complete || !si.img.naturalWidth) break; // live preview: pixels arrive on demand (needSrc)
         var sw = Math.max(1, Math.round(b.w / BLOCK)), sh = Math.max(1, Math.round(b.h / BLOCK));
         var tmp = si.img._tmp || (si.img._tmp = document.createElement('canvas')); // one scratch canvas per source: a canvas that touched the tainted file image must never be reused for the clean crop
         tmp.width = sw; tmp.height = sh;
@@ -591,18 +592,32 @@
     return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
   }
 
-  function schedule() {
-    if (!S || S.raf) return;
-    S.raf = requestAnimationFrame(function () { S.raf = 0; redraw(); });
+  // One frame of work per display refresh, however many mouse events arrive (120 Hz trackpads send more):
+  // schedule(true) also lays out the selection, bars and dimming in that frame.
+  function schedule(lay) {
+    if (!S) return;
+    if (lay) S.lay = true;
+    if (S.raf) return;
+    S.raf = requestAnimationFrame(function () {
+      if (!S) return;
+      S.raf = 0;
+      if (S.lay) { S.lay = false; layout(); }
+      redraw();
+    });
   }
+  var annBlank = true; // the annotation canvas holds nothing: skip clearing (and sizing) a 5K backing store every frame
   function redraw() {
     if (!S) return;
+    if (!S.sel || S.mode === 'video' || (!S.objs.length && !S.cur)) {
+      if (!annBlank) { actx.setTransform(1, 0, 0, 1, 0, 0); actx.clearRect(0, 0, ann.width, ann.height); annBlank = true; }
+      return;
+    }
+    annBlank = false;
     var dpr = window.devicePixelRatio || 1;
     var W = Math.round(S.w * dpr), H = Math.round(S.h * dpr);
     if (ann.width !== W || ann.height !== H) { ann.width = W; ann.height = H; }
     actx.setTransform(1, 0, 0, 1, 0, 0);
     actx.clearRect(0, 0, W, H);
-    if (!S.sel || S.mode === 'video') return;
     actx.setTransform(dpr, 0, 0, dpr, 0, 0);
     actx.save();
     actx.beginPath(); actx.rect(S.sel.x, S.sel.y, S.sel.w, S.sel.h); actx.clip();
@@ -877,7 +892,7 @@
     if (!S.m0) S.m0 = p;
     if (hint.classList.contains('on') && !hint.classList.contains('fade') && Math.hypot(p.x - S.m0.x, p.y - S.m0.y) > 6) hideHint(false);
     if (!d) {
-      if (!e.target.closest('.bar') && !e.target.closest('.h')) stage.style.cursor = cursorFor(p);
+      if (!e.target.closest('.bar') && !e.target.closest('.h')) { var cu = cursorFor(p); if (stage.style.cursor !== cu) stage.style.cursor = cu; }
       if (S.shape === 'window' && !S.sel) {
         var w = e.target.closest && e.target.closest('.bar') ? S.hov : winAt(p);
         if (w !== S.hov) { S.hov = w; layoutHover(); layoutDock(); }
@@ -888,11 +903,12 @@
       if (!d.moved && Math.hypot(p.x - d.p0.x, p.y - d.p0.y) < 4) return;
       d.moved = true;
       if (S.hov) { S.hov = null; layoutHover(); }
-      S.sel = (S.shape === 'square' || S.shape === 'circle' || (e.shiftKey && S.shape !== 'full')) ? squareFrom(d.p0, p) : norm(d.p0, p); layout();
+      S.sel = (S.shape === 'square' || S.shape === 'circle' || (e.shiftKey && S.shape !== 'full')) ? squareFrom(d.p0, p) : norm(d.p0, p);
+      return schedule(true);
     } else if (d.mode === 'move') {
       var o = d.orig;
       S.sel = { x: clamp(o.x + p.x - d.p0.x, 0, S.w - o.w), y: clamp(o.y + p.y - d.p0.y, 0, S.h - o.h), w: o.w, h: o.h };
-      layout();
+      return schedule(true);
     } else if (d.mode === 'resize') {
       var o2 = d.orig, l = o2.x, t = o2.y, r = o2.x + o2.w, b = o2.y + o2.h;
       if (d.h.indexOf('w') >= 0) l = p.x;
@@ -904,7 +920,7 @@
         var ax = d.h.indexOf('w') >= 0 ? o2.x + o2.w : o2.x, ay = d.h.indexOf('n') >= 0 ? o2.y + o2.h : o2.y;
         S.sel = squareFrom({ x: ax, y: ay }, p);
       } else S.sel = { x: Math.min(l, r), y: Math.min(t, b), w: Math.abs(r - l), h: Math.abs(b - t) };
-      layout();
+      return schedule(true);
     } else if (d.mode === 'draw') {
       updateDraw(p, e);
     }
@@ -994,7 +1010,10 @@
   function redo() { var o = S.redo.pop(); if (o) S.objs.push(o); syncButtons(); schedule(); }
 
   // ---------- buttons ----------
-  function setTool(id) { if (S.editing) commitText(); S.tool = S.tool === id ? null : id; syncButtons(); }
+  function setTool(id) { if (S.editing) commitText(); S.tool = S.tool === id ? null : id; if (S.tool === 'blur') needSrc(); syncButtons(); }
+  // live screen: ask Lua for the full-resolution pixels (blur) and the window frames (window mode) only when used
+  function needSrc() { if (S && S.live && !S.srcAsked) { S.srcAsked = true; post({ action: 'needSrc' }); } }
+  function needWins() { if (S && S.live && !S.winsAsked) { S.winsAsked = true; post({ action: 'needWins' }); } }
   toolsEl.addEventListener('click', function (e) {
     var b = e.target.closest('.btn'), sw = e.target.closest('.sw'), sz = e.target.closest('.sz');
     if (b) setTool(b.dataset.id);
@@ -1025,7 +1044,7 @@
     if (id === 'full') { if (!isFull()) S.prevSel = S.sel; S.sel = { x: 0, y: 0, w: S.w, h: S.h }; S.objs = []; S.redo = []; }
     else {
       if (was === 'full' && isFull()) S.sel = S.prevSel || null;
-      if (id === 'window') { S.sel = null; S.objs = []; S.redo = []; S.tool = null; S.hov = S.mouse ? winAt(S.mouse) : null; }
+      if (id === 'window') { needWins(); S.sel = null; S.objs = []; S.redo = []; S.tool = null; S.hov = S.mouse ? winAt(S.mouse) : null; }
       if ((id === 'square' || id === 'circle') && S.sel) {
         var m = Math.min(S.sel.w, S.sel.h);
         S.sel = { x: Math.round(S.sel.x + (S.sel.w - m) / 2), y: Math.round(S.sel.y + (S.sel.h - m) / 2), w: m, h: m };
@@ -1091,7 +1110,8 @@
     S.busy = true;
     S.copy = !!copy;
     post({ action: 'hideNow' }); // hide the overlay instantly; everything below runs while hidden
-    post({ action: 'needCrop', x: S.sel.x, y: S.sel.y, w: S.sel.w, h: S.sel.h });
+    // nothing drawn and no circle mask: Lua saves sips' crop as is, the page never touches the pixels
+    post({ action: 'needCrop', x: S.sel.x, y: S.sel.y, w: S.sel.w, h: S.sel.h, plain: !S.objs.length && S.shape !== 'circle', copy: S.copy });
   }
   function onCrop(url) {
     var img = new Image(), owner = S;
@@ -1148,7 +1168,8 @@
 
   // begin(): show the interactive layer immediately (transparent: the native canvas under it shows the frozen screen).
   Shot.begin = function (o) {
-    S = fresh(o); S.session = o.session;
+    S = fresh(o); S.session = o.session; S.live = !!o.live;
+    stage.classList.toggle('live', S.live);
     if (S.shape === 'full') S.sel = { x: 0, y: 0, w: S.w, h: S.h };
     editor.style.display = 'none';
     hideHint(true);
@@ -1157,6 +1178,9 @@
     bg.removeAttribute('src');
     stage.classList.add('on');
     layout(); syncButtons(); redraw();
+    if (S.shape === 'window') needWins();
+    var me = S;
+    if (S.live) requestAnimationFrame(function () { if (S === me) post({ action: 'shown' }); }); // up over the freeze canvas
   };
   // setSrc(): load the full-resolution image; once decoded tell Lua to drop its placeholder.
   Shot.setSrc = function (src) {
@@ -1167,7 +1191,7 @@
       var done = function () {
         if (!S || S !== owner) return;
         S.bgReady = true; schedule();
-        post({ action: 'shown' });
+        if (!S.live) post({ action: 'shown' });
       };
       if (bg.decode) bg.decode().then(done, done); else done();
     };
@@ -1179,7 +1203,7 @@
     selEl.classList.remove('on'); pill.style.display = 'none'; tip.style.display = 'none';
     hideHint(true); dim.classList.remove('in');
     Array.prototype.forEach.call(document.querySelectorAll('.dm'), function (d) { d.classList.remove('on'); });
-    actx.clearRect(0, 0, ann.width, ann.height);
+    ann.width = ann.height = 0; annBlank = true; // free the full-screen backing store between sessions
     bg.removeAttribute('src');
   };
   Shot.setCrop = onCrop;
@@ -1217,7 +1241,7 @@
     S.objs.push({ t: 'pen', pts: pts, color: COLORS[2], w: 4 });
     S.objs.push({ t: 'marker', pts: [P(.1, .5), P(.4, .5)], color: COLORS[2], w: 16 });
     S.objs.push({ t: 'text', x: x + w * .12, y: y + h * .2, text: 'Merhaba', color: COLORS[5], fs: 22 });
-    S.objs.push({ t: 'blur', a: P(.55, .7), b: P(.9, .85), color: '#000', w: 1 });
+    S.objs.push({ t: 'blur', a: P(.55, .7), b: P(.9, .85), color: '#000', w: 1 }); needSrc();
     S.objs.push({ t: 'num', x: x + 24, y: y + 24, n: 1, color: COLORS[0], r: 13 });
     S.objs.push({ t: 'num', x: x + 60, y: y + 24, n: 2, color: COLORS[0], r: 13 });
     layout(); syncButtons(); redraw();

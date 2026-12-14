@@ -31,27 +31,31 @@ local w = {hswindow=noop,show=function() shown=shown+1 end}
 for _,k in ipairs({"windowStyle","allowTextEntry","transparent","shadow","closeOnEscape","deleteOnClose","level",
     "behavior","url","frame","bringToFront","hide","delete","evaluateJavaScript"}) do w[k]=function(self) return self end end
 local menu = true
+local ucb, pasted, sipsArgs = nil, nil, nil
 hs = {
-  json={encode=function() return "{}" end},fs={mkdir=noop,attributes=function() return {size=123} end},
+  json={encode=function() return "{}" end},fs={mkdir=noop,symlinkAttributes=noop,attributes=function(_,k) if k=="size" then return 123 end return {size=123} end},
   settings={get=function() end,set=noop},hotkey={new=hotkey},keycodes={map={[47]=".",["."]=47,f=3,[3]="f"}},
   timer={secondsSinceEpoch=function() return now end,doAfter=after,doEvery=after},
   eventtap={event={types={keyDown=1},properties={keyboardEventAutorepeat=8}},
     new=function(_,cb) return handle(cb) end,keyStroke=function(_,k) assert(k=="escape");escape=escape+1 end},
   screen={mainScreen=current},mouse={getCurrentScreen=current},
-  webview={usercontent={new=function() return {setCallback=noop} end},new=function() return w end},
+  webview={usercontent={new=function() return {setCallback=function(_,cb) ucb=cb end} end},new=function() return w end},
   window={list=function() scanned=scanned+1;return menu and {{kCGWindowLayer=101}} or {} end,focusedWindow=noop},
   application={frontmostApplication=noop},drawing={windowLevels={screenSaver=1},windowBehaviors={canJoinAllSpaces=1,fullScreenAuxiliary=2}},
   alert={show=function(s) table.insert(alerts,s) end},
+  pasteboard={writeAllData=function(t) pasted=t["public.png"]; return true end},
   canvas={new=function() return setmetatable({show=noop},{__index=w}) end},
-  task={new=function(path,cb)
-    assert(path=="/usr/sbin/screencapture")
-    table.insert(commands,cb)
+  task={new=function(path,cb,a3,a4)
+    local args = type(a3)=="table" and a3 or a4
+    if path=="/usr/bin/sips" then sipsArgs={cb=cb,args=args}
+    else assert(path=="/usr/sbin/screencapture"); table.insert(commands,cb) end
     return {start=function() return true end,isRunning=function() return true end,terminate=noop}
   end},
 }
 os.remove=noop
 package.loaded.panel={lang=function() return "tr" end}
-package.loaded.media,package.loaded.config={},{}
+local SHOTS = os.tmpname(); os.remove(SHOTS); SHOTS = SHOTS .. "-Shots"
+package.loaded.media,package.loaded.config={ensureDir=function(d) os.execute("mkdir -p '"..d.."'") return true end},{screenshotDir=SHOTS}
 local shot,keys = require("shot"),require("keys")
 local binding={id="clipstia",default="cmd+.",tap=true,fn=shot.trigger}
 keys.define(binding)
@@ -97,6 +101,17 @@ run(0)
 assert(#commands==3)
 commands[3](0)
 assert(shot.visible and shown==2 and escape==1)
+-- Plain export: sips writes the PNG straight to the screenshot folder, no page round trip.
+ucb({body={action="hideNow"}})
+ucb({body={action="needCrop",x=10,y=20,w=30,h=40,plain=true,copy=true}})
+assert(sipsArgs and shot.isExporting())
+local out = sipsArgs.args[#sipsArgs.args]
+assert(out:find(SHOTS .. "/Ekran Resmi ", 1, true) == 1 and out:match("%.png$") and sipsArgs.args[#sipsArgs.args-1]=="--out")
+assert(table.concat(sipsArgs.args," "):find("-c 80 60 --cropOffset 40 20", 1, true))
+local f = assert(io.open(out,"wb")); f:write("PNGDATA"); f:close()
+sipsArgs.cb(0)
+assert(not shot.isExporting() and pasted=="PNGDATA" and alerts[#alerts]:match("panoda"))
+io.open(out):close()
 shot.close(false)
 run(0)
 local stops=0
@@ -108,4 +123,5 @@ run(0)
 assert(stops==1 and #commands==3)
 keys.set("clipstia",false)
 assert(not binding.hk and not press(false,3))
-print("Clipstia deferred hotkey, native fallback, held key, rebind, async freeze, timeout and video stop OK")
+os.execute("rm -rf '"..SHOTS.."'")
+print("Clipstia plain export, deferred hotkey, native fallback, held key, rebind, async freeze, timeout and video stop OK")

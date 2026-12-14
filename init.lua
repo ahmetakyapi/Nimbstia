@@ -213,7 +213,11 @@ Clamshell = load("clamshell")
 if Clamshell then
   local ok, err = pcall(Clamshell.start)
   if not ok then table.insert(LOAD_ERRORS, "clamshell.start: " .. tostring(err)) end
-  hs.shutdownCallback = function() pcall(Clamshell.stop) end
+end
+-- Reload or quit: undo the clamshell guard and write a pending clipboard history change.
+hs.shutdownCallback = function()
+  if Clamshell then pcall(Clamshell.stop) end
+  if Clip and Clip.flush then pcall(Clip.flush) end
 end
 
 -- Nimbstia.app (Applications / Dock) opens the hub through this URL: hammerspoon://nimbstia
