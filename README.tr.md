@@ -193,7 +193,7 @@ return {
 ## Gizlilik
 
 - Pano geçmişi Hammerspoon ayarlarında, görseller ve küçük resimler Git dışında tutulan `clipdata/` klasöründe saklanır. Parola yöneticilerinin gizli olarak işaretlediği içerikler geçmişe eklenmez.
-- Claude kartı yerel oturum dosyalarını ve isteğe bağlı kullanım önbelleğini okur. VPN uygulamasında açtığın oturum kullanılır. Nimbstia’ya parola veya erişim anahtarı girmen gerekmez.
+- Claude kartı yerel oturum dosyalarını ve isteğe bağlı kullanım önbelleğini okur. Ayrıca 5 dakikada bir (`claudeUsageMinutes`, `0` kapatır) Claude Code’un anahtar zincirinde tuttuğu oturumla Claude’un kullanım servisine sorar; erişim anahtarı yalnızca o istek için okunur, yalnızca `api.anthropic.com`’a gönderilir, saklanmaz ve yenilenmez. VPN uygulamasında açtığın oturum kullanılır. Nimbstia’ya parola veya erişim anahtarı girmen gerekmez.
 - Güncellemeler Git sunucusuna, Repostia uzak depolara ve GitHub’a, bağlantı denetimi seçtiğin sunucuya erişebilir.
 
 ## Tasarım ve Önizleme

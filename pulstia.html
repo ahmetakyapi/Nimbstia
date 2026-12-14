@@ -407,7 +407,7 @@ button.ss:hover .go{color:var(--text);transform:translate(2px,-2px)}
 .cwide .plan{font-size:11px;font-weight:650;color:var(--muted);padding:3px 8px;border-radius:999px;background:var(--chip)}
 .vtr .vchip{height:22px;gap:6px;padding:0 8px 0 7px;font-size:11px}
 /* Claude bar view */
-.cbars{flex:1;min-width:0;display:flex;flex-direction:column;gap:12px}
+.cbars{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:12px}
 .cbt{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:12px;color:var(--faint);font-weight:550}
 .cbt b{font:560 15px/1 var(--font-display);letter-spacing:-.02em;color:var(--text);font-variant-numeric:tabular-nums}
 .cbm{display:flex;height:6px;margin-top:7px;border-radius:999px;background:var(--chip);overflow:hidden}
@@ -783,8 +783,6 @@ button.ss:hover .go{color:var(--text);transform:translate(2px,-2px)}
 .stop-choice .yes{background:var(--danger-fill);color:var(--on-danger)}
 .stop-choice button:hover{filter:brightness(1.12)}
 .w.vpn .vbody{gap:8px}
-.vspark{height:38px;width:100%;color:var(--vc);overflow:visible}
-.scroll:not(.still) .vspark path.trace{stroke-dasharray:1;animation:nb-draw .64s var(--ease-out) both;--len:1}
 .vpn .vlat b{font-weight:630;font-size:16px}
 .w.vpn .vbtn:not(.solid){background:var(--chip);box-shadow:inset 0 0 0 1px var(--line)}
 .w.vpn .vbtn:not(.solid):enabled:hover{color:var(--danger);background:var(--danger-soft)}
@@ -1007,20 +1005,6 @@ const wh = (icon, label, right, color) => `<div class="wh"><span class="wi"${col
 
 let updAuto = false; // folded by render() because the full card would not fit this screen
 let updFolded = false; // "Sonra": the update card folds to one row until the hub reloads
-function latencyGraph(values) {
-  if (!Array.isArray(values) || values.length < 2 || !values.every(Number.isFinite)) return '';
-  const max = Math.max(12, ...values);
-  const points = values.map((n, i) => [2 + i * 186 / (values.length - 1), 34 - 29 * n / max]);
-  const line = 'M' + points.map(([x,y]) => x.toFixed(1) + ' ' + y.toFixed(1)).join('L');
-  const hint = (document.documentElement.lang === 'en' ? 'Last Readings' : 'Son Ölçümler') + ' · ' + values.join(' / ') + ' ms';
-  return `<svg class="vspark" viewBox="0 0 190 38" preserveAspectRatio="none" role="img" aria-label="${hint}"><title>${hint}</title>
-    <defs><linearGradient id="latencyFill" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".28"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>
-    <path d="M2 6H188M2 20H188M2 34H188" stroke="var(--line2)" stroke-dasharray="2 4"/>
-    <path d="${line}V38H2Z" fill="url(#latencyFill)"/>
-    <path class="trace" d="${line}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" pathLength="1"/>
-    <circle cx="188" cy="${points[points.length-1][1]}" r="3" fill="currentColor" stroke="var(--card)"/>
-  </svg>`;
-}
 
 let stopChoice = null;
 function renderMain() {
@@ -1103,7 +1087,6 @@ function renderMain() {
         ${tone === 'warn' && connected
           ? `<div class="vlat"><span>Sunucu</span><span class="sp"></span><b>${esc(dev.note || 'Yanıt Yok')}</b></div>`
           : `<div class="vlat"><span>Gecikme${quality ? ` · <i>${quality}</i>` : ''}</span><span class="sp"></span>${sig}<b>${latVal}</b></div>`}
-        ${tone === 'ok' ? latencyGraph(dev.samples) : ''}
         <div class="vfoot">${dev.host ? `<span class="mono" title="${esc(dev.host)}">${esc(dev.host)}</span>` : ''}${dev.checkedAgo ? `<span class="ago">${esc(dev.checkedAgo)}</span>` : ''}<span class="sp"></span>${vRefresh}</div>
       </div>
       ${action}</section>`);
@@ -1125,14 +1108,14 @@ function renderMain() {
     const barBody = lim ? `<div class="cbars">${barRow(lim, 1)}${lims[1] ? barRow(lims[1], 2) : ''}</div>` : '';
     parts.claude = {
       plan: c.plan ? `<span class="plan">${esc(c.plan)}</span>` : '',
-      body: lim ? barBody : `<div class="cnone"><b>Kullanım Verisi Yok</b><small>Claude Code açıkken güncellenir</small></div>`,
+      body: lim ? barBody : `<div class="cnone"><b>Kullanım Verisi Yok</b><small>Claude Code’da oturum açınca gelir</small></div>`,
       sess: sess.length ? `<button class="slink" data-act="sessions" type="button"><span class="sdot${busy ? ' b' : ''}"></span><span>${sess.length} Oturum</span>${busy ? `<small>${busy} Aktif</small>` : ''}<span class="sp"></span>${CHEV}</button>` : '',
     };
     const featured = !d.dev && lims.length === 1 && p != null;
     row1.push(`<section class="w claude${featured ? ' featured' : ''}">
       ${wh(W_ICON.spark, 'Claude', parts.claude.plan)}
       ${featured ? claudeDial(lim, p, fmtP(p)) : parts.claude.body}
-      ${c.updatedAgo && lim ? `<div class="cup${c.stale ? ' stale' : ''}" title="Claude Code her yanıttan sonra günceller"><i></i>${featured ? '<span>Son Güncelleme</span> · ' : ''}<span>${esc(c.updatedAgo)}</span></div>` : ''}
+      ${c.updatedAgo && lim ? `<div class="cup${c.stale ? ' stale' : ''}" title="Birkaç dakikada bir Claude’dan ve her Claude Code yanıtından sonra güncellenir"><i></i>${featured ? '<span>Son Güncelleme</span> · ' : ''}<span>${esc(c.updatedAgo)}</span></div>` : ''}
       ${parts.claude.sess}
       </section>`);
   }
@@ -1638,7 +1621,7 @@ function fitScreen() { const a = window.screen && screen.availHeight; if (a > 0)
 function postSize() { fitScreen(); const h = Math.ceil(app.offsetHeight) + 20; if (h !== lastH) { lastH = h; post({ action: 'size', h }); } }
 
 // Dev servers list: how many rows stay open before the "N Daha Göster" row, and whether it is expanded.
-const PORTS_SHOWN = 3;
+const PORTS_SHOWN = 2;
 let portsMore = false;
 
 document.addEventListener('click', e => {

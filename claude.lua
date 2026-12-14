@@ -1,6 +1,7 @@
 -- Claude usage for the status menu: plan limits and open Claude Code sessions, read from the files
 -- Claude Code itself keeps up to date (~/.claude.json → cachedUsageUtilization, ~/.claude/sessions/*.json).
--- Read-only, local, no network. Parsing is cached by file modification time.
+-- Those files change only when Claude Code answers, so M.poll() also asks Claude's usage endpoint
+-- every few minutes (the same numbers Claude Code's /usage shows). Parsing is cached by file modification time.
 local M = {}
 local Keep = require("keep")
 
@@ -12,6 +13,7 @@ local SESSIONS = HOME .. "/.claude/sessions"
 local RATE_LIMITS = HOME .. "/.claude/cache/rate-limits.json"
 
 local cache = { mtime = nil, data = nil }
+local live = nil -- last answer of the usage endpoint: { fetchedAt = epoch s, util = { five_hour, seven_day, … } }
 local rateCache = {}
 
 local function parseTime(iso)
@@ -82,7 +84,7 @@ end
 -- { plan, fetchedAt, limits = { { label, percent, resetsAt, severity, weekly } } } or nil
 function M.usage()
   local d, rl = readState(), readRateLimits()
-  if not d and not rl then return nil end
+  if not d and not rl and not live then return nil end
   d = d or {}
   -- Both sources can exist at once: ~/.claude.json is refreshed only now and then, while the status
   -- line rewrites rate-limits.json after every response. Take whichever was fetched last.
@@ -92,6 +94,9 @@ function M.usage()
     local rlMs = (tonumber(rl.fetchedAt) or 0) * 1000
     local uMs = u and tonumber(u.fetchedAtMs or u.fetched_at_ms) or 0
     if not u or rlMs >= uMs then u = { utilization = rl.rate_limits, fetchedAtMs = rlMs > 0 and rlMs or nil } end
+  end
+  if live and (not u or live.fetchedAt * 1000 >= (tonumber(u.fetchedAtMs or u.fetched_at_ms) or 0)) then
+    u = { utilization = live.util, fetchedAtMs = live.fetchedAt * 1000 }
   end
   local acc = type(d.oauthAccount) == "table" and d.oauthAccount or {}
   local out = { plan = acc.planDisplayName, limits = {},
@@ -134,6 +139,55 @@ function M.usage()
   return out
 end
 
+-- ---------------------------------------------------------------- live reading
+-- Claude Code keeps its sign-in in the login keychain ("Claude Code-credentials"; older versions and
+-- Linux: ~/.claude/.credentials.json). The access token is read for each request, sent only to
+-- api.anthropic.com and never stored, logged or refreshed here: an expired token is left to Claude
+-- Code, which renews it on its next use, and until then the poll is skipped quietly.
+local USAGE_URL = "https://api.anthropic.com/api/oauth/usage"
+local polling = false
+M.pollStatus = nil -- "ok", "noLogin", "expired" or the HTTP status of the last failure (for M.debug)
+
+local function accessToken(raw)
+  local ok, d = pcall(hs.json.decode, raw or "")
+  local o = ok and type(d) == "table" and d.claudeAiOauth or nil
+  if type(o) ~= "table" or type(o.accessToken) ~= "string" or o.accessToken == "" then return nil, "noLogin" end
+  local exp = tonumber(o.expiresAt)
+  if exp and (exp > 1e11 and exp / 1000 or exp) < os.time() + 60 then return nil, "expired" end
+  return o.accessToken
+end
+
+local function withToken(cb)
+  Keep.timedTask(5, "/usr/bin/security", function(code, out)
+    local tok, why = nil, "noLogin"
+    if code == 0 then tok, why = accessToken((out or ""):gsub("%s+$", "")) end
+    if not tok and why == "noLogin" then
+      local f = io.open(HOME .. "/.claude/.credentials.json", "r")
+      if f then tok, why = accessToken(f:read("a")); f:close() end
+    end
+    cb(tok, why)
+  end, { "find-generic-password", "-s", "Claude Code-credentials", "-w" })
+end
+
+-- Ask Claude for the current limits; onChange() runs when a new reading arrived.
+function M.poll(onChange)
+  if polling then return end
+  polling = true
+  withToken(function(tok, why)
+    if not tok then polling = false; M.pollStatus = why; return end
+    hs.http.asyncGet(USAGE_URL, { Authorization = "Bearer " .. tok, ["anthropic-beta"] = "oauth-2025-04-20",
+      Accept = "application/json", ["User-Agent"] = "nimbstia" }, function(status, body)
+      polling = false
+      if status ~= 200 then M.pollStatus = status; return end
+      local ok, d = pcall(hs.json.decode, body or "")
+      if not ok or type(d) ~= "table" then M.pollStatus = "badBody"; return end
+      live, M.pollStatus = { fetchedAt = os.time(), util = d }, "ok"
+      M.lastPoll = live.fetchedAt
+      if onChange then onChange() end
+    end)
+  end)
+end
+
 -- Shape of the usage block, for bug reports: key names and value types only, never values.
 --   hs -c 'return require("claude").debug()'
 function M.debug()
@@ -153,7 +207,8 @@ function M.debug()
   for _, k in ipairs(keys) do table.insert(out, k .. ": " .. shape(d[k], 0)) end
   local rl = readRateLimits()
   table.insert(out, "rate-limits.json: " .. (rl and shape(rl, 0) or "yok"))
-  if #keys == 0 and not rl then table.insert(out, "kullanım alanı yok (Claude Code henüz yazmamış)") end
+  table.insert(out, "canlı sorgu: " .. tostring(M.pollStatus or "henüz yok") .. (live and (" · " .. shape(live.util, 0)) or ""))
+  if #keys == 0 and not rl and not live then table.insert(out, "kullanım alanı yok (Claude Code henüz yazmamış)") end
   return table.concat(out, "\n")
 end
 
