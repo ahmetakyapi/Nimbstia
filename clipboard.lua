@@ -104,7 +104,19 @@ if type(history) ~= "table" then
   end
 end
 
-local function save() hs.settings.set(SETTINGS_KEY, history) end
+-- The history can hold hundreds of entries (texts up to 512 KB): converting it for hs.settings on every
+-- copy blocked the run loop, and a burst of copies did it again for each one. Writes are coalesced;
+-- M.flush() (reload / quit) writes a pending change at once.
+local saveTimer
+local function flush()
+  if saveTimer then saveTimer:stop(); saveTimer = nil end
+  hs.settings.set(SETTINGS_KEY, history)
+end
+local function save()
+  if saveTimer then saveTimer:stop() end
+  saveTimer = hs.timer.doAfter(1.5, function() saveTimer = nil; hs.settings.set(SETTINGS_KEY, history) end)
+end
+M.flush = function() if saveTimer then flush() end end
 
 local function trim()
   local nText, nImg, keep = 0, 0, {}

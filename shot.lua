@@ -72,10 +72,36 @@ local function tilde(p)
 end
 
 -- Visible standard windows on `screen`, front to back, in points relative to its top-left (window mode).
--- Read before the overlay appears, so neither the overlay nor the freeze canvas is in the list.
-local function windowsOn(screen)
+-- Hammerspoon's own windows (the overlay, the freeze canvas) are skipped.
+-- One CGWindowList call (a few ms) instead of hs.window.orderedWindows, which asks every app over
+-- Accessibility and could block the run loop (and the overlay's mouse events) for a few hundred ms.
+local function overlaps(x, y, w, h, f)
+  return not (x + w <= f.x or x >= f.x + f.w or y + h <= f.y or y >= f.y + f.h)
+end
+local function clip80(t) t = t or ""; return t:sub(1, (utf8.offset(t, 81) or 0) - 1) end
+local function windowsFast(f)
+  local okl, list = pcall(hs.window.list)
+  if not okl or type(list) ~= "table" then return nil end
+  local me = hs.processInfo and hs.processInfo.processID
   local out = {}
+  for _, w in ipairs(list) do
+    local b = w.kCGWindowBounds
+    if type(b) ~= "table" or not b.Width then return nil end -- unexpected shape: use the slow path
+    if w.kCGWindowLayer == 0 and (w.kCGWindowAlpha or 1) > 0 and w.kCGWindowOwnerPID ~= me
+      and w.kCGWindowOwnerName ~= "Hammerspoon" and b.Width >= 40 and b.Height >= 40
+      and overlaps(b.X, b.Y, b.Width, b.Height, f) then
+      table.insert(out, { x = math.floor(b.X - f.x), y = math.floor(b.Y - f.y), w = math.floor(b.Width), h = math.floor(b.Height),
+        app = w.kCGWindowOwnerName or "", title = clip80(w.kCGWindowName) })
+      if #out >= 40 then break end
+    end
+  end
+  return out
+end
+local function windowsOn(screen)
   local f = screen:fullFrame()
+  local fast = windowsFast(f)
+  if fast then return fast end
+  local out = {}
   local ok, list = pcall(hs.window.orderedWindows)
   if not ok or type(list) ~= "table" then return out end
   for _, w in ipairs(list) do
@@ -86,10 +112,9 @@ local function windowsOn(screen)
       local wf = w:frame()
       if not wf or wf.w < 40 or wf.h < 40 then return nil end
       -- only windows that overlap this screen
-      if wf.x + wf.w <= f.x or wf.x >= f.x + f.w or wf.y + wf.h <= f.y or wf.y >= f.y + f.h then return nil end
-      local title = w:title() or ""
+      if not overlaps(wf.x, wf.y, wf.w, wf.h, f) then return nil end
       return { x = math.floor(wf.x - f.x), y = math.floor(wf.y - f.y), w = math.floor(wf.w), h = math.floor(wf.h),
-        app = app and app:name() or "", title = title:sub(1, (utf8.offset(title, 81) or 0) - 1) }
+        app = app and app:name() or "", title = clip80(w:title()) }
     end)
     if okw and info then table.insert(out, info) end
     if #out >= 40 then break end
@@ -149,6 +174,26 @@ local function sendDataUrl()
   js("Shot.setSrc(" .. jsonStr("data:image/tiff;base64," .. hs.base64.encode(data)) .. ")")
 end
 
+-- The PNG is on disk at `path` (its bytes in `png` when already in memory): remember it, copy, report.
+local function deliver(path, png, copy)
+  pcall(Media.remember, path) -- a settings failure must never invalidate an already saved PNG
+  M.lastExportMs = (hs.timer.secondsSinceEpoch() - (M.actionT0 or hs.timer.secondsSinceEpoch())) * 1000
+  local name = path:match("([^/]+)$")
+  if copy then
+    png = png or readFile(path)
+    if Clip and Clip.quietImages then Clip.quietImages(3) end
+    -- PNG only: TIFF encoding doubled the clipboard-ready time and every target app (Teams, Chrome, Slack, VS Code) takes PNG.
+    if not png or not hs.pasteboard.writeAllData({ ["public.png"] = png }) then
+      hs.alert.show("Kaydedildi, panoya kopyalanamadı · " .. name, 2)
+      return
+    end
+    M.lastClipboardMs = (hs.timer.secondsSinceEpoch() - (M.actionT0 or hs.timer.secondsSinceEpoch())) * 1000
+    hs.alert.show("Kaydedildi + panoda: " .. name, 1.5)
+  else
+    hs.alert.show("Kaydedildi: " .. name, 1.5)
+  end
+end
+
 local function finishExport(body)
   local png = hs.base64.decode(body.data or "")
   if M.debugLog then local f = io.open(M.debugLog, "a"); if f then f:write("export data=" .. tostring(body.data and #body.data) .. " png=" .. tostring(png and #png) .. "\n"); f:close() end end
@@ -169,23 +214,17 @@ local function finishExport(body)
     hs.alert.show("Kaydedilemedi · boş disk alanını kontrol et", 2)
     return
   end
-  -- A settings failure must never invalidate an already saved PNG.
-  pcall(Media.remember, path)
-  M.lastExportMs = (hs.timer.secondsSinceEpoch() - (M.actionT0 or hs.timer.secondsSinceEpoch())) * 1000
-  local name = path:match("([^/]+)$")
-  if body.copy then
-    if Clip and Clip.quietImages then Clip.quietImages(3) end
-    -- PNG only: TIFF encoding doubled the clipboard-ready time and every target app (Teams, Chrome, Slack, VS Code) takes PNG.
-    local types = { ["public.png"] = png }
-    if not hs.pasteboard.writeAllData(types) then
-      hs.alert.show("Kaydedildi, panoya kopyalanamadı · " .. name, 2)
-      return
-    end
-    M.lastClipboardMs = (hs.timer.secondsSinceEpoch() - (M.actionT0 or hs.timer.secondsSinceEpoch())) * 1000
-    hs.alert.show("Kaydedildi + panoda: " .. name, 1.5)
-  else
-    hs.alert.show("Kaydedildi: " .. name, 1.5)
-  end
+  deliver(path, png, body.copy)
+end
+
+-- The export of this session is over (saved or failed): drop its state and the captured file.
+local function endExport()
+  Keep.cancel(exportGuard); exportGuard = nil
+  cur = nil
+  exporting = false
+  js("window.Shot && Shot.reset()")
+  os.remove(TMP_IMG)
+  Keep.after(1.5, function() if not M.visible then collectgarbage("collect") end end)
 end
 
 local function onMessage(msg)
@@ -197,9 +236,9 @@ local function onMessage(msg)
     M.ready = true
     if pendingStart then local p = pendingStart; pendingStart = nil; p() end
   elseif a == "shown" then
-    -- the page decoded its own copy of the frozen screen: drop the native placeholder
+    -- the page is up (live screen: over the native freeze canvas, which stays for the session;
+    -- editing an image: once it decoded its own copy)
     shownSession = session
-    dropCanvas()
     -- editing an image: start with the whole image selected, ready to crop or mark up
     if cur and cur.editRect then
       js("Shot.test(" .. hs.json.encode(cur.editRect) .. ",{objs:[]})")
@@ -208,6 +247,18 @@ local function onMessage(msg)
     M.fullReadyMs = (hs.timer.secondsSinceEpoch() - openT0) * 1000
   elseif a == "imgError" then
     sendDataUrl()
+  elseif a == "needSrc" then
+    -- the blur tool needs the pixels: only now does the page decode the full-resolution capture
+    if cur and cur.loadSrc then cur.loadSrc() end
+  elseif a == "needWins" then
+    local s, screen = session, cur and cur.screen
+    if screen and not cur.winsSent then
+      cur.winsSent = true
+      Keep.after(0, function()
+        if s ~= session or not M.visible then return end
+        js("Shot.setWins(" .. hs.json.encode(windowsOn(screen)) .. ")")
+      end)
+    end
   elseif a == "close" then
     M.close(true)
   elseif a == "hideNow" then
@@ -227,8 +278,27 @@ local function onMessage(msg)
     local k = (cur and cur.scale) or 2
     local x, y = math.floor(body.x * k + 0.5), math.floor(body.y * k + 0.5)
     local w, h = math.max(1, math.floor(body.w * k + 0.5)), math.max(1, math.floor(body.h * k + 0.5))
-    os.remove(TMP_CROP)
     local s = session
+    local cropArgs = { "-s", "format", "png", "-c", tostring(h), tostring(w), "--cropOffset", tostring(y), tostring(x), TMP_IMG, "--out" }
+    if body.plain then
+      -- Nothing drawn on it: sips writes the final PNG straight into the screenshot folder. No base64
+      -- round trip through WebKit and no PNG re-encode in the page (that took ~1 s for a 5K selection).
+      local path = uniquePath()
+      table.insert(cropArgs, path)
+      Keep.timedTask(9, "/usr/bin/sips", function(code)
+        if session ~= s or not exporting then os.remove(path); return end
+        hideNow(true)
+        if code == 0 and (hs.fs.attributes(path, "size") or 0) > 0 then deliver(path, nil, body.copy)
+        else
+          os.remove(path)
+          hs.alert.show("Ekran görüntüsü kaydedilemedi", 1.5)
+        end
+        endExport()
+      end, cropArgs)
+      return
+    end
+    os.remove(TMP_CROP)
+    table.insert(cropArgs, TMP_CROP)
     Keep.timedTask(9, "/usr/bin/sips", function(code)
       if session ~= s or not exporting then return end
       local data = code == 0 and readFile(TMP_CROP) or nil
@@ -239,17 +309,12 @@ local function onMessage(msg)
         return
       end
       js("Shot.setCrop(" .. jsonStr("data:image/png;base64," .. hs.base64.encode(data)) .. ")")
-    end, { "-s", "format", "png", "-c", tostring(h), tostring(w), "--cropOffset", tostring(y), tostring(x), TMP_IMG, "--out", TMP_CROP })
+    end, cropArgs)
   elseif a == "export" then
     if not exporting then return end
-    Keep.cancel(exportGuard); exportGuard = nil
     hideNow(true)
     finishExport(body)
-    cur = nil
-    exporting = false
-    js("window.Shot && Shot.reset()")
-    os.remove(TMP_IMG)
-    Keep.after(1.5, function() if not M.visible then collectgarbage("collect") end end)
+    endExport()
   elseif a == "recPrefs" then
     -- the overlay remembers its last mode, the capture mode, Doğrudan Al and the recording options
     hs.settings.set("rec.prefs", { mode = body.mode == "video" and "video" or "photo", mic = body.mic == true,
@@ -304,7 +369,7 @@ end
 
 -- True while some app shows an open menu (menus live on the pop-up menu window layer, 101).
 function M.menuOpen()
-  for _, w in ipairs(hs.window.list(true) or {}) do
+  for _, w in ipairs(hs.window.list() or {}) do -- on-screen windows only: an open menu is on screen
     if w.kCGWindowLayer == 101 then return true end
   end
   return false
@@ -317,8 +382,8 @@ function M.trigger()
 end
 
 local function freeze(opts, screen)
+  local snap = screen:snapshot() -- first: the frozen moment is the key press, not after the window scan
   local menu = opts.checkMenu and M.menuOpen()
-  local snap = screen:snapshot()
   if not snap then hs.alert.show("Ekran görüntüsü alınamadı", 1.5); return end
   pendingCapture = opts
   captureToFile(screen, function(ok)
@@ -418,29 +483,27 @@ function M.start(opts)
     local cfgOk, C = pcall(require, "config")
     local init = { session = s, w = math.floor(f.w), h = math.floor(f.h), hint = showHint, video = video, mode = modeName, rec = rec,
       shape = shape, direct = opts.direct == true, gif = Rec ~= nil and Rec.hasGif ~= nil and Rec.hasGif() or false, stopKeys = stopKeys,
-      dirs = { photo = tilde(OUT_DIR), video = tilde(cfgOk and type(C) == "table" and C.recordingDir or nil) } }
+      dirs = { photo = tilde(OUT_DIR), video = tilde(cfgOk and type(C) == "table" and C.recordingDir or nil) },
+      live = not opts.noFreeze }
     js("Shot.begin(" .. hs.json.encode(init) .. ")")
-    -- window mode: the frames are read right after the overlay is up (Hammerspoon's own windows are
-    -- skipped), so listing them never delays the freeze
-    if not opts.noFreeze then
-      Keep.after(0.03, function()
-        if s ~= session or not M.visible then return end
-        local wins = windowsOn(screen)
-        if #wins > 0 then js("Shot.setWins(" .. hs.json.encode(wins) .. ")") end
-      end)
-    end
+    -- window mode: the page asks for the window frames (needWins) only when that mode is chosen
   end
   if M.ready then begin() else pendingStart = begin end
 
-  -- The page loads the same file for its own full-resolution copy.
+  -- The page's own full-resolution copy of the capture. A live screen keeps the native freeze canvas for
+  -- the whole session, so the page decodes the ~60 MB capture only if the blur tool needs its pixels
+  -- (needSrc); decoding it on every open stalled WebKit right when the first drag starts.
+  local function load()
+    if s ~= session or not M.visible or not cur then return end
+    cur.loadSrc = nil -- once per session
+    local src = string.format("file://%s?t=%d", TMP_IMG, math.floor(hs.timer.secondsSinceEpoch() * 1000))
+    js(string.format("Shot.setSrc(%s)", jsonStr(src)))
+  end
+  cur.loadSrc = load
   Keep.after(0, function()
     if s ~= session or not M.visible then return end
     M.lastTimings = { capture = (t1 - t0) * 1000, firstPaint = M.lastOpenMs }
-    local function load()
-      if s ~= session or not M.visible then return end
-      local src = string.format("file://%s?t=%d", TMP_IMG, math.floor(hs.timer.secondsSinceEpoch() * 1000))
-      js(string.format("Shot.setSrc(%s)", jsonStr(src)))
-    end
+    if not opts.noFreeze then return end
     if M.ready then load() else
       local prev = pendingStart
       pendingStart = function() prev(); load() end
