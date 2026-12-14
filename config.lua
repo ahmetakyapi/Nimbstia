@@ -30,6 +30,9 @@ local C = {
   awakeRemindHours = 2,
   -- Start the screen saver by itself after this many idle minutes. nil = only from the hub.
   saverIdleMinutes = nil,
+  -- Ask Claude for the plan usage every this many minutes (with the sign-in Claude Code already has;
+  -- the token is never stored). 0 = only what Claude Code itself writes after each answer.
+  claudeUsageMinutes = 5,
 }
 
 -- Hand-edited overrides do not pass through bin/setup.py. Isolate invalid keys before
@@ -49,6 +52,7 @@ local function valid(k, v)
     return port and port >= 1 and port <= 65535 and port % 1 == 0
   elseif k == "hotkeys" then return type(v) == "table"
   elseif k == "awakeBatteryFloor" then return type(v) == "number" and v >= 5 and v <= 50
+  elseif k == "claudeUsageMinutes" then return type(v) == "number" and (v == 0 or v >= 1) and v < math.huge
   elseif k == "saverIdleMinutes" or k == "awakeRemindHours" or k == "awakeMaxHours" or k == "diskCareDays" or k == "diskLowGB" then
     return type(v) == "number" and v >= 0 and v < math.huge
   elseif k == "jiraBase" or k == "githubOrg" then return type(v) == "string"

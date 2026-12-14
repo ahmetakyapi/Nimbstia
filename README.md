@@ -188,7 +188,7 @@ return {
 ## Privacy
 
 - Clipboard history stays in Hammerspoon settings. Images and thumbnails live in the Git-ignored `clipdata/` directory. Copies marked as concealed by password managers are excluded.
-- The Claude card reads local session files and the optional `~/.claude/cache/rate-limits.json` cache. Your VPN client handles authentication. Nimbstia does not require your password or token.
+- The Claude card reads local session files and the optional `~/.claude/cache/rate-limits.json` cache. Every 5 minutes (`claudeUsageMinutes`, `0` turns it off) it also asks Claude's usage endpoint with the sign-in Claude Code keeps in your keychain; the token is read for that request only, sent only to `api.anthropic.com` and never stored or refreshed. Your VPN client handles authentication. Nimbstia does not require your password or token.
 - Update checks contact the Git remote. Repostia can access remote repositories and GitHub. The connection check contacts the host you configure.
 
 ## Design and Previews

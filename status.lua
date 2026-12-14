@@ -782,7 +782,7 @@ local function popoverData()
         folder = ss.cwd and ss.cwd:match("[^/]+$") or nil, ago = ss.updated and ago(ss.updated) or nil })
     end
     d.claude = { plan = u.plan, updatedAgo = u.fetchedAt and ago(u.fetchedAt) or nil, limits = limits, sessions = sessions,
-      -- older than 20 minutes: the numbers may be behind (Claude Code writes them after each response)
+      -- older than 20 minutes: the numbers may be behind (no live reading and no recent Claude Code answer)
       stale = u.fetchedAt and (os.time() - u.fetchedAt) > 1200 or nil }
   end
   d.tools = {}
@@ -1349,6 +1349,7 @@ function M.start(help)
       Keep.after(1.2, function() if pop and pop.visible then pushPopover() end end)
       p:js("Pulse.open(" .. hs.json.encode(popoverData()) .. ")")
       M.fetchPorts()
+      if M.pollClaudeSoon then M.pollClaudeSoon() end
       Update.check(false)
     end,
   })
@@ -1396,6 +1397,16 @@ function M.start(help)
   M.hubTick = hs.timer.doEvery(30, function()
     if pop.visible then M.fetchPorts() end
   end)
+  -- Live Claude limits: every few minutes, and at once when the hub opens on a reading older than a minute.
+  local pollMin = tonumber(Config.claudeUsageMinutes) or 5
+  if pollMin > 0 then
+    local function claudePolled() if pop.visible then pushPopover() else render() end end
+    M.claudePoll = hs.timer.doEvery(pollMin * 60, function() Claude.poll(claudePolled) end)
+    Keep.after(3, function() Claude.poll(claudePolled) end)
+    M.pollClaudeSoon = function()
+      if not Claude.lastPoll or os.time() - Claude.lastPoll > 60 then Claude.poll(claudePolled) end
+    end
+  end
   -- Her Zaman Uyanık survives a reload; on battery it lets go at the floor.
   restoreAwake()
   trackPower()
