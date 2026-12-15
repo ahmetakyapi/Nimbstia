@@ -484,7 +484,7 @@ function M.start(opts)
     local init = { session = s, w = math.floor(f.w), h = math.floor(f.h), hint = showHint, video = video, mode = modeName, rec = rec,
       shape = shape, direct = opts.direct == true, gif = Rec ~= nil and Rec.hasGif ~= nil and Rec.hasGif() or false, stopKeys = stopKeys,
       dirs = { photo = tilde(OUT_DIR), video = tilde(cfgOk and type(C) == "table" and C.recordingDir or nil) },
-      live = not opts.noFreeze }
+      live = not opts.noFreeze, dim = (cfgOk and type(C) == "table" and tonumber(C.captureDim) or 30) / 100 }
     js("Shot.begin(" .. hs.json.encode(init) .. ")")
     -- window mode: the page asks for the window frames (needWins) only when that mode is chosen
   end

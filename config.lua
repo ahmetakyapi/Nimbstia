@@ -33,6 +33,8 @@ local C = {
   -- Ask Claude for the plan usage every this many minutes (with the sign-in Claude Code already has;
   -- the token is never stored). 0 = only what Claude Code itself writes after each answer.
   claudeUsageMinutes = 5,
+  -- How dark the screen around a screenshot / recording selection gets, in percent (0 = not at all, max 80).
+  captureDim = 30,
 }
 
 -- Hand-edited overrides do not pass through bin/setup.py. Isolate invalid keys before
@@ -52,6 +54,7 @@ local function valid(k, v)
     return port and port >= 1 and port <= 65535 and port % 1 == 0
   elseif k == "hotkeys" then return type(v) == "table"
   elseif k == "awakeBatteryFloor" then return type(v) == "number" and v >= 5 and v <= 50
+  elseif k == "captureDim" then return v >= 0 and v <= 80
   elseif k == "claudeUsageMinutes" then return type(v) == "number" and (v == 0 or v >= 1) and v < math.huge
   elseif k == "saverIdleMinutes" or k == "awakeRemindHours" or k == "awakeMaxHours" or k == "diskCareDays" or k == "diskLowGB" then
     return type(v) == "number" and v >= 0 and v < math.huge

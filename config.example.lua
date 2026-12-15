@@ -30,6 +30,7 @@ return {
   -- Start the screen saver (Ekran Koruyucu) by itself after this many idle minutes. It stays away
   -- while a video, a call or Her Zaman Uyanık keeps the display awake.
   -- saverIdleMinutes = 10,
+  -- captureDim = 30,       -- how dark the screen around a screenshot / recording selection gets (0-80 %)
 
   -- Lid closed + external display on battery (macOS allows it only on AC). Run scripts/clamshell-setup.sh once;
   -- the same rule lets Her Zaman Uyanık keep a closed Mac running.
