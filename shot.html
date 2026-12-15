@@ -10,7 +10,7 @@
   /* The chrome follows the panel theme. Annotation paint and the exported image
      stay independent, including when the captured screen has the opposite theme. */
   :root {
-    --accent-sel:var(--accent); --dim:rgba(7,14,24,.54);
+    --accent-sel:var(--accent); --dim:rgba(0,0,0,var(--dim-a,.3)); /* light neutral dim, as Loom / the macOS toolbar; config captureDim */
     --bar-bg:color-mix(in srgb,var(--pane) 96%,transparent); --bar-border:var(--line2);
     --bar-shadow:var(--rim),0 8px 20px -5px #07162c38,0 24px 50px -18px #07162c4d;
     --fg:var(--text); --fg-dim:var(--muted); --sep:var(--line2);
@@ -36,7 +36,7 @@
 
   /* selection: accent hairline, a faint white inner rule so it reads on dark and light content */
   #sel { position: absolute; display: none; pointer-events: none; outline: 1px solid var(--accent-sel);
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .28); }
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .28), 0 0 0 2px rgba(0, 0, 0, .18); }
   .dm { position: absolute; background: var(--dim); pointer-events: none; display: none; }
   .dm.on { display: block; }
   #sel.on { display: block; }
@@ -1169,6 +1169,7 @@
   // begin(): show the interactive layer immediately (transparent: the native canvas under it shows the frozen screen).
   Shot.begin = function (o) {
     S = fresh(o); S.session = o.session; S.live = !!o.live;
+    if (typeof o.dim === 'number') document.documentElement.style.setProperty('--dim-a', String(Math.max(0, Math.min(.8, o.dim))));
     stage.classList.toggle('live', S.live);
     if (S.shape === 'full') S.sel = { x: 0, y: 0, w: S.w, h: S.h };
     editor.style.display = 'none';
