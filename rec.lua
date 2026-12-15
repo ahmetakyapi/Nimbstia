@@ -891,59 +891,56 @@ end
 local function launch()
   local rec = R
   if not rec then return end
-  if rec.pillPlan and rec.pillPlan.within then showPill() end -- before the first frame, so it is hidden from it
+  if rec.pillPlan and rec.pillPlan.within then -- before the first frame, so it is hidden from it
+    local ok, err = pcall(showPill)
+    if not ok then logw("pill failed: " .. tostring(err)) end
+  end
   if not launchSeg(rec) then
     endRec(rec)
     toast("Kayıt başlatılamadı · Ayrıntı: " .. shortDir(LOG) .. "/last.log", 2.4)
     return
   end
   rec.stamp = os.time()
-  cue("Tink")
-  showMenubar()
-  showPill()
-  pushPill()
-  startTap()
-  outlineLive()
-  rec.tick = hs.timer.doEvery(0.5, tick)
+  rec.tick = hs.timer.doEvery(0.5, tick) -- first: the max length and the menu clock never depend on the rest
+  -- One failing piece of chrome must not take the others (or the stop controls) with it.
+  for _, step in ipairs({ { "cue", function() cue("Tink") end }, { "menubar", showMenubar }, { "pill", showPill },
+      { "pushPill", pushPill }, { "tap", startTap }, { "outline", outlineLive } }) do
+    local ok, err = pcall(step[2])
+    if not ok then logw(step[1] .. " failed: " .. tostring(err)); print("rec: " .. step[1] .. ": " .. tostring(err)) end
+  end
 end
 
 local function runCountdown(done)
   local g = R.g
   local S = 132
-  local c = hs.canvas.new({ x = g.x + (g.w - S) / 2, y = g.y + (g.h - S) / 2, w = S, h = S + 34 })
+  -- The hint lines are wider than the ring. Every position is computed here: reading an element's
+  -- attribute back (c[i].center, c[i].frame) returns hs.canvas defaults such as "50%" for keys that were
+  -- never set, and arithmetic on those threw before the countdown appeared, so the recording never began.
+  local within = R.pillPlan and R.pillPlan.within
+  local W = within and 300 or 220
+  local H = S + (within and 58 or 34)
+  local cx, cy = W / 2, S / 2
+  local c = hs.canvas.new({ x = g.x + (g.w - W) / 2, y = g.y + (g.h - S) / 2, w = W, h = H })
   c:level(hs.canvas.windowLevels.overlay)
   c:behavior(hs.canvas.windowBehaviors.canJoinAllSpaces)
   local function txt(s, size, alpha)
     return hs.styledtext.new(s, { font = { name = ".AppleSystemUIFont", size = size },
       color = { white = 1, alpha = alpha }, paragraphStyle = { alignment = "center" } })
   end
-  c[1] = { type = "circle", action = "fill", center = { x = S / 2, y = S / 2 }, radius = S / 2 - 2,
+  c[1] = { type = "circle", action = "fill", center = { x = cx, y = cy }, radius = S / 2 - 2,
     fillColor = { red = 0.09, green = 0.1, blue = 0.13, alpha = 0.78 } }
-  c[2] = { type = "arc", action = "stroke", center = { x = S / 2, y = S / 2 }, radius = S / 2 - 9,
+  c[2] = { type = "arc", action = "stroke", center = { x = cx, y = cy }, radius = S / 2 - 9,
     startAngle = 0, endAngle = 359.9, strokeWidth = 3, strokeColor = { white = 1, alpha = 0.14 }, arcRadii = false }
-  c[3] = { type = "arc", action = "stroke", center = { x = S / 2, y = S / 2 }, radius = S / 2 - 9,
+  c[3] = { type = "arc", action = "stroke", center = { x = cx, y = cy }, radius = S / 2 - 9,
     startAngle = 0, endAngle = 0.1, strokeWidth = 3, strokeColor = { red = 0.22, green = 0.74, blue = 0.97, alpha = 1 },
     arcRadii = false } -- no lines to the centre: a plain ring
-  c[4] = { type = "text", text = txt("3", 58, 1), frame = { x = 0, y = S / 2 - 38, w = S, h = 76 } }
-  local W = 220 -- the hint line is wider than the ring
-  c:frame({ x = g.x + (g.w - W) / 2, y = g.y + (g.h - S) / 2, w = W, h = S + 34 })
-  for i = 1, 4 do
-    local e = c[i]
-    if e.center then e.center = { x = e.center.x + (W - S) / 2, y = e.center.y } end
-    if e.frame then e.frame = { x = 0, y = e.frame.y, w = W, h = e.frame.h } end
-  end
+  c[4] = { type = "text", text = txt("3", 58, 1), frame = { x = 0, y = S / 2 - 38, w = W, h = 76 } }
   c[5] = { type = "text", text = txt("Esc vazgeç · ↩ hemen başla", 12, 0.8), frame = { x = 0, y = S + 12, w = W, h = 20 } }
   -- the pill sits inside the recorded area (full screen on one display): say here how the recording stops
-  if R.pillPlan and R.pillPlan.within then
+  if within then
     local k = stopKeys()
-    c:frame({ x = g.x + (g.w - 300) / 2, y = g.y + (g.h - S) / 2, w = 300, h = S + 58 })
-    for i = 1, 5 do
-      local e = c[i]
-      if e.center then e.center = { x = e.center.x + (300 - W) / 2, y = e.center.y } end
-      if e.frame then e.frame = { x = 0, y = e.frame.y, w = 300, h = e.frame.h } end
-    end
     c[6] = { type = "text", text = txt((k ~= "" and (k .. " ya da ") or "") .. "alttaki Bitir düğmesiyle durdur", 12, 0.8),
-      frame = { x = 0, y = S + 32, w = 300, h = 20 } }
+      frame = { x = 0, y = S + 32, w = W, h = 20 } }
   end
   c:show()
   R.countdown = c
@@ -1009,7 +1006,13 @@ local function begin(rect, screen, opts, full)
   if pick("countdown", true) then
     R.esc = hs.hotkey.new({}, "escape", function() M.stop() end)
     R.esc:enable()
-    runCountdown(launch)
+    local okc, err = pcall(runCountdown, launch)
+    if not okc then -- never leave only the outline behind: record without the countdown
+      logw("countdown failed: " .. tostring(err))
+      if R and R.countdown then pcall(function() R.countdown:delete() end); R.countdown = nil end
+      dropHotkeys()
+      launch()
+    end
   else
     launch()
   end
