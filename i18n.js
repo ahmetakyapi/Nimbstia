@@ -317,7 +317,7 @@
     'Ekran Kaydı · Tüm Ekranı Hemen Kaydet': 'Screen Recording · Record the Whole Screen Now',
     'Pastia · Videolar (Ekran Kayıtları)': 'Pastia · Videos (Screen Recordings)', 'menü çubuğundaki ● ile durdur': 'or ● in the menu bar to stop',
     // ---- recorder pause / resume, saving and failure (rec.hud.html; rec round, Aralık 2026) BEGIN
-    'Duraklat': 'Pause', 'Devam Et': 'Resume', 'Bitir ve Kaydet': 'Finish and Save', 'Duraklatıldı': 'Paused',
+    'Duraklat': 'Pause', 'Devam Et': 'Resume', 'Bitir ve Kaydet': 'Finish and Save', 'Bitir': 'Finish', 'alttaki Bitir düğmesiyle durdur': 'stop with the Finish button below', 'Duraklatıldı': 'Paused',
     'Kaydediliyor…': 'Saving…', 'Kaydı Sil': 'Delete Recording', 'Silmek için tekrar bas': 'Press again to delete',
     'Kayıt Kaydedilemedi': 'Recording Not Saved', 'Kayıt Birleştirilemedi': 'Recording Not Joined', 'Günlüğü Kopyala': 'Copy Log',
     'Film dosyası boş kaldı. Ayrıntılar günlükte.': 'The movie file stayed empty. The log has the details.',

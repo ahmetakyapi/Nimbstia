@@ -26,9 +26,12 @@
 --     Vazgeç / Sil asks once in place ("Silinsin mi?"). Shortcuts are keycaps in the tooltips: ⌘. (the rec /
 --     Clipstia key) finishes and saves everywhere; Space (pause / resume) and Esc (discard) work while the
 --     pill has the keyboard, never globally, so typing in the recorded app is never taken.
---     It is placed outside the rect (below, above, right, left; for a full-screen recording on another
---     display) and a drag can never move it onto the rect. With no room anywhere (full screen on a single
---     display) only the menu bar item remains, and the countdown says how to stop.
+--     It is ALWAYS shown, in the first place that works: the full pill outside the rect (below, above,
+--     right, left), the compact pill (time, pause, Bitir) outside it, the full pill on another display,
+--     and last (full screen or nearly, one display) the compact pill inside the rect at the bottom centre,
+--     hidden from screen capture (NSWindowSharingNone, set in-process; logged) and shown before the first
+--     segment starts. Outside the rect a drag can never move it onto the rect. The stop key is on the
+--     Bitir button itself, and the menu bar item may sit behind the notch, so the pill never relies on it.
 --   * the menu bar item (red dot + mm:ss, amber bars while paused; menu: Duraklat / Devam Et, Bitir ve
 --     Kaydet, Vazgeç).
 --   * a thin breathing outline just OUTSIDE the rect (flashes once when a segment starts, dims while paused;
@@ -204,7 +207,7 @@ local function frameHits(a, b)
   return a.x < b.x + b.w and b.x < a.x + a.w and a.y < b.y + b.h and b.y < a.y + a.h
 end
 
-local function makeHud(frame, view, onMsg, onReady, constrain)
+local function makeHud(frame, view, onMsg, onReady, constrain, query)
   local h = { ready = false }
   local uc = hs.webview.usercontent.new("hud")
   uc:setCallback(function(msg)
@@ -236,7 +239,7 @@ local function makeHud(frame, view, onMsg, onReady, constrain)
     :deleteOnClose(false)
     :level(hs.drawing.windowLevels.overlay)
     :behavior(hs.drawing.windowBehaviors.canJoinAllSpaces + hs.drawing.windowBehaviors.stationary)
-  wv:url("file://" .. HUD .. "?view=" .. view .. "&lang=" .. require("panel").lang())
+  wv:url("file://" .. HUD .. "?view=" .. view .. (query or "") .. "&lang=" .. require("panel").lang())
   wv:show()
   h.wv, h.uc = wv, uc
   function h.js(code) if h.wv and h.ready then h.wv:evaluateJavaScript(code) end end
@@ -523,8 +526,9 @@ local function outlinePaused()
 end
 
 -- Control pill. Its whole frame (transparent margin and tooltip band included) stays outside the recorded
--- rect plus the outline, so it can never appear in the movie; pillFrame returns nil when there is no such place.
+-- rect plus the outline whenever there is room for it (see pillPlan for the order).
 local PILL_W, PILL_H, PILL_GAP = 520, 100, 2
+local MINI_W = 360 -- compact pill: time, pause, Bitir (the band above it holds the tooltips)
 local function keepOut(fr, g)
   local pad = OUT_PAD + 2
   local box = { x = g.x - pad, y = g.y - pad, w = g.w + pad * 2, h = g.h + pad * 2 }
@@ -543,39 +547,69 @@ end
 
 local function inside(fr, s) return fr.x >= s.x and fr.y >= s.y and fr.x + fr.w <= s.x + s.w and fr.y + fr.h <= s.y + s.h end
 
-local function pillFrame()
-  local g, sf = R.g, R.screen:frame()
-  local cx, cy = g.x + (g.w - PILL_W) / 2, g.y + (g.h - PILL_H) / 2
-  local clampX = function(x) return math.max(sf.x + 4, math.min(x, sf.x + sf.w - PILL_W - 4)) end
-  local clampY = function(y) return math.max(sf.y + 4, math.min(y, sf.y + sf.h - PILL_H - 4)) end
-  if not R.full then
+-- Where the pill goes: { frame, compact = bool, within = bool (inside the recorded rect) }. Never nil.
+local function pillPlan(rec)
+  rec = rec or R
+  local g, sf = rec.g, rec.screen:frame()
+  local function around(W)
+    if rec.full then return nil end
+    local cx, cy = g.x + (g.w - W) / 2, g.y + (g.h - PILL_H) / 2
+    local clampX = function(x) return math.max(sf.x + 4, math.min(x, sf.x + sf.w - W - 4)) end
+    local clampY = function(y) return math.max(sf.y + 4, math.min(y, sf.y + sf.h - PILL_H - 4)) end
     local tries = {
       { x = clampX(cx), y = g.y + g.h + OUT_PAD + PILL_GAP },
       { x = clampX(cx), y = g.y - OUT_PAD - PILL_GAP - PILL_H },
       { x = g.x + g.w + OUT_PAD + PILL_GAP, y = clampY(cy) },
-      { x = g.x - OUT_PAD - PILL_GAP - PILL_W, y = clampY(cy) },
+      { x = g.x - OUT_PAD - PILL_GAP - W, y = clampY(cy) },
     }
     for _, t in ipairs(tries) do
-      local fr = { x = t.x, y = t.y, w = PILL_W, h = PILL_H }
+      local fr = { x = t.x, y = t.y, w = W, h = PILL_H }
       if inside(fr, sf) and keepOut(fr, g) == fr then return fr end
     end
   end
+  local fr = around(PILL_W)
+  if fr then return { frame = fr } end
+  fr = around(MINI_W)
+  if fr then return { frame = fr, compact = true } end
   -- full screen or no room around the region: another display, bottom centre
-  for _, s in ipairs(hs.screen.allScreens() or {}) do
-    if s:id() ~= R.screen:id() then
-      local f = s:frame()
-      local fr = { x = f.x + (f.w - PILL_W) / 2, y = f.y + f.h - PILL_H - 16, w = PILL_W, h = PILL_H }
-      if not frameHits(fr, R.g) then return fr end
+  for _, sc in ipairs(hs.screen.allScreens() or {}) do
+    if sc:id() ~= rec.screen:id() then
+      local f = sc:frame()
+      fr = { x = f.x + (f.w - PILL_W) / 2, y = f.y + f.h - PILL_H - 16, w = PILL_W, h = PILL_H }
+      if not frameHits(fr, rec.g) then return { frame = fr } end
     end
   end
-  return nil
+  -- one display, (nearly) all of it recorded: the compact pill inside, near the bottom of the rect
+  local bx = math.max(g.x, math.min(g.x + (g.w - MINI_W) / 2, g.x + g.w - MINI_W))
+  local by = math.max(g.y, math.min(g.y + g.h, sf.y + sf.h) - PILL_H - 14)
+  return { frame = { x = bx, y = by, w = MINI_W, h = PILL_H }, compact = true, within = true }
+end
+
+M._pillPlan = pillPlan -- tests
+
+-- Keep a Hammerspoon window out of screenshots and screen recordings. hs.webview has no API for it, so
+-- the window is tagged with a unique title and NSWindow.sharingType is set to None through the JXA
+-- Objective-C bridge, which hs.osascript runs inside Hammerspoon's own process. Returns true when set.
+local function hideFromCapture(wv)
+  local tag = string.format("nimbstia-hud-%d-%d", os.time(), math.random(1, 1e9))
+  if not pcall(function() wv:windowTitle(tag) end) then return false end
+  local okc, success, result = pcall(hs.osascript.javascript, string.format([[
+ObjC.import('AppKit');
+var ws = $.NSApplication.sharedApplication.windows, n = 0;
+for (var i = 0; i < ws.count; i++) {
+  var w = ws.objectAtIndex(i);
+  if (w.title.js === '%s') { w.sharingType = 0; n++; }
+}
+n;]], tag))
+  -- hs.osascript.javascript returns success, result, raw descriptor
+  return okc and success == true and (tonumber(result) or 0) > 0
 end
 
 local function showPill()
-  local fr = pillFrame()
-  if not fr then return end
+  if R.pill then return end
+  local plan = R.pillPlan or pillPlan()
   local rec = R
-  R.pill = makeHud(fr, "pill", function(body)
+  R.pill = makeHud(plan.frame, "pill", function(body)
     if R ~= rec then return end
     local a = body.action
     if a == "stop" then M.stop()
@@ -589,8 +623,18 @@ local function showPill()
     pushPill()
   end, function(f)
     if R ~= rec then return f end
+    if plan.within then -- inside the rect: anywhere on that display
+      local sf = rec.screen:fullFrame()
+      return { x = math.max(sf.x, math.min(f.x, sf.x + sf.w - f.w)), y = math.max(sf.y, math.min(f.y, sf.y + sf.h - f.h)), w = f.w, h = f.h }
+    end
     return keepOut(f, R.g)
-  end)
+  end, plan.compact and "&compact=1" or nil)
+  if plan.within and R.pill.wv then
+    local hidden = hideFromCapture(R.pill.wv)
+    logw("pill inside the recorded area · hidden from capture: " .. tostring(hidden))
+  else
+    logw(string.format("pill %s at %d,%d", plan.compact and "compact" or "full", math.floor(plan.frame.x), math.floor(plan.frame.y)))
+  end
 end
 
 -- Clicks and pointer samples on the recording clock (paused time left out), in rect units (0..1 inside).
@@ -847,6 +891,7 @@ end
 local function launch()
   local rec = R
   if not rec then return end
+  if rec.pillPlan and rec.pillPlan.within then showPill() end -- before the first frame, so it is hidden from it
   if not launchSeg(rec) then
     endRec(rec)
     toast("Kayıt başlatılamadı · Ayrıntı: " .. shortDir(LOG) .. "/last.log", 2.4)
@@ -856,6 +901,7 @@ local function launch()
   cue("Tink")
   showMenubar()
   showPill()
+  pushPill()
   startTap()
   outlineLive()
   rec.tick = hs.timer.doEvery(0.5, tick)
@@ -887,8 +933,8 @@ local function runCountdown(done)
     if e.frame then e.frame = { x = 0, y = e.frame.y, w = W, h = e.frame.h } end
   end
   c[5] = { type = "text", text = txt("Esc vazgeç · ↩ hemen başla", 12, 0.8), frame = { x = 0, y = S + 12, w = W, h = 20 } }
-  -- no room for the control pill (full screen on one display): say here how the recording stops
-  if R.noPill then
+  -- the pill sits inside the recorded area (full screen on one display): say here how the recording stops
+  if R.pillPlan and R.pillPlan.within then
     local k = stopKeys()
     c:frame({ x = g.x + (g.w - 300) / 2, y = g.y + (g.h - S) / 2, w = 300, h = S + 58 })
     for i = 1, 5 do
@@ -896,7 +942,7 @@ local function runCountdown(done)
       if e.center then e.center = { x = e.center.x + (300 - W) / 2, y = e.center.y } end
       if e.frame then e.frame = { x = 0, y = e.frame.y, w = 300, h = e.frame.h } end
     end
-    c[6] = { type = "text", text = txt((k ~= "" and (k .. " ya da ") or "") .. "menü çubuğundaki ● ile durdur", 12, 0.8),
+    c[6] = { type = "text", text = txt((k ~= "" and (k .. " ya da ") or "") .. "alttaki Bitir düğmesiyle durdur", 12, 0.8),
       frame = { x = 0, y = S + 32, w = 300, h = 20 } }
   end
   c:show()
@@ -958,7 +1004,7 @@ local function begin(rect, screen, opts, full)
     tostring(full), tostring(R.mic), tostring(R.cursor), maxSec()))
   logw(string.format("rect %d,%d %dx%d on screen; global points %d,%d %dx%d (fullFrame %d,%d %dx%d)",
     x, y, w, h, R.g.x, R.g.y, w, h, math.floor(f.x), math.floor(f.y), math.floor(f.w), math.floor(f.h)))
-  R.noPill = pillFrame() == nil
+  R.pillPlan = pillPlan()
   showOutline()
   if pick("countdown", true) then
     R.esc = hs.hotkey.new({}, "escape", function() M.stop() end)
