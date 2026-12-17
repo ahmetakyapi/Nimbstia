@@ -138,7 +138,7 @@ Show the defaults (README → *Tüm Kısayollar*) and the overlaps from `hotkeyN
 
 | Group | id = default |
 |---|---|
-| Araçlar | `pastia` ⌃V · `panestia` ⌃Space · `clipstia` ⌘. · `clipstiaAlt` ⌃. · `rec` unassigned (start/stop recording) · `repostia` ⌃⇧P · `lexstia` ⌃⇧O · `twistia` ⌃⌥T · `snipstia` ⌃⌥S · `jira` ⌃⌥J · `vidstia` ⌃⌥D · `vidstiaAudio` ⌃⌥⇧D |
+| Araçlar | `pastia` ⌃V · `panestia` ⌃Space · `clipstia` ⌘. · `clipstiaAlt` ⌃. · `rec` unassigned (start/stop recording) · `repostia` ⌃⇧P · `lexstia` ⌃⇧O · `twistia` ⌃⌥T · `snipstia` ⌃⌥S · `jira` ⌃⌥J · `download` ⌃⌥D (Pastia: download the video in the browser tab) |
 | Pencereler | `snapLeft` ⌃⌥← · `snapRight` ⌃⌥→ · `snapTop` ⌃⌥↑ · `snapBottom` ⌃⌥↓ · `snapFull` ⌃⌥↩ · `snapCenter` ⌃⌥C · `snapUndo` ⌃⌥Z · `screenNext` ⌃⌥⌘→ · `screenPrev` ⌃⌥⌘← |
 | Uygulamalar | `app.vscode` ⌃⌥⌘V · `app.chrome` ⌃⌥⌘C · `app.claude` ⌃⌥⌘A · `app.teams` ⌃⌥⌘T · `app.terminal` ⌃⌥⌘X · `app.outlook` ⌃⌥⌘O · `app.whatsapp` ⌃⌥⌘W · `app.github` ⌃⌥⌘G · `app.finder` ⌃⌥⌘F |
 | Sistem | `quitHold` ⌘Q (tap types @, hold quits) · `lock` ⌘L · `lockAlt` ⌃⌘L · `awake` ⌃⌥K · `mic` ⌃⌥M |
@@ -156,7 +156,7 @@ shown before anything changes). Shortcuts set in the hub win over the config fil
 | `githubOrg` | "Count only one GitHub organisation's commits and PRs (work)?" | Hub and Repostia numbers |
 | `screenshotDir` | Only if not `~/Documents/Screenshots` | Clipstia screenshots |
 | `recordingDir` | Only if not `~/Movies/Nimbstia` | Clipstia recordings |
-| `downloadDir` | Only if not `~/Downloads` | Vidstia video downloads (⌃⌥D, needs `brew install yt-dlp ffmpeg`) |
+| `downloadDir` | Only if not `~/Downloads` | Pastia video downloads (⌘D on a link, ⌃⌥D; needs `brew install yt-dlp ffmpeg deno`) |
 | `saverIdleMinutes` | "Start the screen saver by itself after N idle minutes?" | Ekran Koruyucu |
 | `updateCheck` | Only if they do not want one-click updates | `false` switches the check off |
 

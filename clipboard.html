@@ -145,6 +145,69 @@ footer .cnt b{font-weight:650;color:var(--text);margin-right:4px}
 .toast.on{opacity:1;transform:translate(-50%,0);transition:opacity var(--dur-1) ease-out,transform var(--dur-2) var(--ease-spring)}
 .toast.on svg{animation:nb-pop var(--dur-2) var(--ease-spring) both .04s}
 
+/* ---------------------------------------------------------------- İndir: the sheet on a link and the dock */
+.dl-sheet{display:flex;flex-direction:column;gap:16px;padding:18px;overflow:auto}
+.dl-head{display:grid;grid-template-columns:184px 1fr;gap:16px;align-items:start}
+.dl-poster{position:relative;width:184px;aspect-ratio:16/9;border-radius:11px;overflow:hidden;background:var(--chip);box-shadow:inset 0 0 0 1px var(--line2)}
+.dl-poster img{width:100%;height:100%;object-fit:cover;display:block}
+.dl-poster .len{position:absolute;right:6px;bottom:6px;padding:3px 6px;border-radius:6px;background:rgba(10,10,14,.72);color:#fff;font:600 11px/1 var(--font-ui);font-variant-numeric:tabular-nums}
+.dl-poster.shimmer{background:linear-gradient(100deg,var(--chip) 35%,var(--line2) 50%,var(--chip) 65%) 0 0/240% 100%;animation:nb-shimmer 1.3s linear infinite}
+.dl-title{font:620 15.5px/1.35 var(--font-display);letter-spacing:-.012em;color:var(--text);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.dl-sub{margin-top:6px;font:500 12px/1.4 var(--font-ui);color:var(--muted)}
+.dl-label{font:600 11.5px/1 var(--font-ui);color:var(--faint);letter-spacing:.02em;margin-bottom:8px}
+.dl-chips{display:flex;flex-wrap:wrap;gap:6px}
+.dl-chip{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:74px;padding:8px 11px;border-radius:11px;cursor:default;box-shadow:inset 0 0 0 1px var(--line2);transition:background var(--dur-1),box-shadow var(--dur-1)}
+.dl-chip b{font:650 13px/1 var(--font-ui);color:var(--text);display:flex;gap:5px;align-items:baseline}
+.dl-chip b i{font:600 9.5px/1 var(--font-ui);font-style:normal;color:var(--faint);letter-spacing:.03em}
+.dl-chip span{font:500 11px/1 var(--font-ui);color:var(--faint);font-variant-numeric:tabular-nums}
+.dl-chip:hover{background:var(--hover)}
+.dl-chip.on{background:var(--accent-soft);box-shadow:inset 0 0 0 1.5px var(--accent)}
+.dl-chip.on b{color:var(--accent-ink)}
+.dl-opts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.dl-tog{display:flex;align-items:center;gap:8px;height:30px;padding:0 12px 0 8px;border-radius:var(--r-pill);font:500 12.5px/1 var(--font-ui);color:var(--text);box-shadow:inset 0 0 0 1px var(--line2);cursor:default}
+.dl-tog::before{content:"";width:14px;height:14px;border-radius:5px;box-shadow:inset 0 0 0 1.5px var(--line2);transition:all var(--dur-1)}
+.dl-tog.on::before{background:var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m4 8.6 2.6 2.5L12 5' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/12px no-repeat;box-shadow:none}
+.dl-tog.off{opacity:.45;pointer-events:none}
+.dl-trim{display:flex;gap:6px;align-items:center;font:500 12px/1 var(--font-ui);color:var(--muted)}
+.dl-trim input{width:72px;height:30px;padding:0 10px;border:0;border-radius:9px;background:var(--chip);color:var(--text);font:600 12.5px/1 var(--font-mono);box-shadow:inset 0 0 0 1px var(--line2);outline:none;text-align:center}
+.dl-trim input:focus{box-shadow:inset 0 0 0 1.5px var(--accent)}
+.dl-go{display:flex;align-items:center;gap:10px;margin-top:2px}
+.dl-go .note{font:500 11.5px/1.4 var(--font-ui);color:var(--faint)}
+.dl-msg{display:flex;flex-direction:column;align-items:flex-start;gap:12px;padding:22px;font:500 13px/1.5 var(--font-ui);color:var(--muted)}
+.dl-msg h3{margin:0;font:620 15px/1.3 var(--font-display);color:var(--text)}
+.dl-msg code{font:12px/1.4 var(--font-mono);padding:2px 6px;border-radius:6px;background:var(--chip)}
+#dock{position:absolute;right:14px;bottom:50px;z-index:35;width:460px;max-height:360px;display:flex;flex-direction:column;gap:2px;overflow:auto;padding:10px;border-radius:16px;background:var(--pv-card);box-shadow:var(--card-lift),0 24px 60px -24px rgba(10,12,24,.45),inset 0 0 0 1px var(--line);
+  opacity:0;transform:translateY(8px) scale(.98);transform-origin:100% 100%;pointer-events:none;transition:opacity var(--dur-exit) var(--ease-in),transform var(--dur-exit) var(--ease-in)}
+#dock.open{opacity:1;transform:none;pointer-events:auto;transition:opacity var(--dur-1) ease-out,transform var(--dur-2) var(--ease-spring)}
+.dlpill{display:flex;align-items:center;gap:8px;height:24px;padding:0 10px 0 4px;border-radius:var(--r-pill);font:550 11.5px/1 var(--font-ui);color:var(--text);background:var(--chip);box-shadow:inset 0 0 0 1px var(--line2);cursor:default;font-variant-numeric:tabular-nums}
+.dlpill:hover{background:var(--hover)}
+.dlpill .ring{width:18px;height:18px;border-radius:50%;background:conic-gradient(var(--accent) calc(var(--p,0)*1%),var(--line2) 0);display:grid;place-items:center}
+.dlpill .ring::after{content:"";width:12px;height:12px;border-radius:50%;background:var(--chip)}
+.dlpill.idle .ring{background:var(--ok-bar)}
+.dlpill.err .ring{background:var(--danger)}
+.dlpill.spin .ring{background:conic-gradient(var(--accent) 30%,var(--line2) 0);animation:dl-spin 1s linear infinite}
+@keyframes dl-spin{to{transform:rotate(360deg)}}
+.btn.icon{padding:0 8px}.btn.icon .bl{display:none}
+.dk-h{display:flex;align-items:center;gap:8px;padding:2px 6px 4px;font:600 11.5px/1 var(--font-ui);color:var(--faint)}
+.dk-h .sp{flex:1}
+.dk-h a{color:var(--muted);cursor:default}.dk-h a:hover{color:var(--text)}
+.dk{display:grid;grid-template-columns:52px 1fr auto;gap:12px;align-items:center;padding:6px;border-radius:11px}
+.dk:hover{background:var(--hover)}
+.dk .th{width:52px;height:30px;border-radius:7px;overflow:hidden;background:var(--chip);display:grid;place-items:center;color:var(--faint)}
+.dk .th img{width:100%;height:100%;object-fit:cover}
+.dk .th svg{width:15px;height:15px}
+.dk .nm{font:600 12.5px/1.25 var(--font-ui);color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dk .st{display:flex;gap:8px;margin-top:4px;font:500 11px/1 var(--font-ui);color:var(--faint);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
+.dk .st .er{color:var(--danger);overflow:hidden;text-overflow:ellipsis}
+.dk .pg{height:4px;margin-top:6px;border-radius:2px;background:var(--line2);overflow:hidden}
+.dk .pg i{display:block;height:100%;border-radius:2px;background:var(--accent);transition:width .3s linear}
+.dk .pg.ind i{width:35%!important;animation:dk-ind 1.2s ease-in-out infinite}
+.dk.done .pg i{background:var(--ok-bar)}
+@keyframes dk-ind{0%{transform:translateX(-100%)}100%{transform:translateX(290%)}}
+.dk .acts{display:flex;gap:4px}
+.dk .ib{display:grid;place-items:center;height:26px;min-width:26px;padding:0 8px;border-radius:var(--r-pill);font:550 11.5px/1 var(--font-ui);color:var(--muted);box-shadow:inset 0 0 0 1px var(--line2);cursor:default;white-space:nowrap}
+.dk .ib:hover{color:var(--text);background:var(--hover)}
+.dk .ib svg{width:13px;height:13px}
 body{-webkit-font-smoothing:auto}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) body{-webkit-font-smoothing:antialiased}}
 :root[data-theme="dark"] body{-webkit-font-smoothing:antialiased}
@@ -553,6 +616,7 @@ main.vmode #vids{display:grid}
     <div id="preview"></div>
     <div id="vids"><div id="vgrid"></div><aside id="vrail"></aside></div>
   </main>
+  <div id="dock" aria-label="İndirmeler"></div>
   <footer id="foot"></footer>
   <div class="toast" id="toast" role="status"></div>
   <div class="vtoast" id="vtoast"><span></span><button type="button" data-vact="vundo">Geri Al</button></div>
@@ -594,6 +658,10 @@ const ICONS = {
   check:  P('', '<path d="m3.5 8.5 3 3 6-7"/>'),
   save:   P('', '<path d="m3.5 8.5 3 3 6-7"/>'),
   x:      P('', '<path d="M4 4l8 8M12 4l-8 8"/>'),
+  download: P('<path d="M3 10.8h10v1.6c0 .6-.4 1-1 1H4c-.6 0-1-.4-1-1z"/>', '<path d="M8 2.5v7.2M5 7l3 3 3-3M3 10.8v1.6c0 .6.4 1 1 1h8c.6 0 1-.4 1-1v-1.6"/>'),
+  retry:  P('', '<path d="M3 8a5 5 0 1 0 1.6-3.7M3 2.8v2.6h2.6"/>'),
+  film:   P('<rect x="2" y="3.5" width="12" height="9" rx="2.2"/>', '<rect x="2" y="3.5" width="12" height="9" rx="2.2"/><path d="M6.8 6.2v3.6L9.9 8z"/>'),
+  note:   P('<circle cx="5" cy="11.5" r="2"/>', '<circle cx="5" cy="11.5" r="2"/><path d="M7 11.5V3l6-1.2v8.2"/><circle cx="11" cy="10" r="2"/>'),
 };
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -775,6 +843,7 @@ function refresh(keepId) {
   if (editing && view[sel]?.id !== editing) editing = null;
   const vm = kind === 'video';
   mainEl.classList.toggle('vmode', vm);
+  renderDock();
   if (vm) { if (window.NB) NB.glide(listEl, null); renderFilters(toks); vrender(toks, keepId); renderFooter(); return; }
   renderFilters(toks); renderList(toks); renderPreview(); renderFooter();
 }
@@ -927,12 +996,13 @@ function renderPreview() {
   }
   acts = btn('paste', 'paste', 'Yapıştır', '↩', 'primary') + btn('copy', 'copy', 'Kopyala', '⌘C');
   if (isText) acts += btn('edit', 'edit', 'Düzenle', '⌘E');
-  if (c === 'link') acts += btn('reveal', 'open', 'Aç', '⌘O');
+  if (c === 'link') acts += btn('download', 'download', 'İndir', '⌘D', 'primary-soft') + btn('reveal', 'open', 'Aç', '⌘O');
   if (c === 'image' || c === 'shot') acts += btn('editImage', 'edit', 'Düzenle', '⌘E', 'primary-soft');
   if (c === 'image' || c === 'shot') acts += btn('reveal', 'open', 'Finder', '⌘O');
   acts += '<span class="sp"></span>';
-  acts += btn('pin', it.pinned ? 'pin' : 'pinO', it.pinned ? 'Sabitli' : 'Sabitle', '', it.pinned ? 'on' : '');
-  acts += btn('delete', 'trash', 'Sil', '⌘⌫', 'danger');
+  const ic = c === 'link' ? ' icon' : '';
+  acts += btn('pin', it.pinned ? 'pin' : 'pinO', it.pinned ? 'Sabitli' : 'Sabitle', '', (it.pinned ? 'on' : '') + ic);
+  acts += btn('delete', 'trash', 'Sil', '⌘⌫', 'danger' + ic);
 
   if (c === 'image' || c === 'shot') {
     const th = thumbs[it.id];
@@ -945,7 +1015,7 @@ function renderPreview() {
     const t = it.text;
     const code = c === 'multi' && /[{};=<>]|^\s{2,}\S/m.test(t);
     if (c === 'color') body = colorHTML(t.trim());
-    else if (c === 'link') body = linkHTML(t.trim());
+    else if (c === 'link') body = dl.sheet && dl.sheet.id === it.id ? sheetHTML() : linkHTML(t.trim());
     else if (c === 'mail') body = mailHTML(t.trim());
     else if (c === 'path') body = pathHTML(t.trim());
     else if (c === 'number') body = `<div class="pv-card pv-num"><div class="pv-big">${esc(t.trim())}</div><i class="rule"></i></div>`;
@@ -956,6 +1026,9 @@ function renderPreview() {
   }
   if (it.app) meta.push(['Kaynak', it.app]);
   meta.push([c === 'shot' ? 'Çekildi' : (it.edited ? 'Güncellendi' : 'Kopyalandı'), fullTime(it)]);
+  if (c === 'link' && dl.sheet && dl.sheet.id === it.id) { // the sheet needs the room; the metadata comes back after
+    pvEl.innerHTML = `<div class="pv-actions">${acts}</div><div class="pv-body">${body}</div>`; return;
+  }
   const cols = meta.length <= 3 ? meta.length : meta.length === 4 ? 2 : 3;
   pvEl.innerHTML = `<div class="pv-actions">${acts}</div><div class="pv-body${c === 'image' || c === 'shot' ? ' has-img' : ''}">${body}</div><dl class="pv-meta" style="--cols:${cols}">${meta.map(([k, v], i) => `<div${i === meta.length - 1 && meta.length % cols ? ` style="grid-column:span ${cols - meta.length % cols + 1}"` : ''}>${k === 'Kaynak' && appIcons[v] ? `<img class="mi srcapp" src="${appIcons[v]}" alt="">` : `<i class="mi" style="--k:var(${META_ICON[k]?.[1] || '--k-text'})">${ICONS[META_ICON[k]?.[0] || 'text']}</i>`}<span><dt>${esc(k)}</dt><dd title="${esc(v)}">${esc(v)}</dd></span></div>`).join('')}</dl>`;
 }
@@ -964,13 +1037,13 @@ function renderFooter() {
   if (kind === 'video') {
     const vh = !vview.length ? [] : vrenaming ? ['<span><kbd>↩</kbd>Kaydet</span>', '<span><kbd>Esc</kbd>Vazgeç</span>']
       : ['<span><kbd>←→↑↓</kbd>Seç</span>', '<span><kbd>Space</kbd>Oynat</span>', '<span><kbd>⌘E</kbd>Düzenle</span>', '<span><kbd>⌘C</kbd>Kopyala</span>', '<span><kbd>⌘R</kbd>Yeniden Adlandır</span>', '<span><kbd>⇥</kbd>Filtre</span>'];
-    footEl.innerHTML = vh.join('') + `<span class="sp"></span><span class="cnt"><b>${num(vview.length)}</b>Video</span>`;
+    footEl.innerHTML = vh.join('') + `<span class="sp"></span>${dlPillHTML()}<span class="cnt"><b>${num(vview.length)}</b>Video</span>`;
     return;
   }
   const h = !view.length ? (q ? ['<span><kbd>Esc</kbd>Aramayı Temizle</span>'] : ['<span><kbd>⇥</kbd>Filtre</span>']) : editing
     ? ['<span><kbd>⌘S</kbd>Kaydet</span>', '<span><kbd>Esc</kbd>Vazgeç</span>']
     : ['<span><kbd>↑↓</kbd>Seç</span>', '<span><kbd>↩</kbd>Yapıştır</span>', '<span><kbd>⌘C</kbd>Kopyala</span>', '<span><kbd>⌘P</kbd>Sabitle</span>', '<span><kbd>⇥</kbd>Filtre</span>'];
-  footEl.innerHTML = h.join('') + `<span class="sp"></span><span class="cnt"><b>${num(view.length)}</b>Öğe</span>`;
+  footEl.innerHTML = h.join('') + `<span class="sp"></span>${dlPillHTML()}<span class="cnt"><b>${num(view.length)}</b>Öğe</span>`;
 }
 
 function select(i, scroll = true) {
@@ -999,6 +1072,7 @@ function toast(msg) {
 function act(a, it = view[sel]) {
   if (!it) return;
   if (a === 'editImage') { if (it.kind === 'shot' || it.kind === 'image') post({ action: 'editImage', id: it.id }); return; }
+  if (a === 'download') { if (classify(it) === 'link') openSheet(it.id); return; }
   if (a === 'reveal' && it.kind === 'text' && classify(it) !== 'link') return;
   if (a === 'edit') { if (it.kind !== 'text') return; if (it.truncated) { toast('Bu metin düzenlemek için çok uzun'); return; } editing = it.id; renderPreview(); renderFooter(); return; }
   if (a === 'cancel') { editing = null; renderPreview(); renderFooter(); input.focus(); return; }
@@ -1036,9 +1110,13 @@ listEl.addEventListener('mousedown', e => {
   if (b) act(b.dataset.act);
 });
 listEl.addEventListener('dblclick', e => { if (e.target.closest('.row') && !e.target.closest('.cp')) act('paste'); });
-pvEl.addEventListener('mousedown', e => { const b = e.target.closest('.btn[data-act]'); if (b) { e.preventDefault(); act(b.dataset.act); } });
+pvEl.addEventListener('mousedown', e => {
+  const d = e.target.closest('[data-dl]');
+  if (d) { if (d.tagName !== 'INPUT') e.preventDefault(); return sheetClick(d); }
+  const b = e.target.closest('.btn[data-act]'); if (b) { e.preventDefault(); act(b.dataset.act); }
+});
 document.addEventListener('contextmenu', e => e.preventDefault());
-document.addEventListener('mousedown', e => { if (!e.target.closest('.command-bar,.pv-text,.pv-code ol,.full,.pv-big,textarea,.vrename,video')) setTimeout(() => { if (!editing && !vrenaming) input.focus(); }, 0); });
+document.addEventListener('mousedown', e => { if (!e.target.closest('.command-bar,.pv-text,.pv-code ol,.full,.pv-big,textarea,.vrename,video,.dl-trim input')) setTimeout(() => { if (!editing && !vrenaming) input.focus(); }, 0); });
 
 function hasTextSelection() { const s = window.getSelection(); return s && !s.isCollapsed && !input.contains(s.anchorNode); }
 
@@ -1053,6 +1131,7 @@ document.addEventListener('keydown', e => {
     return e.preventDefault();
   }
   if (kind === 'video' && vkey(e)) return;
+  if (sheetKey(e)) return;
   if (vlbId) return;
   if (kind === 'video' && vrenaming) return;
   if (m && lower(k) === 'f') { input.focus(); input.select(); }
@@ -1072,6 +1151,7 @@ document.addEventListener('keydown', e => {
   else if (m && lower(k) === 'e') act(view[sel] && view[sel].kind !== 'text' ? 'editImage' : 'edit');
   else if (m && k === 'Backspace') { if (input.value) return; act('delete'); }
   else if (m && lower(k) === 'p') act('pin');
+  else if (m && lower(k) === 'd') act('download');
   else if (m && lower(k) === 'o') act('reveal');
   else if (m && /^[1-9]$/.test(k)) act('paste', view[+k - 1]);
   else return;
@@ -1262,6 +1342,142 @@ function vkey(e) {
   return true;
 }
 
+// ---------------------------------------------------------------- İndir (download.lua through clipboard.lua)
+// A link's İndir asks for the video's details (dlInfo); the sheet lets the user pick a quality, sound only,
+// subtitles, a trimmed part or the whole playlist; dlStart hands the choice back. Progress arrives as
+// Clip.downloads(state) and is drawn in the dock above the footer.
+const dl = { sheet: null, jobs: [], ready: true, ffmpeg: true };
+const DL_BEST = 'best';
+const size = n => n >= 1e9 ? (n / 1e9).toLocaleString('tr-TR', { maximumFractionDigits: 1 }) + ' GB' : n >= 1e6 ? Math.round(n / 1e6) + ' MB' : bytes(n);
+const hLabel = h => h >= 2160 ? '4K' : h >= 1440 ? '1440p' : h + 'p';
+const secs = v => { v = String(v || '').trim(); if (!v) return null; const p = v.split(':').map(Number); if (p.some(n => !isFinite(n) || n < 0)) return NaN; return p.reduce((a, n) => a * 60 + n, 0); };
+const clockOf = s => vdur(s);
+function openSheet(id) {
+  dl.sheet = { id, state: 'loading', pick: { q: DL_BEST, subs: false, trim: false, from: '', to: '', playlist: false } };
+  renderPreview();
+  post({ action: 'dlInfo', id });
+}
+function sheetHTML() {
+  const S = dl.sheet;
+  if (S.state === 'loading') return `<div class="pv-card dl-sheet"><div class="dl-head"><div class="dl-poster shimmer"></div><div><div class="dl-title">Video aranıyor…</div><div class="dl-sub">Sayfa okunuyor, kalite seçenekleri geliyor</div></div></div></div>`;
+  if (S.state === 'missing') return `<div class="pv-card dl-msg"><h3>İndirmek için yt-dlp gerekiyor</h3><div>Bir kez kurulur: <code>brew install yt-dlp ffmpeg deno</code>. ffmpeg görüntüyle sesi birleştirir, kırpar ve altyazı ekler; Deno YouTube’un kontrollerini çözer.</div><div class="btn primary" data-dl="install">${ICONS.download}<span class="bl">Terminal’de Kur</span></div></div>`;
+  if (S.state === 'error') return `<div class="pv-card dl-msg"><h3>Bu bağlantıda indirilecek video bulunamadı</h3><div>${esc(S.error || '')}</div><div class="btn" data-dl="again">${ICONS.retry}<span class="bl">Tekrar Dene</span></div></div>`;
+  const I = S.info, P = S.pick;
+  const meta = [I.uploader, I.site, I.playlist ? (I.count ? num(I.count) + ' video' : 'Oynatma listesi') : null].filter(Boolean).map(esc).join(' · ');
+  const poster = `<div class="dl-poster">${I.thumb ? `<img src="${esc(I.thumb)}" alt="" onerror="this.remove()">` : ''}${I.duration ? `<span class="len">${clockOf(I.duration)}</span>` : ''}</div>`;
+  let chips = '';
+  const chip = (q, label, sub, tag) => `<div class="dl-chip${P.q === q ? ' on' : ''}" data-dl="q" data-q="${q}"><b>${label}${tag ? `<i>${tag}</i>` : ''}</b><span>${sub || ' '}</span></div>`;
+  const hs = (I.heights || []).filter((h, i, a) => h.height >= 240 && a.findIndex(x => hLabel(x.height) === hLabel(h.height)) === i).slice(0, 6);
+  chips += chip(DL_BEST, 'En İyi', hs[0] ? hLabel(hs[0].height) + (hs[0].size ? ' · ~' + size(hs[0].size) : '') : 'otomatik');
+  for (const h of hs.slice(1)) chips += chip(String(h.height), hLabel(h.height), h.size ? '~' + size(h.size) : '', h.h264 ? '' : 'VP9');
+  if (I.playlist && !hs.length) for (const h of [1080, 720]) chips += chip(String(h), hLabel(h), 'en fazla');
+  chips += chip('audio', 'Yalnızca Ses', I.audioSize ? 'M4A · ~' + size(I.audioSize) : 'M4A');
+  const ff = I.ffmpeg !== false;
+  const tog = (k, label, off) => `<div class="dl-tog${P[k] ? ' on' : ''}${off ? ' off' : ''}" data-dl="tog" data-k="${k}">${label}</div>`;
+  let opts = '';
+  if (I.subs && I.subs.length && P.q !== 'audio') opts += tog('subs', 'Altyazı (' + I.subs.map(x => x.toUpperCase()).join(', ') + ')', !ff);
+  if (!I.playlist && I.duration && !I.live) opts += tog('trim', 'Bir Bölümünü Al', !ff);
+  if (I.inList) opts += tog('playlist', 'Tüm Oynatma Listesi');
+  const trim = P.trim ? `<div class="dl-trim">Başlangıç <input data-dl="from" placeholder="0:00" value="${esc(P.from)}"> Bitiş <input data-dl="to" placeholder="${clockOf(I.duration)}" value="${esc(P.to)}"></div>` : '';
+  const many = I.playlist || P.playlist;
+  const note = !ff ? 'ffmpeg yok: en iyi tek parça MP4 iner (brew install ffmpeg)' : P.q === 'audio' ? 'Ses M4A olarak kaydedilir' : (hs.find(h => String(h.height) === P.q) || {}).h264 === false || (P.q === DL_BEST && hs[0] && !hs[0].h264) ? 'Bu kalite VP9/AV1: QuickTime açamayabilir, tarayıcı ve VLC açar' : 'H.264 MP4: QuickTime, Fotoğraflar ve iPhone açar';
+  return `<div class="pv-card dl-sheet"><div class="dl-head">${poster}<div><div class="dl-title">${esc(I.title || '')}</div><div class="dl-sub">${meta}</div></div></div>` +
+    `<div><div class="dl-label">KALİTE</div><div class="dl-chips">${chips}</div></div>` +
+    (opts ? `<div class="dl-opts">${opts}${trim}</div>` : '') +
+    `<div class="dl-go"><div class="btn primary" data-dl="start">${ICONS.download}<span class="bl">${many ? 'Listeyi İndir' : 'İndir'}</span><span class="k">↩</span></div><div class="btn" data-dl="close">${ICONS.x}<span class="bl">Vazgeç</span></div><span class="note">${esc(note)}</span></div></div>`;
+}
+function sheetStart() {
+  const S = dl.sheet; if (!S || S.state !== 'info') return;
+  const P = S.pick, I = S.info, o = { title: I.title, thumb: I.thumb };
+  if (P.q === 'audio') o.audio = true; else if (P.q !== DL_BEST) o.height = +P.q;
+  if (P.subs && P.q !== 'audio') o.subs = true;
+  if (P.playlist || I.playlist) o.playlist = true;
+  if (P.trim) {
+    const a = secs(P.from), b = secs(P.to);
+    if (Number.isNaN(a) || Number.isNaN(b) || (a != null && b != null && b <= a)) { toast('Bölüm saatlerini 1:20 gibi yaz'); return; }
+    if (a) o.from = a; if (b) o.to = b;
+  }
+  post({ action: 'dlStart', id: S.id, opts: o });
+  dl.sheet = null; renderPreview(); dockOpen = true; renderDock();
+}
+function sheetClick(d) {
+  const S = dl.sheet, a = d.dataset.dl;
+  if (a === 'install') return post({ action: 'dlInstall' });
+  if (!S) return;
+  if (a === 'again') return openSheet(S.id);
+  if (a === 'close') { dl.sheet = null; renderPreview(); return; }
+  if (a === 'start') return sheetStart();
+  if (a === 'q') S.pick.q = d.dataset.q;
+  else if (a === 'tog') S.pick[d.dataset.k] = !S.pick[d.dataset.k];
+  else return; // the trim inputs take the click themselves
+  renderPreview();
+  if (a === 'tog' && d.dataset.k === 'trim' && S.pick.trim) pvEl.querySelector('.dl-trim input')?.focus();
+}
+pvEl.addEventListener('input', e => { const d = e.target.closest('input[data-dl]'); if (d && dl.sheet) dl.sheet.pick[d.dataset.dl] = d.value; });
+function sheetKey(e) {
+  if (dockOpen && e.key === 'Escape') { dockOpen = false; renderDock(); e.preventDefault(); return true; }
+  const S = dl.sheet; if (!S || view[sel]?.id !== S.id || editing) return false;
+  if (e.key === 'Escape') { dl.sheet = null; renderPreview(); input.focus(); }
+  else if (e.key === 'Enter' && !e.metaKey) sheetStart();
+  else return false;
+  e.preventDefault(); return true;
+}
+const rate = b => b ? size(b) + '/sn' : '';
+function dockRow(j) {
+  const th = j.thumb ? `<img src="${esc(j.thumb)}" alt="" onerror="this.remove()">` : (j.audio ? ICONS.note : ICONS.film);
+  let st = '', bar = '', acts = '';
+  const pct = j.percent != null ? Math.floor(j.percent) : null;
+  const list = j.count > 1 ? `${num(j.index || 1)}/${num(j.count)} · ` : '';
+  if (j.state === 'running') {
+    st = j.post ? `${list}Birleştiriliyor…` : `${list}${pct != null ? '%' + pct : 'Başlıyor…'}${j.part > 1 ? ' · ses' : ''}${j.total ? ' · ' + size(j.total) : ''}${j.speed ? ' · ' + rate(j.speed) : ''}${j.eta != null && !j.post ? ' · ' + vdur(j.eta) + ' kaldı' : ''}`;
+    bar = `<div class="pg${pct == null || j.post ? ' ind' : ''}"><i style="width:${pct || 0}%"></i></div>`;
+    acts = `<div class="ib" data-dk="dlCancel" title="İptal">${ICONS.x}</div>`;
+  } else if (j.state === 'queued' || j.state === 'updating') {
+    st = j.note || 'Sırada'; bar = '<div class="pg ind"><i></i></div>';
+    acts = `<div class="ib" data-dk="dlCancel" title="İptal">${ICONS.x}</div>`;
+  } else if (j.state === 'done') {
+    st = j.files > 1 ? `${num(j.files)} dosya indirildi` : 'İndirildi' + (j.name ? ' · ' + esc(j.name) : '');
+    acts = `<div class="ib" data-dk="dlShow">${j.audio || j.files > 1 ? 'Göster' : 'Oynat'}</div><div class="ib" data-dk="dlReveal" title="Finder’da Göster">${ICONS.open}</div>`;
+  } else if (j.state === 'failed') {
+    st = `<span class="er">${esc(j.error || 'İndirilemedi')}</span>`;
+    if (j.hint === 'cookies' && j.browser && !j.cookies) acts += `<div class="ib" data-dk="dlRetry" data-cookies="1" title="Tarayıcıda açık oturumunla tekrar dener; macOS izin isteyebilir">${esc((j.browser || '').replace(/^./, c => c.toUpperCase()))} oturumuyla dene</div>`;
+    acts += `<div class="ib" data-dk="dlRetry" title="Tekrar Dene">${ICONS.retry}</div>`;
+  } else st = 'İptal edildi';
+  return `<div class="dk ${j.state}" data-job="${esc(j.id)}"><div class="th">${th}</div><div style="min-width:0"><div class="nm">${esc(j.title || j.url || '')}</div><div class="st">${st}</div>${bar}</div><div class="acts">${acts}</div></div>`;
+}
+let dockOpen = false;
+function dlPillHTML() {
+  const jobs = dl.jobs || [];
+  if (!jobs.length) return '';
+  const run = jobs.filter(j => j.state === 'running' || j.state === 'queued' || j.state === 'updating');
+  const pcts = run.map(j => j.percent).filter(x => x != null);
+  const p = pcts.length ? Math.floor(pcts.reduce((a, b) => a + b, 0) / pcts.length) : null;
+  const failed = !run.length && jobs[0].state === 'failed';
+  const label = run.length ? `${num(run.length)} indiriliyor${p != null ? ' · %' + p : ''}` : failed ? 'İndirilemedi' : 'İndirmeler';
+  return `<span class="dlpill${run.length ? (p == null ? ' spin' : '') : failed ? ' err' : ' idle'}" data-pill="1" style="--p:${p || 0}" title="İndirmeler"><i class="ring"></i>${label}</span>`;
+}
+function renderDock() {
+  const dock = $('#dock');
+  const jobs = dl.jobs || [];
+  const pill = footEl.querySelector('.dlpill'), html = dlPillHTML();
+  if (pill) { if (html) pill.outerHTML = html; else pill.remove(); }
+  else if (html) footEl.querySelector('.sp')?.insertAdjacentHTML('afterend', html);
+  if (!jobs.length) dockOpen = false;
+  dock.classList.toggle('open', dockOpen);
+  if (!dockOpen) return;
+  const active = jobs.filter(j => j.state === 'running' || j.state === 'queued' || j.state === 'updating').length;
+  const finished = jobs.length - active;
+  dock.innerHTML = `<div class="dk-h">${active ? `${num(active)} indiriliyor` : 'İndirmeler'}<span class="sp"></span>${finished ? '<a data-dk="dlClear">Temizle</a>' : ''}</div>` + jobs.map(dockRow).join('');
+}
+footEl.addEventListener('mousedown', e => { if (e.target.closest('[data-pill]')) { e.preventDefault(); dockOpen = !dockOpen; renderDock(); } });
+document.addEventListener('mousedown', e => { if (dockOpen && !e.target.closest('#dock,[data-pill]')) { dockOpen = false; renderDock(); } }, true);
+$('#dock').addEventListener('mousedown', e => {
+  const b = e.target.closest('[data-dk]'); if (!b) return;
+  e.preventDefault();
+  const row = b.closest('.dk');
+  post({ action: b.dataset.dk, job: row ? row.dataset.job : undefined, cookies: b.dataset.cookies === '1' || undefined });
+});
+
 window.Clip = {
   setItems(data) {
     lastRange = '';
@@ -1271,6 +1487,8 @@ window.Clip = {
     items = (Array.isArray(data.items) ? data.items : []).sort(byNewest);
     videos = (Array.isArray(data.videos) ? data.videos : []).sort(byNewest);
     if (data.recDir) recDir = data.recDir;
+    if (data.downloads) Object.assign(dl, data.downloads);
+    renderDock();
     appIcons = data.apps && !Array.isArray(data.apps) ? data.apps : {};
     refresh(keep);
     const next = editing && $('#ed');
@@ -1285,6 +1503,15 @@ window.Clip = {
     if (cur && map[cur.id] && !editing) renderPreview();
   },
   toast,
+  downloads(state) { if (state) Object.assign(dl, state); renderDock(); },
+  dlInfo(o) {
+    const S = dl.sheet; if (!S || S.id !== o.id) return;
+    if (o.missing) S.state = 'missing';
+    else if (o.error || !o.title) { S.state = 'error'; S.error = o.error; }
+    else { S.state = 'info'; S.info = o; }
+    if (view[sel]?.id === S.id && !editing) renderPreview();
+  },
+  dlOpen(o) { const i = view.findIndex(x => x.id === o.id); if (i >= 0) { select(i); openSheet(o.id); } },
   // Videolar: posters / scrub strips / metadata per video id ({ p, s, n, dur, w, h })
   videoThumbs(map) {
     Object.assign(vthumbs, map);

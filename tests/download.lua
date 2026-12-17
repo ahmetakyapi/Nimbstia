@@ -1,106 +1,125 @@
--- Vidstia: yt-dlp arguments, progress parsing, the queue, cancel (partial files removed), a finished file,
--- and the install offer when yt-dlp is missing. No real yt-dlp, network or browser.
+-- Video downloads (download.lua): the details read before a download, yt-dlp's arguments for each choice,
+-- progress parsing, two at a time with a queue, cancel (partial files removed), error kinds with the one
+-- automatic yt-dlp update, and the browser-cookie retry. No real yt-dlp, network or browser.
 assert(not hs, "run in standalone Lua")
 local HOME = os.tmpname(); os.remove(HOME); os.execute("mkdir -p '" .. HOME .. "/Downloads'")
 local realGetenv = os.getenv
 os.getenv = function(k) if k == "HOME" then return HOME end return realGetenv(k) end
 package.loaded.config = { language = "tr", downloadDir = HOME .. "/Downloads" }
-package.loaded.keep = {}
 
-local files = { ["/opt/homebrew/bin/yt-dlp"] = true, ["/opt/homebrew/bin/ffmpeg"] = true }
-local tasks, alerts, dialogs, scripts, clip = {}, {}, 0, {}, nil
-local function canvasMock()
-  local c = {}
-  return setmetatable(c, { __index = {
-    level = function() end, behavior = function() end, mouseCallback = function(_, f) c.mouse = f end,
-    show = function() end, delete = function() c.deleted = true end, frame = function() end } })
-end
+local files = { ["/opt/homebrew/bin/yt-dlp"] = true, ["/opt/homebrew/bin/ffmpeg"] = true, ["/opt/homebrew/bin/brew"] = true }
+local tasks = {}
+local function decode(s) return assert(load("return " .. s))() end -- fixtures below are Lua tables
 hs = {
   fs = {
     attributes = function(p, k) if files[p] or io.open(p) then return k == "mode" and "file" or {} end end,
     mkdir = function() end,
-    dir = function(d) local p = io.popen("ls -1 '" .. d .. "'"); local list = {}; for l in p:lines() do list[#list + 1] = l end; p:close()
+    dir = function(d) local p = io.popen("ls -1 '" .. d .. "' 2>/dev/null"); local list = {}; for l in p:lines() do list[#list + 1] = l end; p:close()
       local i = 0; return function() i = i + 1; return list[i] end, nil end,
   },
   task = { new = function(bin, done, stream, args)
     local t = { bin = bin, done = done, stream = stream, args = args, running = false }
+    function t:setEnvironment(e) self.env = e end
     function t:start() self.running = true; return true end
     function t:isRunning() return self.running end
     function t:terminate() self.running = false; self.done(15, "", "") end
+    function t:finish(code, out, err) self.running = false; self.done(code, out or "", err or "") end
     tasks[#tasks + 1] = t
     return t
   end },
+  json = { decode = decode },
   timer = { secondsSinceEpoch = function() return os.clock() * 1000 end },
-  alert = { show = function(s) alerts[#alerts + 1] = s end },
-  notify = { new = function() return { send = function() end } end },
-  dialog = { blockAlert = function() dialogs = dialogs + 1; return "Vazgeç" end },
-  osascript = { applescript = function(s) scripts[#scripts + 1] = s; return false end },
-  application = { frontmostApplication = function() return { bundleID = function() return "com.apple.finder" end } end },
-  pasteboard = { getContents = function() return clip end },
-  screen = { mainScreen = function() return { frame = function() return { x = 0, y = 0, w = 1440, h = 900 } end } end },
-  canvas = { new = canvasMock, windowLevels = { floating = 3 }, windowBehaviors = { canJoinAllSpaces = 1, stationary = 16 } },
-  styledtext = { new = function(s) return s end },
-  execute = function() end,
+  osascript = { applescript = function() return true end },
 }
-local V = require("download")
+local D = require("download")
+local function has(t, ...) local s = " " .. table.concat(t.args, " ") .. " "; for _, x in ipairs({ ... }) do if not s:find(" " .. x .. " ", 1, true) then return false end end return true end
+local changes = 0
+D.onChange = function() changes = changes + 1 end
 
--- progress lines
-local p = V.parse("NIMBP|524288|1048576|NA|2097152|3")
-assert(p.kind == "progress" and p.percent == 50 and p.speed == 2097152 and p.eta == 3)
-p = V.parse("NIMBP|100|NA|400|NA|NA")
-assert(p.percent == 25 and not p.speed)
-assert(V.parse("NIMBT|abc123|A | B").title == "A | B")
-assert(V.parse("NIMBF|/x/y z.mp4").path == "/x/y z.mp4")
-assert(V.parse("ERROR: [youtube] x: Video unavailable").text:find("unavailable"))
-assert(V.parse("[download] whatever") == nil)
+-- details: heights with sizes, H.264 or not, subtitles, playlist hint; yt-dlp sees Homebrew on PATH
+local got
+D.info("https://www.youtube.com/watch?v=abc&list=PL1", function(i, e) got = i or e end)
+local it = tasks[1]
+assert(it.args[1] == "-J" and it.args[#it.args] == "https://www.youtube.com/watch?v=abc&list=PL1")
+assert(it.env.PATH:find("/opt/homebrew/bin", 1, true))
+it:finish(0, [[{ title = "Talk", uploader = "Config", duration = 1834, thumbnail = "https://i.ytimg.com/x.jpg",
+  formats = { { height = 2160, vcodec = "vp09", filesize = 2000 }, { height = 1080, vcodec = "avc1.640028", filesize = 600 },
+    { height = 1080, vcodec = "vp09", filesize_approx = 500 }, { vcodec = "none", acodec = "mp4a", filesize = 30 } },
+  subtitles = { ["en"] = {} }, automatic_captions = { ["tr-orig"] = {}, ["de"] = {} } }]])
+assert(got.title == "Talk" and got.thumb and got.inList and got.ffmpeg)
+assert(#got.heights == 2 and got.heights[1].height == 2160 and not got.heights[1].h264 and got.heights[1].size == 2030)
+assert(got.heights[2].h264 and got.heights[2].size == 630 and got.audioSize == 30)
+assert(got.subs[1] == "tr" and got.subs[2] == "en" and #got.subs == 2)
+D.info("https://example.com/nothing", function(i, e) got = i or e end)
+tasks[2]:finish(1, "", "ERROR: Unsupported URL: https://example.com/nothing\n")
+assert(got:find("Unsupported URL", 1, true))
 
--- no link anywhere: nothing starts
-V.start()
-assert(#tasks == 0 and alerts[#alerts]:find("bulunamadı"))
--- a link on the clipboard (the front app is not a browser)
-clip = "  https://example.com/watch?v=abc123  "
-V.start()
-assert(#tasks == 1)
-local a = table.concat(tasks[1].args, " ")
-assert(a:find("--merge-output-format mp4", 1, true) and a:find("--ffmpeg-location /opt/homebrew/bin/ffmpeg", 1, true))
-assert(tasks[1].args[#tasks[1].args] == "https://example.com/watch?v=abc123" and tasks[1].args[#tasks[1].args - 1] == "--")
-assert(a:find("-P " .. HOME .. "/Downloads", 1, true))
--- a second one is queued, audio only
-V.start("https://example.com/b", { audio = true })
-assert(#tasks == 1 and #V.queue == 1 and alerts[#alerts]:find("Sıraya"))
+-- lines
+local p = D.parse("NIMBP|524288|1048576|NA|2097152|3|2|12")
+assert(p.percent == 50 and p.speed == 2097152 and p.eta == 3 and p.index == 2 and p.count == 12)
+assert(D.parse("NIMBP|100|NA|400|NA|NA|NA|NA").percent == 25)
+assert(D.parse("NIMBT|abc|A | B").title == "A | B" and D.parse("NIMBF|/x/y z.mp4").path == "/x/y z.mp4")
+assert(D.parse("[Merger] Merging formats into \"x.mp4\"").kind == "post")
+assert(D.classify("ERROR: [youtube] x: Sign in to confirm you're not a bot") == "cookies")
+assert(D.classify("ERROR: Unable to extract uploader id") == "update" and D.classify("Unsupported URL: x") == "unsupported")
 
--- progress streams in, split across chunks
-local t = tasks[1]
-t.stream(t, "NIMBT|abc123|Demo vid", "eo\nNIMBP|10|100|NA|50|2\n")
-assert(V.active.title == "Demo video" and V.active.p.percent == 10)
--- cancel: partial files with the id are removed, the queue is dropped
-local part = HOME .. "/Downloads/Demo video [abc123].mp4.part"
+-- 1080p, subtitles, a trimmed part: H.264 first, merged MP4, 4 fragments at a time
+local j1 = D.start({ url = "https://www.youtube.com/watch?v=abc", height = 1080, subs = true, from = 80, to = 125 })
+local t1 = tasks[3]
+assert(j1.state == "running" and has(t1, "-S", "res:1080,vcodec:h264,acodec:aac", "--merge-output-format", "mp4", "-N", "4"))
+assert(has(t1, "--embed-subs", "--sub-langs", "tr,en", "--download-sections", "*0:01:20-0:02:05", "--force-keyframes-at-cuts", "--no-playlist"))
+assert(has(t1, "--ffmpeg-location", "/opt/homebrew/bin/ffmpeg") and t1.args[#t1.args - 1] == "--")
+-- sound only, and a playlist: the third waits (two at a time)
+local j2 = D.start({ url = "https://example.com/song", audio = true })
+assert(has(tasks[4], "-x", "--audio-format", "m4a") and not has(tasks[4], "--merge-output-format"))
+local j3 = D.start({ url = "https://www.youtube.com/playlist?list=PL1", playlist = true })
+assert(j3.state == "queued" and #tasks == 4)
+
+-- progress streams in across chunks; a second stream (sound) counts as part 2
+t1.stream(t1, "NIMBT|abc|Demo vid", "eo\nNIMBP|90|100|NA|50|2|NA|NA\nNIMBP|10|100|NA|50|2|NA|NA\n")
+assert(j1.title == "Demo video" and j1.p.percent == 10 and j1.part == 2)
+-- cancel: its partial files go, other files stay, and the queued playlist starts
+local part = HOME .. "/Downloads/Demo video [abc].f137.mp4.part"
 local keep = HOME .. "/Downloads/other.mp4"
 io.open(part, "w"):close(); io.open(keep, "w"):close()
-V.cancel()
-assert(not V.active and #V.queue == 0 and not io.open(part) and io.open(keep))
-assert(alerts[#alerts]:find("iptal"))
+D.cancel(j1.id)
+assert(j1.state == "canceled" and not io.open(part) and io.open(keep))
+assert(j3.state == "running" and has(tasks[5], "--yes-playlist"))
 
--- audio only, without ffmpeg: no conversion, best m4a stream
-files["/opt/homebrew/bin/ffmpeg"] = nil
-V.start("https://example.com/c", { audio = true })
-t = tasks[2]
-a = table.concat(t.args, " ")
-assert(a:find("-f ba[ext=m4a]/ba", 1, true) and not a:find("-x", 1, true) and not a:find("ffmpeg", 1, true))
--- finished: the file reported by yt-dlp is announced
-local out = HOME .. "/Downloads/Song [c].m4a"
+-- finished: files reported by yt-dlp
+local out = HOME .. "/Downloads/Song [s].m4a"
 io.open(out, "w"):close()
-t.done(0, "NIMBT|c|Song\nNIMBF|" .. out .. "\n", "")
-assert(not V.active and alerts[#alerts]:find("İndirildi"))
--- a failure reports yt-dlp's error
-V.start("https://example.com/d")
-tasks[3].done(1, "", "ERROR: Unsupported URL: https://example.com/d\n")
-assert(alerts[#alerts]:find("Unsupported URL"))
+tasks[4]:finish(0, "NIMBT|s|Song\nNIMBF|" .. out .. "\n")
+assert(j2.state == "done" and j2.files[1] == out)
 
--- yt-dlp missing: one install dialog, nothing runs
+-- a site change: one `brew upgrade yt-dlp`, then the same download again
+tasks[5]:finish(1, "", "ERROR: [youtube:tab] PL1: Unable to extract yt initial data\n")
+assert(j3.state == "updating" and tasks[6].bin == "/opt/homebrew/bin/brew" and tasks[6].args[1] == "upgrade")
+tasks[6]:finish(0)
+assert(j3.state == "running" and tasks[7].bin == "/opt/homebrew/bin/yt-dlp")
+tasks[7]:finish(1, "", "ERROR: Unable to extract yt initial data\n") -- no second upgrade
+assert(j3.state == "failed" and j3.hint == "update" and #tasks == 7)
+
+-- sign-in wall: retried only on request, with that browser's cookies
+local j4 = D.start({ url = "https://www.youtube.com/watch?v=m" })
+tasks[8]:finish(1, "", "ERROR: [youtube] m: Join this channel to get access to members-only content\n")
+assert(j4.state == "failed" and j4.hint == "cookies" and #tasks == 8)
+D.retry(j4.id, { cookies = "safari" })
+assert(j4.state == "running" and has(tasks[9], "--cookies-from-browser", "safari"))
+
+-- without ffmpeg: a single MP4, no trimming or subtitles
+files["/opt/homebrew/bin/ffmpeg"] = nil
+D.start({ url = "https://example.com/v", subs = true, from = 5 })
+local t = tasks[10]
+assert(has(t, "-f", "b[ext=mp4]/b") and not has(t, "--embed-subs") and not has(t, "--download-sections"))
+assert(changes > 10)
+
+D.clear()
+for _, j in ipairs(D.jobs) do assert(j.state == "running" or j.state == "queued") end
+-- yt-dlp missing
 files["/opt/homebrew/bin/yt-dlp"] = nil
-V.start("https://example.com/e")
-assert(dialogs == 1 and #tasks == 3)
+local none, why = D.start({ url = "https://example.com/e" })
+assert(none == nil and why == "missing")
 
 os.execute("rm -rf '" .. HOME .. "'")
-print("Vidstia: arguments, progress, queue, cancel cleanup, finish, failure and missing yt-dlp OK")
+print("Downloads: details, arguments, progress, two at a time, cancel cleanup, auto update, cookie retry and no ffmpeg OK")

@@ -18,7 +18,7 @@ return {
 
   -- screenshotDir = os.getenv("HOME") .. "/Documents/Screenshots",
   -- recordingDir = os.getenv("HOME") .. "/Movies/Nimbstia",   -- Clipstia screen recordings
-  -- downloadDir = os.getenv("HOME") .. "/Downloads",          -- Vidstia (⌃⌥D) video downloads
+  -- downloadDir = os.getenv("HOME") .. "/Downloads",          -- Pastia video downloads (⌘D on a link)
   -- ytDlpPath = "/opt/homebrew/bin/yt-dlp",                   -- only if yt-dlp lives somewhere unusual
   -- recordMaxMinutes = 30,                                     -- a forgotten recording stops itself
   -- diskGauge = "used",                                       -- hub disk tile: space used instead of space left

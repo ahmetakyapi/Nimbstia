@@ -95,6 +95,28 @@ const PANELS = {
   'clipboard-videos': { readme: false, page: 'clipboard', w: 1060, h: 660, desktop: true,
     run: `window.__clip=${JSON.stringify(D.CLIP)};(${D.VIDEO_DEMO})(__desk,${JSON.stringify(D.VIDEOS)},false)`,
     after: "(()=>{const p=document.querySelectorAll('.vpo')[1].getBoundingClientRect();const x=p.left+p.width*.62,y=p.top+p.height/2;document.elementFromPoint(x,y).dispatchEvent(new MouseEvent('mousemove',{clientX:x,clientY:y,bubbles:true}))})()" },
+  // Pastia İndir: a copied video link with its quality sheet, and the download dock with three jobs.
+  'clipboard-download': { readme: false, page: 'clipboard', w: 1060, h: 660, desktop: true,
+    run: `(()=>{const now=Date.now()/1000,c=${JSON.stringify(D.CLIP)};c.items=[{id:'yt',kind:'text',text:'https://www.youtube.com/watch?v=dQw4w9WgXcQ',len:43,words:1,lines:1,t:now-40,app:'Safari'}].concat(c.items);
+      c.downloads={ready:true,ffmpeg:true,jobs:[
+        {id:'a',state:'running',title:'Swift Concurrency in Practice: async let, TaskGroup and actors',thumb:__desk,percent:62.4,speed:8.4e6,eta:41,total:612e6},
+        {id:'b',state:'running',title:'Lo-fi beats to code to',audio:true,percent:null,post:true},
+        {id:'c',state:'failed',title:'Members-only stream',error:'Join this channel to get access to members-only content on level: Patron',hint:'cookies',browser:'safari'},
+        {id:'d',state:'done',title:'Istanbul in 4K – Bosphorus at sunrise',thumb:__desk,files:1,name:'Istanbul in 4K [x1].mp4'}]};
+      Clip.open(c);Clip.dlOpen({id:'yt'});
+      Clip.dlInfo({id:'yt',title:'Designing Calm Interfaces — a talk about motion, restraint and type',uploader:'Config',site:'Youtube',duration:1834,thumb:__desk,ffmpeg:true,subs:['tr','en'],inList:false,
+        heights:[{height:2160,size:2.1e9,h264:false},{height:1440,size:1.1e9,h264:false},{height:1080,size:612e6,h264:true},{height:720,size:301e6,h264:true},{height:480,size:140e6,h264:true}],audioSize:29e6});
+      document.querySelector('[data-dl="q"][data-q="1080"]').dispatchEvent(new MouseEvent('mousedown',{bubbles:true}));
+      document.querySelector('[data-dl="tog"][data-k="trim"]').dispatchEvent(new MouseEvent('mousedown',{bubbles:true}));})()` },
+  'clipboard-download-dock': { readme: false, page: 'clipboard', w: 1060, h: 660, desktop: true,
+    run: `(()=>{const now=Date.now()/1000,c=${JSON.stringify(D.CLIP)};c.items=[{id:'yt',kind:'text',text:'https://www.youtube.com/watch?v=dQw4w9WgXcQ',len:43,words:1,lines:1,t:now-40,app:'Safari'}].concat(c.items);
+      c.downloads={ready:true,ffmpeg:true,jobs:[
+        {id:'a',state:'running',title:'Swift Concurrency in Practice: async let, TaskGroup and actors',thumb:__desk,percent:62.4,speed:8.4e6,eta:41,total:612e6},
+        {id:'b',state:'running',title:'Lo-fi beats to code to',audio:true,percent:null,post:true},
+        {id:'p',state:'running',title:'Rust for Swift developers',thumb:__desk,percent:18,index:3,count:12,speed:5.1e6,eta:190,total:240e6},
+        {id:'c',state:'failed',title:'Members-only stream',error:'Join this channel to get access to members-only content on level: Patron',hint:'cookies',browser:'safari'},
+        {id:'d',state:'done',title:'Istanbul in 4K – Bosphorus at sunrise',thumb:__desk,files:1,name:'Istanbul in 4K [x1].mp4'}]};
+      Clip.open(c);document.querySelector('[data-pill]').dispatchEvent(new MouseEvent('mousedown',{bubbles:true}));})()` },
   'clipboard-videos-empty': { readme: false, page: 'clipboard', w: 1060, h: 660,
     run: `Clip.setItems(Object.assign(${JSON.stringify(D.CLIP)},{videos:[],recDir:'~/Movies/Nimbstia'}));Clip.open();Clip.openVideos();` },
   'clipboard-videos-lightbox': { readme: false, page: 'clipboard', w: 1060, h: 660, desktop: true,
