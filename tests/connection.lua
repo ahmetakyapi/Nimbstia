@@ -32,6 +32,9 @@ now = now+20
 -- A slow Connected result must beat the earlier missing route. A split route
 -- remains visible as its own warning, without pretending the tunnel dropped.
 probe("Connected",nil,0,true)
+assert(state.vpn and state.linkNote==nil and status._health()=="ok" and #alerts==0)
+-- No route answer and no TCP answer: that one is worth a warning.
+probe("Connected",nil,1,true)
 assert(state.vpn and state.linkNote=="Rota Belirsiz" and #alerts==0)
 assert(status._menuTooltip(true,false)=="Nimbstia · Route Unknown\nMicrophone Muted")
 probe("Connected","en0",0,true)

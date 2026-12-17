@@ -745,12 +745,12 @@ button.ss:hover .go{color:var(--text);transform:translate(2px,-2px)}
   background:linear-gradient(118deg,color-mix(in srgb,var(--q) 13%,transparent),transparent 90%);
   box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--q) 24%,transparent);border-radius:inherit;transition:opacity .23s}
 .quick .rt:is(:hover,:focus-visible)::before{opacity:1}
-/* Sculpted quick actions. Loaded once as small transparent images, without a second tile.
+/* Quick actions: small icon tiles (scripts/art/icons.js), loaded once as PNG images.
    A muted mic keeps its identifying shape and gets a diagonal strike. */
 .quick .rc img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none;user-select:none}
 .quick .rt:is(:hover,:focus-visible) .rc{transform:translateY(-2px) scale(1.07)}
-.quick .rt[data-id=awake]:is(:hover,:focus-visible) .rc{transform:translateY(-2px) rotate(-6deg) scale(1.07)}
-.quick .rt[data-id=saver]:is(:hover,:focus-visible) .rc{transform:rotate(12deg) scale(1.08)}
+.quick .rt[data-id=awake]:is(:hover,:focus-visible) .rc{transform:translateY(-2px) scale(1.07)}
+.quick .rt[data-id=saver]:is(:hover,:focus-visible) .rc{transform:translateY(-2px) scale(1.07)}
 .quick .rt .rc,.quick .rt:not(.on) .rc{
   position:relative;width:43px;height:43px;background:none;box-shadow:none;
   filter:drop-shadow(0 2px 2px #0817321f)}
@@ -939,7 +939,7 @@ const W_ICON = {
   play: '<svg viewBox="0 0 16 16" fill="currentColor"><path d="M5 3.2v9.6c0 .5.5.8.9.5l7.2-4.8a.6.6 0 0 0 0-1L5.9 2.7c-.4-.3-.9 0-.9.5z"/></svg>',
 };
 
-// Nimbstia mark: the brush-drawn N printed over a teal offset on paper (scripts/art/ink.js).
+// Nimbstia mark: the ribbon N on graphite (scripts/art/icons.js).
 // The inline hub only needs the small version of the Dock artwork.
 const MARK = '<img class="mark" src="assets/ui/nimbstia.png" alt="" draggable="false">';
 const ARROW = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10M9 4l4 4-4 4"/></svg>';
