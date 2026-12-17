@@ -104,7 +104,7 @@ A single lustrous espresso cup, handmade rich amber and flame-orange glazed ston
 ## Simgeler ve Logo
 
 Beş araç simgesi, Nimbstia logosu (Dock, panel ve bağımsız N), menü çubuğu şablonu ve dört hızlı işlem
-görseli bir model tarafından üretilmiyor. Hepsi [`scripts/art/icons.js`](../../scripts/art/icons.js) içinde
+görseli bir model tarafından üretilmiyor. Simgeler [`scripts/art/icons.js`](../../scripts/art/icons.js) içinde
 SVG geometrisi olarak çizildi ve tek bir malzemeyi paylaşıyor:
 
 - **Karo:** gerçek bir süperelips (macOS simgelerinin sürekli köşesi). Zemin, aracın renginde iki duraklı
@@ -113,8 +113,8 @@ SVG geometrisi olarak çizildi ve tek bir malzemeyi paylaşıyor:
   parça. Kalın kontur yok; derinliği ışık ve katmanlar verir.
 - **Renkler:** Lena portalı ailesinden mücevher tonları; her araç tanınan rengini korur (Pastia mavi,
   Clipstia yeşil, Panestia mor, Repostia turuncu, Lexstia camgöbeği).
-- **Logo:** grafit bir karo üstünde iki kez katlanmış bir şerit N. Köşegen arkada ve koyu kobalt, iki gövde
-  önde ve yukarıdan aydınlanmış.
+- **Logo:** kendi betiğinde, [`scripts/art/logo.js`](../../scripts/art/logo.js): tek fırça darbesiyle
+  çizilmiş bir N, krem kâğıt üstünde sıcak siyah mürekkep, altında kaymış camgöbeği baskı ve kuru fırça izleri.
 - **Performans:** yalnızca renk geçişleri ve dosya başına tek bir küçük bulanıklık. WebKit bunları ucuza
   çizer ve 16 pikselden 1024 piksele kadar keskin kalırlar.
 
@@ -122,6 +122,7 @@ Değiştirmek için geometriyi düzenle ve yeniden üret (PNG'ler için önceden
 
 ```sh
 node scripts/art/icons.js --sheet /tmp/nimbstia-icons.png
+node scripts/art/logo.js
 ```
 
 Panoramalar, kart fotoğrafları, ekran koruyucu sahneleri ve README kapakları hâlâ aşağıdaki istemlerle
