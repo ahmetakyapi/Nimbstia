@@ -248,6 +248,7 @@
     'Ekranı Kilitle': 'Lock Screen', '@ Yazar (Basılı Tut: Uygulamayı Kapatır)': 'Types @ (Hold: Quits the App)',
     'Ekrandan Metin Oku': 'Read Text from Screen', 'Metni Dönüştür (JSON, Base64, Tarih…)': 'Transform Text (JSON, Base64, Date…)',
     'Şablon Seç (ya da ;anahtar)': 'Pick Snippet (or ;key)', 'Jira Anahtarını Aç': 'Open Jira Key',
+    'Video İndir (Tarayıcı / Pano)': 'Download Video (Browser / Clipboard)', 'Yalnızca Sesi İndir': 'Download Sound Only',
     // Pastia, Repostia, Panestia (studio round)
     'Seç': 'Select', 'VS Code’da aç': 'Open in VS Code', 'Net Değişim': 'Net Change',
     'Bu dal GitHub’a hiç push edilmedi': 'This branch was never pushed to GitHub',

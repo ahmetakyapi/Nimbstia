@@ -151,6 +151,7 @@ In **N › Shortcuts**, click a row and press a new combination. Conflicts with 
 | **Snipstia** · snippets | `;key` · <kbd>Ctrl</kbd> <kbd>Opt</kbd> <kbd>S</kbd> | Type `;tarih`, `;daily`, `;pr`… and it expands. Edit them in `snippets.lua`. |
 | **Hopstia** · app keys | <kbd>Ctrl</kbd> <kbd>Opt</kbd> <kbd>Cmd</kbd> + letter | V VS Code · C Chrome · A Claude · T Teams · X Terminal · O Outlook · W WhatsApp · G GitHub Desktop · F Finder. Press again to cycle windows. |
 | **Jira** | <kbd>Ctrl</kbd> <kbd>Opt</kbd> <kbd>J</kbd> | Opens the issue key found in the selection or clipboard (`ABC-123`). |
+| **Vidstia** · video download | <kbd>Ctrl</kbd> <kbd>Opt</kbd> <kbd>D</kbd> · <kbd>Ctrl</kbd> <kbd>Opt</kbd> <kbd>Shift</kbd> <kbd>D</kbd> sound only | Downloads the video in the front browser tab (or a link on the clipboard) to `~/Downloads` with [yt-dlp](https://github.com/yt-dlp/yt-dlp). A card shows progress, speed and time left; its × cancels. Needs `brew install yt-dlp ffmpeg` (offered on first use). Only download what you have the right to. |
 
 ## Configure
 
@@ -169,6 +170,7 @@ return {
   screenshotDir = os.getenv("HOME") .. "/Documents/Screenshots",
   saverIdleMinutes = 10,                                              -- start the screen saver after 10 idle minutes
   recordingDir = os.getenv("HOME") .. "/Movies/Nimbstia",            -- where recordings are exported
+  downloadDir = os.getenv("HOME") .. "/Downloads",                   -- where Vidstia saves videos
   diskGauge = "used",                                                 -- disk tile: space used instead of free
   hotkeys = { rec = "ctrl+shift+5", ["app.teams"] = false },          -- reassign or switch off any shortcut
 }
@@ -230,6 +232,7 @@ vpn.lua             VPN clients: macOS services, FortiClient, Tailscale, Tunnelb
 layouts.lua/.html   Panestia: window layouts
 projects.lua/.html  Repostia: project opener (+ bin/projects-scan.py)
 tools.lua           Hopstia app keys, Lexstia OCR, Twistia transforms, Snipstia snippets, Jira
+download.lua        Vidstia: video and sound downloads with yt-dlp
 bin/                small helpers (OCR via JavaScript for Automation, transforms, setup.py for agents)
 scripts/            maintenance (README screenshots and hero image, demo data only, Claude status line bridge)
 scripts/preview/    browser preview of every panel with demo data (no Mac needed)

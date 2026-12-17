@@ -19,6 +19,8 @@ local C = {
   screenshotDir = HOME .. "/Documents/Screenshots",
   -- Where Clipstia's screen recordings (⌘., then V) are saved.
   recordingDir = HOME .. "/Movies/Nimbstia",
+  -- Where Vidstia (⌃⌥D) saves downloaded videos.
+  downloadDir = HOME .. "/Downloads",
   -- A recording someone forgot stops itself after this many minutes.
   recordMaxMinutes = 30,
   -- A soft sound when a recording starts and when it is saved. false = silent.
@@ -62,11 +64,12 @@ local function valid(k, v)
   elseif k == "jiraProjects" then
     if type(v) ~= "table" then return false end
     for _, key in ipairs(v) do if type(key) ~= "string" then return false end end
-  elseif k == "screenshotDir" or k == "recordingDir" then return v:match("^/.+") ~= nil
+  elseif k == "screenshotDir" or k == "recordingDir" or k == "downloadDir" then return v:match("^/.+") ~= nil
   elseif k == "recordMaxMinutes" then return v >= 1 and v < math.huge
   elseif k == "language" then return v == "tr" or v == "en"
   elseif k == "diskGauge" then return v == "free" or v == "used"
   elseif k == "updateCheck" then return type(v) == "boolean"
+  elseif k == "ytDlpPath" then return type(v) == "string" and v:match("^/.+") ~= nil
   end
   return true
 end
