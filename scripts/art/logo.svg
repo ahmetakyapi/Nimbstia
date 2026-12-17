@@ -1,38 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 64 64">
 <defs>
-  <filter id="ink" x="-8%" y="-8%" width="116%" height="116%" color-interpolation-filters="sRGB">
-    <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="2" seed="61" result="slow"/>
-    <feDisplacementMap in="SourceGraphic" in2="slow" scale="1.5" xChannelSelector="R" yChannelSelector="G" result="w"/>
-    <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="1" seed="68" result="fine"/>
-    <feDisplacementMap in="w" in2="fine" scale="0.32" xChannelSelector="R" yChannelSelector="G"/>
-  </filter>
-  <filter id="riso" x="-8%" y="-8%" width="116%" height="116%" color-interpolation-filters="sRGB">
-    <feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="2" seed="64" result="slow"/>
-    <feDisplacementMap in="SourceGraphic" in2="slow" scale="1.1" xChannelSelector="R" yChannelSelector="G" result="w"/>
-    <feTurbulence type="fractalNoise" baseFrequency="2.2" numOctaves="1" seed="72" result="dots"/>
-    <feColorMatrix in="dots" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -16 11.6" result="holes"/>
-    <feComposite in="w" in2="holes" operator="in"/>
-  </filter>
-  <filter id="paper" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
-    <feTurbulence type="fractalNoise" baseFrequency="2.4" numOctaves="2" seed="66" result="n"/>
-    <feColorMatrix in="n" type="matrix" values="0 0 0 0 0.14  0 0 0 0 0.1  0 0 0 0 0.07  0 0 0 0.9 -0.5" result="specks"/>
-    <feComposite in="specks" in2="SourceGraphic" operator="in" result="g"/>
-    <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="g"/></feMerge>
-  </filter>
+  <clipPath id="t"><path d="M60.40 32.00L60.38 41.54L60.30 44.58L60.18 46.77L60.01 48.54L59.79 50.04L59.51 51.34L59.19 52.49L58.81 53.52L58.38 54.45L57.89 55.29L57.34 56.04L56.72 56.72L56.04 57.34L55.29 57.89L54.45 58.38L53.52 58.81L52.49 59.19L51.34 59.51L50.04 59.79L48.54 60.01L46.77 60.18L44.58 60.30L41.54 60.38L32.00 60.40L22.46 60.38L19.42 60.30L17.23 60.18L15.46 60.01L13.96 59.79L12.66 59.51L11.51 59.19L10.48 58.81L9.55 58.38L8.71 57.89L7.96 57.34L7.28 56.72L6.66 56.04L6.11 55.29L5.62 54.45L5.19 53.52L4.81 52.49L4.49 51.34L4.21 50.04L3.99 48.54L3.82 46.77L3.70 44.58L3.62 41.54L3.60 32.00L3.62 22.46L3.70 19.42L3.82 17.23L3.99 15.46L4.21 13.96L4.49 12.66L4.81 11.51L5.19 10.48L5.62 9.55L6.11 8.71L6.66 7.96L7.28 7.28L7.96 6.66L8.71 6.11L9.55 5.62L10.48 5.19L11.51 4.81L12.66 4.49L13.96 4.21L15.46 3.99L17.23 3.82L19.42 3.70L22.46 3.62L32.00 3.60L41.54 3.62L44.58 3.70L46.77 3.82L48.54 3.99L50.04 4.21L51.34 4.49L52.49 4.81L53.52 5.19L54.45 5.62L55.29 6.11L56.04 6.66L56.72 7.28L57.34 7.96L57.89 8.71L58.38 9.55L58.81 10.48L59.19 11.51L59.51 12.66L59.79 13.96L60.01 15.46L60.18 17.23L60.30 19.42L60.38 22.46Z"/></clipPath>
+  <linearGradient id="bg" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#26262d"/><stop offset="1" stop-color="#0b0b0e"/></linearGradient>
+  <radialGradient id="glowA" cx=".18" cy=".02" r=".9"><stop offset="0" stop-color="#2f5ee8" stop-opacity=".62"/><stop offset=".6" stop-color="#2f5ee8" stop-opacity="0"/></radialGradient>
+  <radialGradient id="glowB" cx=".95" cy="1" r=".7"><stop offset="0" stop-color="#9fbbff" stop-opacity=".22"/><stop offset="1" stop-color="#9fbbff" stop-opacity="0"/></radialGradient>
+  <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".34"/><stop offset=".35" stop-color="#fff" stop-opacity=".07"/><stop offset="1" stop-color="#fff" stop-opacity=".04"/></linearGradient>
+  
+  <linearGradient id="stem" gradientUnits="userSpaceOnUse" x1="0" y1="15" x2="0" y2="49"><stop offset="0" stop-color="#e4ebff"/><stop offset=".5" stop-color="#a9c2ff"/><stop offset="1" stop-color="#7697ff"/></linearGradient>
+  <linearGradient id="diag" gradientUnits="userSpaceOnUse" x1="21" y1="18" x2="43" y2="46"><stop offset="0" stop-color="#3a63e6"/><stop offset="1" stop-color="#2042b8"/></linearGradient>
+  <filter id="nshadow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur in="SourceAlpha" stdDeviation="1.6"/><feOffset dy="2" result="b"/>
+    <feFlood flood-color="#020611" flood-opacity=".55"/><feComposite in2="b" operator="in" result="s"/><feMerge><feMergeNode in="s"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
 </defs>
-<mask id="dry" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64">
-  <rect width="64" height="64" fill="#fff"/>
-  <filter id="streak" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.9 0.06" numOctaves="2" seed="4"/>
-    <feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 26 -19.6"/></filter>
-  <rect width="64" height="64" fill="#000" filter="url(#streak)" transform="rotate(-30 32 32)"/>
-</mask>
-<clipPath id="t"><path d="M18.4 3.6h27.2c9.4 0 14.8 5.4 14.8 14.8v27.2c0 9.4-5.4 14.8-14.8 14.8H18.4C9 60.4 3.6 55 3.6 45.6V18.4C3.6 9 9 3.6 18.4 3.6Z"/></clipPath>
 <g clip-path="url(#t)">
-  <g filter="url(#paper)"><rect width="64" height="64" fill="#fbf3e4"/>
-    <path d="M-6 66C10 50 30 52 70 38V72H-6Z" fill="#7fd3c6" opacity=".42" filter="url(#riso)"/>
-    <circle cx="48.5" cy="15.5" r="6.2" fill="#f4bd3c" opacity=".9" filter="url(#riso)"/>
-  </g>
-  <g filter="url(#riso)"><path d="M19.4 47.2c-.2-9.8-.4-19.6.3-29.2.1-1.4 1.3-1.8 2.1-.7l20.1 28.1c.9 1.2 2 .8 2-.7.4-9.4.4-18.8-.2-28.2" fill="none" stroke="#16a596" stroke-width="6.2" stroke-linecap="round" stroke-linejoin="round" transform="translate(2.1 2.3)"/></g><g filter="url(#ink)"><path d="M19.4 47.2c-.2-9.8-.4-19.6.3-29.2.1-1.4 1.3-1.8 2.1-.7l20.1 28.1c.9 1.2 2 .8 2-.7.4-9.4.4-18.8-.2-28.2" fill="none" stroke="#241c17" stroke-width="6.2" stroke-linecap="round" stroke-linejoin="round" mask="url(#dry)"/></g>
+  <rect width="64" height="64" fill="url(#bg)"/><rect width="64" height="64" fill="url(#glowA)"/><rect width="64" height="64" fill="url(#glowB)"/>
+  <g filter="url(#nshadow)"><path d="M21 18.4L43 45.6" fill="none" stroke="url(#diag)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M21 45.6V18.4" fill="none" stroke="url(#stem)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M43 45.6V18.4" fill="none" stroke="url(#stem)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></g><path d="M18.9 20v24M40.9 20v24" stroke="#fff" stroke-opacity=".55" stroke-width=".9" stroke-linecap="round"/>
+  <path d="M60.40 32.00L60.38 41.54L60.30 44.58L60.18 46.77L60.01 48.54L59.79 50.04L59.51 51.34L59.19 52.49L58.81 53.52L58.38 54.45L57.89 55.29L57.34 56.04L56.72 56.72L56.04 57.34L55.29 57.89L54.45 58.38L53.52 58.81L52.49 59.19L51.34 59.51L50.04 59.79L48.54 60.01L46.77 60.18L44.58 60.30L41.54 60.38L32.00 60.40L22.46 60.38L19.42 60.30L17.23 60.18L15.46 60.01L13.96 59.79L12.66 59.51L11.51 59.19L10.48 58.81L9.55 58.38L8.71 57.89L7.96 57.34L7.28 56.72L6.66 56.04L6.11 55.29L5.62 54.45L5.19 53.52L4.81 52.49L4.49 51.34L4.21 50.04L3.99 48.54L3.82 46.77L3.70 44.58L3.62 41.54L3.60 32.00L3.62 22.46L3.70 19.42L3.82 17.23L3.99 15.46L4.21 13.96L4.49 12.66L4.81 11.51L5.19 10.48L5.62 9.55L6.11 8.71L6.66 7.96L7.28 7.28L7.96 6.66L8.71 6.11L9.55 5.62L10.48 5.19L11.51 4.81L12.66 4.49L13.96 4.21L15.46 3.99L17.23 3.82L19.42 3.70L22.46 3.62L32.00 3.60L41.54 3.62L44.58 3.70L46.77 3.82L48.54 3.99L50.04 4.21L51.34 4.49L52.49 4.81L53.52 5.19L54.45 5.62L55.29 6.11L56.04 6.66L56.72 7.28L57.34 7.96L57.89 8.71L58.38 9.55L58.81 10.48L59.19 11.51L59.51 12.66L59.79 13.96L60.01 15.46L60.18 17.23L60.30 19.42L60.38 22.46Z" fill="none" stroke="url(#rim)" stroke-width="1.3"/>
 </g>
-<path d="M18.4 3.6h27.2c9.4 0 14.8 5.4 14.8 14.8v27.2c0 9.4-5.4 14.8-14.8 14.8H18.4C9 60.4 3.6 55 3.6 45.6V18.4C3.6 9 9 3.6 18.4 3.6Z" fill="none" stroke="#241c17" stroke-opacity=".18" stroke-width=".5"/>
 </svg>

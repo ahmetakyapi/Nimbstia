@@ -9,7 +9,9 @@
 --   * 4 fragments at a time (-N 4) and 10 retries per fragment: faster, and a dropped connection resumes.
 --   * Trim before download (from / to), subtitles (Turkish and English) embedded in the file, whole playlists
 --     into their own folder, sound only as M4A.
---   * Two downloads run at once, the rest queue. Cancel removes the partial files.
+--   * Two downloads run at once, the rest queue. Partial files live in a cache folder, never in Downloads,
+--     and are removed on cancel or failure. Sound-only downloads are made there too and moved in when done,
+--     so they never touch a video of the same name that is already in Downloads.
 --   * yt-dlp finds ffmpeg and Deno (YouTube's JavaScript challenges) even though Hammerspoon's PATH has no
 --     Homebrew directory. A site that changed its page ("Unable to extract"…) gets one automatic
 --     `brew upgrade yt-dlp` and a retry. A page that wants a signed-in user can be retried with the
@@ -46,6 +48,18 @@ function M.ytdlp()
 end
 function M.ffmpeg() return brewTool("ffmpeg") end
 function M.dir() return cfg().downloadDir or (HOME .. "/Downloads") end
+M.CACHE = HOME .. "/Library/Caches/Nimbstia/downloads"
+local function sh(s) return "'" .. tostring(s):gsub("'", "'\\''") .. "'" end
+
+-- yt-dlp's error line, shortened for a person: no "[extractor] id:" prefix, no "(caused by …)" tail.
+function M.tidy(text)
+  local s = tostring(text or ""):gsub("^ERROR:%s*", "")
+  s = s:gsub("^%[[%w:_%-]+%]%s*[^:%s]+:%s*", ""):gsub("%s*%(caused by .*$", ""):gsub("%s*;%s*please report this issue.*$", "")
+  if s:match("HTTP Error 404") then return T("Sayfa ya da video bulunamadı (404)", "Page or video not found (404)") end
+  if s:match("^Unsupported URL") then return T("Bu sayfada indirilebilir video yok", "No downloadable video on this page") end
+  if #s > 160 then s = s:sub(1, 157) .. "…" end
+  return s
+end
 
 function M.isUrl(s) return type(s) == "string" and #s < 4096 and s:match("^https?://[%w%-%._~:/%?#%[%]@!%$&'%(%)%*%+,;=%%]+$") ~= nil end
 
@@ -110,8 +124,8 @@ function M.info(url, cb)
   local args = { "-J", "--no-warnings", "--flat-playlist", "--no-playlist", "--socket-timeout", "15", "--", url }
   local t = newTask(bin, args, function(code, out, err)
     if code ~= 0 then
-      local msg = (err or ""):match("ERROR:%s*([^\n]+)") or T("Bu sayfada video bulunamadı", "No video found on this page")
-      return cb(nil, msg)
+      local msg = (err or ""):match("ERROR:%s*([^\n]+)") or (out or ""):match("ERROR:%s*([^\n]+)")
+      return cb(nil, msg and M.tidy(msg) or T("Bu sayfada video bulunamadı", "No video found on this page"))
     end
     local ok, d = pcall(hs.json.decode, out or "")
     if not ok or type(d) ~= "table" then return cb(nil, T("yt-dlp yanıtı okunamadı", "Could not read yt-dlp's answer")) end
@@ -190,6 +204,14 @@ local function clock(s)
   return string.format("%d:%02d:%02d", s // 3600, s // 60 % 60, s % 60)
 end
 
+local function stamp(s)
+  s = tonumber(s)
+  if not s then return nil end
+  s = math.max(0, math.floor(s))
+  if s >= 3600 then return string.format("%dh%02dm%02ds", s // 3600, s // 60 % 60, s % 60) end
+  return string.format("%dm%02ds", s // 60, s % 60)
+end
+
 local function args(job)
   local ff = M.ffmpeg()
   local a = { "--newline", "--progress", "--no-colors", "--no-mtime", "--no-simulate", "--no-warnings",
@@ -198,12 +220,17 @@ local function args(job)
     "download:NIMBP|%(progress.downloaded_bytes)s|%(progress.total_bytes)s|%(progress.total_bytes_estimate)s|%(progress.speed)s|%(progress.eta)s|%(info.playlist_index)s|%(info.n_entries)s",
     "--print", "before_dl:NIMBT|%(id)s|%(title)s",
     "--print", "after_move:NIMBF|%(filepath)s",
-    "-P", job.dir }
+    "-P", job.audio and job.stage or job.dir, "-P", "temp:" .. job.stage .. "/parts" }
   local function add(...) for _, x in ipairs({ ... }) do a[#a + 1] = x end end
   if job.playlist then
     add("--yes-playlist", "-o", "%(playlist_title,playlist_id).80B/%(playlist_index)03d %(title).100B [%(id)s].%(ext)s")
   else
-    add("--no-playlist", "-o", "%(title).120B [%(id)s].%(ext)s")
+    -- a trimmed part gets its range in the name, so it never collides with (or is mistaken for) the whole video
+    local cut = ""
+    if ff and (job.from or job.to) then
+      cut = " (" .. (stamp(job.from) or "0m00s") .. "-" .. (stamp(job.to) or T("son", "end")) .. ")"
+    end
+    add("--no-playlist", "-o", "%(title).120B [%(id)s]" .. cut .. ".%(ext)s")
   end
   if ff then add("--ffmpeg-location", ff) end
   if job.audio then
@@ -268,9 +295,38 @@ local function upgradeThenRetry(job)
   return true
 end
 
+-- A free name in dir for file (adds " (2)", " (3)"… before the extension).
+local function freeName(dir, file)
+  local base, ext = file:match("^(.*)(%.[^.]+)$")
+  if not base then base, ext = file, "" end
+  local cand, n = dir .. "/" .. file, 1
+  while exists(cand) do n = n + 1; cand = dir .. "/" .. base .. " (" .. n .. ")" .. ext end
+  return cand
+end
+-- Sound-only files are made in the job's stage folder; move them into the download folder.
+local function moveStaged(job)
+  if not job.audio then return end
+  for i, f in ipairs(job.files) do
+    local rel = f:sub(1, #job.stage + 1) == job.stage .. "/" and f:sub(#job.stage + 2)
+    if rel then
+      local sub, name = rel:match("^(.*)/([^/]+)$")
+      local dir = sub and (job.dir .. "/" .. sub) or job.dir
+      name = name or rel
+      if sub then hs.fs.mkdir(dir) end
+      local dst = freeName(dir, name)
+      if os.rename(f, dst) or os.execute("/bin/mv -f " .. sh(f) .. " " .. sh(dst)) then
+        job.files[i] = dst
+        if sub then job.subdir = dir end
+      end
+    end
+  end
+end
+
 local function finish(job, code)
   running = math.max(0, running - 1)
   job.task = nil
+  if code == 0 and job.state ~= "canceled" then moveStaged(job) end
+  os.execute("/bin/rm -rf " .. sh(job.stage))
   if job.state == "canceled" then
     removePartials(job)
   elseif code == 0 and #job.files > 0 then
@@ -278,15 +334,16 @@ local function finish(job, code)
     job.p = job.p or {}
     job.p.percent = 100
   else
-    job.error = job.error or T("İndirilemedi", "Download failed")
-    job.hint = M.classify(job.error)
+    job.raw = job.error
+    job.hint = M.classify(job.raw)
+    job.error = job.raw and M.tidy(job.raw) or T("İndirilemedi", "Download failed")
     removePartials(job)
     if job.hint == "update" and not job.upgraded then
       job.upgraded = true
       if upgradeThenRetry(job) then return end
     end
     job.state = "failed"
-    print("download: " .. tostring(job.error))
+    print("download: " .. tostring(job.raw or job.error))
   end
   job.ended = os.time()
   changed(job)
@@ -310,6 +367,7 @@ local function run(job)
       if not job.playlist or not job.title then job.title = r.title end
       job.current = r.title
     elseif r.kind == "file" then
+      for _, f in ipairs(job.files) do if f == r.path then return end end -- the same line can arrive twice
       job.files[#job.files + 1] = r.path
       local sub = r.path:match("^(.*)/[^/]+$")
       if sub ~= job.dir then job.subdir = sub end
@@ -362,6 +420,7 @@ function M.start(opts)
     height = tonumber(opts.height), audio = opts.audio == true, subs = opts.subs == true,
     from = tonumber(opts.from), to = tonumber(opts.to), playlist = opts.playlist == true, anyCodec = opts.anyCodec == true,
     cookies = opts.cookies, bin = bin, dir = opts.dir or M.dir(), state = "queued", files = {}, ids = {}, started = os.time() }
+  job.stage = M.CACHE .. "/" .. job.id
   hs.fs.mkdir(job.dir)
   table.insert(M.jobs, 1, job)
   for i = #M.jobs, 1, -1 do -- keep at most 30 rows; finished ones go first

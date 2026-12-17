@@ -52,7 +52,7 @@ assert(got.heights[2].h264 and got.heights[2].size == 630 and got.audioSize == 3
 assert(got.subs[1] == "tr" and got.subs[2] == "en" and #got.subs == 2)
 D.info("https://example.com/nothing", function(i, e) got = i or e end)
 tasks[2]:finish(1, "", "ERROR: Unsupported URL: https://example.com/nothing\n")
-assert(got:find("Unsupported URL", 1, true))
+assert(got == "Bu sayfada indirilebilir video yok")
 
 -- lines
 local p = D.parse("NIMBP|524288|1048576|NA|2097152|3|2|12")
@@ -62,12 +62,20 @@ assert(D.parse("NIMBT|abc|A | B").title == "A | B" and D.parse("NIMBF|/x/y z.mp4
 assert(D.parse("[Merger] Merging formats into \"x.mp4\"").kind == "post")
 assert(D.classify("ERROR: [youtube] x: Sign in to confirm you're not a bot") == "cookies")
 assert(D.classify("ERROR: Unable to extract uploader id") == "update" and D.classify("Unsupported URL: x") == "unsupported")
+assert(D.tidy("ERROR: [generic] nope: Unable to download webpage: HTTP Error 404: Not Found (caused by <HTTPError 404>)") == "Sayfa ya da video bulunamadı (404)")
+assert(D.tidy("[youtube] abc: Sign in to confirm you're not a bot (caused by x)") == "Sign in to confirm you're not a bot")
 
 -- 1080p, subtitles, a trimmed part: H.264 first, merged MP4, 4 fragments at a time
 local j1 = D.start({ url = "https://www.youtube.com/watch?v=abc", height = 1080, subs = true, from = 80, to = 125 })
 local t1 = tasks[3]
 assert(j1.state == "running" and has(t1, "-S", "res:1080,vcodec:h264,acodec:aac", "--merge-output-format", "mp4", "-N", "4"))
 assert(has(t1, "--embed-subs", "--sub-langs", "tr,en", "--download-sections", "*0:01:20-0:02:05", "--force-keyframes-at-cuts", "--no-playlist"))
+-- the trimmed part is named by its range (never mistaken for the whole video); partial files stay in the cache
+assert(has(t1, "%(title).120B [%(id)s] (1m20s-2m05s).%(ext)s", "temp:" .. j1.stage .. "/parts", "-P", D.dir()))
+assert(j1.stage:find("/Library/Caches/Nimbstia/downloads/", 1, true))
+-- the same file line twice counts once
+t1.stream(t1, "NIMBF|/d/a.mp4\nNIMBF|/d/a.mp4\n", "")
+assert(#j1.files == 1)
 assert(has(t1, "--ffmpeg-location", "/opt/homebrew/bin/ffmpeg") and t1.args[#t1.args - 1] == "--")
 -- sound only, and a playlist: the third waits (two at a time)
 local j2 = D.start({ url = "https://example.com/song", audio = true })

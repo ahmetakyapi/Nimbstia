@@ -101,25 +101,27 @@ A serene and expensive abstract sculpture, very fine undulating warm terracotta 
 
 A single lustrous espresso cup, handmade rich amber and flame-orange glazed stoneware with hot coffee in it, seen a little from above in three-quarter view, delicate curved wisps of steam rising. Cup is on the RIGHT side of the composition centered at 78% across the frame. Cup height 56% of frame. Quiet smooth transitions, art directed still life with cinematic side light, deep midnight indigo negative space on the empty left 55% of the photo. Glowing late afternoon patches of amber sunlight and shadows fall across a dark walnut wood table on the right. Peace and focus. No lettering, text or logo, no beans or additional props.
 
-## Simgeler ve Logo: Elle Çizim
+## Simgeler ve Logo
 
 Beş araç simgesi, Nimbstia logosu (Dock, panel ve bağımsız N), menü çubuğu şablonu ve dört hızlı işlem
-görseli artık bir model tarafından üretilmiyor. Hepsi [`scripts/art/ink.js`](../../scripts/art/ink.js) içinde
-SVG yolları olarak elle çizildi ve iki renkli bir risograf baskısı gibi basılıyor:
+görseli bir model tarafından üretilmiyor. Hepsi [`scripts/art/icons.js`](../../scripts/art/icons.js) içinde
+SVG geometrisi olarak çizildi ve tek bir malzemeyi paylaşıyor:
 
-- **Mürekkep:** sıcak siyah (`#241c17`), yuvarlak uçlu kalem çizgisi; iki katmanlı bir yer değiştirme
-  filtresi elin hafif titremesini ve kâğıttaki kalem pürüzünü verir.
-- **Baskı kayması:** dolgular çizginin biraz yanına basılır, gölge ikinci bir mürekkeple aşağı sağa kayar.
-  Dolgularda baskı boşlukları, karolarda kâğıt grenı vardır.
-- **Renkler:** her araç tanınan rengini korur (Pastia mavi, Clipstia yeşil, Panestia mor, Repostia
-  turuncu, Lexstia camgöbeği); ortak sarı `#f4bd3c`, kâğıt `#fbf3e4`.
-- **Logo:** tek fırça darbesiyle çizilmiş bir N, altında kaymış camgöbeği baskı ve kuru fırça izleri.
-- **Hızlı işlemler:** karosuz nesneler; koyu zeminde de okunsunlar diye kesilmiş kâğıt kenarı vardır.
+- **Karo:** gerçek bir süperelips (macOS simgelerinin sürekli köşesi). Zemin, aracın renginde iki duraklı
+  derin bir geçiş; sol üstten yumuşak bir ışık, altta koyulaşan bir taban ve ince, aydınlık bir kenar.
+- **Nesne:** buzlu cam paneller ve üzerinde, aracın renginde yumuşak bir gölge bırakan tek bir inci beyazı
+  parça. Kalın kontur yok; derinliği ışık ve katmanlar verir.
+- **Renkler:** Lena portalı ailesinden mücevher tonları; her araç tanınan rengini korur (Pastia mavi,
+  Clipstia yeşil, Panestia mor, Repostia turuncu, Lexstia camgöbeği).
+- **Logo:** grafit bir karo üstünde iki kez katlanmış bir şerit N. Köşegen arkada ve koyu kobalt, iki gövde
+  önde ve yukarıdan aydınlanmış.
+- **Performans:** yalnızca renk geçişleri ve dosya başına tek bir küçük bulanıklık. WebKit bunları ucuza
+  çizer ve 16 pikselden 1024 piksele kadar keskin kalırlar.
 
-Değiştirmek için yolları düzenle ve yeniden üret (PNG'ler için önceden kurulu Playwright yeterli):
+Değiştirmek için geometriyi düzenle ve yeniden üret (PNG'ler için önceden kurulu Playwright yeterli):
 
 ```sh
-node scripts/art/ink.js --sheet /tmp/nimbstia-icons.png
+node scripts/art/icons.js --sheet /tmp/nimbstia-icons.png
 ```
 
 Panoramalar, kart fotoğrafları, ekran koruyucu sahneleri ve README kapakları hâlâ aşağıdaki istemlerle

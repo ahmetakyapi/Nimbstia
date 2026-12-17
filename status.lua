@@ -335,6 +335,9 @@ local function publishCheck(result, manual)
   local vpn, note
   if hostOnly then vpn = false
   else vpn, note = Vpn.link(result.status, result.iface, result.service ~= nil) end
+  -- No route answer, but the host itself answered over TCP while the service says Connected: the tunnel
+  -- works (split-tunnel clients such as FortiClient often leave `route get` without an interface).
+  if note == "Rota Belirsiz" and result.dev then note = nil end
   local prevVpn, prevDev = state.vpn, state.dev
   local now = hs.timer.secondsSinceEpoch()
   if prevVpn == true and vpn == false then
