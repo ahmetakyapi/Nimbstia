@@ -717,6 +717,12 @@ footer span em{margin-left:6px}
   .app .wt-n b{font-size:22px}
 }
 @media(max-width:960px){.app #gh.today{overflow-x:auto}.app #gh.today:has(.gpop){overflow:visible}.app .bar{flex-wrap:nowrap;gap:7px}.app .bar .f,.app .bar .t{padding-inline:8px}.app .bar #kinds{overflow-x:auto;scrollbar-width:none}}
+/* ---------------------------------------------------------------- Daylight round (light theme)
+   The today strip is a plain white card with slate hairlines; dark keeps its tinted glass. */
+:root{--gh-bg:var(--card)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--gh-bg:linear-gradient(114deg,color-mix(in srgb,var(--identity) 11%,var(--card)),var(--card) 35%,color-mix(in srgb,var(--accent) 7%,var(--card)));}}
+:root[data-theme="dark"]{--gh-bg:linear-gradient(114deg,color-mix(in srgb,var(--identity) 11%,var(--card)),var(--card) 35%,color-mix(in srgb,var(--accent) 7%,var(--card)));}
+.app #gh.today{background:var(--gh-bg)}
 </style>
 </head>
 <body>
