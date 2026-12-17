@@ -8,6 +8,8 @@
 -- API for rec.lua: M.openVideos(path?), M.videoInfo(path, cb({ poster, dur, w, h, size })).
 local Keep = require("keep")
 local Media = require("media")
+local okDL, DL = pcall(require, "download") -- video downloads (download.lua): İndir on a copied link
+if not okDL then print("download.lua: " .. tostring(DL)); DL = nil end
 local M = {}
 
 local HOME = os.getenv("HOME")
@@ -290,6 +292,18 @@ local function sidecarOf(path)
   return dir and (dir .. "/." .. (name:gsub("%.[^.]+$", "")) .. ".nimbstia.json") or nil
 end
 
+-- Videos Pastia downloaded live wherever downloadDir points (~/Downloads by default); their paths are kept
+-- so Videolar lists them next to the recordings without scanning the whole Downloads folder.
+local K_DOWNLOADS = "clip.downloads.v1"
+local downloaded = hs.settings.get(K_DOWNLOADS)
+if type(downloaded) ~= "table" then downloaded = {} end
+local function trackDownload(path, old)
+  for i = #downloaded, 1, -1 do if downloaded[i] == path or downloaded[i] == old then table.remove(downloaded, i) end end
+  if path then table.insert(downloaded, 1, path) end
+  while #downloaded > 300 do table.remove(downloaded) end
+  hs.settings.set(K_DOWNLOADS, downloaded)
+end
+
 local function scanVideos()
   local list = {}
   local ok, iter, dirObj = pcall(hs.fs.dir, M.recDir)
@@ -303,6 +317,17 @@ local function scanVideos()
           table.insert(list, { id = "vid:" .. f, path = p, name = f, ext = ext:lower(), t = a.modification, size = a.size, key = videoKey(p) })
         end
       end
+    end
+  end
+  local seen = {}
+  for _, v in ipairs(list) do seen[v.path] = true end
+  for _, p in ipairs(downloaded) do
+    local name = p:match("[^/]+$")
+    local ext = name and name:match("%.(%w+)$")
+    local a = not seen[p] and ext and VIDEO_EXT[ext:lower()] and hs.fs.attributes(p)
+    if a and a.mode == "file" and a.size > 0 then
+      seen[p] = true
+      table.insert(list, { id = "vid:" .. name, path = p, name = name, ext = ext:lower(), t = a.modification, size = a.size, key = videoKey(p), dl = true })
     end
   end
   table.sort(list, function(a, b) if a.t ~= b.t then return a.t > b.t end return a.name < b.name end)
@@ -417,7 +442,7 @@ local function buildVideos()
   for _, v in ipairs(videos) do
     local m = v.key and vmeta[v.key] or {}
     if v.mask == nil then v.mask = maskOf(v.path) or false end
-    table.insert(out, { id = v.id, name = v.name, ext = v.ext, t = v.t, size = v.size, dir = shortDir(v.path),
+    table.insert(out, { id = v.id, name = v.name, ext = v.ext, t = v.t, size = v.size, dir = shortDir(v.path), dl = v.dl or nil,
       dur = m.dur, w = m.w, h = m.h, mask = v.mask or nil, frames = m.frames })
   end
   return out
@@ -587,6 +612,7 @@ end
 
 local function pushItems(andOpen, selectId)
   local json = hs.json.encode({ items = buildItems(), videos = buildVideos(), recDir = shortDir(M.recDir .. "/x"), now = os.time(),
+    downloads = M.downloadState and M.downloadState() or nil,
     select = selectId, apps = sourceIcons(), gif = tool("ffmpeg") ~= nil })
   panel:js((andOpen and "Clip.open(" or "Clip.setItems(") .. json .. ")")
   pushThumbs()
@@ -693,11 +719,12 @@ local function videoAction(p, msg)
     name = name:gsub("%." .. v.ext .. "$", "")
     if name == "" then p:js("Clip.toast('Ad boş olamaz')"); return end
     if #name > 160 then name = name:sub(1, 160) end
-    local dest = M.recDir .. "/" .. name .. "." .. v.ext
+    local dest = (v.path:match("^(.*)/[^/]+$") or M.recDir) .. "/" .. name .. "." .. v.ext
     if dest == v.path then return end
     if hs.fs.attributes(dest) then p:js("Clip.toast('Bu adda bir video var')"); return end
     local oldSide = sidecarOf(v.path)
     if not os.rename(v.path, dest) then p:js("Clip.toast('Yeniden adlandırılamadı')"); return end
+    if v.dl then trackDownload(dest, v.path) end
     if oldSide and hs.fs.attributes(oldSide) then os.rename(oldSide, sidecarOf(dest)) end
     scanVideos(); pushItems(false, "vid:" .. name .. "." .. v.ext)
     p:js("Clip.toast('Yeniden adlandırıldı')")
@@ -712,8 +739,11 @@ local function videoAction(p, msg)
   end
 end
 
+local downloadAction -- below: the İndir sheet and the download list
+
 local function handle(p, msg)
   local a, id = msg.action, msg.id
+  if type(a) == "string" and a:sub(1, 2) == "dl" then return downloadAction(p, msg) end
   if a == "videoRange" and type(msg.ids) == "table" then
     requested = {}
     if p.visible then
@@ -791,6 +821,7 @@ local function handle(p, msg)
   end
 end
 
+local pendingSheet = nil -- ⌃⌥D: open the İndir sheet once the panel is up
 local pendingVideo = nil -- Videolar'da Aç: the view (and the file) to show once the panel is up
 panel = Panel.new({
   name = "clip", html = HTML_FILE, w = W, h = H,
@@ -799,6 +830,7 @@ panel = Panel.new({
   onMessage = handle,
   onShow = function()
     scanShots(); scanVideos(); pushItems(true)
+    if pendingSheet then local f = pendingSheet; pendingSheet = nil; f() end
     if pendingVideo then
       local pv = pendingVideo
       pendingVideo = nil
@@ -822,6 +854,8 @@ end
 -- Unassigned shortcut in the registry: open Pastia straight on Videolar.
 if Keys and Keys.define then
   Keep.after(0, function()
+    Keys.define({ id = "download", group = "Araçlar", label = "Pastia · Tarayıcıdaki Videoyu İndir", default = "ctrl+alt+d",
+      hidden = DL == nil, fn = function() M.downloadFront() end })
     Keys.define({ id = "videos", group = "Araçlar", label = "Pastia · Videolar (Ekran Kayıtları)", default = false, fn = function()
       if panel.visible then panel:hide(true) else M.openVideos() end
     end })
@@ -851,6 +885,150 @@ local function addEntry(e)
   trim()
   save()
   if panel.visible then pushItems(false) end
+end
+
+-- ---------------------------------------------------------------- video downloads (download.lua)
+-- A copied link's preview has İndir: the page asks for the video's details (dlInfo), shows the quality
+-- sheet and starts the download (dlStart). Progress streams back as Clip.downloads(list); finished files are
+-- listed in Videolar. ⌃⌥D does the same for the tab in front.
+
+-- yt-dlp's name for the browser a link came from, for "Tarayıcı oturumuyla dene" (its cookies).
+local COOKIE_BROWSER = {
+  ["com.apple.Safari"] = "safari", ["com.google.Chrome"] = "chrome", ["com.brave.Browser"] = "brave",
+  ["com.microsoft.edgemac"] = "edge", ["org.mozilla.firefox"] = "firefox", ["com.vivaldi.Vivaldi"] = "vivaldi",
+  ["com.operasoftware.Opera"] = "opera", ["org.chromium.Chromium"] = "chromium",
+}
+local BROWSER_NAME = { safari = "Safari", chrome = "Chrome", brave = "Brave", edge = "Edge", firefox = "Firefox",
+  vivaldi = "Vivaldi", opera = "Opera", chromium = "Chromium" }
+-- AppleScript that returns the front tab's address (Automation permission is asked once per browser).
+local TAB_SCRIPT = {
+  ["com.apple.Safari"] = 'tell application id "com.apple.Safari" to return URL of front document',
+}
+for _, bid in ipairs({ "com.google.Chrome", "com.brave.Browser", "com.microsoft.edgemac", "company.thebrowser.Browser",
+    "com.vivaldi.Vivaldi", "com.operasoftware.Opera", "org.chromium.Chromium" }) do
+  TAB_SCRIPT[bid] = 'tell application id "' .. bid .. '" to return URL of active tab of front window'
+end
+
+local function jobView(j)
+  local p = j.p or {}
+  return { id = j.id, title = j.current or j.title, thumb = j.thumb, state = j.state, url = j.url,
+    percent = p.percent, speed = p.speed, eta = p.eta, total = p.total, index = p.index, count = p.count,
+    part = j.part, post = j.post or nil, note = j.note, error = j.error, hint = j.hint, audio = j.audio or nil,
+    height = j.height, files = #j.files, browser = j.browser, cookies = j.cookies,
+    name = j.files[1] and j.files[1]:match("[^/]+$") or nil }
+end
+function M.downloadState()
+  if not DL then return nil end
+  local out = {}
+  for _, j in ipairs(DL.jobs) do out[#out + 1] = jobView(j) end
+  return { jobs = out, ready = DL.ytdlp() ~= nil, ffmpeg = DL.ffmpeg() ~= nil, dir = shortDir(DL.dir() .. "/x") }
+end
+
+local dlPushTimer
+local function pushDownloads()
+  if dlPushTimer then return end
+  dlPushTimer = hs.timer.doAfter(0.05, function()
+    dlPushTimer = nil
+    if panel and panel.visible then panel:js("Clip.downloads(" .. hs.json.encode(M.downloadState()) .. ")") end
+  end)
+end
+
+if DL then
+  DL.onChange = function(job)
+    if job.state == "done" and not job.announced then
+      job.announced = true
+      for _, f in ipairs(job.files) do trackDownload(f) end
+      scanVideos()
+      if panel and panel.visible then
+        pushItems(false)
+      else
+        local name = #job.files > 1 and string.format("%d video", #job.files) or (job.files[1] or ""):match("([^/]+)$") or ""
+        pcall(function()
+          hs.notify.new(function() M.openVideos(job.files[1]) end, { title = "İndirildi", informativeText = name,
+            hasActionButton = true, actionButtonTitle = "Videolar'da Aç", withdrawAfter = 10 }):send()
+        end)
+      end
+    elseif job.state == "failed" and not job.announced and not (panel and panel.visible) then
+      job.announced = true
+      hs.alert.show("İndirilemedi · ayrıntı Pastia'da", 2)
+    end
+    pushDownloads()
+  end
+end
+
+downloadAction = function(p, msg)
+  local a = msg.action
+  if not DL then p:js("Clip.toast('İndirme modülü yüklenemedi')"); return end
+  if a == "dlInstall" then p:hide(false); DL.install(); return end
+  if a == "dlInfo" then
+    local e = findEntry(msg.id)
+    local url = e and e.kind == "text" and e.text:match("^%s*(https?://%S+)%s*$")
+    if not url then return end
+    local browser = e.bid and COOKIE_BROWSER[e.bid]
+    DL.info(url, function(info, err)
+      local out = info or { error = err ~= "missing" and err or nil, missing = err == "missing" or nil }
+      out.id, out.browser, out.browserName = msg.id, browser, browser and BROWSER_NAME[browser]
+      if panel.visible then panel:js("Clip.dlInfo(" .. hs.json.encode(out) .. ")") end
+    end)
+    return
+  end
+  if a == "dlStart" then
+    local e = findEntry(msg.id)
+    local url = e and e.kind == "text" and e.text:match("^%s*(https?://%S+)%s*$")
+    if not url or type(msg.opts) ~= "table" then return end
+    local o = msg.opts
+    local job, err = DL.start({ url = url, title = type(o.title) == "string" and o.title or nil,
+      thumb = type(o.thumb) == "string" and o.thumb:match("^https://") and o.thumb or nil,
+      height = tonumber(o.height), audio = o.audio == true, subs = o.subs == true,
+      from = tonumber(o.from), to = tonumber(o.to), playlist = o.playlist == true, anyCodec = o.anyCodec == true })
+    if not job then
+      if err == "missing" then p:js("Clip.dlInfo(" .. hs.json.encode({ id = msg.id, missing = true }) .. ")")
+      else p:js("Clip.toast(" .. hs.json.encode(err or "Başlatılamadı") .. ")") end
+      return
+    end
+    job.browser = e.bid and COOKIE_BROWSER[e.bid]
+    pushDownloads()
+    return
+  end
+  if a == "dlClear" then DL.clear(); pushDownloads(); return end
+  local job = DL.find(msg.job)
+  if not job then return end
+  if a == "dlCancel" then DL.cancel(job.id)
+  elseif a == "dlRetry" then DL.retry(job.id, { cookies = msg.cookies and job.browser or nil })
+  elseif a == "dlShow" and job.files[1] then
+    if #job.files == 1 then M.openVideos(job.files[1]) else p:hide(false); hs.execute("open " .. shellQuote(job.subdir or job.dir)) end
+  elseif a == "dlReveal" and job.files[1] then p:hide(false); hs.execute("open -R " .. shellQuote(job.files[1]))
+  end
+  pushDownloads()
+end
+
+-- ⌃⌥D: the address of the browser tab in front (else a link on the clipboard) goes into Pastia's history,
+-- Pastia opens on it and shows the İndir sheet.
+function M.downloadFront()
+  local app = hs.application.frontmostApplication()
+  local bid = app and app:bundleID() or ""
+  local url
+  if TAB_SCRIPT[bid] then
+    local ok, res = hs.osascript.applescript(TAB_SCRIPT[bid])
+    if ok and type(res) == "string" and res:match("^https?://%S+$") then url = res end
+  end
+  if not url then
+    local c = hs.pasteboard.getContents()
+    url = c and c:match("^%s*(https?://%S+)%s*$")
+  end
+  if not url then
+    hs.alert.show("Video bağlantısı yok · tarayıcıda videonun sayfasını aç ya da bağlantıyı kopyala", 2.4)
+    return
+  end
+  addEntry({ kind = "text", text = url })
+  local e = history[1]
+  if COOKIE_BROWSER[bid] then e.bid = bid end
+  local function sheet() panel:js("Clip.dlOpen(" .. hs.json.encode({ id = e.id }) .. ")") end
+  if panel.visible then pushItems(false, e.id); sheet()
+  else
+    pendingSheet = sheet
+    panel:show()
+  end
 end
 
 local function captureImage()

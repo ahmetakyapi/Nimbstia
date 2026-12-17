@@ -1,16 +1,24 @@
--- Vidstia: download a video (or only its sound) from a web page with yt-dlp.
--- ⌃⌥D video, ⌃⌥⇧D sound only (ids "vidstia" / "vidstiaAudio"; rebind in the hub).
--- The address comes from the browser in front (Safari, Chrome, Brave, Edge, Arc, Vivaldi, Opera) or,
--- when no browser is in front, from a link on the clipboard. Files go to config.downloadDir (~/Downloads).
+-- Video downloads for Pastia (clipboard.lua): a copied link's preview offers İndir. yt-dlp does the work out
+-- of process (hs.task); this module only builds its arguments and reads the lines it is asked to print.
 --
--- yt-dlp runs out of process (hs.task) and reports with --progress-template lines this module parses;
--- nothing is downloaded in Lua. With ffmpeg the best video and sound are merged into one MP4; without it
--- the best single MP4 file is taken. One download runs at a time, the rest wait in a queue. A small card
--- in the bottom-right corner shows the title, percent, speed and time left; its × cancels (the partial
--- files are removed). yt-dlp missing: one dialog offers to install it with Homebrew in Terminal.
--- API: M.start(url?, { audio = bool }), M.cancel(), M.queue, M.active, M.ytdlp(), M.parse(line) (tests)
-local Keep = require("keep")
-local M = { queue = {} }
+-- What it does beyond a plain yt-dlp call (and beyond most downloader apps):
+--   * M.info first: title, poster, length, the heights on offer with an estimated size each, subtitles,
+--     and whether the link is a playlist, so the user picks a quality before anything is fetched.
+--   * QuickTime-friendly by default: H.264 + AAC is preferred up to the chosen height (4K and 1440p only
+--     exist as VP9/AV1 on most sites and are taken as they are), merged into one MP4 with chapters and tags.
+--   * 4 fragments at a time (-N 4) and 10 retries per fragment: faster, and a dropped connection resumes.
+--   * Trim before download (from / to), subtitles (Turkish and English) embedded in the file, whole playlists
+--     into their own folder, sound only as M4A.
+--   * Two downloads run at once, the rest queue. Cancel removes the partial files.
+--   * yt-dlp finds ffmpeg and Deno (YouTube's JavaScript challenges) even though Hammerspoon's PATH has no
+--     Homebrew directory. A site that changed its page ("Unable to extract"…) gets one automatic
+--     `brew upgrade yt-dlp` and a retry. A page that wants a signed-in user can be retried with the
+--     browser's cookies, but only when the user presses that button (macOS may ask for permission).
+-- Nothing here stores credentials; cookies are read by yt-dlp for that one download and not kept.
+--
+-- API: M.ytdlp(), M.info(url, cb(info|nil, err)), M.start(opts) -> job, M.cancel(id), M.retry(id, { cookies })
+--      M.jobs (newest first), M.onChange = function(job) end, M.parse(line), M._args(job) (tests)
+local M = { jobs = {}, PARALLEL = 2 }
 
 local HOME = os.getenv("HOME")
 local function cfg()
@@ -22,61 +30,136 @@ local function T(tr, en) return EN and en or tr end
 
 local function exists(p) return p and hs.fs.attributes(p, "mode") == "file" end
 local function firstFile(list) for _, p in ipairs(list) do if exists(p) then return p end end end
+local BREW_DIRS = { "/opt/homebrew/bin", "/usr/local/bin" }
+local function brewTool(name)
+  local list = {}
+  for _, d in ipairs(BREW_DIRS) do list[#list + 1] = d .. "/" .. name end
+  list[#list + 1] = HOME .. "/.local/bin/" .. name
+  list[#list + 1] = HOME .. "/.deno/bin/" .. name
+  return firstFile(list)
+end
 
 function M.ytdlp()
   local own = cfg().ytDlpPath
   if type(own) == "string" and exists(own) then return own end
-  return firstFile({ "/opt/homebrew/bin/yt-dlp", "/usr/local/bin/yt-dlp", HOME .. "/.local/bin/yt-dlp" })
+  return brewTool("yt-dlp")
 end
-local function ffmpeg() return firstFile({ "/opt/homebrew/bin/ffmpeg", "/usr/local/bin/ffmpeg" }) end
-local function outDir() return cfg().downloadDir or (HOME .. "/Downloads") end
+function M.ffmpeg() return brewTool("ffmpeg") end
+function M.dir() return cfg().downloadDir or (HOME .. "/Downloads") end
 
-local function isUrl(s) return type(s) == "string" and s:match("^https?://[%w%-%._~:/%?#%[%]@!%$&'%(%)%*%+,;=%%]+$") ~= nil end
+function M.isUrl(s) return type(s) == "string" and #s < 4096 and s:match("^https?://[%w%-%._~:/%?#%[%]@!%$&'%(%)%*%+,;=%%]+$") ~= nil end
 
----------------------------------------------------------------------------------------------------- address
--- AppleScript that returns the address of the front tab, per browser (Automation permission on first use).
-local BROWSERS = {
-  ["com.apple.Safari"] = 'tell application id "com.apple.Safari" to return URL of front document',
-  ["com.apple.SafariTechnologyPreview"] = 'tell application id "com.apple.SafariTechnologyPreview" to return URL of front document',
-}
-for _, id in ipairs({ "com.google.Chrome", "com.google.Chrome.canary", "com.brave.Browser", "com.microsoft.edgemac",
-    "company.thebrowser.Browser", "com.vivaldi.Vivaldi", "com.operasoftware.Opera", "org.chromium.Chromium" }) do
-  BROWSERS[id] = 'tell application id "' .. id .. '" to return URL of active tab of front window'
+-- yt-dlp runs with Homebrew on PATH so it finds deno / ffprobe / AtomicParsley like it does in Terminal.
+local function env()
+  local e = {}
+  for _, k in ipairs({ "HOME", "LANG", "TMPDIR", "USER" }) do e[k] = os.getenv(k) end
+  e.PATH = table.concat(BREW_DIRS, ":") .. ":" .. HOME .. "/.deno/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+  e.PYTHONUNBUFFERED = "1"
+  return e
 end
 
-local function frontTabUrl()
-  local app = hs.application.frontmostApplication()
-  local script = app and BROWSERS[app:bundleID() or ""]
-  if not script then return nil end
-  local ok, res = hs.osascript.applescript(script)
-  if ok and isUrl(res) then return res end
+local function newTask(bin, args, done, stream)
+  local t = hs.task.new(bin, done, stream, args)
+  if t and t.setEnvironment then pcall(t.setEnvironment, t, env()) end
+  return t
 end
 
-local function clipboardUrl()
-  local s = hs.pasteboard.getContents()
-  s = s and s:match("^%s*(.-)%s*$")
-  if isUrl(s) then return s end
+---------------------------------------------------------------------------------------------------- info
+local function heightsOf(d)
+  local by, audio = {}, 0
+  for _, f in ipairs(type(d.formats) == "table" and d.formats or {}) do
+    local h = tonumber(f.height)
+    local size = tonumber(f.filesize) or tonumber(f.filesize_approx)
+    if h and h >= 144 and f.vcodec and f.vcodec ~= "none" then
+      local cur = by[h] or { height = h }
+      if size and (not cur.size or size > cur.size) then cur.size = size end
+      cur.h264 = cur.h264 or tostring(f.vcodec):match("^avc") ~= nil
+      cur.fps = math.max(cur.fps or 0, tonumber(f.fps) or 0)
+      by[h] = cur
+    elseif f.vcodec == "none" and f.acodec and f.acodec ~= "none" then
+      audio = math.max(audio, size or 0)
+    end
+  end
+  local list = {}
+  for _, v in pairs(by) do
+    if v.size and audio > 0 then v.size = v.size + audio end
+    list[#list + 1] = v
+  end
+  table.sort(list, function(a, b) return a.height > b.height end)
+  return list, audio > 0 and audio or nil
 end
 
----------------------------------------------------------------------------------------------------- yt-dlp lines
--- Lines this module asks yt-dlp to print (one per line, fields split by "|"):
---   NIMBP|downloaded|total|estimate|speed|eta   progress of the current stream (numbers or NA)
---   NIMBT|id|title                              before the download: what is being fetched
---   NIMBF|path                                  after the move: the finished file
+local function subsOf(d)
+  local langs, seen = {}, {}
+  for _, key in ipairs({ "subtitles", "automatic_captions" }) do
+    if type(d[key]) == "table" then
+      for lang in pairs(d[key]) do
+        local base = tostring(lang):match("^(%a%a)")
+        if (base == "tr" or base == "en") and not seen[base] then seen[base] = true; langs[#langs + 1] = base end
+      end
+    end
+  end
+  table.sort(langs, function(a, b) return a > b end) -- tr before en
+  return langs
+end
+
+function M.info(url, cb)
+  local bin = M.ytdlp()
+  if not bin then return cb(nil, "missing") end
+  if not M.isUrl(url) then return cb(nil, T("Bağlantı geçersiz", "Invalid link")) end
+  local args = { "-J", "--no-warnings", "--flat-playlist", "--no-playlist", "--socket-timeout", "15", "--", url }
+  local t = newTask(bin, args, function(code, out, err)
+    if code ~= 0 then
+      local msg = (err or ""):match("ERROR:%s*([^\n]+)") or T("Bu sayfada video bulunamadı", "No video found on this page")
+      return cb(nil, msg)
+    end
+    local ok, d = pcall(hs.json.decode, out or "")
+    if not ok or type(d) ~= "table" then return cb(nil, T("yt-dlp yanıtı okunamadı", "Could not read yt-dlp's answer")) end
+    local info = { url = url, title = d.title or d.id or url, uploader = d.uploader or d.channel or d.playlist_uploader,
+      site = d.extractor_key or d.webpage_url_domain, duration = tonumber(d.duration), live = d.is_live == true,
+      thumb = type(d.thumbnail) == "string" and d.thumbnail:match("^https://") and d.thumbnail or nil }
+    if d._type == "playlist" then
+      info.playlist = true
+      info.count = tonumber(d.playlist_count) or (type(d.entries) == "table" and #d.entries) or nil
+      if not info.thumb and type(d.thumbnails) == "table" and d.thumbnails[#d.thumbnails] then
+        local th = d.thumbnails[#d.thumbnails].url
+        info.thumb = type(th) == "string" and th:match("^https://") and th or nil
+      end
+    else
+      info.heights, info.audioSize = heightsOf(d)
+      info.subs = subsOf(d)
+      info.inList = url:match("[?&]list=") ~= nil
+    end
+    info.ffmpeg = M.ffmpeg() ~= nil
+    cb(info)
+  end)
+  if not t or not t:start() then return cb(nil, T("yt-dlp başlatılamadı", "yt-dlp did not start")) end
+  return t
+end
+
+---------------------------------------------------------------------------------------------------- lines
+-- Lines yt-dlp is asked to print (fields split by "|"):
+--   NIMBP|downloaded|total|estimate|speed|eta|index|count   progress of the current stream (NA when unknown)
+--   NIMBT|id|title                                            before each video's download
+--   NIMBF|path                                                after each finished file is in place
 local function num(v) return tonumber(v) end
 function M.parse(line)
   local kind, rest = line:match("^(NIMB%u)|(.*)$")
   if not kind then
     local err = line:match("^ERROR:%s*(.+)$")
     if err then return { kind = "error", text = err } end
+    if line:match("^%[Merger%]") or line:match("^%[ExtractAudio%]") or line:match("^%[FFmpeg") or line:match("^%[EmbedSubtitle") then
+      return { kind = "post" }
+    end
     return nil
   end
   local f = {}
-  for part in (rest .. "|"):gmatch("(.-)|") do table.insert(f, part) end
+  for part in (rest .. "|"):gmatch("(.-)|") do f[#f + 1] = part end
   if kind == "NIMBP" then
     local done, total = num(f[1]), num(f[2]) or num(f[3])
-    return { kind = "progress", done = done, total = total, percent = (done and total and total > 0) and math.min(100, done / total * 100) or nil,
-      speed = num(f[4]), eta = num(f[5]) }
+    return { kind = "progress", done = done, total = total,
+      percent = (done and total and total > 0) and math.min(100, done / total * 100) or nil,
+      speed = num(f[4]), eta = num(f[5]), index = num(f[6]), count = num(f[7]) }
   elseif kind == "NIMBT" then
     return { kind = "title", id = f[1], title = table.concat(f, "|", 2) }
   elseif kind == "NIMBF" then
@@ -84,140 +167,153 @@ function M.parse(line)
   end
 end
 
+-- What a yt-dlp error means for the user: "cookies" (sign-in / bot check), "update" (the site changed),
+-- "unsupported", or nil.
+function M.classify(text)
+  local s = (text or ""):lower()
+  local function has(w) return s:find(w, 1, true) ~= nil end
+  if has("sign in") or has("login") or has("log in") or has("not a bot") or (has("age") and has("restrict"))
+    or has("private video") or has("members") or has("cookies") then
+    return "cookies"
+  end
+  if has("unsupported url") then return "unsupported" end
+  if has("unable to extract") or has("nsig") or has("signature") or has("http error 403")
+    or has("please report this issue") or has("update") then
+    return "update"
+  end
+end
+
+local function clock(s)
+  s = tonumber(s)
+  if not s then return nil end
+  s = math.max(0, math.floor(s))
+  return string.format("%d:%02d:%02d", s // 3600, s // 60 % 60, s % 60)
+end
+
 local function args(job)
-  local a = { "--newline", "--progress", "--no-colors", "--no-playlist", "--no-mtime", "--no-simulate",
-    "--progress-template", "download:NIMBP|%(progress.downloaded_bytes)s|%(progress.total_bytes)s|%(progress.total_bytes_estimate)s|%(progress.speed)s|%(progress.eta)s",
+  local ff = M.ffmpeg()
+  local a = { "--newline", "--progress", "--no-colors", "--no-mtime", "--no-simulate", "--no-warnings",
+    "-N", "4", "--retries", "10", "--fragment-retries", "10", "--socket-timeout", "20",
+    "--progress-template",
+    "download:NIMBP|%(progress.downloaded_bytes)s|%(progress.total_bytes)s|%(progress.total_bytes_estimate)s|%(progress.speed)s|%(progress.eta)s|%(info.playlist_index)s|%(info.n_entries)s",
     "--print", "before_dl:NIMBT|%(id)s|%(title)s",
     "--print", "after_move:NIMBF|%(filepath)s",
-    "-P", job.dir, "-o", "%(title).120B [%(id)s].%(ext)s" }
-  local ff = ffmpeg()
-  if ff then table.insert(a, "--ffmpeg-location"); table.insert(a, ff) end
-  if job.audio then
-    if ff then for _, x in ipairs({ "-x", "--audio-format", "m4a" }) do table.insert(a, x) end
-    else for _, x in ipairs({ "-f", "ba[ext=m4a]/ba" }) do table.insert(a, x) end end
-  elseif ff then
-    for _, x in ipairs({ "-f", "bv*[ext=mp4]+ba[ext=m4a]/b[ext=mp4]/bv*+ba/b", "--merge-output-format", "mp4" }) do table.insert(a, x) end
+    "-P", job.dir }
+  local function add(...) for _, x in ipairs({ ... }) do a[#a + 1] = x end end
+  if job.playlist then
+    add("--yes-playlist", "-o", "%(playlist_title,playlist_id).80B/%(playlist_index)03d %(title).100B [%(id)s].%(ext)s")
   else
-    for _, x in ipairs({ "-f", "b[ext=mp4]/b" }) do table.insert(a, x) end
+    add("--no-playlist", "-o", "%(title).120B [%(id)s].%(ext)s")
   end
-  table.insert(a, "--")
-  table.insert(a, job.url)
+  if ff then add("--ffmpeg-location", ff) end
+  if job.audio then
+    if ff then add("-f", "ba/b", "-x", "--audio-format", "m4a", "--embed-metadata")
+    else add("-f", "ba[ext=m4a]/ba/b") end
+  else
+    local h = tonumber(job.height)
+    local sort = (h and ("res:" .. h .. ",") or "") .. "vcodec:h264,acodec:aac"
+    if job.anyCodec then sort = h and ("res:" .. h) or "res" end
+    if ff then
+      add("-S", sort, "-f", "bv*+ba/b", "--merge-output-format", "mp4", "--embed-metadata", "--embed-chapters")
+    else
+      add("-S", sort, "-f", "b[ext=mp4]/b") -- no ffmpeg: one file that already has picture and sound
+    end
+    if job.subs and ff then add("--write-subs", "--write-auto-subs", "--sub-langs", "tr,en", "--embed-subs") end
+  end
+  if ff and (job.from or job.to) then
+    add("--download-sections", "*" .. (clock(job.from) or "0:00:00") .. "-" .. (clock(job.to) or "inf"), "--force-keyframes-at-cuts")
+  end
+  if job.cookies then add("--cookies-from-browser", job.cookies) end
+  add("--", job.url)
   return a
 end
-M._args = args -- tests
+M._args = args
 
----------------------------------------------------------------------------------------------------- card
-local CARD_W, CARD_H = 340, 78
-local card
-local function fmtBytes(n)
-  if not n then return "" end
-  if n >= 1073741824 then return string.format("%.1f GB", n / 1073741824) end
-  if n >= 1048576 then return string.format("%.1f MB", n / 1048576) end
-  return string.format("%d KB", math.max(1, math.floor(n / 1024)))
-end
-local function fmtEta(s)
-  if not s then return "" end
-  s = math.floor(s)
-  if s >= 3600 then return string.format("%d:%02d:%02d", s // 3600, s // 60 % 60, s % 60) end
-  return string.format("%d:%02d", s // 60, s % 60)
-end
-local function styled(s, size, alpha, weight)
-  return hs.styledtext.new(s, { font = { name = weight or ".AppleSystemUIFont", size = size },
-    color = { white = 1, alpha = alpha }, paragraphStyle = { lineBreak = "truncateTail" } })
-end
+---------------------------------------------------------------------------------------------------- jobs
+local seq = 0
+local running = 0
+local function changed(job) if M.onChange then pcall(M.onChange, job) end end
 
-local function closeCard() if card then pcall(function() card:delete() end); card = nil end end
-
-local function paintCard(job)
-  local sf = (hs.screen.mainScreen() or hs.screen.primaryScreen()):frame()
-  local fr = { x = sf.x + sf.w - CARD_W - 16, y = sf.y + sf.h - CARD_H - 16, w = CARD_W, h = CARD_H }
-  if not card then
-    card = hs.canvas.new(fr)
-    card:level(hs.canvas.windowLevels.floating)
-    card:behavior(hs.canvas.windowBehaviors.canJoinAllSpaces + hs.canvas.windowBehaviors.stationary)
-    card[1] = { type = "rectangle", action = "fill", roundedRectRadii = { xRadius = 14, yRadius = 14 },
-      fillColor = { red = 0.09, green = 0.1, blue = 0.13, alpha = 0.92 } }
-    card[2] = { type = "text", frame = { x = 16, y = 12, w = CARD_W - 52, h = 20 } }                 -- title
-    card[3] = { type = "text", frame = { x = 16, y = 34, w = CARD_W - 32, h = 18 } }                 -- status line
-    card[4] = { type = "rectangle", action = "fill", frame = { x = 16, y = 58, w = CARD_W - 32, h = 5 },
-      roundedRectRadii = { xRadius = 2.5, yRadius = 2.5 }, fillColor = { white = 1, alpha = 0.14 } }
-    card[5] = { type = "rectangle", action = "fill", frame = { x = 16, y = 58, w = 0, h = 5 },
-      roundedRectRadii = { xRadius = 2.5, yRadius = 2.5 }, fillColor = { red = 0.22, green = 0.74, blue = 0.97, alpha = 1 } }
-    card[6] = { type = "text", text = styled("✕", 13, 0.6), frame = { x = CARD_W - 32, y = 11, w = 20, h = 20 },
-      trackMouseUp = true, id = "x" }
-    card:mouseCallback(function(_, ev, id) if ev == "mouseUp" and id == "x" then M.cancel() end end)
-    card:show()
-  else
-    card:frame(fr)
-  end
-  local p = job.p or {}
-  local head = job.title or T("Bağlantı açılıyor…", "Opening link…")
-  card[2].text = styled((job.audio and "♪ " or "") .. head, 13, 1, ".AppleSystemUIFontBold")
-  local parts = {}
-  if p.percent then table.insert(parts, string.format("%%%d", math.floor(p.percent))) end
-  if job.streams and job.streams > 1 then table.insert(parts, string.format(T("parça %d", "part %d"), job.streams)) end
-  if p.total then table.insert(parts, fmtBytes(p.total)) end
-  if p.speed then table.insert(parts, fmtBytes(p.speed) .. "/s") end
-  if p.eta then table.insert(parts, T("kalan ", "left ") .. fmtEta(p.eta)) end
-  if job.merging then parts = { T("Birleştiriliyor…", "Merging…") } end
-  local waiting = #M.queue > 0 and (" · " .. string.format(T("%d sırada", "%d queued"), #M.queue)) or ""
-  card[3].text = styled((#parts > 0 and table.concat(parts, " · ") or T("Hazırlanıyor…", "Preparing…")) .. waiting, 11.5, 0.7)
-  card[5].frame = { x = 16, y = 58, w = math.max(0, (CARD_W - 32) * (p.percent or 0) / 100), h = 5 }
-end
-
----------------------------------------------------------------------------------------------------- run
 local function removePartials(job)
-  if not job.id then return end
-  local tag = "[" .. job.id .. "]"
-  local ok, iter, d = pcall(hs.fs.dir, job.dir)
-  if not ok or not iter then return end
-  for f in iter, d do
-    if f:find(tag, 1, true) and (f:match("%.part$") or f:match("%.ytdl$") or f:match("%.part%-Frag%d+") or f:match("%.f%d+%.%w+$") or f:match("%.temp%.%w+$")) then
-      os.remove(job.dir .. "/" .. f)
+  for id in pairs(job.ids or {}) do
+    local tag = "[" .. id .. "]"
+    for _, dir in ipairs({ job.dir, job.subdir }) do
+      local ok, iter, d = pcall(hs.fs.dir, dir)
+      if ok and iter then
+        for f in iter, d do
+          if f:find(tag, 1, true) and (f:match("%.part$") or f:match("%.ytdl$") or f:match("%.part%-Frag%d+") or f:match("%.f%d+%.%w+$")
+              or f:match("%.temp%.%w+$") or f:match("%.%a%a%.vtt$") or f:match("%.webp$")) then
+            os.remove(dir .. "/" .. f)
+          end
+        end
+      end
     end
   end
 end
 
-local runNext
+local pump
 
-local function finished(job, code)
-  if M.active ~= job then return end
-  M.active = nil
-  if job.canceled then
-    removePartials(job)
-    hs.alert.show(T("İndirme iptal edildi", "Download canceled"), 1.2)
-  elseif code == 0 and job.file and exists(job.file) then
-    local name = job.file:match("([^/]+)$")
-    hs.alert.show(T("İndirildi: ", "Downloaded: ") .. name, 1.8)
-    pcall(function()
-      hs.notify.new(function() hs.execute("/usr/bin/open -R " .. string.format("%q", job.file)) end, {
-        title = T("Video İndirildi", "Video Downloaded"), informativeText = name,
-        hasActionButton = true, actionButtonTitle = T("Finder'da Göster", "Show in Finder"), withdrawAfter = 8 }):send()
-    end)
-  else
-    removePartials(job)
-    local why = job.error or T("bilinmeyen hata", "unknown error")
-    print("vidstia: " .. tostring(why))
-    hs.alert.show(T("İndirilemedi: ", "Download failed: ") .. why:sub(1, 120), 3)
-  end
-  if #M.queue > 0 then runNext() else closeCard() end
+local function upgradeThenRetry(job)
+  local brew = firstFile({ "/opt/homebrew/bin/brew", "/usr/local/bin/brew" })
+  local bin = M.ytdlp() or ""
+  if not brew or not (bin:find("/opt/homebrew/", 1, true) or bin:find("/usr/local/", 1, true)) then return false end
+  job.state, job.note = "updating", T("yt-dlp güncelleniyor…", "Updating yt-dlp…")
+  changed(job)
+  local t = newTask(brew, { "upgrade", "yt-dlp" }, function()
+    job.state, job.note, job.error, job.hint, job.p = "queued", nil, nil, nil, nil
+    changed(job)
+    pump()
+  end)
+  if not t or not t:start() then return false end
+  return true
 end
 
-runNext = function()
-  local job = table.remove(M.queue, 1)
-  if not job then closeCard(); return end
-  M.active = job
+local function finish(job, code)
+  running = math.max(0, running - 1)
+  job.task = nil
+  if job.state == "canceled" then
+    removePartials(job)
+  elseif code == 0 and #job.files > 0 then
+    job.state = "done"
+    job.p = job.p or {}
+    job.p.percent = 100
+  else
+    job.error = job.error or T("İndirilemedi", "Download failed")
+    job.hint = M.classify(job.error)
+    removePartials(job)
+    if job.hint == "update" and not job.upgraded then
+      job.upgraded = true
+      if upgradeThenRetry(job) then return end
+    end
+    job.state = "failed"
+    print("download: " .. tostring(job.error))
+  end
+  job.ended = os.time()
+  changed(job)
+  pump()
+end
+
+local function run(job)
+  running = running + 1
+  job.state, job.files, job.ids, job.p, job.error, job.hint, job.post, job.part = "running", {}, {}, nil, nil, nil, nil, nil
   local buf = ""
   local function line(l)
     local r = M.parse(l)
     if not r then return end
     if r.kind == "progress" then
-      -- a new stream (video, then sound) starts again from 0
-      if job.p and job.p.percent and r.percent and r.percent + 5 < job.p.percent then job.streams = (job.streams or 1) + 1 end
-      job.p = r
-      if r.percent and r.percent >= 100 and job.streams and job.streams > 1 then job.merging = true end
-    elseif r.kind == "title" then job.id, job.title = r.id, r.title
-    elseif r.kind == "file" then job.file = r.path
+      if job.p and job.p.percent and r.percent and r.percent + 5 < job.p.percent and (r.index or 0) == (job.p.index or 0) then
+        job.part = (job.part or 1) + 1 -- picture done, sound starts
+      end
+      job.p, job.post = r, nil
+    elseif r.kind == "title" then
+      job.ids[r.id] = true
+      if not job.playlist or not job.title then job.title = r.title end
+      job.current = r.title
+    elseif r.kind == "file" then
+      job.files[#job.files + 1] = r.path
+      local sub = r.path:match("^(.*)/[^/]+$")
+      if sub ~= job.dir then job.subdir = sub end
+    elseif r.kind == "post" then job.post = true
     elseif r.kind == "error" then job.error = r.text end
   end
   local function feed(chunk)
@@ -229,62 +325,91 @@ runNext = function()
       line(l)
     end
   end
-  local lastPaint = 0
-  local task = hs.task.new(job.bin, function(code, out, err)
+  local last = 0
+  local t = newTask(job.bin, args(job), function(code, out, err)
     feed(out); feed(err); feed("\n")
-    finished(job, code)
+    finish(job, code)
   end, function(_, out, err)
     feed(out); feed(err)
-    local t = hs.timer.secondsSinceEpoch()
-    if t - lastPaint > 0.25 and M.active == job then lastPaint = t; paintCard(job) end -- at most 4 repaints a second
+    local now = hs.timer.secondsSinceEpoch()
+    if now - last > 0.25 then last = now; changed(job) end -- at most 4 updates a second
     return true
-  end, args(job))
-  job.task = task
-  if not task or not task:start() then
+  end)
+  job.task = t
+  if not t or not t:start() then
+    job.task = nil
     job.error = T("yt-dlp başlatılamadı", "yt-dlp did not start")
-    return finished(job, -1)
+    return finish(job, -1)
   end
-  paintCard(job)
+  changed(job)
 end
 
-local function offerInstall()
-  local ok, choice = pcall(hs.dialog.blockAlert, T("Video indirmek için yt-dlp gerekli", "Downloading videos needs yt-dlp"),
-    T("Homebrew ile kurulsun mu? (ffmpeg de kurulur: en iyi görüntü ve ses birleştirilir)",
-      "Install it with Homebrew? (ffmpeg too, to merge the best picture and sound)"),
-    T("Terminal'de Kur", "Install in Terminal"), T("Vazgeç", "Cancel"))
-  if ok and choice == T("Terminal'de Kur", "Install in Terminal") then
-    hs.osascript.applescript('tell application "Terminal"\n  activate\n  do script "brew install yt-dlp ffmpeg"\nend tell')
+pump = function()
+  for i = #M.jobs, 1, -1 do -- oldest first
+    if running >= M.PARALLEL then return end
+    local job = M.jobs[i]
+    if job.state == "queued" then run(job) end
   end
 end
 
--- Download `url` (default: the front browser tab, else a link on the clipboard).
-function M.start(url, opts)
-  opts = type(opts) == "table" and opts or {}
+-- opts: url, title?, thumb?, height?, audio?, subs?, from?, to? (seconds), playlist?, anyCodec?, cookies? (browser)
+function M.start(opts)
   local bin = M.ytdlp()
-  if not bin then return offerInstall() end
-  url = url or frontTabUrl() or clipboardUrl()
-  if not isUrl(url) then
-    hs.alert.show(T("Video bağlantısı bulunamadı · tarayıcıda videonun sayfasını aç ya da bağlantıyı kopyala",
-      "No video link · open the video's page in the browser or copy its link"), 2.4)
-    return
+  if not bin then return nil, "missing" end
+  if not M.isUrl(opts.url) then return nil, T("Bağlantı geçersiz", "Invalid link") end
+  seq = seq + 1
+  local job = { id = "dl" .. os.time() .. "-" .. seq, url = opts.url, title = opts.title, thumb = opts.thumb,
+    height = tonumber(opts.height), audio = opts.audio == true, subs = opts.subs == true,
+    from = tonumber(opts.from), to = tonumber(opts.to), playlist = opts.playlist == true, anyCodec = opts.anyCodec == true,
+    cookies = opts.cookies, bin = bin, dir = opts.dir or M.dir(), state = "queued", files = {}, ids = {}, started = os.time() }
+  hs.fs.mkdir(job.dir)
+  table.insert(M.jobs, 1, job)
+  for i = #M.jobs, 1, -1 do -- keep at most 30 rows; finished ones go first
+    if #M.jobs <= 30 then break end
+    local s = M.jobs[i].state
+    if s == "done" or s == "failed" or s == "canceled" then table.remove(M.jobs, i) end
   end
-  local dir = outDir()
-  hs.fs.mkdir(dir)
-  table.insert(M.queue, { url = url, audio = opts.audio == true, bin = bin, dir = dir })
-  if M.active then
-    hs.alert.show(string.format(T("Sıraya eklendi (%d)", "Queued (%d)"), #M.queue), 1)
-    paintCard(M.active)
-  else
-    runNext()
+  changed(job)
+  pump()
+  return job
+end
+
+function M.find(id) for _, j in ipairs(M.jobs) do if j.id == id then return j end end end
+
+function M.cancel(id)
+  local job = M.find(id)
+  if not job then return end
+  if job.state == "queued" or job.state == "updating" then
+    job.state = "canceled"; changed(job); return
+  end
+  if job.state ~= "running" then return end
+  job.state = "canceled"
+  if job.task and job.task:isRunning() then job.task:terminate() else finish(job, -1) end
+end
+
+-- Again, optionally with the cookies of a browser ("safari", "chrome", "brave", "edge", "firefox", "vivaldi"…).
+function M.retry(id, o)
+  local job = M.find(id)
+  if not job or job.state == "running" or job.state == "queued" or job.state == "updating" then return end
+  job.state, job.error, job.hint, job.p, job.part = "queued", nil, nil, nil, nil
+  if o and type(o.cookies) == "string" and o.cookies:match("^%a+$") then job.cookies = o.cookies end
+  changed(job)
+  pump()
+end
+
+-- Drop finished / failed / canceled rows.
+function M.clear()
+  for i = #M.jobs, 1, -1 do
+    local s = M.jobs[i].state
+    if s == "done" or s == "failed" or s == "canceled" then table.remove(M.jobs, i) end
   end
 end
 
-function M.cancel()
-  local job = M.active
-  if not job then return end
-  job.canceled = true
-  M.queue = {}
-  if job.task and job.task:isRunning() then job.task:terminate() else finished(job, -1) end
+function M.busy() return running > 0 end
+
+-- Terminal install: yt-dlp, ffmpeg (merging, trimming, subtitles) and Deno (YouTube's JavaScript checks).
+function M.install()
+  hs.osascript.applescript('tell application "Terminal"\n  activate\n  do script "brew install yt-dlp ffmpeg deno"\nend tell')
 end
 
 return M

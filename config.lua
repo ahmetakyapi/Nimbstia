@@ -19,7 +19,7 @@ local C = {
   screenshotDir = HOME .. "/Documents/Screenshots",
   -- Where Clipstia's screen recordings (⌘., then V) are saved.
   recordingDir = HOME .. "/Movies/Nimbstia",
-  -- Where Vidstia (⌃⌥D) saves downloaded videos.
+  -- Where Pastia's İndir (⌘D on a copied link, ⌃⌥D for the browser tab) saves videos.
   downloadDir = HOME .. "/Downloads",
   -- A recording someone forgot stops itself after this many minutes.
   recordMaxMinutes = 30,

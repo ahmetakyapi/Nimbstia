@@ -154,7 +154,7 @@ Ok tuşlarıyla sahneler arasında gez. İstanbul ve dokuz sanat çalışmasına
 | **Snipstia** · şablonlar | `;anahtar` · <kbd>Ctrl</kbd> <kbd>Opt</kbd> <kbd>S</kbd> | `;tarih`, `;daily`, `;pr` yaz, metne dönüşsün. `snippets.lua` içinden düzenlenir. |
 | **Hopstia** · uygulama tuşları | <kbd>Ctrl</kbd> <kbd>Opt</kbd> <kbd>Cmd</kbd> + harf | V VS Code · C Chrome · A Claude · T Teams · X Terminal · O Outlook · W WhatsApp · G GitHub Desktop · F Finder. Tekrar basınca pencereleri arasında gezer. |
 | **Jira** | <kbd>Ctrl</kbd> <kbd>Opt</kbd> <kbd>J</kbd> | Seçimdeki ya da panodaki iş anahtarını (`ABC-123`) açar. |
-| **Vidstia** · video indir | <kbd>Ctrl</kbd> <kbd>Opt</kbd> <kbd>D</kbd> · <kbd>Ctrl</kbd> <kbd>Opt</kbd> <kbd>Shift</kbd> <kbd>D</kbd> yalnızca ses | Öndeki tarayıcı sekmesindeki videoyu (ya da panodaki bağlantıyı) [yt-dlp](https://github.com/yt-dlp/yt-dlp) ile `~/Downloads`'a indirir. Kart ilerlemeyi, hızı ve kalan süreyi gösterir; × iptal eder. `brew install yt-dlp ffmpeg` gerekir (ilk kullanımda önerilir). Yalnızca hakkın olan içeriği indir. |
+| **Pastia · İndir** | Kopyalanan bağlantıda <kbd>⌘ D</kbd> · tarayıcı sekmesi için <kbd>Ctrl</kbd> <kbd>Opt</kbd> <kbd>D</kbd> | Kaliteyi seç (boyutlarıyla; QuickTime ve iPhone açsın diye önce H.264), yalnızca ses, altyazı, yalnızca bir bölüm (başlangıç / bitiş) ya da tüm oynatma listesi. Aynı anda iki indirme, her biri 4 parçadan; ilerleme Pastia'nın alt çubuğunda, bitenler Videolar'da. Sayfası değişen bir site için bir kez kendiliğinden `brew upgrade yt-dlp`; oturum isteyen videolar tarayıcının kendi oturumuyla yeniden denenebilir. `brew install yt-dlp ffmpeg deno` gerekir (ilk kullanımda önerilir). Yalnızca hakkın olan içeriği indir. |
 
 ## Ayarlar
 
@@ -173,7 +173,7 @@ return {
   screenshotDir = os.getenv("HOME") .. "/Documents/Screenshots",
   saverIdleMinutes = 10,                                              -- 10 dakika boşta kalınca ekran koruyucuyu başlat
   recordingDir = os.getenv("HOME") .. "/Movies/Nimbstia",            -- kayıtların aktarıldığı klasör
-  downloadDir = os.getenv("HOME") .. "/Downloads",                   -- Vidstia'nın videoları kaydettiği klasör
+  downloadDir = os.getenv("HOME") .. "/Downloads",                   -- Pastia'nın indirdiği videoların klasörü
   diskGauge = "used",                                                 -- disk kutucuğu: boş yer yerine kullanılan
   hotkeys = { rec = "ctrl+shift+5", ["app.teams"] = false },          -- herhangi bir kısayolu değiştir ya da kapat
 }
