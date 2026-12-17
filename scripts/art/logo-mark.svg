@@ -1,8 +1,31 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="10 10 44 44">
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="8 8 48 48">
 <defs>
-  <linearGradient id="stem" gradientUnits="userSpaceOnUse" x1="0" y1="15" x2="0" y2="49"><stop offset="0" stop-color="#e4ebff"/><stop offset=".5" stop-color="#a9c2ff"/><stop offset="1" stop-color="#7697ff"/></linearGradient>
-  <linearGradient id="diag" gradientUnits="userSpaceOnUse" x1="21" y1="18" x2="43" y2="46"><stop offset="0" stop-color="#3a63e6"/><stop offset="1" stop-color="#2042b8"/></linearGradient>
-  <filter id="nshadow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur in="SourceAlpha" stdDeviation="1.6"/><feOffset dy="2" result="b"/>
-    <feFlood flood-color="#020611" flood-opacity=".55"/><feComposite in2="b" operator="in" result="s"/><feMerge><feMergeNode in="s"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
-<g filter="url(#nshadow)"><path d="M21 18.4L43 45.6" fill="none" stroke="url(#diag)" stroke-width="7.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M21 45.6V18.4" fill="none" stroke="url(#stem)" stroke-width="7.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M43 45.6V18.4" fill="none" stroke="url(#stem)" stroke-width="7.4" stroke-linecap="round" stroke-linejoin="round"/></g><path d="M18.9 20v24M40.9 20v24" stroke="#fff" stroke-opacity=".55" stroke-width=".9" stroke-linecap="round"/>
+  <filter id="ink" x="-8%" y="-8%" width="116%" height="116%" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="2" seed="61" result="slow"/>
+    <feDisplacementMap in="SourceGraphic" in2="slow" scale="1.5" xChannelSelector="R" yChannelSelector="G" result="w"/>
+    <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="1" seed="68" result="fine"/>
+    <feDisplacementMap in="w" in2="fine" scale="0.32" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+  <filter id="riso" x="-8%" y="-8%" width="116%" height="116%" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="2" seed="64" result="slow"/>
+    <feDisplacementMap in="SourceGraphic" in2="slow" scale="1.1" xChannelSelector="R" yChannelSelector="G" result="w"/>
+    <feTurbulence type="fractalNoise" baseFrequency="2.2" numOctaves="1" seed="72" result="dots"/>
+    <feColorMatrix in="dots" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -16 11.6" result="holes"/>
+    <feComposite in="w" in2="holes" operator="in"/>
+  </filter>
+  
+</defs>
+<mask id="dry" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64">
+  <rect width="64" height="64" fill="#fff"/>
+  <filter id="streak" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.9 0.06" numOctaves="2" seed="4"/>
+    <feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 26 -19.6"/></filter>
+  <rect width="64" height="64" fill="#000" filter="url(#streak)" transform="rotate(-30 32 32)"/>
+</mask>
+<filter id="sticker" x="-10%" y="-10%" width="120%" height="120%">
+  <feMorphology in="SourceAlpha" operator="dilate" radius="1.5" result="d"/>
+  <feGaussianBlur in="d" stdDeviation=".35" result="b"/>
+  <feFlood flood-color="#fbf3e4"/><feComposite in2="b" operator="in" result="edge"/>
+  <feMerge><feMergeNode in="edge"/><feMergeNode in="SourceGraphic"/></feMerge>
+</filter>
+<g filter="url(#sticker)"><g filter="url(#riso)"><path d="M19.4 47.2c-.2-9.8-.4-19.6.3-29.2.1-1.4 1.3-1.8 2.1-.7l20.1 28.1c.9 1.2 2 .8 2-.7.4-9.4.4-18.8-.2-28.2" fill="none" stroke="#16a596" stroke-width="6.6" stroke-linecap="round" stroke-linejoin="round" transform="translate(2.1 2.3)"/></g><g filter="url(#ink)"><path d="M19.4 47.2c-.2-9.8-.4-19.6.3-29.2.1-1.4 1.3-1.8 2.1-.7l20.1 28.1c.9 1.2 2 .8 2-.7.4-9.4.4-18.8-.2-28.2" fill="none" stroke="#241c17" stroke-width="6.6" stroke-linecap="round" stroke-linejoin="round" mask="url(#dry)"/></g></g>
 </svg>
