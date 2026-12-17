@@ -321,7 +321,7 @@ button.ss:hover .go{color:var(--text);transform:translate(2px,-2px)}
 /* The panorama and all home controls share one canvas. */
 .app:has(.hero){
   --card:var(--hub-panel);--card-lift:var(--hub-shadow);
-  background:linear-gradient(158deg,color-mix(in srgb,#5694bd 14%,var(--hub-base)),var(--hub-base) 69%);
+  background:linear-gradient(158deg,color-mix(in srgb,var(--app-tint) 14%,var(--hub-base)),var(--hub-base) 69%);
 }
 .app::before{display:none}
 .w{border-radius:24px;box-shadow:var(--card-lift);transition:box-shadow var(--dur-2),transform var(--dur-2) var(--ease-out)}

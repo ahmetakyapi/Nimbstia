@@ -46,100 +46,104 @@
   --hairline:0 0 0 1px var(--line); --card-lift:var(--elev-1); --elev-3:var(--pop-shadow);
   --wash:radial-gradient(ellipse 70% 60% at 6% -14%,color-mix(in srgb,var(--accent) 6%,transparent),transparent 78%);
 
-  /* Light */
+  /* Light: the Lena portal's daylight, a cool blue-grey page, navy ink and a deep cobalt action. */
   color-scheme:light;
-  --bg:#f8fafc; --bg2:#f1f5f9; --top:#fff; --pane:#fff; --ctl:#fff; --card:#fff;
-  --app-bg:linear-gradient(155deg,#f8fafc 20%,#f1f5f9);
-  --hub-base:#ebf0f7; --hub-panel:#fff;
-  --hub-shadow:0 1px 2px #0e29440a,0 5px 14px -6px #24466e18,inset 0 0 0 1px #fff9;
-  --hub-edge:#203a5a18; --hub-glint:#ffffffda;
-  --group-bg:#f1f5f9; --pv-bg:#f8fafc; --pv-card:#fff;
-  --line:#e2e8f0; --line2:#cbd5e1; --text:#0f172a; --muted:#475569; --faint:#53657a;
-  --hover:#0f172a0a; --chip:#47556910; --seg-on:#fff; --mark:#fde68a;
-  --ink:#1e293b; --ink-hover:#334155; --ink-shadow:0 2px 8px #0f172a24;
+  --bg:#f1f5fa; --bg2:#e9eef5; --top:#fff; --pane:#fff; --ctl:#fff; --card:#fff;
+  --app-bg:linear-gradient(160deg,#f5f8fc 20%,#eef3f9);
+  --hub-base:#edf2f8; --hub-panel:#fff; --app-tint:#7aa2d8;
+  --hub-shadow:0 0 0 1px #0a0a0b09,0 1px 1px -.5px #15315f1a,0 2px 6px -2px #15315f1a;
+  --hub-edge:#15315f1a; --hub-glint:#ffffffda;
+  --group-bg:#f5f8fc; --pv-bg:#f5f8fc; --pv-card:#fff;
+  --line:#e2e8f0; --line2:#cdd6e2; --text:#14223b; --muted:#40506c; --faint:#53647d;
+  --hover:#204fb20d; --chip:#15315f0f; --seg-on:#fff; --mark:#fde68a;
+  --ink:#14223b; --ink-hover:#22314d; --ink-shadow:0 2px 8px #14223b29;
 
-  --accent:#0d9488; --accent-ink:#0f6b63; --accent-hover:#0f766e; --accent-press:#115e59;
-  --primary-base:#0f766e; --primary-end:#0a655f; --on-accent:#fff;
-  --accent-soft:#edf9f7; --accent-line:#91d6cf; --selection:#d8f3ef;
-  --kbd-bg:linear-gradient(#fff,#f8fafc); --tile-bg:#f1f5f9;
-  --ok:#137741; --danger:#be2639; --warn:#9c4b08; --warn-soft:#f59e0b1c;
-  --ok-bar:#16a34a; --warn-bar:#d97706; --bad-bar:#dc2626;
-  --danger-fill:#c62533; --danger-soft:#dc262615;
+  --accent:#2453d6; --accent-ink:#1d47bf; --accent-hover:#1b43b8; --accent-press:#163a9e;
+  --primary-base:#2a5ae0; --primary-end:#1f4cc8; --on-accent:#fff;
+  --accent-soft:#eef2fc; --accent-line:#a9bef0; --selection:#e0e8fb;
+  --kbd-bg:linear-gradient(#fff,#f5f8fc); --tile-bg:#f1f5fa;
+  --ok:#05643f; --danger:#ad1939; --warn:#854900; --warn-soft:#ff9f0a1f;
+  --ok-bar:#0e9f62; --warn-bar:#e08a00; --bad-bar:#d6304d;
+  --danger-fill:#c21f3a; --danger-soft:#c21f3a17;
 
-  --k-code:#6d28d9; --k-mail:#be185d; --k-path:#b45309; --k-image:#be123c; --k-shot:#137741; --k-pin:#c2410c;
+  --k-code:#6d28d9; --k-mail:#be185d; --k-path:#b45309; --k-image:#be123c; --k-shot:#05643f; --k-pin:#c2410c;
   --ink-code:#6d28d9; --tile-mix:11%; --tile-ring:23%; --glyph:90%;
-  --c-key:#7e22ce; --c-str:#0f784e; --c-num:#a14608; --c-com:#64748b; --c-fn:#0369a1; --c-punc:#53657a; --c-prop:#be185d;
+  --c-key:#7e22ce; --c-str:#0f784e; --c-num:#a14608; --c-com:#66748a; --c-fn:#1d4fb8; --c-punc:#53647d; --c-prop:#be185d;
 
-  --card-shadow:0 1px 2px #0f172a09; --ctl-shadow:0 1px 1px #0f172a0d;
-  --shadow:0 0 0 .5px #0f172a30,0 8px 16px -6px #0f172a1a,0 32px 70px -18px #0f172a4d;
-  --pop-shadow:0 0 0 1px #0f172a12,0 12px 30px -7px #0f172a33;
+  --card-shadow:0 1px 2px #15315f0d; --ctl-shadow:0 1px 1px #15315f12;
+  --shadow:0 0 0 1px #0a0a0b0a,0 2px 4px -1px #0a0a0b0f,0 8px 16px -4px #15315f1a,0 32px 64px -16px #0a0a0b33;
+  --pop-shadow:0 0 0 1px #15315f12,0 4px 8px -2px #0a0a0b0f,0 16px 32px -8px #0a0a0b1f;
   --rim:inset 0 1px 0 #ffffffa6;
-  --elev-1:var(--hairline),0 2px 4px -2px #0f172a10;
-  --elev-2:0 0 0 1px var(--line2),0 6px 12px -6px #0f172a21;
+  --elev-1:var(--hairline),0 1px 1px -.5px #15315f1a,0 2px 6px -2px #15315f1a;
+  --elev-2:0 0 0 1px var(--line2),0 8px 16px -4px #15315f1a;
 }
 
 /* Explicit overrides and macOS auto mode must work on Safari 16.4. */
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   color-scheme:dark;
-  --bg:#202830; --bg2:#18181b; --top:#2d3843; --pane:#18181b; --ctl:#252d36; --card:#111113;
-  --app-bg:linear-gradient(155deg,#202830 20%,#1b222a);
-  --hub-base:#101722; --hub-panel:#202a38;
-  --hub-shadow:0 1px 2px #02071524,0 6px 14px -6px #02071545,inset 0 0 0 1px #ffffff0a;
-  --hub-edge:#e2f0ff1a; --hub-glint:#ffffff10;
-  --group-bg:#18181b; --pv-bg:#0c0c0e; --pv-card:#18181b;
-  --line:#353d46; --line2:#495462; --text:#fafafa; --muted:#c2cad4; --faint:#aab5c3;
-  --hover:#ffffff0e; --chip:#cbd5e114; --seg-on:#35424f; --mark:#facc154d;
-  --ink:#2d3843; --ink-hover:#3f4b58; --ink-shadow:0 4px 14px #0004;
+  /* Graphite, after the Lena portal: neutral steps one tone apart, white-veil lines, a periwinkle accent. */
+  --bg:#111113; --bg2:#0b0b0c; --top:#1f1f23; --pane:#161618; --ctl:#1f1f23; --card:#161618;
+  --app-bg:linear-gradient(160deg,#141416 15%,#0e0e10);
+  --hub-base:#0d0d0f; --hub-panel:#18181b; --app-tint:#6f86c6;
+  --hub-shadow:0 0 0 1px #ffffff0f,inset 0 1px 0 #ffffff08,0 2px 6px -2px #0008,0 10px 22px -12px #000a;
+  --hub-edge:#ffffff14; --hub-glint:#ffffff0c;
+  --group-bg:#161618; --pv-bg:#111113; --pv-card:#1f1f23;
+  --line:#2a2a2e; --line2:#3a3a40; --text:#f4f4f5; --muted:#c6c6cc; --faint:#a3a3ad;
+  --hover:#ffffff0f; --chip:#ffffff12; --seg-on:#2a2a2f; --mark:#ffc06b47;
+  --ink:#2a2a2f; --ink-hover:#36363c; --ink-shadow:0 4px 14px #0006;
 
-  --accent:#2dd4bf; --accent-ink:#5eead4; --accent-hover:#5eead4; --accent-press:#14b8a6;
-  --primary-base:#5eead4; --primary-end:#2dd4bf; --on-accent:#102020;
-  --accent-soft:#162e30; --accent-line:#277c74; --selection:#173b3c;
-  --kbd-bg:linear-gradient(#303a45,#242d37); --tile-bg:#252c35;
-  --ok:#4ade80; --danger:#ff8690; --warn:#fbc34e; --warn-soft:#eab30820;
-  --ok-bar:#22c55e; --warn-bar:#eab308; --bad-bar:#ef4444;
-  --danger-fill:#c62533; --danger-soft:#ef444422;
+  --accent:#9fbbff; --accent-ink:#afc6ff; --accent-hover:#c1d2ff; --accent-press:#86a3ff;
+  --primary-base:#a9c2ff; --primary-end:#8eaeff; --on-accent:#0a0a0b;
+  --accent-soft:#232838; --accent-line:#45568a; --selection:#2a3148;
+  --kbd-bg:linear-gradient(#2a2a2f,#222226); --tile-bg:#1f1f23;
+  --ok:#43d196; --danger:#ff97a8; --warn:#ffc06b; --warn-soft:#f5a52424;
+  --ok-bar:#3cc48e; --warn-bar:#f0a24a; --bad-bar:#ff7a8c;
+  --danger-fill:#c62533; --danger-soft:#ff7a8c24;
 
-  --k-code:#bda5ff; --k-mail:#f472b6; --k-path:#fbbf24; --k-image:#fb8298; --k-shot:#4ade80; --k-pin:#fb923c;
-  --ink-code:#c4b5fd; --tile-mix:18%; --tile-ring:30%; --glyph:100%;
-  --c-key:#c4a1ff; --c-str:#7ee2a8; --c-num:#fbbf6b; --c-com:#a1a1aa; --c-fn:#7dd3fc; --c-punc:#aab5c3; --c-prop:#f9a8d4;
+  --k-code:#c4a8ff; --k-mail:#f28dc6; --k-path:#f0b25a; --k-image:#ff97a8; --k-shot:#43d196; --k-pin:#f0a24a;
+  --ink-code:#c9b4ff; --tile-mix:18%; --tile-ring:28%; --glyph:100%;
+  --c-key:#c4a1ff; --c-str:#7ee2b0; --c-num:#f5bf72; --c-com:#9d9da8; --c-fn:#8fc8ff; --c-punc:#a3a3ad; --c-prop:#f5a8d2;
 
-  --card-shadow:0 1px 2px #0002; --ctl-shadow:0 1px 1px #0002;
-  --shadow:0 0 0 .5px #ffffff30,0 24px 60px -12px #0009,0 8px 20px -8px #0006;
-  --pop-shadow:0 0 0 1px var(--line2),0 14px 36px -8px #0007;
-  --rim:inset 0 1px 0 #ffffff08;
-  --elev-1:var(--hairline),0 2px 4px -2px #0002;
-  --elev-2:0 0 0 1px var(--line2),0 6px 12px -6px #0004;
+  --card-shadow:0 1px 2px #0004; --ctl-shadow:0 1px 1px #0004;
+  --accent-shadow:inset 0 1px 0 #ffffff59,0 1px 2px #0006;
+  --shadow:0 0 0 1px #ffffff17,0 24px 60px -12px #000c,0 8px 20px -8px #0009;
+  --pop-shadow:0 0 0 1px #ffffff1a,0 14px 36px -8px #000a;
+  --rim:inset 0 1px 0 #ffffff0a;
+  --elev-1:var(--hairline),0 2px 4px -2px #0006;
+  --elev-2:0 0 0 1px var(--line2),0 6px 12px -6px #0008;
 }}
 :root[data-theme="dark"]{
   color-scheme:dark;
-  --bg:#202830; --bg2:#18181b; --top:#2d3843; --pane:#18181b; --ctl:#252d36; --card:#111113;
-  --app-bg:linear-gradient(155deg,#202830 20%,#1b222a);
-  --hub-base:#101722; --hub-panel:#202a38;
-  --hub-shadow:0 1px 2px #02071524,0 6px 14px -6px #02071545,inset 0 0 0 1px #ffffff0a;
-  --hub-edge:#e2f0ff1a; --hub-glint:#ffffff10;
-  --group-bg:#18181b; --pv-bg:#0c0c0e; --pv-card:#18181b;
-  --line:#353d46; --line2:#495462; --text:#fafafa; --muted:#c2cad4; --faint:#aab5c3;
-  --hover:#ffffff0e; --chip:#cbd5e114; --seg-on:#35424f; --mark:#facc154d;
-  --ink:#2d3843; --ink-hover:#3f4b58; --ink-shadow:0 4px 14px #0004;
+  /* Graphite, after the Lena portal: neutral steps one tone apart, white-veil lines, a periwinkle accent. */
+  --bg:#111113; --bg2:#0b0b0c; --top:#1f1f23; --pane:#161618; --ctl:#1f1f23; --card:#161618;
+  --app-bg:linear-gradient(160deg,#141416 15%,#0e0e10);
+  --hub-base:#0d0d0f; --hub-panel:#18181b; --app-tint:#6f86c6;
+  --hub-shadow:0 0 0 1px #ffffff0f,inset 0 1px 0 #ffffff08,0 2px 6px -2px #0008,0 10px 22px -12px #000a;
+  --hub-edge:#ffffff14; --hub-glint:#ffffff0c;
+  --group-bg:#161618; --pv-bg:#111113; --pv-card:#1f1f23;
+  --line:#2a2a2e; --line2:#3a3a40; --text:#f4f4f5; --muted:#c6c6cc; --faint:#a3a3ad;
+  --hover:#ffffff0f; --chip:#ffffff12; --seg-on:#2a2a2f; --mark:#ffc06b47;
+  --ink:#2a2a2f; --ink-hover:#36363c; --ink-shadow:0 4px 14px #0006;
 
-  --accent:#2dd4bf; --accent-ink:#5eead4; --accent-hover:#5eead4; --accent-press:#14b8a6;
-  --primary-base:#5eead4; --primary-end:#2dd4bf; --on-accent:#102020;
-  --accent-soft:#162e30; --accent-line:#277c74; --selection:#173b3c;
-  --kbd-bg:linear-gradient(#303a45,#242d37); --tile-bg:#252c35;
-  --ok:#4ade80; --danger:#ff8690; --warn:#fbc34e; --warn-soft:#eab30820;
-  --ok-bar:#22c55e; --warn-bar:#eab308; --bad-bar:#ef4444;
-  --danger-fill:#c62533; --danger-soft:#ef444422;
+  --accent:#9fbbff; --accent-ink:#afc6ff; --accent-hover:#c1d2ff; --accent-press:#86a3ff;
+  --primary-base:#a9c2ff; --primary-end:#8eaeff; --on-accent:#0a0a0b;
+  --accent-soft:#232838; --accent-line:#45568a; --selection:#2a3148;
+  --kbd-bg:linear-gradient(#2a2a2f,#222226); --tile-bg:#1f1f23;
+  --ok:#43d196; --danger:#ff97a8; --warn:#ffc06b; --warn-soft:#f5a52424;
+  --ok-bar:#3cc48e; --warn-bar:#f0a24a; --bad-bar:#ff7a8c;
+  --danger-fill:#c62533; --danger-soft:#ff7a8c24;
 
-  --k-code:#bda5ff; --k-mail:#f472b6; --k-path:#fbbf24; --k-image:#fb8298; --k-shot:#4ade80; --k-pin:#fb923c;
-  --ink-code:#c4b5fd; --tile-mix:18%; --tile-ring:30%; --glyph:100%;
-  --c-key:#c4a1ff; --c-str:#7ee2a8; --c-num:#fbbf6b; --c-com:#a1a1aa; --c-fn:#7dd3fc; --c-punc:#aab5c3; --c-prop:#f9a8d4;
+  --k-code:#c4a8ff; --k-mail:#f28dc6; --k-path:#f0b25a; --k-image:#ff97a8; --k-shot:#43d196; --k-pin:#f0a24a;
+  --ink-code:#c9b4ff; --tile-mix:18%; --tile-ring:28%; --glyph:100%;
+  --c-key:#c4a1ff; --c-str:#7ee2b0; --c-num:#f5bf72; --c-com:#9d9da8; --c-fn:#8fc8ff; --c-punc:#a3a3ad; --c-prop:#f5a8d2;
 
-  --card-shadow:0 1px 2px #0002; --ctl-shadow:0 1px 1px #0002;
-  --shadow:0 0 0 .5px #ffffff30,0 24px 60px -12px #0009,0 8px 20px -8px #0006;
-  --pop-shadow:0 0 0 1px var(--line2),0 14px 36px -8px #0007;
-  --rim:inset 0 1px 0 #ffffff08;
-  --elev-1:var(--hairline),0 2px 4px -2px #0002;
-  --elev-2:0 0 0 1px var(--line2),0 6px 12px -6px #0004;
+  --card-shadow:0 1px 2px #0004; --ctl-shadow:0 1px 1px #0004;
+  --accent-shadow:inset 0 1px 0 #ffffff59,0 1px 2px #0006;
+  --shadow:0 0 0 1px #ffffff17,0 24px 60px -12px #000c,0 8px 20px -8px #0009;
+  --pop-shadow:0 0 0 1px #ffffff1a,0 14px 36px -8px #000a;
+  --rim:inset 0 1px 0 #ffffff0a;
+  --elev-1:var(--hairline),0 2px 4px -2px #0006;
+  --elev-2:0 0 0 1px var(--line2),0 6px 12px -6px #0008;
 }
 
 .app[data-tool]{box-shadow:var(--shadow)}
@@ -186,7 +190,7 @@ input::placeholder,textarea::placeholder{color:var(--faint);opacity:1}
 /* Index numbers use accent ink for body text contrast. */
 .idx{font:600 11px/1 var(--font-ui);color:var(--accent-ink);font-variant-numeric:tabular-nums}
 /* Two-tone title: strong first clause, quiet second. <h1 class="duo">Pano. <span>Her şey burada.</span></h1> */
-.duo{letter-spacing:var(--track-display);font-weight:680}
+.duo{letter-spacing:var(--track-display);font-weight:620}
 .duo span{color:var(--faint)}
 
 /* Keycap: a small lit cap with a hairline; also used inline in hint text. */
@@ -361,7 +365,7 @@ kbd.hit,.kbd.hit{animation:nb-key var(--dur-2) var(--ease-out);color:var(--accen
 }
 
 /* Tool identity stays in the title area. Search, selection and primary actions keep
-   the same teal vocabulary as the menu bar hub. */
+   the same cobalt (light) / periwinkle (dark) vocabulary as the menu bar hub. */
 .app[data-tool=pastia]{--identity:#3685f5}
 .app[data-tool=repostia]{--identity:#e99545}
 .app[data-tool=panestia]{--identity:#9560f1}
@@ -370,7 +374,7 @@ kbd.hit,.kbd.hit{animation:nb-key var(--dur-2) var(--ease-out);color:var(--accen
   --pv-bg:color-mix(in srgb,var(--hub-base) 76%,var(--card));
   --sel-bg:linear-gradient(105deg,color-mix(in srgb,var(--accent) 18%,var(--card)),color-mix(in srgb,var(--accent) 7%,var(--card)));
   background:radial-gradient(ellipse 55% 56% at 4% -9%,color-mix(in srgb,var(--identity) 13%,transparent),transparent),
-    linear-gradient(142deg,color-mix(in srgb,var(--hub-base) 93%,#5287af),var(--hub-base) 66%);
+    linear-gradient(142deg,color-mix(in srgb,var(--hub-base) 91%,var(--app-tint)),var(--hub-base) 66%);
   border-radius:22px;
 }
 .app:is([data-tool=pastia],[data-tool=repostia],[data-tool=panestia])::before{display:none}
@@ -397,7 +401,7 @@ kbd.hit,.kbd.hit{animation:nb-key var(--dur-2) var(--ease-out);color:var(--accen
 /* Command panels share a stable left edge and search target. Keep the keyboard in the
    query field as the highlighted row moves through results. */
 .app .command-bar{display:flex;align-items:center;height:74px;gap:10px;padding:0 17px 0 20px}
-.command-bar .tool-name{font:650 19px/1.2 var(--font-display);letter-spacing:-.032em;margin-right:10px}
+.command-bar .tool-name{font:620 19px/1.2 var(--font-display);letter-spacing:-.026em;margin-right:10px}
 .command-bar .query{display:flex;align-items:center;gap:9px;padding:0 11px 0 13px;
   flex:1;min-width:0;height:42px;border-radius:13px;background:var(--card);
   box-shadow:var(--hub-shadow);transition:box-shadow var(--dur-2) var(--ease-out),background var(--dur-2)}

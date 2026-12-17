@@ -74,8 +74,8 @@ const D = require('./demo');
       return {fonts:faces.every(a => a.length > 0), paths, themes, system:matchMedia('(prefers-color-scheme: dark)').matches ? 'dark':'light'};
     });
     assert.ok(results.fonts, page.url());
-    assert.equal(results.themes.dark.accent,'#2dd4bf');
-    assert.equal(results.themes.light.accent,'#0d9488');
+    assert.equal(results.themes.dark.accent,'#9fbbff');
+    assert.equal(results.themes.light.accent,'#2453d6');
     assert.deepEqual(results.themes.auto,results.themes[results.system]);
     for (const name of ['light','dark']) {
       for (const [pair,ratio] of Object.entries(results.themes[name].contrast)) {
