@@ -708,6 +708,8 @@ button.ss:hover .go{color:var(--text);transform:translate(2px,-2px)}
 .ti[data-id=layout]{--tint:#8556f5;--art:url("assets/ui/panestia.svg")}
 .ti[data-id=repo]{--tint:#f39239;--art:url("assets/ui/repostia.svg")}
 .ti[data-id=text]{--tint:#00a8bd;--art:url("assets/ui/lexstia.svg")}
+.ti[data-id=dl]{--tint:#e0408f;--art:url("assets/ui/indir.svg")}
+.w.tools .tw[style*="--n:6"] .ti .nm{font-size:13.5px}
 .w.tools .ti{cursor:pointer}
 .w.tools .ti .ico{overflow:hidden}
 .w.tools .ti .ico::after{content:"";position:absolute;inset:-25%;background:linear-gradient(108deg,transparent 34%,#ffffff5e 47%,transparent 61%);transform:translateX(-84%);pointer-events:none}
@@ -928,7 +930,7 @@ const CONTROL_ART = {
   awake:'assets/ui/awake.png', lock:'assets/ui/lock.png',
   mic:'assets/ui/mic.png', saver:'assets/ui/saver.png'
 };
-const TOOL_COLOR = { clip: '#3b82f6', shot: '#22c55e', layout: '#8b5cf6', repo: '#f59e0b', text: '#14b8a6' };
+const TOOL_COLOR = { clip: '#3b82f6', shot: '#22c55e', layout: '#8b5cf6', repo: '#f59e0b', text: '#14b8a6', dl: '#e0408f' };
 const W_ICON = {
   spark: `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${Array.from({length:12},(_,i)=>`<path transform="rotate(${i*30-9} 12 12)" d="M11.55 12 10.7 ${i%3 ? 2 : .8}l2.4-.3L12.6 12Z"/>`).join('')}</svg>`,
   grid: '<svg viewBox="0 0 16 16" fill="currentColor"><rect x="2" y="2" width="5" height="5" rx="1.5"/><rect x="9" y="2" width="5" height="5" rx="1.5"/><rect x="2" y="9" width="5" height="5" rx="1.5"/><rect x="9" y="9" width="5" height="5" rx="1.5" opacity=".6"/></svg>',
@@ -1181,7 +1183,7 @@ function renderMain() {
   // ---- tools: app icons
   const tools = Array.isArray(d.tools) ? d.tools : [];
   if (tools.length) {
-    out.push(`<section class="w tools" aria-label="Araçlar"><div class="tw" style="--n:${Math.min(tools.length, 5)}">` + tools.map((t,i) =>
+    out.push(`<section class="w tools" aria-label="Araçlar"><div class="tw" style="--n:${Math.min(tools.length, 6)}">` + tools.map((t,i) =>
       `<button class="ti" data-act="tool" data-id="${esc(t.id)}" style="--order:${i};--k:${TOOL_COLOR[t.id] || '#64748b'}" aria-label="${esc(t.name + ' · ' + t.what)}"><span class="ico" aria-hidden="true"></span><span class="nm">${esc(t.name)}</span><span class="wt">${esc(t.id === 'shot' ? 'Yakalama' : t.what)}</span>${t.keys ? `<kbd class="ky">${esc(t.keys)}</kbd>` : ''}</button>`).join('') + `</div></section>`);
   }
 

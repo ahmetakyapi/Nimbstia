@@ -176,10 +176,7 @@ footer .cnt b{font-weight:650;color:var(--text);margin-right:4px}
 .dl-msg{display:flex;flex-direction:column;align-items:flex-start;gap:12px;padding:22px;font:500 13px/1.5 var(--font-ui);color:var(--muted)}
 .dl-msg h3{margin:0;font:620 15px/1.3 var(--font-display);color:var(--text)}
 .dl-msg code{font:12px/1.4 var(--font-mono);padding:2px 6px;border-radius:6px;background:var(--chip)}
-#dock{position:absolute;right:14px;bottom:50px;z-index:35;width:460px;max-height:360px;display:flex;flex-direction:column;gap:2px;overflow:auto;padding:10px;border-radius:16px;background:var(--pv-card);box-shadow:var(--card-lift),0 24px 60px -24px rgba(10,12,24,.45),inset 0 0 0 1px var(--line);
-  opacity:0;transform:translateY(8px) scale(.98);transform-origin:100% 100%;pointer-events:none;transition:opacity var(--dur-exit) var(--ease-in),transform var(--dur-exit) var(--ease-in)}
-#dock.open{opacity:1;transform:none;pointer-events:auto;transition:opacity var(--dur-1) ease-out,transform var(--dur-2) var(--ease-spring)}
-.dlpill{display:flex;align-items:center;gap:8px;height:24px;padding:0 10px 0 4px;border-radius:var(--r-pill);font:550 11.5px/1 var(--font-ui);color:var(--text);background:var(--chip);box-shadow:inset 0 0 0 1px var(--line2);cursor:default;font-variant-numeric:tabular-nums}
+.dlpill{display:flex;align-items:center;gap:8px;height:24px;padding:0 10px 0 4px;cursor:pointer;border-radius:var(--r-pill);font:550 11.5px/1 var(--font-ui);color:var(--text);background:var(--chip);box-shadow:inset 0 0 0 1px var(--line2);cursor:default;font-variant-numeric:tabular-nums}
 .dlpill:hover{background:var(--hover)}
 .dlpill .ring{width:18px;height:18px;border-radius:50%;background:conic-gradient(var(--accent) calc(var(--p,0)*1%),var(--line2) 0);display:grid;place-items:center}
 .dlpill .ring::after{content:"";width:12px;height:12px;border-radius:50%;background:var(--chip)}
@@ -187,6 +184,140 @@ footer .cnt b{font-weight:650;color:var(--text);margin-right:4px}
 .dlpill.err .ring{background:var(--danger)}
 .dlpill.spin .ring{background:conic-gradient(var(--accent) 30%,var(--line2) 0);animation:dl-spin 1s linear infinite}
 @keyframes dl-spin{to{transform:rotate(360deg)}}
+/* ---------------------------------------------------------------- İndir: Pastia's download page
+   Left: a hero with one big field (paste a link, press Return) and the clipboard's video links as one-click
+   suggestions; under it either the quality sheet or three ways in. Right: every download, always visible. */
+/* the way in: a labelled button in the command bar, lit while the page is open, a count while busy */
+.app .command-bar .tb.dlbtn{width:auto;display:flex;align-items:center;gap:6px;padding:0 12px 0 10px;font:600 12.5px/1 var(--font-ui);color:var(--text);
+  background:linear-gradient(100deg,color-mix(in srgb,var(--dlv-hue) 13%,var(--card)),var(--card));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--dlv-hue) 30%,var(--line))}
+.app .command-bar .tb.dlbtn img{width:20px;height:20px;margin:-2px 0;filter:drop-shadow(0 1px 2px color-mix(in srgb,var(--dlv-hue) 35%,transparent))}
+.app .command-bar .tb.dlbtn:hover{background:linear-gradient(100deg,color-mix(in srgb,var(--dlv-hue) 20%,var(--card)),var(--card));color:var(--text)}
+.app .command-bar .tb.dlbtn.on{color:var(--on-primary);background:var(--primary);box-shadow:var(--primary-shadow)}
+.app .command-bar .tb.dlbtn.on img{filter:drop-shadow(0 1px 2px rgba(0,0,0,.25))}
+.app[data-tool] .command-bar #dlBtn.tb.dlbtn:hover{background:linear-gradient(100deg,color-mix(in srgb,var(--dlv-hue) 20%,var(--card)),var(--card));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--dlv-hue) 40%,var(--line));color:var(--text)}
+.app[data-tool] .command-bar #dlBtn.tb.dlbtn.on,.app[data-tool] .command-bar #dlBtn.tb.dlbtn.on:hover{color:var(--on-primary);background:var(--primary);box-shadow:var(--primary-shadow)}
+.dlbtn b{display:none;min-width:18px;height:18px;padding:0 5px;border-radius:9px;place-items:center;font:700 10.5px/1 var(--font-ui);color:#fff;background:var(--dlv-hue);font-variant-numeric:tabular-nums}
+.dlbtn.busy b{display:grid}
+.dlbtn.on b{color:var(--accent);background:var(--on-primary)}
+.dlv-list .dk.failed{grid-template-columns:56px minmax(0,1fr)}
+.dlv-list .dk.failed .acts{grid-column:2;justify-content:flex-start;margin-top:-2px}
+.dlv-list .dk.failed .st .er{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.dlv-list .dk.failed .st{white-space:normal}
+#dlv{display:none;grid-column:1/-1;min-height:0;grid-template-columns:minmax(0,1fr) 336px;gap:10px}
+main.dmode #list,main.dmode #preview,main.dmode #vids{display:none}
+main.dmode #dlv{display:grid}
+.dlv-main{overflow-y:auto;min-height:0;display:flex;flex-direction:column;gap:12px;padding:0 2px 16px}
+.dlv-hero{position:relative;flex:none;overflow:hidden;border-radius:18px;padding:20px 20px 16px;box-shadow:var(--card-lift);
+  background:radial-gradient(90% 130% at 0% 0%,color-mix(in srgb,var(--dlv-hue) 17%,transparent),transparent 62%),radial-gradient(60% 90% at 100% 100%,color-mix(in srgb,var(--accent) 9%,transparent),transparent 70%),var(--card)}
+.app{--dlv-hue:#e0408f}
+.dlv-top{display:flex;gap:14px;align-items:center;margin-bottom:16px}
+.dlv-top img{width:46px;height:46px;flex:none;filter:drop-shadow(0 6px 10px color-mix(in srgb,var(--dlv-hue) 30%,transparent))}
+.dlv-top h2{margin:0;font:640 19px/1.2 var(--font-display);letter-spacing:-.02em;color:var(--text)}
+.dlv-top p{margin:3px 0 0;font:450 12.5px/1.5 var(--font-ui);color:var(--muted)}
+.dlv-url{display:flex;align-items:center;gap:10px;height:54px;padding:0 7px 0 16px;border-radius:15px;background:var(--pv-bg);box-shadow:inset 0 0 0 1px var(--line2);transition:box-shadow var(--dur-2)}
+.dlv-url:focus-within{box-shadow:inset 0 0 0 1.5px var(--accent),0 0 0 4px color-mix(in srgb,var(--accent) 14%,transparent)}
+.dlv-url>svg{width:18px;height:18px;color:var(--faint);flex:none}
+.dlv-url input{flex:1;min-width:0;height:100%;border:0;outline:0;background:none;color:var(--text);font:500 15px/1 var(--font-ui);letter-spacing:-.01em}
+.dlv-url input::placeholder{color:var(--faint)}
+.dlv-url .btn.primary{height:40px;padding:0 6px 0 15px;border-radius:11px}
+.dlv-url input:not(:placeholder-shown)~kbd{display:none}
+.dlv-sugg{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px;align-items:center;min-height:30px}
+.dlv-sugg .lbl{font:550 11.5px/1 var(--font-ui);color:var(--faint);margin-right:3px}
+.dlv-chip{display:flex;align-items:center;gap:8px;max-width:290px;height:30px;padding:0 12px 0 5px;border-radius:var(--r-pill);background:var(--chip);box-shadow:inset 0 0 0 1px var(--line);
+  font:550 12px/1 var(--font-ui);color:var(--text);cursor:pointer;transition:background var(--dur-1),box-shadow var(--dur-1),transform var(--dur-1) var(--ease-out)}
+.dlv-chip:hover{background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent-line)}
+.dlv-chip:active{transform:scale(.97)}
+.dlv-chip i{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font:700 10px/1 var(--font-ui);font-style:normal;color:#fff;flex:none;background:var(--c);box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+.dlv-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dlv-chip small{font:500 11px/1 var(--font-ui);color:var(--faint);flex:none}
+.dlv-body{display:flex;flex-direction:column;gap:12px}
+.dlv-body>.pv-card{flex:none}
+.dlv-sec{display:flex;align-items:baseline;gap:8px;padding:4px 4px 0}
+.dlv-sec b{font:640 13px/1.2 var(--font-ui);letter-spacing:-.01em;color:var(--text)}
+.dlv-sec span{font:500 11.5px/1.2 var(--font-ui);color:var(--faint)}
+.dlv-sites{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.dlv-sites span{display:flex;align-items:center;gap:5px;height:22px;padding:0 9px 0 7px;border-radius:var(--r-pill);font:600 11px/1 var(--font-ui);color:var(--muted);
+  background:color-mix(in srgb,var(--c,var(--accent)) 8%,var(--chip));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c,var(--accent)) 18%,var(--line))}
+.dlv-sites span::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--c)}
+.dlv-sites .more{padding:0 9px;background:none;box-shadow:inset 0 0 0 1px var(--line);color:var(--faint)}
+.dlv-sites .more::before{display:none}
+.dlv-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.dlv-step{display:flex;flex-direction:column;gap:5px;padding:10px 10px 14px;border-radius:16px;background:var(--card);box-shadow:var(--card-lift)}
+.dlv-step>b{padding:0 5px;margin-top:5px;font:620 13.5px/1.3 var(--font-ui);letter-spacing:-.01em;color:var(--text)}
+.dlv-step>span{padding:0 5px;font:450 12px/1.5 var(--font-ui);color:var(--muted)}
+.dlv-step kbd{font-size:10.5px}
+/* the drawings: one soft stage each, drawn with the theme's own surfaces */
+.art{position:relative;height:84px;border-radius:11px;overflow:hidden;display:grid;place-items:center;
+  background:radial-gradient(120% 100% at 50% 0%,color-mix(in srgb,var(--dlv-hue) 10%,transparent),transparent 70%),var(--pv-bg);box-shadow:inset 0 0 0 1px var(--line)}
+.art .fk{position:absolute;right:9px;bottom:8px;font:650 10.5px/1 var(--font-ui);padding:5px 7px;border-radius:7px;color:var(--text);background:var(--card);
+  box-shadow:0 0 0 1px var(--line2),0 3px 8px rgba(0,0,0,.14),inset 0 -1.5px 0 var(--line2)}
+.art-paste .bar{width:78%;height:28px;display:flex;align-items:center;gap:7px;padding:0 4px 0 9px;border-radius:9px;background:var(--card);
+  box-shadow:0 0 0 1.5px var(--accent),0 0 0 4px color-mix(in srgb,var(--accent) 14%,transparent);margin-top:-12px}
+.art-paste .bar svg{width:12px;height:12px;color:var(--faint);flex:none}
+.art-paste .bar i{flex:1;height:5px;border-radius:3px;background:linear-gradient(90deg,var(--muted) 0 62%,transparent 62%);opacity:.45}
+.art-paste .bar em{width:22px;height:20px;border-radius:6px;display:grid;place-items:center;background:var(--primary);color:var(--on-primary)}
+.art-paste .bar em svg{width:11px;height:11px;color:inherit}
+.art-paste .cur{position:absolute;left:58%;top:42%;width:11px;height:15px;background:var(--text);clip-path:polygon(0 0,100% 62%,55% 66%,78% 100%,62% 100%,40% 70%,0 92%);filter:drop-shadow(0 1px 1px rgba(0,0,0,.3));opacity:.9}
+.art-tab .win{width:70%;height:62px;border-radius:8px;overflow:hidden;background:var(--card);box-shadow:0 0 0 1px var(--line2),0 6px 14px rgba(0,0,0,.12);margin:-2px 18px 0 0}
+.art-tab .chrome{display:flex;align-items:center;gap:3px;height:12px;padding:0 6px;background:var(--chip)}
+.art-tab .chrome u{width:4px;height:4px;border-radius:50%;background:var(--line2)}
+.art-tab .chrome u:nth-child(1){background:#ff5f57}.art-tab .chrome u:nth-child(2){background:#febc2e}.art-tab .chrome u:nth-child(3){background:#28c840}
+.art-tab .chrome s{margin-left:6px;width:34%;height:6px;border-radius:3px;background:var(--card)}
+.art-tab .vid{position:relative;height:50px;display:grid;place-items:center;background:linear-gradient(135deg,#3b1d5e,#b8155f 60%,#ff74b4)}
+.art-tab .play{width:20px;height:20px;border-radius:50%;background:rgba(255,255,255,.92);display:grid;place-items:center}
+.art-tab .play::after{content:"";margin-left:2px;border-left:7px solid #b8155f;border-top:4.5px solid transparent;border-bottom:4.5px solid transparent}
+.art-tab .prog{position:absolute;left:8px;right:8px;bottom:6px;height:3px;border-radius:2px;background:rgba(255,255,255,.3)}
+.art-tab .prog i{display:block;width:40%;height:100%;border-radius:2px;background:#fff}
+.art-list{align-content:center;justify-items:start;gap:5px;padding:0 14px}
+.art-list .row{width:66%;height:17px;display:flex;align-items:center;gap:6px;padding:0 7px;border-radius:6px;background:var(--card);box-shadow:0 0 0 1px var(--line)}
+.art-list .row span{width:8px;height:8px;border-radius:3px;background:var(--line2)}
+.art-list .row i{width:64%;height:4px;border-radius:2px;background:var(--muted);opacity:.32}
+.art-list .row.on{background:var(--accent-soft);box-shadow:0 0 0 1.5px var(--accent);transform:translateX(6px)}
+.art-list .row.on svg{width:9px;height:9px;color:var(--accent-ink)}
+.art-list .row.on i{background:var(--accent-ink);opacity:.55}
+.dlv-feats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.dlv-feat{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:var(--card);box-shadow:var(--card-lift)}
+.dlv-feat .ic{width:32px;height:32px;flex:none;border-radius:10px;display:grid;place-items:center;color:var(--c);
+  background:linear-gradient(160deg,color-mix(in srgb,var(--c) 20%,var(--card)),color-mix(in srgb,var(--c) 9%,var(--card)));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 28%,transparent)}
+.dlv-feat .ic svg{width:15px;height:15px}
+.dlv-feat .ic em{font:800 10px/1 var(--font-ui);font-style:normal;letter-spacing:-.02em}
+.dlv-feat div{min-width:0;display:flex;flex-direction:column;gap:2px}
+.dlv-feat b{font:620 12.5px/1.25 var(--font-ui);color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dlv-feat small{font:500 11px/1.25 var(--font-ui);color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dlv-need{flex-direction:row;align-items:center;gap:14px;padding:16px 18px;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--warn-bar) 40%,transparent),var(--card-lift)}
+.dlv-need>div{flex:1;min-width:0}
+.dlv-need b{display:block;font:620 13.5px/1.3 var(--font-ui);color:var(--text);margin-bottom:3px}
+.dlv-rail{display:flex;flex-direction:column;min-height:0;border-radius:18px;background:var(--card);box-shadow:var(--card-lift);overflow:hidden}
+.dlv-rail .dk-h{padding:16px 16px 10px;font:620 13px/1 var(--font-ui);color:var(--text)}
+.dlv-rail .dk-h em{font:600 11px/1 var(--font-ui);font-style:normal;color:var(--accent-ink);background:var(--accent-soft);padding:4px 8px;border-radius:var(--r-pill)}
+.dlv-list{flex:1;min-height:0;overflow-y:auto;padding:0 8px 8px;display:flex;flex-direction:column;gap:2px}
+.dlv-list .dk{grid-template-columns:56px minmax(0,1fr) auto;padding:8px}
+.dlv-list .dk .th{width:56px;height:32px}
+.dlv-empty{margin:auto;display:flex;flex-direction:column;align-items:center;gap:6px;padding:26px 22px;text-align:center}
+.dlv-empty .ghost{width:236px;display:flex;flex-direction:column;gap:7px;margin-bottom:12px;-webkit-mask:linear-gradient(#000 30%,transparent);mask:linear-gradient(#000 30%,transparent)}
+.dlv-empty .ghost>div{display:flex;gap:9px;align-items:center;padding:8px;border-radius:11px;background:var(--pv-bg);box-shadow:inset 0 0 0 1px var(--line)}
+.dlv-empty .ghost span{width:44px;height:26px;flex:none;border-radius:6px;background:linear-gradient(135deg,color-mix(in srgb,var(--dlv-hue) 28%,var(--chip)),var(--chip))}
+.dlv-empty .ghost p{flex:1;margin:0;display:flex;flex-direction:column;gap:5px;align-items:flex-start}
+.dlv-empty .ghost i{display:block;width:86%;height:5px;border-radius:3px;background:var(--line2)}
+.dlv-empty .ghost u{display:block;width:100%;height:3px;border-radius:2px;background:var(--line)}
+.dlv-empty .ghost s{display:block;height:100%;border-radius:2px;background:var(--dlv-hue)}
+.dlv-empty b{font:620 13.5px/1.3 var(--font-ui);color:var(--text)}
+.dlv-empty span{font:450 12px/1.5 var(--font-ui);color:var(--faint);max-width:240px}
+.dlv-foot{display:flex;align-items:center;gap:8px;padding:11px 14px;border-top:1px solid var(--line);font:500 11.5px/1.3 var(--font-ui);color:var(--faint)}
+.dlv-foot span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dlv-foot b{font-weight:500;color:var(--muted)}
+.dlv-foot .sp{flex:1}
+.dlv-foot a{flex:none;color:var(--accent-ink);font-weight:600;cursor:pointer}
+.dlv-foot a:hover{text-decoration:underline}
+/* a video site's link in the preview: one line that says what ⌘D does */
+.dl-nudge{display:flex;align-items:center;gap:12px;margin-top:12px;padding:12px 14px;border-radius:14px;cursor:pointer;
+  background:linear-gradient(100deg,color-mix(in srgb,var(--dlv-hue) 11%,var(--pv-card)),var(--pv-card));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--dlv-hue) 26%,transparent)}
+.dl-nudge:hover{background:linear-gradient(100deg,color-mix(in srgb,var(--dlv-hue) 16%,var(--pv-card)),var(--pv-card))}
+.dl-nudge img{width:30px;height:30px;flex:none}
+.dl-nudge div{flex:1;min-width:0;font:450 12px/1.4 var(--font-ui);color:var(--muted)}
+.dl-nudge b{display:block;font:620 13px/1.3 var(--font-ui);color:var(--text)}
+@media(max-width:960px){#dlv{grid-template-columns:minmax(0,1fr) 290px}.dlv-feats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
 .btn.icon{padding:0 8px}.btn.icon .bl{display:none}
 .dk-h{display:flex;align-items:center;gap:8px;padding:2px 6px 4px;font:600 11.5px/1 var(--font-ui);color:var(--faint)}
 .dk-h .sp{flex:1}
@@ -603,6 +734,7 @@ main.vmode #vids{display:grid}
       <button type="button" class="clear-query" aria-label="Aramayı Temizle" title="Aramayı Temizle"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m4 4 8 8M4 12l8-8"/></svg></button>
     </div>
     <div class="reset" id="reset">Filtreleri Temizle</div>
+    <button class="tb dlbtn" id="dlBtn" type="button" aria-label="Video İndir" data-tip="Video İndir · ⌘D"><img src="assets/ui/indir.svg" alt="" draggable="false"><span>Video İndir</span><b></b></button>
     <button class="tb" id="groupBtn" type="button"></button>
     <button class="tb" id="theme" type="button"></button>
     <button class="tb" id="closeBtn" type="button" aria-label="Kapat" data-tip="Kapat · Esc"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg></button>
@@ -615,8 +747,8 @@ main.vmode #vids{display:grid}
     <div id="list" role="listbox" aria-label="Pastia"></div>
     <div id="preview"></div>
     <div id="vids"><div id="vgrid"></div><aside id="vrail"></aside></div>
+    <div id="dlv"></div>
   </main>
-  <div id="dock" aria-label="İndirmeler"></div>
   <footer id="foot"></footer>
   <div class="toast" id="toast" role="status"></div>
   <div class="vtoast" id="vtoast"><span></span><button type="button" data-vact="vundo">Geri Al</button></div>
@@ -834,32 +966,36 @@ function matchQ(it, toks) { return toks.every(tk => hay(it).includes(tk)); }
 function groupOf(it) { return grouping === 'kind' ? SECTIONS[sectionOf(it)][0] : dayOf(it); }
 
 function refresh(keepId) {
-  const toks = tokens(q), K = KINDS.find(x => x.key === kind), S = SPANS.find(x => x.key === span);
+  const toks = tokens(q), K = KINDS.find(x => x.key === kind) || KINDS[0], S = SPANS.find(x => x.key === span);
   view = items.filter(it => K.test(it) && S.test(it) && matchQ(it, toks));
   if (grouping === 'kind') view = view.map((it, i) => [sectionOf(it), i, it]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]);
   if (keepId) { const i = view.findIndex(it => it.id === keepId); sel = i >= 0 ? i : Math.min(sel, view.length - 1); }
   else sel = 0;
   sel = Math.max(0, Math.min(sel, view.length - 1));
   if (editing && view[sel]?.id !== editing) editing = null;
-  const vm = kind === 'video';
+  const vm = kind === 'video', dm = kind === 'dl';
   mainEl.classList.toggle('vmode', vm);
+  mainEl.classList.toggle('dmode', dm);
   renderDock();
+  if (dm) { if (window.NB) NB.glide(listEl, null); renderFilters(toks); renderDl(); renderFooter(); return; }
   if (vm) { if (window.NB) NB.glide(listEl, null); renderFilters(toks); vrender(toks, keepId); renderFooter(); return; }
   renderFilters(toks); renderList(toks); renderPreview(); renderFooter();
 }
 
 function renderFilters(toks) {
-  const S = SPANS.find(x => x.key === span), K = KINDS.find(x => x.key === kind);
+  const S = SPANS.find(x => x.key === span), K = KINDS.find(x => x.key === kind) || KINDS[0];
   // Built once and patched afterwards: the pills stay in the DOM, so the thumb slides between them.
   if (!kindsEl.querySelector('.f')) kindsEl.innerHTML = KINDS.map(f => `<button type="button" class="f" data-k="${f.key}" title="${f.label}">${ICONS[f.icon] || VI[f.icon]}<span class="lb">${f.label}</span><b></b></button>`).join('');
   if (!timesEl.querySelector('.t')) timesEl.innerHTML = SPANS.map(s => `<button type="button" class="t" data-s="${s.key}">${s.label}</button>`).join('');
   KINDS.forEach(f => {
-    const el = kindsEl.querySelector(`[data-k="${f.key}"]`), n = f.key === 'video' ? vfilter(toks).length : items.filter(it => f.test(it) && S.test(it) && matchQ(it, toks)).length, tx = num(n);
+    const el = kindsEl.querySelector(`[data-k="${f.key}"]`);
+    const n = f.key === 'video' ? vfilter(toks).length : items.filter(it => f.test(it) && S.test(it) && matchQ(it, toks)).length, tx = num(n);
     NB.markSegment(el, f.key === kind); el.classList.toggle('zero', !n);
     const b = el.querySelector('b'); if (b.textContent !== tx) b.textContent = tx;
   });
   SPANS.forEach(s => NB.markSegment(timesEl.querySelector(`[data-s="${s.key}"]`), s.key === span));
-  resetEl.classList.toggle('on', !isDefault() || !!q);
+  resetEl.classList.toggle('on', kind !== 'dl' && (!isDefault() || !!q));
+  dlBadge();
   fitBar(true);
 }
 
@@ -867,7 +1003,7 @@ function emptyHTML(toks) {
   if (!items.length) return `<div class="empty"><div><div class="fan"><div class="ico k-link">${ICONS.link}</div><div class="ico k-multi">${ICONS.multi}</div><div class="ico k-clip">${ICONS.clip}</div></div><div>Pano Geçmişi Boş</div><div class="hint">Bir şey kopyaladığında burada görünür.</div></div></div>`;
   const all = items.filter(it => matchQ(it, toks)).length;
   if (!isDefault() && all) {
-    const K = KINDS.find(x => x.key === kind), S = SPANS.find(x => x.key === span);
+    const K = KINDS.find(x => x.key === kind) || KINDS[0], S = SPANS.find(x => x.key === span);
     const what = [kind !== 'all' ? `“${K.label}”` : '', span !== 'any' ? `“${S.label}”` : ''].filter(Boolean).join(' + ');
     return `<div class="empty"><div>${ICONS[K.icon]}<div>${what} Filtresinde ${q ? 'Eşleşen ' : ''}Öğe Yok</div><div class="hint">Filtreler kaldırılınca ${num(all)} öğe var.</div><div class="btn" data-act="clear">${ICONS.x}Filtreleri Kaldır</div></div></div>`;
   }
@@ -1015,7 +1151,7 @@ function renderPreview() {
     const t = it.text;
     const code = c === 'multi' && /[{};=<>]|^\s{2,}\S/m.test(t);
     if (c === 'color') body = colorHTML(t.trim());
-    else if (c === 'link') body = dl.sheet && dl.sheet.id === it.id ? sheetHTML() : linkHTML(t.trim());
+    else if (c === 'link') body = dl.sheet && dl.sheet.id === it.id ? sheetHTML() : linkHTML(t.trim()) + (isVideoLink(it) ? nudgeHTML() : '');
     else if (c === 'mail') body = mailHTML(t.trim());
     else if (c === 'path') body = pathHTML(t.trim());
     else if (c === 'number') body = `<div class="pv-card pv-num"><div class="pv-big">${esc(t.trim())}</div><i class="rule"></i></div>`;
@@ -1034,6 +1170,12 @@ function renderPreview() {
 }
 
 function renderFooter() {
+  if (kind === 'dl') {
+    const n = (dl.jobs || []).length;
+    footEl.innerHTML = ['<span><kbd>⌘V</kbd>Bağlantıyı Yapıştır</span>', '<span><kbd>↩</kbd>İncele</span>', '<span><kbd>Esc</kbd>Pano</span>', '<span><kbd>⇥</kbd>Filtre</span>'].join('') +
+      `<span class="sp"></span><span class="cnt"><b>${num(n)}</b>İndirme</span>`;
+    return;
+  }
   if (kind === 'video') {
     const vh = !vview.length ? [] : vrenaming ? ['<span><kbd>↩</kbd>Kaydet</span>', '<span><kbd>Esc</kbd>Vazgeç</span>']
       : ['<span><kbd>←→↑↓</kbd>Seç</span>', '<span><kbd>Space</kbd>Oynat</span>', '<span><kbd>⌘E</kbd>Düzenle</span>', '<span><kbd>⌘C</kbd>Kopyala</span>', '<span><kbd>⌘R</kbd>Yeniden Adlandır</span>', '<span><kbd>⇥</kbd>Filtre</span>'];
@@ -1042,7 +1184,7 @@ function renderFooter() {
   }
   const h = !view.length ? (q ? ['<span><kbd>Esc</kbd>Aramayı Temizle</span>'] : ['<span><kbd>⇥</kbd>Filtre</span>']) : editing
     ? ['<span><kbd>⌘S</kbd>Kaydet</span>', '<span><kbd>Esc</kbd>Vazgeç</span>']
-    : ['<span><kbd>↑↓</kbd>Seç</span>', '<span><kbd>↩</kbd>Yapıştır</span>', '<span><kbd>⌘C</kbd>Kopyala</span>', '<span><kbd>⌘P</kbd>Sabitle</span>', '<span><kbd>⇥</kbd>Filtre</span>'];
+    : ['<span><kbd>↑↓</kbd>Seç</span>', '<span><kbd>↩</kbd>Yapıştır</span>', '<span><kbd>⌘C</kbd>Kopyala</span>', '<span><kbd>⌘P</kbd>Sabitle</span>', '<span><kbd>⌘D</kbd>Video İndir</span>'];
   footEl.innerHTML = h.join('') + `<span class="sp"></span>${dlPillHTML()}<span class="cnt"><b>${num(view.length)}</b>Öğe</span>`;
 }
 
@@ -1072,7 +1214,7 @@ function toast(msg) {
 function act(a, it = view[sel]) {
   if (!it) return;
   if (a === 'editImage') { if (it.kind === 'shot' || it.kind === 'image') post({ action: 'editImage', id: it.id }); return; }
-  if (a === 'download') { if (classify(it) === 'link') openSheet(it.id); return; }
+  if (a === 'download') { if (it && classify(it) === 'link') openSheet(it.id); else goDl(); return; }
   if (a === 'reveal' && it.kind === 'text' && classify(it) !== 'link') return;
   if (a === 'edit') { if (it.kind !== 'text') return; if (it.truncated) { toast('Bu metin düzenlemek için çok uzun'); return; } editing = it.id; renderPreview(); renderFooter(); return; }
   if (a === 'cancel') { editing = null; renderPreview(); renderFooter(); input.focus(); return; }
@@ -1094,7 +1236,7 @@ function act(a, it = view[sel]) {
 
 function setKind(k) { kind = (k === kind && k !== 'all') ? 'all' : k; refresh(); listEl.scrollTop = 0; }
 function setSpan(s) { span = (s === span && s !== 'any') ? 'any' : s; refresh(); listEl.scrollTop = 0; }
-function clearAll() { kind = kind === 'video' ? 'video' : 'all'; span = 'any'; input.value = q = ''; refresh(); listEl.scrollTop = 0; input.focus(); }
+function clearAll() { kind = kind === 'video' || kind === 'dl' ? kind : 'all'; span = 'any'; input.value = q = ''; refresh(); listEl.scrollTop = 0; input.focus(); }
 
 NB.commandBar(input);
 input.addEventListener('input', () => { q = input.value; refresh(); listEl.scrollTop = 0; });
@@ -1113,10 +1255,10 @@ listEl.addEventListener('dblclick', e => { if (e.target.closest('.row') && !e.ta
 pvEl.addEventListener('mousedown', e => {
   const d = e.target.closest('[data-dl]');
   if (d) { if (d.tagName !== 'INPUT') e.preventDefault(); return sheetClick(d); }
-  const b = e.target.closest('.btn[data-act]'); if (b) { e.preventDefault(); act(b.dataset.act); }
+  const b = e.target.closest('.btn[data-act],.dl-nudge[data-act]'); if (b) { e.preventDefault(); act(b.dataset.act); }
 });
 document.addEventListener('contextmenu', e => e.preventDefault());
-document.addEventListener('mousedown', e => { if (!e.target.closest('.command-bar,.pv-text,.pv-code ol,.full,.pv-big,textarea,.vrename,video,.dl-trim input')) setTimeout(() => { if (!editing && !vrenaming) input.focus(); }, 0); });
+document.addEventListener('mousedown', e => { if (!e.target.closest('.command-bar,.pv-text,.pv-code ol,.full,.pv-big,textarea,.vrename,video,.dl-trim input,#dlv input')) setTimeout(() => { if (!editing && !vrenaming) (kind === 'dl' ? dlInput() : input).focus(); }, 0); });
 
 function hasTextSelection() { const s = window.getSelection(); return s && !s.isCollapsed && !input.contains(s.anchorNode); }
 
@@ -1132,6 +1274,7 @@ document.addEventListener('keydown', e => {
   }
   if (kind === 'video' && vkey(e)) return;
   if (sheetKey(e)) return;
+  if (kind === 'dl' && dlvKey(e)) return;
   if (vlbId) return;
   if (kind === 'video' && vrenaming) return;
   if (m && lower(k) === 'f') { input.focus(); input.select(); }
@@ -1352,10 +1495,12 @@ const size = n => n >= 1e9 ? (n / 1e9).toLocaleString('tr-TR', { maximumFraction
 const hLabel = h => h >= 2160 ? '4K' : h >= 1440 ? '1440p' : h + 'p';
 const secs = v => { v = String(v || '').trim(); if (!v) return null; const p = v.split(':').map(Number); if (p.some(n => !isFinite(n) || n < 0)) return NaN; return p.reduce((a, n) => a * 60 + n, 0); };
 const clockOf = s => vdur(s);
+// The sheet lives in the link's preview, or on the İndir page when that is open.
+const sheetRender = () => { if (kind === 'dl') renderDlBody(); else renderPreview(); };
 function openSheet(id) {
   dl.sheet = { id, state: 'loading', pick: { q: DL_BEST, subs: false, trim: false, from: '', to: '', playlist: false } };
-  renderPreview();
-  post({ action: 'dlInfo', id });
+  sheetRender();
+  if (id) post({ action: 'dlInfo', id });
 }
 function sheetHTML() {
   const S = dl.sheet;
@@ -1398,26 +1543,28 @@ function sheetStart() {
     if (a) o.from = a; if (b) o.to = b;
   }
   post({ action: 'dlStart', id: S.id, opts: o });
-  dl.sheet = null; renderPreview(); dockOpen = true; renderDock();
+  dl.sheet = null; sheetRender();
+  if (kind === 'dl') { const f = dlInput(); f.value = ''; f.focus(); }
+  else toast('İndirme başladı · İndir düğmesinden izleyebilirsin');
 }
 function sheetClick(d) {
   const S = dl.sheet, a = d.dataset.dl;
   if (a === 'install') return post({ action: 'dlInstall' });
   if (!S) return;
   if (a === 'again') return openSheet(S.id);
-  if (a === 'close') { dl.sheet = null; renderPreview(); return; }
+  if (a === 'close') { dl.sheet = null; sheetRender(); if (kind === 'dl') dlInput().focus(); return; }
   if (a === 'start') return sheetStart();
   if (a === 'q') S.pick.q = d.dataset.q;
   else if (a === 'tog') S.pick[d.dataset.k] = !S.pick[d.dataset.k];
   else return; // the trim inputs take the click themselves
-  renderPreview();
-  if (a === 'tog' && d.dataset.k === 'trim' && S.pick.trim) pvEl.querySelector('.dl-trim input')?.focus();
+  sheetRender();
+  if (a === 'tog' && d.dataset.k === 'trim' && S.pick.trim) (kind === 'dl' ? dlvEl : pvEl).querySelector('.dl-trim input')?.focus();
 }
 pvEl.addEventListener('input', e => { const d = e.target.closest('input[data-dl]'); if (d && dl.sheet) dl.sheet.pick[d.dataset.dl] = d.value; });
 function sheetKey(e) {
-  if (dockOpen && e.key === 'Escape') { dockOpen = false; renderDock(); e.preventDefault(); return true; }
-  const S = dl.sheet; if (!S || view[sel]?.id !== S.id || editing) return false;
-  if (e.key === 'Escape') { dl.sheet = null; renderPreview(); input.focus(); }
+  const S = dl.sheet; if (!S || editing || (kind !== 'dl' && view[sel]?.id !== S.id)) return false;
+  if (kind === 'dl' && e.target.id === 'dlu' && e.key === 'Enter') return false; // a new link replaces the sheet
+  if (e.key === 'Escape') { dl.sheet = null; sheetRender(); (kind === 'dl' ? dlInput() : input).focus(); }
   else if (e.key === 'Enter' && !e.metaKey) sheetStart();
   else return false;
   e.preventDefault(); return true;
@@ -1445,7 +1592,6 @@ function dockRow(j) {
   } else st = 'İptal edildi';
   return `<div class="dk ${j.state}" data-job="${esc(j.id)}"><div class="th">${th}</div><div style="min-width:0"><div class="nm">${esc(j.title || j.url || '')}</div><div class="st">${st}</div>${bar}</div><div class="acts">${acts}</div></div>`;
 }
-let dockOpen = false;
 function dlPillHTML() {
   const jobs = dl.jobs || [];
   if (!jobs.length) return '';
@@ -1457,26 +1603,139 @@ function dlPillHTML() {
   return `<span class="dlpill${run.length ? (p == null ? ' spin' : '') : failed ? ' err' : ' idle'}" data-pill="1" style="--p:${p || 0}" title="İndirmeler"><i class="ring"></i>${label}</span>`;
 }
 function renderDock() {
-  const dock = $('#dock');
-  const jobs = dl.jobs || [];
-  const pill = footEl.querySelector('.dlpill'), html = dlPillHTML();
+  const pill = footEl.querySelector('.dlpill'), html = kind === 'dl' ? '' : dlPillHTML();
   if (pill) { if (html) pill.outerHTML = html; else pill.remove(); }
   else if (html) footEl.querySelector('.sp')?.insertAdjacentHTML('afterend', html);
-  if (!jobs.length) dockOpen = false;
-  dock.classList.toggle('open', dockOpen);
-  if (!dockOpen) return;
-  const active = jobs.filter(j => j.state === 'running' || j.state === 'queued' || j.state === 'updating').length;
-  const finished = jobs.length - active;
-  dock.innerHTML = `<div class="dk-h">${active ? `${num(active)} indiriliyor` : 'İndirmeler'}<span class="sp"></span>${finished ? '<a data-dk="dlClear">Temizle</a>' : ''}</div>` + jobs.map(dockRow).join('');
+  dlBadge();
+  if (kind === 'dl') renderDlRail();
 }
-footEl.addEventListener('mousedown', e => { if (e.target.closest('[data-pill]')) { e.preventDefault(); dockOpen = !dockOpen; renderDock(); } });
-document.addEventListener('mousedown', e => { if (dockOpen && !e.target.closest('#dock,[data-pill]')) { dockOpen = false; renderDock(); } }, true);
-$('#dock').addEventListener('mousedown', e => {
+const busyJobs = () => (dl.jobs || []).filter(j => j.state === 'running' || j.state === 'queued' || j.state === 'updating');
+// the İndir tab carries the number of downloads in progress, and nothing when idle
+function dlBadge() {
+  const el = $('#dlBtn'); if (!el) return;
+  const n = busyJobs().length, b = el.querySelector('b'), tx = n ? num(n) : '';
+  if (b.textContent !== tx) b.textContent = tx;
+  el.classList.toggle('busy', n > 0);
+  el.classList.toggle('on', kind === 'dl');
+  el.setAttribute('aria-pressed', kind === 'dl');
+}
+$('#dlBtn').addEventListener('mousedown', e => { e.preventDefault(); if (kind === 'dl') { kind = 'all'; refresh(); input.focus(); } else goDl(); });
+footEl.addEventListener('mousedown', e => { if (e.target.closest('[data-pill]')) { e.preventDefault(); goDl(); } });
+
+// ---------------------------------------------------------------- İndir page
+const dlvEl = $('#dlv');
+const VIDEO_HOST = /(^|\.)(youtube\.com|youtu\.be|instagram\.com|tiktok\.com|x\.com|twitter\.com|vimeo\.com|twitch\.tv|reddit\.com|facebook\.com|fb\.watch|dailymotion\.com|soundcloud\.com|bilibili\.com|kick\.com|loom\.com|ted\.com|bsky\.app|threads\.net|threads\.com|linkedin\.com|pinterest\.com|streamable\.com|9gag\.com|imdb\.com|bandcamp\.com|mixcloud\.com|rumble\.com|odysee\.com|nicovideo\.jp|vk\.com|ok\.ru)$/i;
+const hostOf = t => { try { return new URL(String(t).trim()).hostname.replace(/^(www|m|mobile)\./, ''); } catch (e) { return ''; } };
+const isVideoLink = it => it && it.kind === 'text' && classify(it) === 'link' && VIDEO_HOST.test(hostOf(it.text));
+const SITE = { 'youtube.com': 'YouTube', 'youtu.be': 'YouTube', 'instagram.com': 'Instagram', 'tiktok.com': 'TikTok', 'x.com': 'X', 'twitter.com': 'X',
+  'vimeo.com': 'Vimeo', 'twitch.tv': 'Twitch', 'reddit.com': 'Reddit', 'facebook.com': 'Facebook', 'fb.watch': 'Facebook', 'soundcloud.com': 'SoundCloud', 'linkedin.com': 'LinkedIn' };
+const SITE_HUE = { YouTube: '#ff3d3d', Instagram: '#e1306c', X: '#5b6270', TikTok: '#17b8b4', Vimeo: '#1ab7ea', Twitch: '#9146ff', Reddit: '#ff4500', Facebook: '#1877f2', SoundCloud: '#ff7700', LinkedIn: '#0a66c2' };
+const siteOf = h => SITE[h] || SITE[h.split('.').slice(-2).join('.')] || h;
+const dlInput = () => dlvEl.querySelector('#dlu') || input;
+const nudgeHTML = () => `<div class="dl-nudge" data-act="download"><img src="assets/ui/indir.svg" alt=""><div><b>Bu bağlantıdaki videoyu indir</b>Kalite, yalnızca ses, altyazı ya da bir bölüm seçebilirsin.</div><kbd>⌘D</kbd></div>`;
+function goDl() { kind = 'dl'; refresh(); setTimeout(() => dlInput().focus(), 0); }
+function dlStep(art, title, text) { return `<div class="dlv-step">${art}<b>${title}</b><span>${text}</span></div>`; }
+// small drawings of each way in: a link field, a browser tab playing a video, the clipboard list
+const artPaste = () => `<div class="art art-paste" aria-hidden="true"><div class="bar">${ICONS.link}<i></i><em>${ICONS.download}</em></div><div class="cur"></div><kbd class="fk">⌘V</kbd></div>`;
+const artTab = key => `<div class="art art-tab" aria-hidden="true"><div class="win"><div class="chrome"><u></u><u></u><u></u><s></s></div><div class="vid"><span class="play"></span><span class="prog"><i></i></span></div></div><kbd class="fk">${esc(key)}</kbd></div>`;
+const artList = () => `<div class="art art-list" aria-hidden="true"><div class="row"><span></span><i></i></div><div class="row on">${ICONS.link}<i></i></div><div class="row"><span></span><i style="width:44%"></i></div><kbd class="fk">⌘D</kbd></div>`;
+const SITES_HTML = `<div class="dlv-sites">` + [['YouTube', '#ff3d3d'], ['Instagram', '#e1306c'], ['X', '#8a8f98'], ['TikTok', '#25d4d0'], ['Vimeo', '#1ab7ea']]
+  .map(([n, c]) => `<span style="--c:${c}">${n}</span>`).join('') + `<span class="more">+1.800 site</span></div>`;
+const FEAT_SVG = {
+  cut: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="4.2" cy="11.6" r="2"/><circle cx="11.8" cy="11.6" r="2"/><path d="M5.6 10.2 12 2.5M10.4 10.2 4 2.5"/></svg>',
+  list: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4h7M2.5 8h7M2.5 12h4.5"/><path d="M11.5 9.6v4.2l3-2.1z" fill="currentColor"/></svg>',
+};
+const FEATS_HTML = [
+  ['#e0408f', '<em>4K</em>', '4K’ya kadar', 'En yüksek kalite'],
+  ['#3d7bff', '<em>MP4</em>', 'QuickTime uyumlu', 'Mac ve iPhone açar'],
+  ['#8b5cf6', ICONS.note, 'Yalnızca ses', 'M4A olarak'],
+  ['#f08a24', FEAT_SVG.cut, 'Bölüm kırp', 'Başlangıç ve bitiş'],
+  ['#14b8a6', '<em>CC</em>', 'Altyazı', 'Türkçe · İngilizce'],
+  ['#22a55a', FEAT_SVG.list, 'Oynatma listesi', 'Hepsi sırayla'],
+].map(([c, ic, t, d]) => `<div class="dlv-feat" style="--c:${c}"><span class="ic">${ic}</span><div><b>${t}</b><small>${d}</small></div></div>`).join('');
+function renderDl() {
+  if (!dlvEl.querySelector('.dlv-main')) {
+    dlvEl.innerHTML = `<div class="dlv-main"><div class="dlv-hero"><div class="dlv-top"><img src="assets/ui/indir.svg" alt="" draggable="false"><div><h2>Video İndir</h2>` +
+      `<p>Bağlantıyı yapıştır, kaliteyi seç; video MP4 ya da ses olarak iner.</p>${SITES_HTML}</div></div>` +
+      `<form class="dlv-url" autocomplete="off">${ICONS.link}<input id="dlu" type="text" inputmode="url" placeholder="Video bağlantısını yapıştır…" spellcheck="false" aria-label="Video bağlantısı">` +
+      `<kbd>⌘V</kbd><button type="submit" class="btn primary">${ICONS.download}<span class="bl">İncele</span><span class="k">↩</span></button></form>` +
+      `<div class="dlv-sugg"></div></div><div class="dlv-body"></div></div><aside class="dlv-rail"></aside>`;
+    dlvEl.querySelector('form').addEventListener('submit', e => { e.preventDefault(); dlSubmit(); });
+  }
+  renderDlSugg(); renderDlBody(true); renderDlRail();
+}
+// one-click suggestions: the newest video-site links on the clipboard (else the newest links)
+function renderDlSugg() {
+  const links = items.filter(it => it.kind === 'text' && classify(it) === 'link');
+  const vids = links.filter(isVideoLink), pick = (vids.length ? vids : links).slice(0, 3);
+  const el = dlvEl.querySelector('.dlv-sugg');
+  el.innerHTML = pick.length ? `<span class="lbl">Panodan:</span>` + pick.map(it => {
+    const h = hostOf(it.text), rest = it.text.trim().replace(/^https?:\/\/(www\.)?[^/]+/i, '') || '/';
+    return `<div class="dlv-chip" data-dlv="sugg" data-id="${esc(it.id)}" title="${esc(it.text.trim())}"><i style="--c:${SITE_HUE[siteOf(h)] || 'var(--accent)'}">${esc((siteOf(h).charAt(0) || '?').toUpperCase())}</i><span>${esc(siteOf(h))}</span><small>${esc(rest.length > 22 ? rest.slice(0, 21) + '…' : rest)}</small></div>`;
+  }).join('') : `<span class="lbl">Kopyaladığın video bağlantıları burada öneri olarak çıkar.</span>`;
+}
+function renderDlBody(soft) {
+  const body = dlvEl.querySelector('.dlv-body'); if (!body) return;
+  // a clipboard update re-renders the page: leave an unchanged sheet alone (focus and typing stay)
+  const sig = dl.sheet ? JSON.stringify([dl.sheet.id, dl.sheet.state, dl.sheet.pick]) : 'steps' + dl.ready + dl.key;
+  if (soft && body.dataset.sig === sig) return;
+  body.dataset.sig = sig;
+  if (dl.sheet) { body.innerHTML = sheetHTML(); return; }
+  const key = dl.key || '⌃⌥D';
+  const need = dl.ready === false ? `<div class="pv-card dl-msg dlv-need"><div><b>Bir kerelik kurulum gerekiyor</b>İndirmeyi <code>yt-dlp</code> yapar; ffmpeg görüntüyle sesi birleştirir, Deno YouTube’un kontrollerini çözer.</div><div class="btn primary" data-dl="install">${ICONS.download}<span class="bl">Terminal’de Kur</span></div></div>` : '';
+  body.innerHTML = need +
+    `<div class="dlv-sec"><b>Üç kolay yol</b><span>Hangisi elindeyse</span></div><div class="dlv-steps">` +
+    dlStep(artPaste(), 'Bağlantıyı yapıştır', 'Adresi yukarıdaki alana yapıştır, <kbd>↩</kbd> ile kaliteleri gör.') +
+    dlStep(artTab(key), 'İzlerken tek tuş', `Videonun sayfasındayken <kbd>${esc(key)}</kbd>: sekme doğrudan buraya gelir.`) +
+    dlStep(artList(), 'Pano geçmişinden', 'Kopyaladığın bağlantıyı Pastia’da seç ve <kbd>⌘D</kbd>.') + `</div>` +
+    `<div class="dlv-sec"><b>Neler yapabilir</b><span>Kopan bağlantıda kaldığı yerden sürer</span></div><div class="dlv-feats">${FEATS_HTML}</div>`;
+}
+function renderDlRail() {
+  const rail = dlvEl.querySelector('.dlv-rail'); if (!rail) return;
+  const jobs = dl.jobs || [], active = busyJobs().length, finished = jobs.length - active;
+  rail.innerHTML = `<div class="dk-h"><span>İndirmeler</span>${active ? `<em>${num(active)} sürüyor</em>` : ''}<span class="sp"></span>${finished ? '<a data-dk="dlClear">Bitenleri Temizle</a>' : ''}</div>` +
+    `<div class="dlv-list">${jobs.length ? jobs.map(dockRow).join('') : `<div class="dlv-empty"><div class="ghost" aria-hidden="true"><div><span></span><p><i></i><i style="width:62%"></i><u><s style="width:64%"></s></u></p></div><div><span></span><p><i style="width:78%"></i><i style="width:40%"></i><u><s style="width:30%"></s></u></p></div><div><span></span><p><i style="width:70%"></i><i style="width:52%"></i></p></div></div><b>Henüz indirme yok</b><span>Başlattığın indirmeler burada ilerler; bitenler Videolar sekmesine de eklenir.</span></div>`}</div>` +
+    `<div class="dlv-foot"><span>Kayıt yeri: <b>${esc(dl.dir || '~/Downloads')}</b></span><span class="sp"></span><a data-dlv="folder">Klasörü Aç</a></div>`;
+}
+function dlSubmit() {
+  let v = dlInput().value.trim();
+  if (!v) { dlInput().focus(); return; }
+  if (/^www\./i.test(v) || (!/^[a-z]+:\/\//i.test(v) && /^[\w-]+(\.[\w-]+)+\//.test(v))) v = 'https://' + v;
+  if (!/^https?:\/\/\S+$/i.test(v)) { toast('Bu bir bağlantı değil: https:// ile başlayan bir adres yapıştır'); return; }
+  const have = items.find(it => it.kind === 'text' && it.text.trim() === v);
+  if (have) return openSheet(have.id);
+  openSheet(null); // loading at once; Lua adds the link to the history and answers with dlOpen
+  post({ action: 'dlUrl', url: v });
+}
+// keys on the İndir page; true when handled (letters go to the field)
+function dlvKey(e) {
+  const k = e.key, f = dlInput();
+  if (k === 'Tab') return false;
+  if (e.metaKey && lower(k) === 'v' && document.activeElement !== f) { f.focus(); f.select(); return true; } // the paste lands in the field
+  if (e.metaKey && lower(k) === 'f') return false;
+  if (k === 'Escape') {
+    e.preventDefault();
+    if (document.activeElement === f && f.value) { f.value = ''; return true; }
+    kind = 'all'; refresh(); input.focus(); return true;
+  }
+  return true;
+}
+dlvEl.addEventListener('mousedown', e => {
+  const d = e.target.closest('[data-dl]');
+  if (d) { if (d.tagName !== 'INPUT') e.preventDefault(); return sheetClick(d); }
+  const v = e.target.closest('[data-dlv]');
+  if (v) {
+    e.preventDefault();
+    if (v.dataset.dlv === 'sugg') { const it = items.find(x => x.id === v.dataset.id); if (it) { dlInput().value = it.text.trim(); openSheet(it.id); } }
+    else if (v.dataset.dlv === 'folder') post({ action: 'dlFolder' });
+    return;
+  }
   const b = e.target.closest('[data-dk]'); if (!b) return;
   e.preventDefault();
   const row = b.closest('.dk');
   post({ action: b.dataset.dk, job: row ? row.dataset.job : undefined, cookies: b.dataset.cookies === '1' || undefined });
 });
+dlvEl.addEventListener('input', e => { const d = e.target.closest('input[data-dl]'); if (d && dl.sheet) dl.sheet.pick[d.dataset.dl] = d.value; });
 
 window.Clip = {
   setItems(data) {
@@ -1509,9 +1768,19 @@ window.Clip = {
     if (o.missing) S.state = 'missing';
     else if (o.error || !o.title) { S.state = 'error'; S.error = o.error; }
     else { S.state = 'info'; S.info = o; }
-    if (view[sel]?.id === S.id && !editing) renderPreview();
+    if (kind === 'dl') renderDlBody();
+    else if (view[sel]?.id === S.id && !editing) renderPreview();
   },
-  dlOpen(o) { const i = view.findIndex(x => x.id === o.id); if (i >= 0) { select(i); openSheet(o.id); } },
+  // tab: open on the İndir page (⌃⌥D, a link typed there); else in the link's own preview
+  dlOpen(o) {
+    if (o.tab || kind === 'dl') {
+      if (kind !== 'dl') { kind = 'dl'; refresh(); }
+      const it = items.find(x => x.id === o.id); if (it) dlInput().value = it.text.trim();
+      openSheet(o.id); return;
+    }
+    const i = view.findIndex(x => x.id === o.id); if (i >= 0) { select(i); openSheet(o.id); }
+  },
+  openDownloads() { goDl(); },
   // Videolar: posters / scrub strips / metadata per video id ({ p, s, n, dur, w, h })
   videoThumbs(map) {
     Object.assign(vthumbs, map);

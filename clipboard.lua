@@ -921,7 +921,9 @@ function M.downloadState()
   if not DL then return nil end
   local out = {}
   for _, j in ipairs(DL.jobs) do out[#out + 1] = jobView(j) end
-  return { jobs = out, ready = DL.ytdlp() ~= nil, ffmpeg = DL.ffmpeg() ~= nil, dir = shortDir(DL.dir() .. "/x") }
+  local key = Keys and Keys.keys and Keys.keys("download") or nil
+  return { jobs = out, ready = DL.ytdlp() ~= nil, ffmpeg = DL.ffmpeg() ~= nil, dir = shortDir(DL.dir() .. "/x"),
+    key = key ~= "" and key or nil }
 end
 
 local dlPushTimer
@@ -991,6 +993,18 @@ downloadAction = function(p, msg)
     return
   end
   if a == "dlClear" then DL.clear(); pushDownloads(); return end
+  if a == "dlFolder" then p:hide(false); hs.fs.mkdir(DL.dir()); hs.execute("open " .. shellQuote(DL.dir())); return end
+  -- a link typed or pasted on the İndir tab: it joins the history like a copy, then the sheet opens on it
+  if a == "dlUrl" then
+    local url = type(msg.url) == "string" and msg.url:match("^%s*(https?://%S+)%s*$")
+    if not url or not DL.isUrl(url) then p:js("Clip.toast('Bu bir video bağlantısı değil')"); return end
+    local e
+    for _, x in ipairs(history) do if x.kind == "text" and x.text == url then e = x; break end end
+    if not e then addEntry({ kind = "text", text = url }); e = history[1] end
+    pushItems(false, e.id)
+    p:js("Clip.dlOpen(" .. hs.json.encode({ id = e.id, tab = true }) .. ")")
+    return
+  end
   local job = DL.find(msg.job)
   if not job then return end
   if a == "dlCancel" then DL.cancel(job.id)
@@ -1023,12 +1037,18 @@ function M.downloadFront()
   addEntry({ kind = "text", text = url })
   local e = history[1]
   if COOKIE_BROWSER[bid] then e.bid = bid end
-  local function sheet() panel:js("Clip.dlOpen(" .. hs.json.encode({ id = e.id }) .. ")") end
+  local function sheet() panel:js("Clip.dlOpen(" .. hs.json.encode({ id = e.id, tab = true }) .. ")") end
   if panel.visible then pushItems(false, e.id); sheet()
   else
     pendingSheet = sheet
     panel:show()
   end
+end
+
+-- Hub tile / İndir: Pastia opens on its İndir tab.
+function M.openDownloads()
+  local function go() panel:js("Clip.openDownloads()") end
+  if panel.visible then go() else pendingSheet = go; panel:show() end
 end
 
 local function captureImage()

@@ -108,7 +108,8 @@ const PANELS = {
         heights:[{height:2160,size:2.1e9,h264:false},{height:1440,size:1.1e9,h264:false},{height:1080,size:612e6,h264:true},{height:720,size:301e6,h264:true},{height:480,size:140e6,h264:true}],audioSize:29e6});
       document.querySelector('[data-dl="q"][data-q="1080"]').dispatchEvent(new MouseEvent('mousedown',{bubbles:true}));
       document.querySelector('[data-dl="tog"][data-k="trim"]').dispatchEvent(new MouseEvent('mousedown',{bubbles:true}));})()` },
-  'clipboard-download-dock': { readme: false, page: 'clipboard', w: 1060, h: 660, desktop: true,
+  // the İndir tab: the page with three downloads running and two finished
+  'clipboard-download-page': { readme: false, page: 'clipboard', w: 1060, h: 660, desktop: true,
     run: `(()=>{const now=Date.now()/1000,c=${JSON.stringify(D.CLIP)};c.items=[{id:'yt',kind:'text',text:'https://www.youtube.com/watch?v=dQw4w9WgXcQ',len:43,words:1,lines:1,t:now-40,app:'Safari'}].concat(c.items);
       c.downloads={ready:true,ffmpeg:true,jobs:[
         {id:'a',state:'running',title:'Swift Concurrency in Practice: async let, TaskGroup and actors',thumb:__desk,percent:62.4,speed:8.4e6,eta:41,total:612e6},
@@ -116,7 +117,22 @@ const PANELS = {
         {id:'p',state:'running',title:'Rust for Swift developers',thumb:__desk,percent:18,index:3,count:12,speed:5.1e6,eta:190,total:240e6},
         {id:'c',state:'failed',title:'Members-only stream',error:'Join this channel to get access to members-only content on level: Patron',hint:'cookies',browser:'safari'},
         {id:'d',state:'done',title:'Istanbul in 4K – Bosphorus at sunrise',thumb:__desk,files:1,name:'Istanbul in 4K [x1].mp4'}]};
-      Clip.open(c);document.querySelector('[data-pill]').dispatchEvent(new MouseEvent('mousedown',{bubbles:true}));})()` },
+      Clip.open(c);Clip.openDownloads();})()` },
+  // the İndir tab on a first visit: suggestions from the clipboard, three ways in, no downloads yet
+  'clipboard-download-empty': { readme: false, page: 'clipboard', w: 1060, h: 660,
+    run: `(()=>{const now=Date.now()/1000,c=${JSON.stringify(D.CLIP)};c.items=[{id:'yt',kind:'text',text:'https://www.youtube.com/watch?v=dQw4w9WgXcQ',len:43,words:1,lines:1,t:now-40,app:'Safari'},{id:'ig',kind:'text',text:'https://www.instagram.com/reel/C9xYz/',len:37,words:1,lines:1,t:now-400,app:'Chrome'}].concat(c.items);
+      c.downloads={ready:true,ffmpeg:true,jobs:[],key:'⌃⌥D'};Clip.open(c);Clip.openDownloads();})()` },
+  // the same page scrolled to the feature tiles
+  'clipboard-download-features': { readme: false, page: 'clipboard', w: 1060, h: 660,
+    run: `(()=>{const c=${JSON.stringify(D.CLIP)};c.downloads={ready:true,ffmpeg:true,jobs:[],key:'⌃⌥D'};Clip.open(c);Clip.openDownloads();
+      setTimeout(()=>{document.querySelector('.dlv-main').scrollTop=1e4;},50);})()` },
+  // the quality sheet on the İndir tab (⌃⌥D from a browser), one download already running
+  'clipboard-download-tab': { readme: false, page: 'clipboard', w: 1060, h: 660, desktop: true,
+    run: `(()=>{const now=Date.now()/1000,c=${JSON.stringify(D.CLIP)};c.items=[{id:'yt',kind:'text',text:'https://www.youtube.com/watch?v=dQw4w9WgXcQ',len:43,words:1,lines:1,t:now-40,app:'Safari'}].concat(c.items);
+      c.downloads={ready:true,ffmpeg:true,jobs:[{id:'a',state:'running',title:'Swift Concurrency in Practice: async let, TaskGroup and actors',thumb:__desk,percent:62.4,speed:8.4e6,eta:41,total:612e6}]};
+      Clip.open(c);Clip.dlOpen({id:'yt',tab:true});
+      Clip.dlInfo({id:'yt',title:'Designing Calm Interfaces — a talk about motion, restraint and type',uploader:'Config',site:'Youtube',duration:1834,thumb:__desk,ffmpeg:true,subs:['tr','en'],inList:false,
+        heights:[{height:2160,size:2.1e9,h264:false},{height:1440,size:1.1e9,h264:false},{height:1080,size:612e6,h264:true},{height:720,size:301e6,h264:true},{height:480,size:140e6,h264:true}],audioSize:29e6});})()` },
   'clipboard-videos-empty': { readme: false, page: 'clipboard', w: 1060, h: 660,
     run: `Clip.setItems(Object.assign(${JSON.stringify(D.CLIP)},{videos:[],recDir:'~/Movies/Nimbstia'}));Clip.open();Clip.openVideos();` },
   'clipboard-videos-lightbox': { readme: false, page: 'clipboard', w: 1060, h: 660, desktop: true,
