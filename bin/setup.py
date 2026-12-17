@@ -224,7 +224,7 @@ def detect():
 LUA_KEYWORDS = set("and break do else elseif end false for function goto if in local nil not or repeat return then true until while".split())
 IDENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 ALLOWED = {
-    "language", "jiraBase", "jiraProjects", "devCheck", "githubOrg", "screenshotDir", "recordingDir",
+    "language", "jiraBase", "jiraProjects", "devCheck", "githubOrg", "screenshotDir", "recordingDir", "downloadDir",
     "updateCheck", "saverIdleMinutes", "batteryClamshell", "awakeRemindHours", "awakeBatteryFloor",
     "awakeMaxHours", "diskCareDays", "diskLowGB", "hotkeys", "recordMaxMinutes", "diskGauge", "recordSounds",
 }
@@ -281,10 +281,10 @@ def validate(answers):
             errors.append("awakeBatteryFloor must be between 5 and 50")
     if answers.get("diskGauge", "free") not in ("free", "used"):
         errors.append('diskGauge must be "free" or "used"')
-    for k in ("screenshotDir", "recordingDir", "githubOrg", "jiraBase"):
+    for k in ("screenshotDir", "recordingDir", "downloadDir", "githubOrg", "jiraBase"):
         if k in answers and not nonempty(answers[k]):
             errors.append(f"{k} must be a non-empty string")
-        elif k in ("screenshotDir", "recordingDir") and k in answers and not re.match(r"^~?/.+", answers[k]):
+        elif k in ("screenshotDir", "recordingDir", "downloadDir") and k in answers and not re.match(r"^~?/.+", answers[k]):
             errors.append(f"{k} must start with / or ~/ and include a directory")
     projects = answers.get("jiraProjects", [])
     if not isinstance(projects, list) or not all(nonempty(key) for key in projects):

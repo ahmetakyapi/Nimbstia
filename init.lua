@@ -176,6 +176,15 @@ if Projects then
   Keys.define({ id = "repostia", group = "Araçlar", label = "Repostia · Projeler", default = "ctrl+shift+p", fn = function() Projects.toggle() end })
 end
 
+-- ⌃⌥D: Vidstia, tarayıcıdaki (ya da panodaki) videoyu indirir; ⌃⌥⇧D yalnızca sesi. yt-dlp ile, ayrıntı: download.lua.
+Vidstia = load("download")
+if Vidstia then
+  Keys.define({ id = "vidstia", group = "Araçlar", label = "Vidstia · Video İndir (Tarayıcı / Pano)", default = "ctrl+alt+d",
+    fn = function() Vidstia.start() end })
+  Keys.define({ id = "vidstiaAudio", group = "Araçlar", label = "Vidstia · Yalnızca Sesi İndir", default = "ctrl+alt+shift+d",
+    fn = function() Vidstia.start(nil, { audio = true }) end })
+end
+
 -- Terminal'de ⇧↩ = alt satır (Claude Code). Stays a plain event tap, not a registry shortcut: it only
 -- acts inside Terminal and lets the key through everywhere else. Terminal.app ⇧↩'yu düz ↩ gibi gönderir; ⌃J'yi Claude Code yeni satır sayar.
 newlineTap = hs.eventtap.new({ hs.eventtap.event.types.keyDown }, function(e)

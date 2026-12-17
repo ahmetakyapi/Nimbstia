@@ -450,18 +450,28 @@ end
 -- ---------------------------------------------------------------- items sent to the page
 
 local currentItems = {}
+-- Preview and counts per text entry, worked out once: every open used to re-validate and scan every
+-- text in the history (up to 512 KB each) just to count lines and words. Keyed weakly by the entry and
+-- checked against its text, so an edit or a removed entry never serves a stale answer.
+local textMeta = setmetatable({}, { __mode = "k" })
+local function metaFor(e)
+  local m = textMeta[e]
+  if m and m.src == e.text then return m end
+  local text = safeText(e.text)
+  local preview = utf8Cut(text, PREVIEW_CHARS)
+  m = { src = e.text, text = preview, truncated = #preview < #text, len = utf8.len(text) or #text,
+    lines = select(2, text:gsub("\n", "")) + 1, words = select(2, text:gsub("%S+", "")) }
+  textMeta[e] = m
+  return m
+end
 
 local function buildItems()
   local list = {}
   for _, e in ipairs(history) do
     local it = { id = e.id, kind = e.kind, t = e.t, app = e.app, pinned = e.pinned == true, edited = e.edited == true }
     if e.kind == "text" then
-      local text = safeText(e.text)
-      it.text = utf8Cut(text, PREVIEW_CHARS)
-      it.truncated = #it.text < #text
-      it.len = utf8.len(text) or #text
-      it.lines = select(2, text:gsub("\n", "")) + 1
-      it.words = select(2, text:gsub("%S+", ""))
+      local m = metaFor(e)
+      it.text, it.truncated, it.len, it.lines, it.words = m.text, m.truncated, m.len, m.lines, m.words
       table.insert(list, it)
     elseif e.kind == "image" and fileExists(e.path) then
       local a = hs.fs.attributes(e.path)
