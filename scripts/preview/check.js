@@ -82,9 +82,9 @@ const D = require('./demo');
         assert.ok(ratio >= 4.5, `${page.url()} ${name} ${pair} ${ratio.toFixed(2)}:1`);
       }
     }
-    const expected = page.url().includes('pulstia.html') ? 10 : page.url().includes('rec.hud.html') ? 0 : 1;
+    const expected = page.url().includes('pulstia.html') ? 11 : page.url().includes('rec.hud.html') ? 0 : 1;
     assert.equal(new Set(results.paths).size, expected);
-    assert.equal(results.paths.filter(p => p.endsWith('.png')).length,expected === 10 ? 5 : 0);
+    assert.equal(results.paths.filter(p => p.endsWith('.png')).length,expected === 11 ? 5 : 0);
     assert.ok(results.paths.every(p => /\.(svg|png)$/.test(p)));
   }
   const sent = (p, action) => p.evaluate(a => __msgs.filter(m => m.action === a), action);
@@ -96,7 +96,7 @@ const D = require('./demo');
       assert.equal(await p.locator('.dial strong').textContent(), lang === 'tr' ? '%99' : '99%');
       assert.equal(await p.locator('.quota-title').textContent(), lang === 'tr' ? 'Haftalık Kullanım' : 'Weekly Usage');
       assert.equal(await p.locator('.quick [data-id=lock] small').textContent(), lang === 'tr' ? 'Hemen Kilitle' : 'Lock Now');
-      assert.equal(await p.locator('.tools .ti').count(), 5);
+      assert.equal(await p.locator('.tools .ti').count(), 6);
       assert.equal(await p.locator('.quota-line .delta').count(), 1);
       await p.evaluate(d => {
         d.claude.limits[0].today = 0;
@@ -248,7 +248,8 @@ const D = require('./demo');
       assert.equal(await page.locator('#q:focus').count(),1);
       await page.keyboard.press('F6');
       assert.equal(await page.locator('.command-bar .tb:focus').count(),1);
-      if (!await page.locator('#theme:focus').count()) await page.keyboard.press('ArrowRight');
+      for (let i = 0; i < 4 && !await page.locator('#theme:focus').count(); i++) await page.keyboard.press('ArrowRight'); // Pastia: İndir, list mode, theme
+      assert.equal(await page.locator('#theme:focus').count(),1);
       await page.keyboard.press('Enter');
       assert.equal((await sent(page,'toggleTheme')).length,1);
       await page.keyboard.press('Tab');
@@ -312,9 +313,20 @@ const D = require('./demo');
       Clip.videoThumbs({'vid:0':{p:'',w:1920,h:1080,dur:43}});
       return other.isConnected && !!document.querySelector('.vcard.sel .vpo.nopo');
     }));
+    // İndir page: the top-bar button opens it, a typed link is looked up, Esc goes back to the clipboard
+    await c.evaluate(d => Clip.setItems(d), D.CLIP);
+    await c.click('#dlBtn');
+    assert.ok(await c.locator('#dlv .dlv-hero').isVisible());
+    assert.equal(await c.locator('#dlu:focus').count(), 1);
+    await c.fill('#dlu', 'youtu.be/abc123');
+    await c.keyboard.press('Enter');
+    assert.equal((await sent(c, 'dlUrl')).at(-1).url, 'https://youtu.be/abc123');
+    for (let i = 0; i < 3; i++) await c.keyboard.press('Escape'); // closes the sheet, clears the field, leaves the page
+    assert.equal(await c.locator('#dlv').isVisible(), false);
+    assert.equal(await c.locator('#q:focus').count(), 1);
     await c.evaluate(() => Clip.close());
     await c.close();
-    console.log('Clipboard drafts, empty search and video list OK');
+    console.log('Clipboard drafts, empty search and video list, İndir page OK');
 
     const l = await panel('layouts', 980, 680);
     await l.evaluate(d => Layouts.open(d), D.LAYOUTS);

@@ -7,7 +7,7 @@
 //   node scripts/art/icons.js            write the SVGs and render the PNGs (needs the preinstalled Playwright)
 //   node scripts/art/icons.js --sheet f  also write a contact sheet of the whole set to f (PNG)
 //
-// Output: assets/ui/{pastia,clipstia,panestia,repostia,lexstia}.svg (tool tiles) and lexstia.png,
+// Output: assets/ui/{pastia,clipstia,panestia,repostia,lexstia,indir}.svg (tool tiles) and lexstia.png,
 // assets/ui/{awake,lock,mic,saver}.svg + .png (hub quick actions).
 const fs = require('fs');
 const path = require('path');
@@ -39,6 +39,7 @@ const HUES = {
   awake:    { top: '#ffc773', bottom: '#d6721a', glow: '#ffe6bd', deep: '#5e2b03', ink: '#a8520e', pearl: '#fff3e0' },
   lock:     { top: '#7d8aa2', bottom: '#30384a', glow: '#d3dced', deep: '#0f1422', ink: '#36405a', pearl: '#eef2f9' },
   mic:      { top: '#ff8597', bottom: '#cf2c4c', glow: '#ffd0d8', deep: '#5c0a1d', ink: '#c42a49', pearl: '#ffe9ed' },
+  indir:    { top: '#ff74b4', bottom: '#b8155f', glow: '#ffd1e6', deep: '#560727', ink: '#c41d68', pearl: '#ffebf4' },
   saver:    { top: '#7887ff', bottom: '#28298a', glow: '#c9d0ff', deep: '#0e0f45', ink: '#3a3fb8', pearl: '#e9ecff' },
 };
 
@@ -117,6 +118,12 @@ const DRAW = {
     glass(rr(11.5, 26.4, 41, 8.8, 4.4)) +
     `<path d="M14 30.8h36" stroke="#fff" stroke-width="1.2" stroke-linecap="round" opacity=".9"/>`,
 
+  // İndir (Pastia's downloads): a glass video frame with its play mark, a pearl badge with the arrow down.
+  indir: h => glass(rr(12.5, 11.5, 39, 27, 6.2)) +
+    `<path d="M29 19.6v10.8l9.2-5.4z" fill="#fff" opacity=".88" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/>` +
+    `<g filter="url(#drop)"><circle cx="32" cy="43.4" r="10.4" fill="url(#solid)"/></g>` +
+    `<path d="M32 37.6v10.4M27.6 43.8l4.4 4.4 4.4-4.4" fill="none" stroke="${h.ink}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`,
+
   // Her Zaman Uyanık: a pearl cup on a glass saucer, glass steam.
   awake: h => `<path d="M24.6 22.4c-1.9-2.4 1.9-4 0-6.8M31.2 22.4c-1.9-2.4 1.9-4 0-6.8M37.8 22.4c-1.9-2.4 1.9-4 0-6.8" fill="none" stroke="#fff" stroke-opacity=".62" stroke-width="2.2" stroke-linecap="round"/>` +
     glass(rr(13, 47.2, 36, 4, 2)) +
@@ -165,7 +172,7 @@ const PNGS = [
   const i = process.argv.indexOf('--sheet');
   if (i > 0) {
     const f = path.resolve(process.argv[i + 1]);
-    const all = ['assets/ui/pastia.svg', 'assets/ui/clipstia.svg', 'assets/ui/panestia.svg', 'assets/ui/repostia.svg', 'assets/ui/lexstia.svg',
+    const all = ['assets/ui/indir.svg', 'assets/ui/pastia.svg', 'assets/ui/clipstia.svg', 'assets/ui/panestia.svg', 'assets/ui/repostia.svg', 'assets/ui/lexstia.svg',
       'assets/logo.png', 'assets/ui/awake.png', 'assets/ui/lock.png', 'assets/ui/mic.png', 'assets/ui/saver.png', 'assets/logo-mark.png', 'assets/ui/menubar.svg'];
     const html = (bg, size) => `<div style="display:flex;flex-wrap:wrap;gap:22px;padding:22px;background:${bg}">` +
       all.map(a => `<img src="file://${path.join(ROOT, a)}" style="width:${size}px;height:${size}px;object-fit:contain">`).join('') + '</div>';

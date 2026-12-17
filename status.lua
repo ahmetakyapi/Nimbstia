@@ -611,6 +611,7 @@ local TOOLS = {
   { id = "layout", name = "Panestia", what = "Düzen", key = "panestia", ok = function() return Layouts end, run = function() Layouts.toggle() end },
   { id = "repo",   name = "Repostia", what = "Projeler",          key = "repostia", ok = function() return Projects end, run = function() Projects.toggle() end },
   { id = "text",   name = "Lexstia",  what = "Metin Oku",    key = "lexstia",  ok = function() return Tools and Tools.ocr end, run = function() Tools.ocr() end, delay = 0.3 },
+  { id = "dl",     name = "İndir",    what = "Video",        key = "download", ok = function() return Clip and Clip.openDownloads and Clip.downloadState and Clip.downloadState() end, run = function() Clip.openDownloads() end },
 }
 
 -- ---------------------------------------------------------------- system strip (CPU, memory, battery, disk)
