@@ -6,10 +6,11 @@ the code.
 
 ## Where things are
 
-- README › *Project Layout* lists every module. A panel is a pair: `status.lua` + `pulstia.html` (the hub),
+- README › *Project Layout* lists the main modules. A panel is a pair: `status.lua` + `pulstia.html` (the hub),
   `clipboard.lua` + `clipboard.html` (Pastia and the download page), and so on.
 - `theme.css` (tokens, shared controls), `motion.js` (motion, focus, command bar) and `i18n.js` are shared
-  by the panels. `panel.lua` inlines them, so a panel never loads anything from the network.
+  by the panels. `panel.lua` inlines them, so a panel's own files never come from the network. The one remote
+  resource is the video thumbnail on the download page.
 - The interface is written in Turkish. `i18n.js` translates whole text nodes into English, so each new
   string needs an entry there, and a sentence with a number in it needs a rule or its own text node.
 - The oldest WebKit is Safari 16.4. Animate `transform` and `opacity`, and respect reduced motion.
