@@ -87,6 +87,7 @@
   // One highlight that glides to `target` inside `host` (a positioned, possibly scrolling container).
   // The host's content may be re-rendered at any time: a missing highlight is created again in place.
   // opts: { cls: extra class ('ring'), animate: false to place it without motion, pad: px outset }
+  var cards = function (host) { return host.id === 'content' || host.id === 'side'; }; // Panestia's two sides
   NB.glide = function (host, target, opts) {
     opts = opts || {};
     var g = host._nbGlide;
@@ -95,12 +96,12 @@
       host._nbResize = new ResizeObserver(function () {
         var item = host.querySelector('[role=option].sel');
         if (!item || !host.clientWidth) return;
-        NB.glide(host, item, { cls: host.id === 'content' ? 'ring' : '', animate:false });
-        if (host.id === 'content') item.scrollIntoView({block:'nearest'});
+        NB.glide(host, item, { cls: cards(host) ? 'ring' : '', animate:false });
+        if (cards(host)) item.scrollIntoView({block:'nearest'});
       });
       host._nbResize.observe(host);
     }
-    if (host.id === 'list' || host.id === 'content') {
+    if (host.id === 'list' || cards(host)) {
       var field = D.getElementById('q');
       if (field) {
         var old = D.getElementById(field.getAttribute('aria-activedescendant'));

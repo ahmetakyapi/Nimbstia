@@ -395,6 +395,15 @@ const D = require('./demo');
       const cards = document.querySelector('.grid').querySelectorAll('.card');
       return cards[5].getBoundingClientRect().bottom <= document.querySelector('#content').getBoundingClientRect().bottom;
     }), 'two complete rows of window layouts at 980×680');
+    // the placements of the window in front are in view beside them; dragging the line sets the ratio
+    assert.ok(await l.evaluate(() => [...document.querySelectorAll('#side .card')].length >= 15 && document.querySelector('#side').scrollHeight <= document.querySelector('#side').clientHeight + 1));
+    const line = await l.locator('.card[data-i="3"] .split').boundingBox();
+    await l.mouse.move(line.x + 9, line.y + 30); await l.mouse.down();
+    await l.mouse.move(line.x + 28, line.y + 30, {steps:3}); await l.mouse.up();
+    const drag = (await sent(l, 'ratio')).pop();
+    assert.equal(drag.id, 'half'); assert.equal(drag.value, .6);
+    assert.equal((await sent(l, 'apply')).length, 0);
+    await l.evaluate(() => { __msgs.length = 0; });
     await checkSearch(l);
     await l.fill('#q','kod agirlikli');
     await l.keyboard.press('Alt+ArrowRight');

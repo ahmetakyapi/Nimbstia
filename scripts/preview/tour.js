@@ -180,7 +180,7 @@ const SCENES = {
     await s.host(() => m => { if (m.action === 'toggleTheme') window.__flip = 1; }, null);
     await s.tool('panestia', 'Panestia', s.t.panestia, ['⌃', 'Space'], 940, () => s.run(`Layouts.open(${JSON.stringify(D.LAYOUTS)})`));
     await s.wait(700);
-    for (const k of ['ArrowRight', 'ArrowDown', 'ArrowRight']) await s.key(k, 360);
+    for (const k of ['ArrowLeft', 'ArrowDown', 'ArrowRight', 'ArrowRight', 'ArrowRight']) await s.key(k, 320);
     s.x = 1300; s.y = 420; await s.stage('cursor', s.x, s.y); await s.stage('on', '#cur');
     await s.click('#theme', 560); await s.theme('light'); await s.wait(1100);
     await s.leave('Layouts.close()');

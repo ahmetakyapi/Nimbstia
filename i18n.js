@@ -102,18 +102,18 @@
 
     // Panestia (layouts.html, layouts.lua)
     'Düzen veya uygulama ara…': 'Search layouts or apps…', 'Diğerlerini Gizler': 'Hides Others', 'Özel Oran': 'Custom Ratio',
-    'Sol daralsın': 'Narrow Left Side', 'Sol genişlesin': 'Widen Left Side', 'Sol Daralsın': 'Narrow Left Side', 'Sol Genişlesin': 'Widen Left Side',
+    'Oranı ayarlamak için sürükle': 'Drag to set the ratio', 'Ortada': 'Centered',
     'Öndeki solda · önceki sağda': 'Front on the left · previous on the right', 'Bu Pencere': 'This Window',
     'Odakta Pencere Yok': 'No Focused Window', 'Eşleşen Düzen Yok': 'No Matching Layout', 'Uygula': 'Apply',
     'Hızlı Seç': 'Quick Pick', 'Oran': 'Ratio', 'Sıfırla': 'Reset',
     'İki Uygulama': 'Two Apps', 'Üç Uygulama': 'Three Apps', 'Odak': 'Focus',
-    'Son İki Pencere Yan Yana': 'Last Two Windows Side by Side', 'Tarayıcı Ağırlıklı': 'Browser Focus',
+    'Son İki Pencere': 'Last Two Windows', 'Tarayıcı Ağırlıklı': 'Browser Focus',
     'Kod Ağırlıklı': 'Code Focus', 'Yarı Yarıya': 'Half and Half', 'Claude Yanında': 'Claude Alongside',
     'Terminal Yanında': 'Terminal Alongside', 'Toplantı': 'Meeting', 'Teams Yanında': 'Teams Alongside',
     'Geliştirme': 'Development', 'Kod': 'Code', 'Tarayıcı': 'Browser', 'İletişim': 'Communication',
     'Sol Yarı': 'Left Half', 'Sağ Yarı': 'Right Half', 'Üst Yarı': 'Top Half', 'Alt Yarı': 'Bottom Half',
     'Tam Ekran': 'Full Screen', 'Ortala': 'Center', 'Sol Üçte Bir': 'Left Third', 'Orta Üçte Bir': 'Center Third',
-    'Sağ Üçte Bir': 'Right Third', 'Sol Üçte İki': 'Left Two Thirds', 'Sağ Üçte İki': 'Right Two Thirds',
+    'Sağ Üçte Bir': 'Right Third', 'Sol Üçte İki': 'Left ⅔', 'Sağ Üçte İki': 'Right ⅔',
     'Sol Üst': 'Top Left', 'Sağ Üst': 'Top Right', 'Sol Alt': 'Bottom Left', 'Sağ Alt': 'Bottom Right',
     'Diğer Ekrana': 'Next Screen',
 
@@ -198,7 +198,7 @@
     'Okunamadı.': 'Could not read.', 'Uygulama': 'Application',
     'Sistem ve uygulamalar farklı zaman aralıklarında ölçülür.': 'System and app readings cover different time intervals.',
     'Paylaşılan bellek birden fazla uygulamada görünebilir.': 'Shared memory can appear under more than one app.',
-    'Bellek Kullanımı': 'Memory Usage', 'Diğer': 'Other', 'Uzak Dal': 'Remote Branch', 'Uzak Dal Yok': 'No Remote Branch', 'Son Değişiklik': 'Last Change', 'Son Açılış': 'Last Opened', 'Ana Depo': 'Main Repo', 'Ana Depolar': 'Main Repos', 'Çalışma Kopyaları': 'Work Copies', 'Bugün Yaptıkların': 'Your Day', 'Solu Daralt': 'Narrow Left Side', 'Solu Genişlet': 'Widen Left Side', 'Seçili Pencere Yok': 'No Focused Window', 'Kullanım Verisi Yok': 'No Usage Data Yet', 'Claude Code’da oturum açınca gelir': 'Appears once you sign in to Claude Code',
+    'Bellek Kullanımı': 'Memory Usage', 'Diğer': 'Other', 'Uzak Dal': 'Remote Branch', 'Uzak Dal Yok': 'No Remote Branch', 'Son Değişiklik': 'Last Change', 'Son Açılış': 'Last Opened', 'Ana Depo': 'Main Repo', 'Ana Depolar': 'Main Repos', 'Çalışma Kopyaları': 'Work Copies', 'Bugün Yaptıkların': 'Your Day', 'Seçili Pencere Yok': 'No Focused Window', 'Kullanım Verisi Yok': 'No Usage Data Yet', 'Claude Code’da oturum açınca gelir': 'Appears once you sign in to Claude Code',
     // Repostia: today / week / month and the commit history
     'Bu Hafta Yaptıkların': 'Your Week', 'Bu Ay Yaptıkların': 'Your Month', 'Hafta': 'Week', 'Ay': 'Month', 'Bu Ay': 'This Month', "Bu Hafta Açılan PR'lar": 'PRs Opened This Week', "Bu Ay Açılan PR'lar": 'PRs Opened This Month', "Bu Haftaki Commit'ler": "This Week's Commits", "Bu Ayki Commit'ler": "This Month's Commits", 'Bu hafta PR açılmadı.': 'No PRs opened this week.', 'Bu ay PR açılmadı.': 'No PRs opened this month.', 'Bu hafta commit yok.': 'No commits this week.', 'Bu ay commit yok.': 'No commits this month.', 'Günlük Commit': 'Daily Commits', 'Commit Geçmişi': 'Commit History', 'Gün gün geçmiş': 'Day-by-day history', 'Geçen Ay': 'Last Month', 'Son 90 Gün': 'Last 90 Days', 'Tüm Repolar': 'All Repos', 'Repo': 'Repo', 'Commit ara…': 'Search commits…', 'Aktif Gün': 'Active Days', 'Günlük Ortalama': 'Daily Average', 'En Çok Commit': 'Most Commits', 'Geçen ay commit yok.': 'No commits last month.', 'Son 90 günde commit yok.': 'No commits in the last 90 days.', 'Bu filtrelerle commit yok.': 'No commits match these filters.', 'Aramayı ya da repoyu değiştirmeyi dene.': 'Try another search or repo.', 'Geri · Esc': 'Back · Esc',
     // Repostia: filters and the Claude action
@@ -375,6 +375,8 @@
     R('^(\\d+) hf önce$', function (m) { return m[1] + ' wk ago'; }),
     R('^(\\d+) ay önce$', function (m) { return m[1] + ' mo ago'; }),
     R('^(\\d+) yıl önce$', function (m) { return m[1] + ' yr ago'; }),
+    // Panestia sizes: "%50 · %50 · sağda alt alta"
+    R('^(%\\d+(?: · %\\d+)+)(?: · sağda (alt alta|üst üste))?$', function (m) { return m[1].replace(/%(\d+)/g, '$1%') + (m[2] ? ' · ' + (m[2] === 'alt alta' ? 'stacked' : 'in one spot') : ''); }),
     R('^%(\\d+)$', function (m) { return m[1] + '%'; }),
     R('^(\\d+) indiriliyor( · %(\\d+))?$', function (m) { return m[1] + ' downloading' + (m[3] ? ' · ' + m[3] + '%' : ''); }),
     R('^([\\d.,]+ ?[KMGT]?B)/sn$', function (m) { return m[1] + '/s'; }),
@@ -441,10 +443,6 @@
     R('^“([\\s\\S]*)” için [Ss]onuç [Yy]ok$', function (m) { return 'No Results for “' + m[1] + '”'; }),
     R('^Odak: ([^·]+)$', function (m) { return 'Focus: ' + m[1]; }),
     R('^Öndeki ([^·]+) solda$', function (m) { return m[1] + ' (front) on the left'; }),
-    R('^önceki ([^·]+) sağda$', function (m) { return m[1] + ' (previous) on the right'; }),
-    R('^([^·]+) tam ekran$', function (m) { return m[1] + ' full screen'; }),
-    R('^([^·]+) ortada$', function (m) { return m[1] + ' centered'; }),
-    R('^sağda ([^·]+)$', function (m) { return 'right: ' + m[1]; }),
     R('^([^·]+) %(\\d+)$', function (m) { return m[1] + ' ' + m[2] + '%'; }),
     R('^Kalınlık: ([^·]+)$', function (m) { return 'Size: ' + tr(m[1]); }),
     R('^([^·]+) bağlı değil$', function (m) { return m[1] + ' not connected'; }),

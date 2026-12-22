@@ -24,7 +24,7 @@ Bir hata mesajını ekrandan kopyala, ilgili projeyi aç ve hatayı kısa bir vi
 |---|---|---|---|
 | <img src="assets/ui/pastia.svg" width="36" alt=""> | **Pastia** | <kbd>⌃ V</kbd> | Pano geçmişinde bir metin ara ve **Enter** ile yapıştır. |
 | <img src="assets/ui/clipstia.svg" width="36" alt=""> | **Clipstia** | <kbd>⌘ .</kbd> | Alanı seçip işaretle veya **V** ile video moduna geç. |
-| <img src="assets/ui/panestia.svg" width="36" alt=""> | **Panestia** | <kbd>⌃ Space</kbd> | Son iki pencereyi yan yana yerleştir ve bölme oranını ayarla. |
+| <img src="assets/ui/panestia.svg" width="36" alt=""> | **Panestia** | <kbd>⌃ Space</kbd> | Birkaç uygulamayı hazır düzene ya da öndeki pencereyi yerine yerleştir. Oranı çizgiyi sürükleyerek ayarla. |
 | <img src="assets/ui/repostia.svg" width="36" alt=""> | **Repostia** | <kbd>⌃ ⇧ P</kbd> | Bir Git deposu bul ve son değişikliklere bak. |
 | <img src="assets/ui/indir.svg" width="36" alt=""> | **Video İndir** | <kbd>⌃ ⌥ D</kbd> | Bağlantıyı yapıştır veya izlediğin sayfadayken tuşlara bas. |
 

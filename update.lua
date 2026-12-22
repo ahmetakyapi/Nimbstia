@@ -5,7 +5,8 @@
 -- Apply: `git pull --ff-only`, then a reload. Nothing is ever forced or overwritten:
 --   - only on the main branch (a checkout on another branch is someone developing: left alone);
 --   - not while tracked files have local edits (the pull would refuse anyway; we say why first);
---   - fast-forward only, so a diverged history stops with a message instead of a merge.
+--   - fast-forward only, never a merge. If the published history was rewritten, bin/follow-main.sh moves a
+--     checkout that has no commits of its own; one that has them stops with a message.
 -- config.local.lua, clipdata/ and the other git-ignored personal files are never touched by a pull.
 -- Set `updateCheck = false` in config.local.lua to switch the whole thing off.
 local Keep = require("keep")
@@ -139,11 +140,11 @@ function M.apply()
       git({ "rev-parse", "HEAD" }, function(_, before)
         before = trim(before)
         git({ "pull", "--ff-only", "--quiet", "origin", "main" }, function(pulled, _, err)
-          if not pulled then
-            print("update: git pull failed: " .. err)
-            return fail(err:find("[Cc]ould not resolve host") and "Bağlantı Yok · Sonra Yeniden Dene" or "Güncelleme Uygulanamadı · Ayrıntı Konsolda")
+          local function failed(why)
+            print("update: " .. why)
+            fail(why:find("[Cc]ould not resolve host") and "Bağlantı Yok · Sonra Yeniden Dene" or "Güncelleme Uygulanamadı · Ayrıntı Konsolda")
           end
-          git({ "diff", "--name-only", before, "HEAD" }, function(_, files)
+          local function apply() git({ "diff", "--name-only", before, "HEAD" }, function(_, files)
             local n = state.behind
             -- shown once after the reload (see M.start)
             hs.settings.set("nimbstia.updated", n > 0 and n or 1)
@@ -160,7 +161,14 @@ function M.apply()
             else
               Keep.after(0.2, reload)
             end
-          end)
+          end) end
+          if pulled then return apply() end
+          if not (err:find("fast%-forward") or err:find("unrelated histories")) then return failed("git pull failed: " .. err) end
+          local t = Keep.task("/bin/bash", function(code, _, why)
+            if code == 0 then return apply() end
+            failed(code == 3 and "main was rewritten and this checkout has its own commits" or "follow-main: " .. (why or ""))
+          end, { DIR .. "/bin/follow-main.sh", DIR })
+          if not t then failed("follow-main could not start") end
         end)
       end)
     end)

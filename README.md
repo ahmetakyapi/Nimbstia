@@ -24,7 +24,7 @@ Copy an error message from a screenshot, jump to the right repository and record
 |---|---|---|---|
 | <img src="assets/ui/pastia.svg" width="36" alt=""> | **Pastia** | <kbd>⌃ V</kbd> | Find a previous copy and press **Return** to paste it. |
 | <img src="assets/ui/clipstia.svg" width="36" alt=""> | **Clipstia** | <kbd>⌘ .</kbd> | Select an area to annotate or press **V** to record it. |
-| <img src="assets/ui/panestia.svg" width="36" alt=""> | **Panestia** | <kbd>⌃ Space</kbd> | Arrange your last two windows side by side and adjust the split. |
+| <img src="assets/ui/panestia.svg" width="36" alt=""> | **Panestia** | <kbd>⌃ Space</kbd> | Pick a layout for several apps, or place the window in front. Drag the line to set the split. |
 | <img src="assets/ui/repostia.svg" width="36" alt=""> | **Repostia** | <kbd>⌃ ⇧ P</kbd> | Find a Git repository and review recent changes. |
 | <img src="assets/ui/indir.svg" width="36" alt=""> | **Download Video** | <kbd>⌃ ⌥ D</kbd> | Paste a link, or press the keys on the page you are watching. |
 

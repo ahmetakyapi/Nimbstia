@@ -57,7 +57,7 @@ local LAYOUTS = {
   { id = "browserTeams", group = "İki Uygulama", name = "Tarayıcı ve Teams Sağda", ratio = 0.35, build = leftStack("code", "chrome", "teams") },
   { id = "browser",  group = "İki Uygulama", name = "Tarayıcı Ağırlıklı", ratio = 0.35, build = cols("code", "chrome") },
   -- "pair" uses the two most recently focused windows, whatever apps they are.
-  { id = "pair",     group = "İki Uygulama", name = "Son İki Pencere Yan Yana", ratio = 0.50, pair = true,
+  { id = "pair",     group = "İki Uygulama", name = "Son İki Pencere", ratio = 0.50, pair = true,
     build = function(r) return { { "win1", { 0, 0, r, 1 } }, { "win2", { r, 0, 1 - r, 1 } } } end },
   { id = "code",     group = "İki Uygulama", name = "Kod Ağırlıklı",      ratio = 0.60, build = cols("code", "chrome") },
   { id = "half",     group = "İki Uygulama", name = "Yarı Yarıya",        ratio = 0.50, build = cols("code", "chrome") },
@@ -339,7 +339,7 @@ local panel = Panel.new({
       if msg.reset then
         ratios[L.id] = nil
       else
-        local r = ratioOf(L) + (msg.delta or 0)
+        local r = tonumber(msg.value) or ratioOf(L) + (msg.delta or 0) -- value: the line was dragged there
         r = math.max(RATIO_MIN, math.min(RATIO_MAX, math.floor(r * 100 + 0.5) / 100))
         if math.abs(r - L.ratio) < 0.001 then ratios[L.id] = nil else ratios[L.id] = r end
       end
