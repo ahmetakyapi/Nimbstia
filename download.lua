@@ -126,12 +126,15 @@ function M.info(url, cb)
   -- The answer is often larger than a pipe buffer: read it while yt-dlp runs, or it would block for ever.
   local outs, errs, answered, timer = {}, {}, false, nil
   local function collect(out, err) outs[#outs + 1] = out or ""; errs[#errs + 1] = err or "" end
-  local t = newTask(bin, args, function(code, out, err)
+  local function conclude(code, last)
     if answered then return end
+    local out, err = table.concat(outs), table.concat(errs)
+    -- the last piece can arrive a moment after the end
+    if not last and code == 0 and not (out:match("%S") and pcall(hs.json.decode, out)) then
+      return Keep.after(0.3, function() conclude(code, true) end)
+    end
     answered = true
     Keep.cancel(timer)
-    collect(out, err)
-    out, err = table.concat(outs), table.concat(errs)
     if code ~= 0 then
       local msg = (err or ""):match("ERROR:%s*([^\n]+)") or (out or ""):match("ERROR:%s*([^\n]+)")
       return cb(nil, msg and M.tidy(msg) or T("Bu sayfada video bulunamadı", "No video found on this page"))
@@ -155,7 +158,8 @@ function M.info(url, cb)
     end
     info.ffmpeg = M.ffmpeg() ~= nil
     cb(info)
-  end, function(_, out, err) collect(out, err); return true end)
+  end
+  local t = newTask(bin, args, function(code, out, err) collect(out, err); conclude(code) end, function(_, out, err) collect(out, err); return true end)
   if not t or not t:start() then return cb(nil, T("yt-dlp başlatılamadı", "yt-dlp did not start")) end
   if not answered then
     timer = Keep.after(M.INFO_TIMEOUT, function()
@@ -461,7 +465,7 @@ function M.cancel(id)
   local job = M.find(id)
   if not job then return end
   if job.state == "queued" or job.state == "updating" then
-    job.state = "canceled"; changed(job); return
+    job.state = "canceled"; changed(job); return pump() -- an upgrade held a place in the queue
   end
   if job.state ~= "running" then return end
   job.state = "canceled"

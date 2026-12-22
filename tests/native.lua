@@ -16,6 +16,8 @@ local cases = {
   ["Kayıt Sürüyor · 01:12"] = "Recording · 01:12",
   ["12 karakter · 2 kelime · 1 satır"] = "12 characters · 2 words · 1 lines",
   ["Çağrı"] = "Çağrı",
+  ["Sonuç panoda: Kayıt bulunamadı"] = "Copied: Kayıt bulunamadı",
+  ["Kapat · Nasıl yapılır.mp4"] = "Kapat · Nasıl yapılır.mp4",
 }
 for tr, en in pairs(cases) do assert(N.t(tr) == en, tr .. " → " .. N.t(tr)) end
 

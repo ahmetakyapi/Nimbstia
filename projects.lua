@@ -294,7 +294,7 @@ local function gitTask(path, args, timeout, cb)
   end
   local full = { "GIT_TERMINAL_PROMPT=0", GIT, "-C", path }
   for _, a in ipairs(args) do table.insert(full, a) end
-  t = Keep.task("/usr/bin/env", function(code, out, err) finish(code, out, err) end, full, true)
+  t = Keep.capture("/usr/bin/env", function(code, out, err) finish(code, out, err) end, full)
   if not t then return false end
   Keep.after(timeout, function()
     if done then return end
@@ -644,7 +644,7 @@ local function fetchLog(path, key)
   identityOf(path, function(id)
     -- Merge commits are left out on purpose: they would credit a whole merged PR (and its lines) to whoever
     -- pressed merge, so every listed commit shows its real author and its own lines.
-    local t = Keep.task("/bin/sh", function(_, out)
+    local t = Keep.capture("/bin/sh", function(_, out)
       logBusy[path] = nil
       out = out or ""
       local mainPart, rest = out:match("^(.-)@@LOCAL@@\n?(.*)$")
@@ -661,7 +661,7 @@ local function fetchLog(path, key)
       for _, cm in ipairs(incoming) do cm.full = nil end
       logCache[path] = { sha = key, commits = commits, incoming = incoming }
       if panel then sendLogFull(path, key, commits, incoming) end
-    end, { "-c", LOG_SCRIPT, GIT, path, tostring(LOG_COUNT) }, true)
+    end, { "-c", LOG_SCRIPT, GIT, path, tostring(LOG_COUNT) })
     if not t then logBusy[path] = nil end
   end)
 end
@@ -676,7 +676,7 @@ echo "--untracked--"
 local function fetchWorktree(path)
   if wtBusy[path] then return end
   wtBusy[path] = true
-  local t = Keep.task("/bin/sh", function(_, out)
+  local t = Keep.capture("/bin/sh", function(_, out)
     wtBusy[path] = nil
     local wt, tracked, untracked = { files = 0, added = 0, deleted = 0, binary = 0 }, true, 0
     for line in (out or ""):gmatch("[^\n]+") do
@@ -694,7 +694,7 @@ local function fetchWorktree(path)
     if panel then
       panel:js(string.format("Projects.worktree(%s,%s)", hs.json.encode({ path }):sub(2, -2), hs.json.encode(wt)))
     end
-  end, { "-c", WT_SCRIPT, GIT, path }, true)
+  end, { "-c", WT_SCRIPT, GIT, path })
   if not t then wtBusy[path] = nil end
 end
 

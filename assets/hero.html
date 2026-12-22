@@ -36,7 +36,7 @@
   if (tr) document.querySelector('p').textContent = 'Mac’in menü çubuğunda beş araç.';
   document.querySelector('.back').src = 'ribbon-' + theme + '.jpg';
   document.querySelector('.logo').src = 'logo.png';
-  document.querySelector('.panel').src = 'screens/' + (tr ? 'pulstia-solo-' : 'popover-') + theme + '.png';
+  document.querySelector('.panel').src = 'screens/' + (tr ? 'pulstia-solo-' : 'popover-') + theme + '.webp';
   Promise.all(Array.from(document.images, img => img.decode())).then(async () => {
     await document.fonts.ready;
     document.title = 'ready';

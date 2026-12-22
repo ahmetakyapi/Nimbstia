@@ -1338,7 +1338,7 @@ local function finishExport(body)
   end
   local function deliver(path)
     if E ~= ed then announce(path); return end
-    if E.out ~= o then return end -- cancelled at the last moment
+    if E.out ~= o then os.remove(path); return end -- cancelled at the last moment
     ed.saved = path
     E.out = nil
     announce(path)
@@ -1363,7 +1363,9 @@ local function finishExport(body)
   if okMove then deliver(dst) return end
   copyAsync(tmp, dst, function(ok)
     os.remove(tmp)
-    if ok then deliver(dst) elseif E == ed then E.out = nil; ejs("Rec.exportFailed('write')") end
+    if ok then return deliver(dst) end
+    os.remove(dst)
+    if E == ed and E.out == o then E.out = nil; ejs("Rec.exportFailed('write')") end
   end)
 end
 
@@ -1444,6 +1446,7 @@ end
 -- A movie outside ~/.hammerspoon (a saved recording) is opened through a hard link (else an APFS clone)
 -- in clipdata/rec: the page reads file:// URLs below ~/.hammerspoon, the original stays untouched.
 local openNow
+local opening = 0 -- links and copies being made: M.recover must not clear them away
 local openSeq = 0 -- a movie on another disk takes a while to copy: only the last one asked for opens
 function M.openEditor(mov, events)
   if type(mov) ~= "string" or not hs.fs.attributes(mov) then return end
@@ -1464,14 +1467,19 @@ function M.openEditor(mov, events)
   local ext = mov:match("%.(%w+)$") or "mov"
   local link = TMP .. "/edit-" .. os.date("%Y%m%d-%H%M%S") .. "-" .. mine .. "." .. ext:lower()
   os.remove(link)
-  Keep.task("/bin/ln", function(code)
+  opening = opening + 1
+  local started = Keep.task("/bin/ln", function(code)
+    opening = opening - 1
     if mine ~= openSeq then os.remove(link); return end
     if code == 0 then return openNow(link, events, mov) end
+    opening = opening + 1
     copyAsync(mov, link, function(ok)
+      opening = opening - 1
       if mine ~= openSeq then os.remove(link); return end
       if ok then openNow(link, events, mov) else toast("Kayıt açılamadı", 1.4) end
     end)
   end, { mov, link })
+  if not started then opening = opening - 1 end
 end
 
 -- orig: the saved file this editor works on (nil for a fresh temporary movie)
@@ -1545,29 +1553,64 @@ end
 M._complete = complete -- tests
 
 function M.recover()
-  if M.active or R or E then Keep.after(120, M.recover); return end
+  if M.active or R or E or opening > 0 then Keep.after(120, M.recover); return end
   local ok, iter, d = pcall(hs.fs.dir, TMP)
   if not ok or not iter then return end
   local movies = {}
   for f in iter, d do
     local p = TMP .. "/" .. f
     if f:match("^edit%-") or f:match("%-out%.%w+$") or f:match("%-list%.txt$") then os.remove(p)
-    elseif f:match("%.mov$") and complete(p) then movies[#movies + 1] = p end
-  end
-  table.sort(movies)
-  local saved, last = 0, nil
-  for _, p in ipairs(movies) do
-    local dst = uniqueOut(hs.fs.attributes(p, "modification"), "mov")
-    if os.rename(p, dst) then
-      saved, last = saved + 1, dst
-      local json = p:gsub("%.mov$", ".json")
-      if hs.fs.attributes(json) then os.rename(json, M.sidecar(dst)) end
+    elseif f:match("%.mov$") then
+      if complete(p) then movies[#movies + 1] = p
+      else print("rec: " .. p .. " was cut off while recording and cannot be played") end
     end
   end
-  if saved > 0 then toast("Yarım kalan ekran kaydı kurtarıldı · Pastia › Videolar", 3); print("rec: recovered " .. last) end
+  table.sort(movies)
+  local saved = 0
+  local function one(i)
+    local p = movies[i]
+    if not p then
+      if saved > 0 then toast("Yarım kalan ekran kaydı kurtarıldı · Pastia › Videolar", 3) end
+      return
+    end
+    local dst = uniqueOut(hs.fs.attributes(p, "modification"), "mov")
+    local function finish(ok)
+      if ok then
+        saved = saved + 1
+        print("rec: recovered " .. dst)
+        local json = p:gsub("%.mov$", ".json")
+        local d = readFile(json)
+        local f = d and io.open(M.sidecar(dst), "wb")
+        if f then f:write(d); f:close(); os.remove(json) end
+      else print("rec: could not move " .. p .. " to " .. dst) end
+      one(i + 1)
+    end
+    if os.rename(p, dst) then return finish(true) end
+    local size = fileSize(p) -- the folder is on another disk
+    copyAsync(p, dst, function(ok)
+      ok = ok and fileSize(dst) == size
+      os.remove(ok and p or dst)
+      finish(ok)
+    end)
+  end
+  one(1)
+end
+-- Quitting or reloading ends screencapture with SIGTERM, which throws its movie away. Ask it to finish first,
+-- and wait (at most 3 s) until the movie is whole; M.recover picks it up at the next start.
+function M.finishOnExit()
+  local seg = R and not R.discard and R.cur
+  local task = seg and seg.task
+  if not task or not task:isRunning() then return end
+  pcall(function() task:setInput("\n") end)
+  for i = 1, 20 do
+    if complete(seg.path) then return end
+    if i == 12 then pcall(function() task:interrupt() end) end
+    hs.timer.usleep(150000)
+  end
 end
 -- A recording that outlived its Hammerspoon has no pill to stop it with: end it the way it saves its file.
-function M.recoverSoon() Keep.after(8, function()
+function M.recoverSoon()
+  Keep.after(8, function()
   if M.active then return Keep.after(120, M.recover) end
   Keep.task("/usr/bin/pkill", function(code) Keep.after(code == 0 and 6 or 0, M.recover) end,
     { "-INT", "-f", "/usr/sbin/screencapture .*clipdata/rec/" })

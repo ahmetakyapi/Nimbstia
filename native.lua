@@ -75,6 +75,10 @@ local EN = {
 
 -- Sentences around a number or a name. %1, %2… are the captures; a function may translate a part itself.
 local RULES = {
+  -- these carry the user's own text or a file name to the end: they come first
+  { "^Sonuç panoda: (.*)$", "Copied: %1" },
+  { "^Kaydedildi, panoya kopyalanamadı · (.+)$", "Saved, but not copied · %1" },
+  { "^Kaydedildi %+ panoda: (.+)$", "Saved + copied: %1" }, { "^Kaydedildi: (.+)$", "Saved: %1" }, { "^Kaydedilemedi: (.+)$", "Not saved: %1" },
   { "^Pil %%(%d+) altında: önce şarja tak$", "Battery below %1%%: plug it in first" },
   { "^Mac uyanık · (.+) saatine kadar$", "Mac awake · until %1" },
   { "^Pil %%(%d+): %%(%d+) sınırına inildi%. Şarja tak; Mac artık normal uyuyabilir%.$", "Battery at %1%%, the limit is %2%%. Plug it in; the Mac can sleep normally again." },
@@ -96,15 +100,13 @@ local RULES = {
   { "^Disk Temizliği · (.+) GB açılabilir$", function(g) return "Disk Cleanup · " .. (g:gsub(",", ".")) .. " GB can go" end },
   { "^(.+) GB güvenle temizlenebilir%. Göz atmak için tıkla; hiçbir şey sormadan silinmez%.$",
     function(g) return (g:gsub(",", ".")) .. " GB can be removed safely. Click to look; nothing is deleted without asking." end },
-  { "^Kaydedildi, panoya kopyalanamadı · (.+)$", "Saved, but not copied · %1" },
-  { "^Kaydedildi %+ panoda: (.+)$", "Saved + copied: %1" }, { "^Kaydedildi: (.+)$", "Saved: %1" }, { "^Kaydedilemedi: (.+)$", "Not saved: %1" },
   { "^Bu bölüm kaydedilemedi · Ayrıntı: (.+)$", "This part was not saved · Details: %1" },
   { "^Kayıt başlatılamadı · Ayrıntı: (.+)$", "Could not start recording · Details: %1" },
   { "^Kayıt sürdürülemedi · Ayrıntı: (.+)$", "Could not resume recording · Details: %1" },
   { "^(.+) ya da alttaki Bitir düğmesiyle durdur$", "Stop with %1 or the Finish button below" },
   { "^Duraklatıldı · (.+)$", "Paused · %1" }, { "^Kayıt Sürüyor · (.+)$", "Recording · %1" },
   { "^(%d+) video$", "%1 videos" },
-  { "^Sonuç panoda: (.*)$", "Copied: %1" }, { "^snippets%.lua okunamadı: (.*)$", "Could not read snippets.lua: %1" },
+  { "^snippets%.lua okunamadı: (.*)$", "Could not read snippets.lua: %1" },
   { "^Seçili metin · (%d+) karakter$", "Selected text · %1 characters" }, { "^Panodaki metin · (%d+) karakter$", "Clipboard text · %1 characters" },
   { "^(%d+) karakter · (%d+) kelime · (%d+) satır$", "%1 characters · %2 words · %3 lines" },
 }
@@ -120,10 +122,14 @@ function N.t(s)
   if EN[s] then return EN[s] end
   local whole = rule(s)
   if whole then return whole end
-  -- "VPN bağlı · Sunucu erişilebilir": part by part
+  -- "VPN bağlı · Sunucu erişilebilir": part by part, if every part is known (a file name can hold a "·" too)
   if s:find(" · ", 1, true) then
     local out = {}
-    for part in (s .. " · "):gmatch("(.-) · ") do out[#out + 1] = EN[part] or rule(part) or part end
+    for part in (s .. " · "):gmatch("(.-) · ") do 
+      local en = EN[part] or rule(part)
+      if not en then return s end
+      out[#out + 1] = en
+    end
     return table.concat(out, " · ")
   end
   return s

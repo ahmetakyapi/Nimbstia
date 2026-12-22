@@ -1,5 +1,5 @@
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="assets/hero-dark.png"><img src="assets/hero-light.png" width="1000" alt="Nimbstia · Five tools in your Mac’s menu bar"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="assets/hero-dark.webp"><img src="assets/hero-light.webp" width="1000" alt="Nimbstia · Five tools in your Mac’s menu bar"></picture>
 </p>
 
 <p align="center">
@@ -68,8 +68,8 @@ The [agent guide](AGENTS.md) checks for VPN clients, an existing Claude status l
 Hover over **N** for microphone status, your configured VPN connection and the end time of an active wake timer. Click to open the hub. The Bosphorus panorama follows local time. Use the sun or moon to switch themes.
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screens/popover-dark.png"><img src="assets/screens/popover-light.png" width="365" alt="Office VPN, Claude usage and development servers"></picture>
-  <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screens/en-pulstia-awake-dark.png"><img src="assets/screens/en-pulstia-awake-light.png" width="365" alt="Keep Awake countdown and battery protection"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screens/popover-dark.webp"><img src="assets/screens/popover-light.webp" width="365" alt="Office VPN, Claude usage and development servers"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screens/en-pulstia-awake-dark.webp"><img src="assets/screens/en-pulstia-awake-light.webp" width="365" alt="Keep Awake countdown and battery protection"></picture>
 </p>
 
 - **Connection** separates VPN status from the server’s TCP response. Checks run every 30 seconds, after wake and when the network changes. A disconnect alert needs two negative checks at least three seconds apart. The chart shows up to 24 consecutive successful checks.
@@ -98,7 +98,7 @@ Hover over **N** for microphone status, your configured VPN connection and the e
 Click a picture to open its **5120 × 2880** version. All [ten artworks](assets/saver/ARTWORK.md) are upscaled ahead of time. The gallery loads small previews. At full screen, Nimbstia checks the pixel dimensions of every display and shares the selected image across them.
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screens/en-pulstia-saver-dark.png"><img src="assets/screens/en-pulstia-saver-light.png" width="370" alt="Screen Saver gallery, clock controls and idle delay"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screens/en-pulstia-saver-dark.webp"><img src="assets/screens/en-pulstia-saver-light.webp" width="370" alt="Screen Saver gallery, clock controls and idle delay"></picture>
 </p>
 
 Browse with the arrow keys. Choose Istanbul, nine nature and art scenes, Midnight or Desktop. Hide the clock or use **Show in Hub** to bring one of the nine scenes into the header. Automatic start is off by default. An idle delay set here overrides `saverIdleMinutes` until reset.
@@ -110,22 +110,22 @@ Browse with the arrow keys. Choose Istanbul, nine nature and art scenes, Midnigh
 ### Pastia and Clipstia
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screens/clipboard-dark.png"><img src="assets/screens/clipboard-light.png" width="48%" alt="Pastia clipboard history"></picture>
-  <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screens/screenshot-dark.png"><img src="assets/screens/screenshot-light.png" width="48%" alt="Clipstia annotation tools"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screens/clipboard-dark.webp"><img src="assets/screens/clipboard-light.webp" width="48%" alt="Pastia clipboard history"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screens/screenshot-dark.webp"><img src="assets/screens/screenshot-light.webp" width="48%" alt="Clipstia annotation tools"></picture>
 </p>
 
-**Pastia** groups text, links, colours and images by kind or day. Preview code with line numbers and switch line wrapping on or off. Edit, pin or copy an item with **⌘ C** without closing the panel. Use [Videos](assets/screens/clipboard-videos-dark.png) to play, rename or edit recordings. After 30 days, Clipstia moves its own unpinned, unmodified screenshots to the Trash. Files without an export record stay in place.
+**Pastia** groups text, links, colours and images by kind or day. Preview code with line numbers and switch line wrapping on or off. Edit, pin or copy an item with **⌘ C** without closing the panel. Use [Videos](assets/screens/clipboard-videos-dark.webp) to play, rename or edit recordings. After 30 days, Clipstia moves its own unpinned, unmodified screenshots to the Trash. Files without an export record stay in place.
 
 **Clipstia** freezes the screen, including open menus. Select an area, a window, the full screen, a square or a circle. Add arrows, labels, numbered steps or blur. **⌃ C** saves and copies. **⌘ S** saves to disk only.
 
-1. Press **⌘ .**, drag a region and press **V** for the [recording controls](assets/screens/shot-video-dark.png). Choose microphone, cursor and countdown settings.
+1. Press **⌘ .**, drag a region and press **V** for the [recording controls](assets/screens/shot-video-dark.webp). Choose microphone, cursor and countdown settings.
 2. Press **Return** to start. Pause or resume as needed. Press **⌘ .** again to finish. The raw recording goes to `~/Movies/Nimbstia`. The default limit is 30 minutes.
-3. In the [editor](assets/screens/rec-dark.png), trim the video, add zooms and style the cursor. Export MP4 directly. Install `ffmpeg` to export GIFs as well. Find save errors in `clipdata/rec/last.log`.
+3. In the [editor](assets/screens/rec-dark.webp), trim the video, add zooms and style the cursor. Export MP4 directly. Install `ffmpeg` to export GIFs as well. Find save errors in `clipdata/rec/last.log`.
 
 ### Download Video
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screens/clipboard-download-sheet-dark.png"><img src="assets/screens/clipboard-download-sheet-light.png" width="70%" alt="Download page with quality choices and a trim track"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screens/clipboard-download-sheet-dark.webp"><img src="assets/screens/clipboard-download-sheet-light.webp" width="70%" alt="Download page with quality choices and a trim track"></picture>
 </p>
 
 Open it from the hub, with the button at the top of Pastia, with **⌘ D** on a copied link or with **⌃ ⌥ D** for the video in your browser tab.
@@ -139,8 +139,8 @@ Two downloads run at a time. Follow them on the page or on the hub tile, and fin
 ### Panestia and Repostia
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screens/layouts-dark.png"><img src="assets/screens/layouts-light.png" width="48%" alt="Panestia window layouts"></picture>
-  <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screens/projects-dark.png"><img src="assets/screens/projects-light.png" width="48%" alt="Repostia repositories and changes"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screens/layouts-dark.webp"><img src="assets/screens/layouts-light.webp" width="48%" alt="Panestia window layouts"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screens/projects-dark.webp"><img src="assets/screens/projects-light.webp" width="48%" alt="Repostia repositories and changes"></picture>
 </p>
 
 **Panestia** places several apps into a layout together. Snap a window to either side with **⌃ ⌥ ←** or **⌃ ⌥ →**. Press again for one third or two thirds. **⌃ ⌥ Z** undoes a placement.
@@ -218,7 +218,7 @@ return {
 
 The panels share [theme.css](theme.css), Geist and Geist Mono. In Pastia, Panestia and Repostia, press **F6** to move from search to the toolbar. Use **Tab** or the arrow keys to move, **Return** to activate a button and **Esc** to return to search.
 
-[Artwork and generation prompts](assets/saver/ARTWORK.md) · [Light theme](assets/hero-light.png) · [Dark theme](assets/hero-dark.png)
+[Artwork and generation prompts](assets/saver/ARTWORK.md) · [Light theme](assets/hero-light.webp) · [Dark theme](assets/hero-dark.webp)
 
 ```sh
 npm i -D playwright && npx playwright install chromium

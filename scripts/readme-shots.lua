@@ -1,3 +1,4 @@
+-- Older, Mac-only way that writes PNG files. The README uses the WebP ones from scripts/preview/shoot.js.
 -- Regenerates the README screenshots in assets/screens/ using DEMO DATA ONLY
 -- (no real clipboard history, projects or screen content ends up in the images).
 --   hs -c 'dofile(os.getenv("HOME") .. "/.hammerspoon/scripts/readme-shots.lua")'

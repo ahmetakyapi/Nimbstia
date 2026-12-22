@@ -1672,6 +1672,7 @@ function dockRow(j) {
     bar = `<div class="pg${p == null ? ' ind' : ''}"><i style="--p:${p || 0}"></i></div>`;
     acts = ib('dlCancel', 'İptal', ICONS.x);
   } else if (j.state === 'done') {
+    if (j.partial) acts += ib('dlRetry', 'Kalanları Tekrar Dene', ICONS.retry);
     st = `<span class="l"><span>${j.files > 1 ? `${num(j.files)} dosya indirildi` : 'İndirildi'}</span>${j.partial ? ' · <span>Bazıları indirilemedi</span>' : ''}</span>`;
     show = ' data-dk="dlShow"';
     acts = ib('dlShow', j.audio || j.files > 1 ? 'Göster' : 'Oynat', j.audio || j.files > 1 ? ICONS.path : VI.play) + ib('dlReveal', 'Finder’da Göster', ICONS.open);

@@ -174,7 +174,7 @@ local function transform()
     local f = io.open(inFile, "wb")
     if not f then hs.alert.show("Dönüştürücü çalışmadı", 1); return end
     f:write(input); f:close()
-    Keep.task(PY, function(code, out, err)
+    Keep.capture(PY, function(code, out, err)
       os.remove(inFile) -- the input may be sensitive; never leave it on disk
       if code ~= 0 then hs.alert.show("Dönüştürücü çalışmadı", 1); print(err); return end
       local ok, list = pcall(hs.json.decode, out)
@@ -189,7 +189,7 @@ local function transform()
       chooser:placeholderText(T(sel and ("Seçili metin · " .. size) or
         (input ~= "" and ("Panodaki metin · " .. size) or "Üretici seç…")))
       UI.styleChooser(chooser):show()
-    end, { BIN .. "/transform.py", TMP .. "/transform-in.txt" }, true)
+    end, { BIN .. "/transform.py", TMP .. "/transform-in.txt" })
   end)
 end
 

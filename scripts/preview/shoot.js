@@ -1,7 +1,7 @@
 // Browser preview of every Nimbstia panel with demo data: no Mac, no Hammerspoon needed.
 //   npm i -D playwright && npx playwright install chromium   (once)
 //   node scripts/preview/shoot.js [outdir] [panel...]        -> <outdir>/<panel>-<light|dark>.png
-//   node scripts/preview/shoot.js --readme [panel...]        -> regenerates assets/screens/*.png + hero
+//   node scripts/preview/shoot.js --readme [panel...]        -> regenerates assets/screens/*.webp + hero
 // Panels: clipboard projects layouts pulstia shot shot-video shot-dock rec rec-pill rec-card clipboard-videos (and the working states below: rec-pill-paused, rec-pill-saving, rec-pill-discard, rec-fail…). The webkit message bridge is stubbed; messages a
 // panel posts are collected in window.__msgs. Pages load theme.css straight from the repo.
 const path = require('path'), fs = require('fs');
@@ -152,6 +152,19 @@ const PANELS = {
     wait: 'window.__recReady === true', after: "(()=>{const v=document.querySelector('#vlb video');if(v){v.pause();v.currentTime=4.2}})()" },
 };
 
+// README pictures are WebP (a ninth of the PNG, still with its transparent corners); Chromium encodes them itself.
+async function saveWebp(b, png, file) {
+  const pg = await b.newPage();
+  const url = await pg.evaluate(async src => {
+    const im = new Image(); im.src = src; await im.decode();
+    const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
+    c.getContext('2d').drawImage(im, 0, 0);
+    return c.toDataURL('image/webp', 0.9);
+  }, 'data:image/png;base64,' + png.toString('base64'));
+  await pg.close();
+  fs.writeFileSync(file, Buffer.from(url.split(',')[1], 'base64'));
+}
+
 (async () => {
   fs.mkdirSync(out, { recursive: true });
   const b = await chromium.launch();
@@ -202,8 +215,9 @@ const PANELS = {
       }
       const dir = turkish && detail ? path.dirname(out) : out;
       const basename = readme && !turkish ? (detail ? 'en-'+name : P.file || name) : name;
-      const file = path.join(dir, `${basename}-${theme}.png`);
-      await pg.screenshot({ path: file, omitBackground: true, clip: P.clip });
+      const shot = await pg.screenshot({ omitBackground: true, clip: P.clip });
+      if (readme) await saveWebp(b, shot, path.join(dir, `${basename}-${theme}.webp`));
+      else fs.writeFileSync(path.join(dir, `${basename}-${theme}.png`), shot);
       if (errs.length) process.exitCode = 1;
       if (errs.length) console.log(`${name} (${theme}):\n  ` + errs.join('\n  '));
       await pg.close();
@@ -214,7 +228,7 @@ const PANELS = {
       const pg = await b.newPage({ viewport: { width: 1600, height: 980 }, deviceScaleFactor: 1 });
       await pg.goto('file://' + path.join(ROOT, 'assets/hero.html') + '?theme=' + theme + '&lang=' + lang);
       await pg.waitForFunction(() => document.title === 'ready');
-      await pg.screenshot({ path: path.join(ROOT, `assets/hero-${turkish ? 'tr-' : ''}${theme}.png`), omitBackground: true });
+      await saveWebp(b, await pg.screenshot({ omitBackground: true }), path.join(ROOT, `assets/hero-${turkish ? 'tr-' : ''}${theme}.webp`));
       await pg.close();
     }
   }

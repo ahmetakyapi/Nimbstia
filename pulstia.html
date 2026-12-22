@@ -1356,7 +1356,7 @@ function diskCan() { const c = data.diskCare; return c && c.reclaim >= 1e9 ? `<s
 function diskSyncSel() {
   const items = diskItems();
   // a new scan brings its own suggestions
-  if (!diskSel || diskSelAt !== data.diskCare?.at) { diskSelAt = data.diskCare?.at; diskSel = new Set(items.filter(i => i.on).map(i => i.id)); }
+  if (!diskSel || diskSelAt !== data.diskCare?.at) { diskSelAt = data.diskCare?.at; diskConfirm = false; diskSel = new Set(items.filter(i => i.on).map(i => i.id)); }
   for (const id of [...diskSel]) if (!items.some(i => i.id === id)) diskSel.delete(id);
 }
 function renderDisk() {

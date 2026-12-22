@@ -19,6 +19,14 @@ local APPS = {
   spotify  = { bid = "com.spotify.client",              name = "Spotify",  color = "#1db954" },
 }
 
+-- The small window previews have room for one short name: "VS Code", "Word".
+local SHORT = {}
+for _, a in pairs(APPS) do SHORT[a.bid] = a.name end
+local function shortName(app)
+  local name = app:name() or "?"
+  return SHORT[app:bundleID() or ""] or name:match("^Microsoft (.+)$") or name:match("^Google (.+)$") or name:match("^Adobe (.+)$") or name
+end
+
 -- Rect builders; r is the adjustable split (width of the first column).
 local function cols(a, b)
   return function(r) return { { a, { 0, 0, r, 1 } }, { b, { r, 0, 1 - r, 1 } } } end
@@ -101,10 +109,18 @@ function M.remember(wins)
     if #undoStack > 20 then table.remove(undoStack, 1) end
   end
 end
+-- A later placement or an undo of the same window replaces one that is still waiting.
+local turn = {}
+local function nextTurn(win)
+  local id = win:id() or 0
+  turn[id] = (turn[id] or 0) + 1
+  return id, turn[id]
+end
 function M.undo()
   local snap = table.remove(undoStack)
   if not snap then hs.alert.show("Geri alınacak yerleşim yok", 0.8); return end
   for _, s in ipairs(snap) do
+    nextTurn(s.win)
     if s.win:application() then s.win:setFrame(s.frame) end
   end
   hs.alert.show("Yerleşim geri alındı", 0.7)
@@ -158,13 +174,16 @@ end
 
 -- Runs fn once the window can be placed. Leaving full screen is animated, and a frame set meanwhile is ignored.
 function M.prepare(win, fn)
+  local id, mine = nextTurn(win)
   if win:isMinimized() then win:unminimize() end
   if not win:isFullScreen() then return fn() end
   win:setFullScreen(false)
   local tries = 0
   local function wait()
+    if turn[id] ~= mine then return end
     tries = tries + 1
-    if win:isFullScreen() and tries < 20 then Keep.after(0.1, wait) else Keep.after(0.35, fn) end
+    if win:isFullScreen() and tries < 20 then return Keep.after(0.1, wait) end
+    Keep.after(0.35, function() if turn[id] == mine and win:screen() then fn() end end) -- it may be closed by now
   end
   Keep.after(0.4, wait)
 end
@@ -251,7 +270,7 @@ local function buildData(p)
   for key, w in pairs({ win1 = w1, win2 = w2 }) do
     local app = w:application()
     if app then
-      apps[key] = { name = app:name(), color = key == "win1" and "#0a84ff" or "#8e5cf7",
+      apps[key] = { name = shortName(app), color = key == "win1" and "#0a84ff" or "#8e5cf7",
         icon = app:bundleID() and iconURI(app:bundleID()), running = true }
     end
   end

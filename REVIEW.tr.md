@@ -4,13 +4,13 @@ Kurulum, panel açılışları, bağlantı göstergeleri ve dosya işlemlerinde 
 
 ## Görsel kararlar
 
-[Gece görünümü](assets/screens/popover-dark.png) · [Gündüz görünümü](assets/screens/popover-light.png) · [Pano](assets/screens/clipboard-dark.png) · [Pencereler](assets/screens/layouts-light.png) · [Projeler](assets/screens/projects-dark.png)
+[Gece görünümü](assets/screens/popover-dark.webp) · [Gündüz görünümü](assets/screens/popover-light.webp) · [Pano](assets/screens/clipboard-dark.webp) · [Pencereler](assets/screens/layouts-light.webp) · [Projeler](assets/screens/projects-dark.webp)
 
 Merkezin üst bölümünde yerel saate göre üç farklı Boğaz panoraması gösteriliyor. Menü çubuğunda 16 puntoluk vektör N, Dock ve panelde renkli sürüm kullanılıyor. Simgenin bilgi balonunda mikrofon durumu, yapılandırılmışsa bağlantı bilgisi ve süreli uyanıklığın bitiş saati bulunuyor. Bu bilgiler mevcut denetimlerden alınıyor. Beş aracın simgeleri aynı 64 birimlik ızgarada çizildi. Hızlı işlemlerin her birinde ayrı bir görsel var. Mikrofon sessizdeyken simgenin üstüne bir çizgi ekleniyor. Araçları şekil ve renkleriyle ayırt edebilirsin. Arama odağı, seçili satır ve ana işlem için tüm paneller turkuaz kullanıyor. [Görseller ve ImageGen istemleri](assets/saver/ARTWORK.md) projede yer alıyor. Giriş hareketleri kısa tutuldu. Beş araç bağlantı, Claude ve geliştirme sunucularının altında, hızlı işlemlerin üstünde duruyor. Kartın tamamı tıklanabiliyor. Başlık ve eylemlerde Title Case kullanılıyor. Dar ekranlarda içerik kaydırılabiliyor. Bağlantının durumu, kayıt ve mikrofon gibi önemli bilgiler renk yanında metinle de gösteriliyor.
 
 Pastia, Repostia ve Panestia aynı konumda arama, belirgin klavye odağı, seçili öğe vurgusu ve kısa önizleme geçişleri kullanıyor. Panel metinlerinde Geist, kod ve adreslerde Geist Mono kullanılıyor. F6 ile aramadan araç çubuğuna, Esc ile aramaya geçilebiliyor. Araç çubuğunda Kapat düğmesinden sonra Tab, Pastia’da kodun satır kaydırma düğmesine, Repostia’da seçili projenin yolunu kopyalama düğmesine geçiyor. Satır kaydırma panodaki metni değiştirmiyor. Türkçe arama için örneğin `kod agirlikli` yazmak yeterli. Hareketi azaltma tercihi korunuyor.
 
-[Çekim çubuğu](assets/screens/shot-video-dark.png) · [Video düzenleyici](assets/screens/rec-dark.png) · [Video arşivi](assets/screens/clipboard-videos-dark.png)
+[Çekim çubuğu](assets/screens/shot-video-dark.webp) · [Video düzenleyici](assets/screens/rec-dark.webp) · [Video arşivi](assets/screens/clipboard-videos-dark.webp)
 
 Görseller örnek verilerle üretildi. VPN süreleri, kullanım değerleri, projeler ve dosyalar gerçek kullanıcı bilgisi içermiyor.
 
@@ -22,11 +22,11 @@ Takvim hatırlatıcıları ve arka plandaki takvim sorgusu kaldırıldı. Panest
 
 Ekran koruyucu fare hareketinin iki yöndeki toplamını izler. Tek bir sıçrama çıkışa yetmez. Yavaş kayma hareketten düşülür ve 450 milisaniyeden uzun duraklamada sayaç sıfırlanır. Bu hesap yalnız giriş olaylarında yapılır.
 
-[Animasyonlu tur](assets/tour-tr.mp4) · [Kişisel görünüm](assets/screens/pulstia-solo-dark.png) · [Açık tema](assets/screens/pulstia-solo-light.png) · [Süre seçimi](assets/screens/pulstia-awake-dark.png) · [Ekran koruyucu](assets/screens/pulstia-saver-dark.png)
+[Animasyonlu tur](assets/tour-tr.mp4) · [Kişisel görünüm](assets/screens/pulstia-solo-dark.webp) · [Açık tema](assets/screens/pulstia-solo-light.webp) · [Süre seçimi](assets/screens/pulstia-awake-dark.webp) · [Ekran koruyucu](assets/screens/pulstia-saver-dark.webp)
 
 - Tek limit ve tam genişlikteki Claude kartında yüzde, sıfırlanma zamanı, günlük değişim ve verinin yaşı birlikte görünüyor. Dalga deseni dekoratif. Birden fazla limit veya VPN olduğunda karşılaştırılabilir çubuklar kullanılıyor.
 - Uyanık kalma kartının saat düğmesi süre seçimini açıyor. Bitiş zamanı yeniden yüklediğinde de korunuyor. `awakeMaxHours` ilk başlama anından itibaren uygulanıyor. Yeni süre bu sınırı uzatmıyor.
-- [Galeride](assets/screens/pulstia-saver-dark.png) 12 seçenek bulunuyor. İstanbul sahnesi yenilendi. Dokuz doğa ve sanat eseri [ana panel başlığında](assets/screens/pulstia-art-dark.png) da kullanılabiliyor. Gece Mavisi ve Masaüstü korunuyor. Seçilen görüntü dikey ve geniş ekranlara odak noktasına göre sığıyor. Saat gizlendiğinde tarih, karartma ve dakika zamanlayıcısı devreden çıkıyor. WebKit yalnızca gerekli önizlemeleri istiyor. Dinamik masaüstü resmi okunamazsa İstanbul çizimine dönülüyor. Denetim, daha önce açılmış başka bir uyku engelini kaldırmıyor. Şarj bağlı değilken pil alt sınırına gelinirse sahne açık kalsa bile normal uykuya izin veriliyor. Ekran koruyucu Mac’i kilitlemiyor.
+- [Galeride](assets/screens/pulstia-saver-dark.webp) 12 seçenek bulunuyor. İstanbul sahnesi yenilendi. Dokuz doğa ve sanat eseri [ana panel başlığında](assets/screens/pulstia-art-dark.webp) da kullanılabiliyor. Gece Mavisi ve Masaüstü korunuyor. Seçilen görüntü dikey ve geniş ekranlara odak noktasına göre sığıyor. Saat gizlendiğinde tarih, karartma ve dakika zamanlayıcısı devreden çıkıyor. WebKit yalnızca gerekli önizlemeleri istiyor. Dinamik masaüstü resmi okunamazsa İstanbul çizimine dönülüyor. Denetim, daha önce açılmış başka bir uyku engelini kaldırmıyor. Şarj bağlı değilken pil alt sınırına gelinirse sahne açık kalsa bile normal uykuya izin veriliyor. Ekran koruyucu Mac’i kilitlemiyor.
 - İşlemci ve bellek ayrıntılarında uygulama değerleri sistem toplamına uydurulmak için küçültülmüyor. Kısa çubuklar en yüksek uygulama değerine göre çiziliyor. Toplam ayrı ölçülüyor. Paylaşılan bellek ve ölçüm aralığı farkları nedeniyle satırların toplamı farklı olabilir.
 
 ## Bulgular ve uygulanan değişiklikler

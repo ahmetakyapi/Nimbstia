@@ -76,7 +76,7 @@ exports.POP = { health: 'ok', status: { text: 'Her Şey Yolunda', tone: 'ok' },
   theme: 'auto', shortcuts: [{ keys: '⌃V', label: 'Pastia · Pano Geçmişi' }, { keys: '⌃.', label: 'Clipstia · Ekran Görüntüsü' }], errors: [] };
 // layouts
 const COLORS = { code: '#2f80ed', chrome: '#f2b100', claude: '#d97757', teams: '#6264a7', outlook: '#0f6cbd', whatsapp: '#25d366', terminal: '#7c7c88', win1: '#2f80ed', win2: '#f2b100' };
-const NAMES = { code: 'VS Code', chrome: 'Chrome', claude: 'Claude', teams: 'Teams', outlook: 'Outlook', whatsapp: 'WhatsApp', terminal: 'Terminal', win1: 'Visual Studio Code', win2: 'Google Chrome' };
+const NAMES = { code: 'VS Code', chrome: 'Chrome', claude: 'Claude', teams: 'Teams', outlook: 'Outlook', whatsapp: 'WhatsApp', terminal: 'Terminal', win1: 'VS Code', win2: 'Chrome' };
 const apps = {}; for (const k in COLORS) apps[k] = { name: NAMES[k], color: COLORS[k], icon: ICON[{ win1: 'code', win2: 'chrome' }[k] || k], running: k !== 'outlook' };
 const cols = (a, b, r) => [{ app: a, rect: [0, 0, r, 1] }, { app: b, rect: [r, 0, 1 - r, 1] }];
 const ms = (a, b, c, r) => [{ app: a, rect: [0, 0, r, 1] }, { app: b, rect: [r, 0, 1 - r, .5] }, { app: c, rect: [r, .5, 1 - r, .5] }];

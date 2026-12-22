@@ -61,7 +61,7 @@ end
 function M.scan(auto, low)
   if M.busy then return end
   M.busy = "scan"; M.result = nil; changed()
-  local task = Keep.task("/usr/bin/nice", function(code, out)
+  local task = Keep.capture("/usr/bin/nice", function(code, out)
     M.busy = nil
     local ok, data = pcall(hs.json.decode, out or "")
     if code == 0 and ok and type(data) == "table" and type(data.items) == "table" then
@@ -72,7 +72,7 @@ function M.scan(auto, low)
       print("diskcare: scan failed (" .. tostring(code) .. ")")
     end
     changed()
-  end, { "-n", "10", "/usr/bin/python3", HELPER }, true)
+  end, { "-n", "10", "/usr/bin/python3", HELPER })
   guard(task, SCAN_LIMIT)
 end
 
@@ -82,7 +82,7 @@ function M.clean(ids)
   local args = { "-n", "10", "/usr/bin/python3", HELPER, "--clean" }
   for _, id in ipairs(ids) do if type(id) == "string" and #id < 2048 then table.insert(args, id) end end
   M.busy = "clean"; M.result = nil; changed()
-  local task = Keep.task("/usr/bin/nice", function(code, out)
+  local task = Keep.capture("/usr/bin/nice", function(code, out)
     M.busy = nil
     local ok, data = pcall(hs.json.decode, out or "")
     if code == 0 and ok and type(data) == "table" then
@@ -92,7 +92,7 @@ function M.clean(ids)
       M.result = { freed = 0, failed = #ids, error = "Temizlik tamamlanamadı" }
     end
     changed()
-  end, args, true)
+  end, args)
   guard(task, CLEAN_LIMIT)
 end
 

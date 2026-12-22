@@ -215,8 +215,9 @@ if Clamshell then
   local ok, err = pcall(Clamshell.start)
   if not ok then table.insert(LOAD_ERRORS, "clamshell.start: " .. tostring(err)) end
 end
--- Reload or quit: undo the clamshell guard and write a pending clipboard history change.
+-- Reload or quit: finish a running recording, undo the clamshell guard and write a pending clipboard history change.
 hs.shutdownCallback = function()
+  if Rec and Rec.finishOnExit then pcall(Rec.finishOnExit) end
   if Clamshell then pcall(Clamshell.stop) end
   if Clip and Clip.flush then pcall(Clip.flush) end
 end

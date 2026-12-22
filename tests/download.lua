@@ -161,5 +161,19 @@ if j6.state == "updating" then
   assert(j6.state == "canceled")
 end
 
+-- cancelling downloads that wait for the upgrade lets the queued one start
+for _, j in ipairs(D.jobs) do D.cancel(j.id) end
+local w1, w2, w3 = D.start({ url = "https://x.y/1" }), D.start({ url = "https://x.y/2" }), D.start({ url = "https://x.y/3" })
+w1.task:finish(1, "", "ERROR: Unable to extract a\n"); w2.task:finish(1, "", "ERROR: Unable to extract b\n")
+D.cancel(w1.id); D.cancel(w2.id)
+assert(w3.state == "running")
+-- the last piece of the details arrives after the end
+D.info("https://example.com/late", function(i, e) got = i or e end)
+local late = tasks[#tasks]
+late:finish(0)
+late.stream(late, '{ title = "Late" }', "")
+timers[#timers].fn()
+assert(got.title == "Late")
+
 os.execute("rm -rf '" .. HOME .. "'")
 print("Downloads: details, arguments, progress, two at a time, cancel cleanup, auto update, cookie retry and no ffmpeg OK")

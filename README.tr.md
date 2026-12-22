@@ -1,5 +1,5 @@
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="assets/hero-tr-dark.png"><img src="assets/hero-tr-light.png" width="1000" alt="Nimbstia · Mac’in menü çubuğunda beş araç"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="assets/hero-tr-dark.webp"><img src="assets/hero-tr-light.webp" width="1000" alt="Nimbstia · Mac’in menü çubuğunda beş araç"></picture>
 </p>
 
 <p align="center">
@@ -66,8 +66,8 @@ değiştirmeden önce onayımı al. İzinleri nasıl açacağımı Türkçe anla
 **N** simgesinin üzerinde bekleyerek mikrofon durumunu, varsa VPN bağlantısını ve uyanık kalma süresinin bitiş saatini görebilirsin. Simgeye tıklayarak merkezi aç. Saat ve tarih İstanbul manzarasının üzerinde görünür. Güneş veya ay düğmesiyle temayı değiştirebilirsin.
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screens/tr/pulstia-dark.png"><img src="assets/screens/tr/pulstia-light.png" width="365" alt="VPN, Claude ve geliştirme sunucuları"></picture>
-  <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screens/pulstia-art-dark.png"><img src="assets/screens/pulstia-art-light.png" width="365" alt="Kuzey Işıkları başlıklı kişisel görünüm"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screens/tr/pulstia-dark.webp"><img src="assets/screens/tr/pulstia-light.webp" width="365" alt="VPN, Claude ve geliştirme sunucuları"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screens/pulstia-art-dark.webp"><img src="assets/screens/pulstia-art-light.webp" width="365" alt="Kuzey Işıkları başlıklı kişisel görünüm"></picture>
 </p>
 
 - **Bağlantı** kartı VPN durumunu ve sunucunun TCP yanıtını ayrı gösterir. Denetim 30 saniyede bir, ağ değişiminde ve uyanışta çalışır. Kopma bildirimi için en az üç saniye arayla iki olumsuz kontrol gerekir. Grafik son 24 başarılı ölçümü gösterir.
@@ -98,8 +98,8 @@ değiştirmeden önce onayımı al. İzinleri nasıl açacağımı Türkçe anla
 Bir görsele tıklayarak **5120 × 2880** sürümünü açabilirsin. [On sahnenin](assets/saver/ARTWORK.md) 5K sürümleri önceden ölçeklendi. Galeri küçük önizlemeleri yükler. Tam ekran açıldığında Nimbstia, monitörlerin piksel boyutuna göre uygun dosyayı seçer ve aynı sahneyi ekranlar arasında paylaşır.
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screens/pulstia-saver-dark.png"><img src="assets/screens/pulstia-saver-light.png" width="355" alt="Ekran koruyucu galerisi ve boşta başlama seçenekleri"></picture>
-  <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screens/pulstia-awake-dark.png"><img src="assets/screens/pulstia-awake-light.png" width="355" alt="Uyanık kalma süresi ve pil koruması"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screens/pulstia-saver-dark.webp"><img src="assets/screens/pulstia-saver-light.webp" width="355" alt="Ekran koruyucu galerisi ve boşta başlama seçenekleri"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screens/pulstia-awake-dark.webp"><img src="assets/screens/pulstia-awake-light.webp" width="355" alt="Uyanık kalma süresi ve pil koruması"></picture>
 </p>
 
 Ok tuşlarıyla sahneler arasında gez. İstanbul ve dokuz sanat çalışmasına ek olarak **Gece Mavisi** veya **Masaüstü** seçebilirsin. Saati gizleyebilir, dokuz sahneden birini merkez başlığına taşıyabilir veya otomatik başlama süresini ayarlayabilirsin. Otomatik başlama varsayılan olarak kapalıdır. Panelden seçtiğin süre, sıfırlayana kadar `saverIdleMinutes` ayarının önüne geçer.
@@ -111,22 +111,22 @@ Ok tuşlarıyla sahneler arasında gez. İstanbul ve dokuz sanat çalışmasına
 ### Pastia ve Clipstia
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screens/tr/clipboard-dark.png"><img src="assets/screens/tr/clipboard-light.png" width="48%" alt="Pastia pano geçmişi"></picture>
-  <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screens/tr/shot-dark.png"><img src="assets/screens/tr/shot-light.png" width="48%" alt="Clipstia işaretleme araçları"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screens/tr/clipboard-dark.webp"><img src="assets/screens/tr/clipboard-light.webp" width="48%" alt="Pastia pano geçmişi"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screens/tr/shot-dark.webp"><img src="assets/screens/tr/shot-light.webp" width="48%" alt="Clipstia işaretleme araçları"></picture>
 </p>
 
-**Pastia** metinleri, bağlantıları, renkleri ve görselleri türe veya güne göre gruplar. Kod önizlemesinde satır numaralarını görebilir, **Satır Kaydırma** ile uzun satırları pencereye sığdırabilirsin. İçeriği düzenle, sabitle veya paneli kapatmadan **⌘ C** ile kopyala. [Videolar](assets/screens/tr/clipboard-videos-dark.png) bölümünde kayıtları izle, yeniden adlandır veya düzenle. Clipstia yalnızca kendi kaydettiği, sabitlenmemiş ve değişmemiş ekran görüntülerini 30 gün sonra Çöp Sepeti’ne taşır.
+**Pastia** metinleri, bağlantıları, renkleri ve görselleri türe veya güne göre gruplar. Kod önizlemesinde satır numaralarını görebilir, **Satır Kaydırma** ile uzun satırları pencereye sığdırabilirsin. İçeriği düzenle, sabitle veya paneli kapatmadan **⌘ C** ile kopyala. [Videolar](assets/screens/tr/clipboard-videos-dark.webp) bölümünde kayıtları izle, yeniden adlandır veya düzenle. Clipstia yalnızca kendi kaydettiği, sabitlenmemiş ve değişmemiş ekran görüntülerini 30 gün sonra Çöp Sepeti’ne taşır.
 
 **Clipstia** açık menülerle birlikte ekranı dondurur. Alan, pencere, tam ekran, kare veya daire seç. Ok, yazı, numara veya bulanıklaştırma ekle. **⌃ C** kaydedip kopyalar, **⌘ S** yalnızca kaydeder.
 
-1. **⌘ .** ile alan seç, **V** ile [video araçlarını](assets/screens/tr/shot-video-dark.png) aç. Mikrofonu, imleci ve geri sayımı ayarla.
+1. **⌘ .** ile alan seç, **V** ile [video araçlarını](assets/screens/tr/shot-video-dark.webp) aç. Mikrofonu, imleci ve geri sayımı ayarla.
 2. **Enter** ile başlat. Gerektiğinde duraklat. **⌘ .** ile bitir. Ham kayıt `~/Movies/Nimbstia` klasörüne gider. Varsayılan sınır 30 dakikadır.
-3. [Düzenleyicide](assets/screens/tr/rec-dark.png) kırp, yakınlaştırma ve tıklama efektleri ekle. MP4 olarak veya `ffmpeg` varsa GIF olarak dışa aktar. Kaydetme hatalarının günlüğü `clipdata/rec/last.log` dosyasındadır.
+3. [Düzenleyicide](assets/screens/tr/rec-dark.webp) kırp, yakınlaştırma ve tıklama efektleri ekle. MP4 olarak veya `ffmpeg` varsa GIF olarak dışa aktar. Kaydetme hatalarının günlüğü `clipdata/rec/last.log` dosyasındadır.
 
 ### Video İndir
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screens/tr/clipboard-download-sheet-dark.png"><img src="assets/screens/tr/clipboard-download-sheet-light.png" width="70%" alt="Kalite seçenekleri ve kırpma çizgisiyle indirme sayfası"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screens/tr/clipboard-download-sheet-dark.webp"><img src="assets/screens/tr/clipboard-download-sheet-light.webp" width="70%" alt="Kalite seçenekleri ve kırpma çizgisiyle indirme sayfası"></picture>
 </p>
 
 Merkezdeki **İndir** kutusundan, Pastia’nın üstündeki düğmeden, kopyaladığın bağlantıda **⌘ D** ile veya tarayıcıda açık olan video için **⌃ ⌥ D** ile aç.
@@ -140,8 +140,8 @@ Aynı anda iki indirme çalışır. İlerlemeyi sayfada veya merkezdeki kutuda i
 ### Panestia ve Repostia
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screens/tr/layouts-dark.png"><img src="assets/screens/tr/layouts-light.png" width="48%" alt="Panestia pencere düzenleri"></picture>
-  <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screens/tr/projects-dark.png"><img src="assets/screens/tr/projects-light.png" width="48%" alt="Repostia depo ve değişiklik listesi"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screens/tr/layouts-dark.webp"><img src="assets/screens/tr/layouts-light.webp" width="48%" alt="Panestia pencere düzenleri"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screens/tr/projects-dark.webp"><img src="assets/screens/tr/projects-light.webp" width="48%" alt="Repostia depo ve değişiklik listesi"></picture>
 </p>
 
 **Panestia** birden fazla uygulamayı hazır düzene yerleştirir. **⌃ ⌥ ←** veya **⌃ ⌥ →** ile etkin pencereyi yana yasla. Tekrar basarak üçte bir ve üçte iki genişliklerini dene. **⌃ ⌥ Z** ile geri al.
@@ -223,7 +223,7 @@ return {
 
 Paneller [ortak stil dosyasını](theme.css), Geist ve Geist Mono yazı tiplerini kullanır. Pastia, Panestia ve Repostia’da **F6** araç çubuğuna, **Esc** aramaya geçer. **Tab** veya oklarla gezinip **Enter** ile seçebilirsin.
 
-[İnceleme ve testler](REVIEW.tr.md) · [Görseller ve üretim istemleri](assets/saver/ARTWORK.md) · [Açık tema](assets/hero-tr-light.png) · [Koyu tema](assets/hero-tr-dark.png)
+[İnceleme ve testler](REVIEW.tr.md) · [Görseller ve üretim istemleri](assets/saver/ARTWORK.md) · [Açık tema](assets/hero-tr-light.webp) · [Koyu tema](assets/hero-tr-dark.webp)
 
 ```sh
 npm i -D playwright && npx playwright install chromium

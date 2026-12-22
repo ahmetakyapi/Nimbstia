@@ -379,6 +379,7 @@
     R('^(\\d+) indiriliyor( · %(\\d+))?$', function (m) { return m[1] + ' downloading' + (m[3] ? ' · ' + m[3] + '%' : ''); }),
     R('^([\\d.,]+ ?[KMGT]?B)/sn$', function (m) { return m[1] + '/s'; }),
     R('^(\\d[\\d:]*(?: ?(?:sa|dk|sn))?) kaldı$', function (m) { return m[1].replace('sa', 'h').replace('dk', 'min').replace('sn', 's') + ' left'; }),
+    R('^(\\d+) sa (\\d+) dk kaldı$', function (m) { return m[1] + ' h ' + m[2] + ' min left'; }),
     R('^' + NUM + ' sürüyor$', function (m) { return m[1] + ' in progress'; }),
     R('^(\\d+) dosya indirildi$', function (m) { return pl(m[1], 'file downloaded', 'files downloaded'); }),
     R('^(.+) oturumuyla dene$', function (m) { return 'Try with ' + m[1] + ' sign-in'; }),
@@ -458,7 +459,7 @@
     R('^“([\\s\\S]*)” Çöp Kutusu’na taşındı$', function (m) { return '“' + m[1] + '” moved to the Trash'; }),
     R('^Durdurduğun her kayıt kendiliğinden (.+?) klasörüne kaydedilir ve burada görünür\\.$', function (m) { return 'Every recording you stop is saved to ' + (m[1] === 'kayıt' ? 'the recordings folder' : m[1]) + ' on its own and shows up here.'; }),
     R('^boş · (.+) disk$', function (m) { return 'free · ' + tr(m[1]) + ' disk'; }),
-    R('^([\\d.,]+ [KMGT]?B) açıldı\\.$', function (m) { return tr(m[1]) + ' freed.'; }),
+    R('^(<?[\\d.,]+ [KMGT]?B) açıldı\\.$', function (m) { return tr(m[1]) + ' freed.'; }),
     R('^' + NUM + ' öğe temizlenemedi\\.$', function (m) { return pl(m[1], 'item', 'items') + ' could not be cleaned.'; }),
     R('^Son tarama:? (.+)$', function (m) { return 'Last scan ' + tr(m[1]); }),
     R('^Seçilenleri Temizle · (.+)$', function (m) { return 'Clean Selected · ' + tr(m[1]); }),
@@ -473,7 +474,7 @@
     R('^Hepsini Sil \\((\\d+)\\)$', function (m) { return 'Remove All (' + m[1] + ')'; }),
     R('^GitHub’da silinmiş ' + NUM + ' yerel dal da temizlenir$', function (m) { return pl(m[1], 'local branch', 'local branches') + ' deleted on GitHub will be cleaned too'; }),
     R('^· (.+) kullanıldı$', function (m) { return '· used ' + tr(m[1]); }),
-    R('^(.+) kullanıldı$', function (m) { return 'used ' + tr(m[1]); }),
+    R('^(.+) kullanıldı$', function (m) { return page !== 'projects' ? null : 'used ' + tr(m[1]); }),
     R('^Bir dalda değil, (\\d+) gündür kullanılmadı(\\. Değişiklik yok, her commit GitHub’da; silmek hiçbir işi kaybettirmez\\.)?$', function (m) { return 'Not on a branch, unused for ' + m[1] + ' days' + (m[2] ? '. No changes, every commit on GitHub; removing it loses no work.' : ''); }),
     R('^(.*?)(?:(\\d+) gündür kullanılmadı)$', function (m) { return m[1] ? null : 'Unused for ' + m[2] + ' days'; }),
     R('^(.+)\\. Değişiklik yok, her commit GitHub’da; silmek hiçbir işi kaybettirmez\\.$', function (m) { return tr(m[1]) + '. No changes, every commit on GitHub; removing it loses no work.'; }),
@@ -489,7 +490,7 @@
     R('^yalnız burada olan dosya var: (.+)$', function (m) { return 'has a file that exists only here: ' + m[1]; }),
     R('^' + NUM + ' worktree silindi(, .+)?$', function (m) { return pl(m[1], 'worktree', 'worktrees') + ' removed' + (m[2] ? ', ' + tr(m[2].slice(2)) : ''); }),
     R('^' + NUM + ' silinemedi(?: \\((.+)\\))?$', function (m) { return m[1] + ' not removed' + (m[2] ? ' (' + tr(m[2]) + ')' : ''); }),
-    R('^(.+) silindi$', function (m) { return m[1] + ' removed'; }),
+    R('^(.+) silindi$', function (m) { return page !== 'projects' ? null : m[1] + ' removed'; }),
     R('^(.+) oturumuyla$', function (m) { return 'with ' + m[1] + ' sign-in'; }),
     R('^Ham kayıt: (.+)$', function (m) { return 'Raw recording: ' + m[1]; }),
     R('^Bölümler duruyor: (.+)\\. Ayrıntılar günlükte\\.$', function (m) { return 'The parts are kept in ' + m[1] + '. Details are in the log.'; }),
@@ -529,6 +530,7 @@
     "Otomatik tarama kapalı.": "Automatic scanning is off.",
     "Temizlendi.": "Cleaned.",
     "Bazıları indirilemedi": "Some failed",
+    "Kalanları Tekrar Dene": "Try the Rest Again",
     "Geri alındı": "Undone",
     "Geri alınamadı": "Could not undo",
     "Dosya bulunamadı": "File not found",
@@ -697,7 +699,7 @@
   var PAGES = {
     // Pastia: item titles and the preview text are clipboard contents. Image/screenshot rows show a
     // UI fallback title ("Görsel"), so those titles allow exact entries.
-    clip: { sel: '.ti,.pv-text,.pv-code ol,.pv-url,.pv-big,dd', mode: function (el) {
+    clip: { sel: '.dk .nm,.ti,.pv-text,.pv-code ol,.pv-url,.pv-big,dd', mode: function (el) {
       if (el.matches('dd')) return dtIs(el, ['Ad', 'Kaynak', 'Name', 'Source']) ? 1 : 0;
       if (el.matches('.ti')) { var row = el.closest('.row'); return row && row.querySelector('[data-tid]') ? 2 : 1; }
       return 1;
@@ -710,7 +712,7 @@
     // Panestia: the focused window (app + title) and app names in the previews.
     layouts: { sel: '#target,#target b,.win b,.app-ic,.eyebrow em', mode: function (el) { return el.id === 'target' || el.tagName === 'EM' ? 2 : 1; } },
     // Hub: launcher title, host, process names, session names, dev server commands.
-    hub: { sel: '.lt,.hostin,.pn,.ss-tx b,.pp small', mode: function () { return 1; } },
+    hub: { sel: '.lt,.hostin,.pn,.ss-tx b,.pp small,.drow b', mode: function (el) { return el.matches('.drow b') ? 2 : 1; } },
     shot: { sel: '#editor,#pill', mode: function () { return 1; } },
   };
   function detect() {
