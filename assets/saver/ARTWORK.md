@@ -1,6 +1,6 @@
 # Nimbstia Görsel Koleksiyonu
 
-Ekran koruyucu sahneleri, Boğaz panoramaları, kart görselleri ve kapak arka planları yerleşik OpenAI ImageGen ile üretildi. Simgeler ve logo ise elle çizildi (aşağıda). Özgün istemler aşağıda yer alıyor. Bölüm başındaki ortak istem ve görsele ait konu birlikte kullanıldı. Uygulama çalışırken bu görselleri yerel diskten okur.
+Ekran koruyucu sahneleri, Boğaz panoramaları ve kapak arka planları yerleşik OpenAI ImageGen ile üretildi. Simgeler ve logo ise elle çizildi (aşağıda). Özgün istemler aşağıda yer alıyor. Bölüm başındaki ortak istem ve görsele ait konu birlikte kullanıldı. Uygulama çalışırken bu görselleri yerel diskten okur.
 
 ## Ekrana Göre Boyutlandırma
 
@@ -89,18 +89,6 @@ Bright late morning in rich Aegean blue, luminous turquoise water, wind and scat
 
 The last minute before sunset. Glamorous apricot, lavender, and shell pink evening light and a warm glow around the little sun in the center of the bridge span at x=51% y=45%, clouds glowing rose, violet indigo shadows, gold city lights beginning to appear, peach ribbons reflected on the dark sea. Exceptional delicate impressionist oil painting.
 
-## Kartlar
-
-Horizontal ultrawide 2.8:1 edge-to-edge panoramic photographic texture for a very high end desktop application. No interface or typography, only the image.
-
-### [copper.jpg](../ui/copper.jpg)
-
-A serene and expensive abstract sculpture, very fine undulating warm terracotta and glowing orange copper silk fibres in a single flowing, sculptural ribbon emerging from the bottom edge at 38% of frame then swirling up to the right edge at 30% height. Subtle, soft and exquisite three dimensional hairline detail with coral and muted orange highlights, deep charcoal blue background almost black (#131923). The entire LEFT HALF must be empty shadow, no bright elements there, no visible text, no circles, no logos, no particles. The composition runs diagonally bottom center to upper right. The quiet elegance of editorial macro photography, clean and minimal, luminous sheen on individual threads and folded fabric.
-
-### [coffee.jpg](../ui/coffee.jpg)
-
-A single lustrous espresso cup, handmade rich amber and flame-orange glazed stoneware with hot coffee in it, seen a little from above in three-quarter view, delicate curved wisps of steam rising. Cup is on the RIGHT side of the composition centered at 78% across the frame. Cup height 56% of frame. Quiet smooth transitions, art directed still life with cinematic side light, deep midnight indigo negative space on the empty left 55% of the photo. Glowing late afternoon patches of amber sunlight and shadows fall across a dark walnut wood table on the right. Peace and focus. No lettering, text or logo, no beans or additional props.
-
 ## Simgeler ve Logo
 
 Beş araç simgesi, Nimbstia logosu (Dock, panel ve bağımsız N), menü çubuğu şablonu ve dört hızlı işlem
@@ -125,7 +113,7 @@ node scripts/art/icons.js --sheet /tmp/nimbstia-icons.png
 node scripts/art/logo.js
 ```
 
-Panoramalar, kart fotoğrafları, ekran koruyucu sahneleri ve README kapakları hâlâ aşağıdaki istemlerle
+Panoramalar, ekran koruyucu sahneleri ve README kapakları hâlâ aşağıdaki istemlerle
 üretilmiş görsellerdir.
 
 ## README Kapakları

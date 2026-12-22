@@ -41,7 +41,7 @@ const PANELS = {
   'pulstia-solo': { page: 'pulstia', w: D.HUB_WIDTH, h: 920, fit: true, run: `Pulse.open(${JSON.stringify(D.SOLO)});` },
   'pulstia-art': { page:'pulstia', w:D.HUB_WIDTH, h:940, fit:true, run:`Pulse.open({...${JSON.stringify(D.SOLO)},power:{style:'aurora',matchHub:true}});` },
   'pulstia-saver': { page:'pulstia', w:D.HUB_WIDTH, h:980, fit:true, run:`Pulse.open({...${JSON.stringify(D.SOLO)},power:{style:'moonsea',matchHub:true}});document.querySelector('[data-act=power][data-id=saver]').click();` },
-  'pulstia-awake': { page:'pulstia', w:D.HUB_WIDTH, h:940, fit:true, run:`Pulse.open({...${JSON.stringify(D.POP)},power:{awakeUntil:Date.now()/1000+2700}});document.querySelector('[data-act=power][data-id=awake]').click();` },
+  'pulstia-awake': { page:'pulstia', w:D.HUB_WIDTH, h:940, fit:true, run:`Pulse.open({...${JSON.stringify(D.POP)},awakeSince:Date.now()/1000-1500,power:{awakeUntil:Date.now()/1000+2700}});document.querySelector('[data-act=power][data-id=awake]').click();` },
   // search: the whole list, and a query typed on the home screen
   'pulstia-find': { readme: false, page: 'pulstia', w: D.HUB_WIDTH, h: 1080, fit: true, run: `Pulse.open(${JSON.stringify(D.POP)});openFind();` },
   'pulstia-find-query': { readme: false, page: 'pulstia', w: D.HUB_WIDTH, h: 1080, fit: true, run: `Pulse.open(${JSON.stringify(D.POP)});openFind('ek');` },

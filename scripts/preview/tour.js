@@ -20,13 +20,13 @@ const TEXT = {
     open: 'Mac’in menü çubuğunda beş araç.', quick: 'Uyanık tut, sessize al, kilitle. Hepsi tek tıkla.', find: 'Yazmaya başla, aradığını bulsun.',
     pastia: 'Kopyaladığın her şey, aranabilir.', indir: ['Video İndir', 'Bağlantıyı yapıştır, kaliteyi ve bölümü seç.'],
     clipstia: 'Ekranı dondur, seç, üzerine çiz.', panestia: 'Pencereleri tek tuşla yerleştir.', repostia: 'Bütün Git depoların bir arada.',
-    fine: 'macOS 13.3+ · Türkçe ve İngilizce · MIT', find1: 'ek', title: 'İstanbul 4K: Boğaz’da Gün Doğumu', by: 'Demo Kanalı',
+    fine: 'macOS 13.3+ · Türkçe ve İngilizce · MIT', find1: 'ek', title: 'İstanbul 4K: Boğaz’da Gün Batımı', by: 'Demo Kanalı',
   },
   en: {
     open: 'Five tools in your Mac’s menu bar.', quick: 'Stay awake, mute, lock. One click each.', find: 'Start typing to find anything.',
     pastia: 'Everything you copied, searchable.', indir: ['Download Video', 'Paste a link, pick the quality and the part.'],
     clipstia: 'Freeze the screen, select, draw on it.', panestia: 'Arrange your windows with one key.', repostia: 'All your Git repositories in one place.',
-    fine: 'macOS 13.3+ · English and Turkish · MIT', find1: 'sc', title: 'Istanbul in 4K: Sunrise on the Bosphorus', by: 'Demo Channel',
+    fine: 'macOS 13.3+ · English and Turkish · MIT', find1: 'sc', title: 'Istanbul in 4K: Sunset on the Bosphorus', by: 'Demo Channel',
   },
 };
 const HUB = { ...D.SOLO, now: NOW, status: { text: 'Her Şey Yolunda', tone: 'ok' },

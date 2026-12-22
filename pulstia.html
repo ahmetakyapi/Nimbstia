@@ -666,13 +666,7 @@ button.ss:hover .go{color:var(--text);transform:translate(2px,-2px)}
 .w.claude .cbm{height:7px}
 .w.claude .cbx{font-size:11.5px}
 .w.claude.featured{position:relative;isolation:isolate;--brand:#e88157;padding:22px 23px;min-height:172px;
-  background:linear-gradient(117deg,var(--card) 10%,color-mix(in srgb,var(--brand) 8%,var(--card)) 55%,var(--card))}
-.w.featured::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;opacity:.86;
-  background:url("assets/ui/copper.jpg") center/cover;mask-image:linear-gradient(105deg,transparent 31%,#000 85%);-webkit-mask-image:linear-gradient(105deg,transparent 31%,#000 85%)}
-:root[data-theme=light] .w.featured::before{opacity:.68;filter:invert(1) hue-rotate(180deg) saturate(1.16)}
-@media (prefers-color-scheme:light){:root:not([data-theme=dark]) .w.featured::before{opacity:.68;filter:invert(1) hue-rotate(180deg) saturate(1.16)}}
-.scroll:not(.still) .w.featured::before{animation:unfold .76s var(--ease-out)}
-@keyframes unfold{from{transform:translateX(24px);opacity:0}}
+  background:linear-gradient(117deg,var(--card) 10%,color-mix(in srgb,var(--brand) 9%,var(--card)) 62%,color-mix(in srgb,var(--brand) 17%,var(--card)))}
 .dial::before{content:"";position:absolute;inset:11px;border-radius:50%;z-index:-1;
   background:linear-gradient(150deg,color-mix(in srgb,var(--card) 88%,#f19772),var(--card) 85%);
   box-shadow:0 6px 16px -4px #32110c30,inset 0 1px 1px var(--hub-glint)}
@@ -842,12 +836,19 @@ button.ss:hover .go{color:var(--text);transform:translate(2px,-2px)}
 .power-actions svg{width:17px;height:17px}
 .power-actions button:disabled{opacity:.5}
 .power .power-art{overflow:hidden;isolation:isolate;position:relative;border-radius:20px;box-shadow:var(--rim),var(--elev-1)}
-.power-art.awake{padding:23px;display:flex;flex-direction:column;gap:7px;background:radial-gradient(ellipse at 96% 120%,#df7247,#62334a 42%,#1d223d 82%);color:#fff}
-.power-art.awake::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#160f23b8,transparent 72%),url("assets/ui/coffee.jpg") center/cover;z-index:-1}
-.scroll:not(.still) .power-art.awake::before{animation:landscape-in .8s var(--ease-out)}
-.power-art.awake b{font-size:14px;font-weight:550}
-.power-art.awake strong{font:630 32px/1.2 var(--font-display);letter-spacing:-.04em;font-variant-numeric:tabular-nums}
-.power-art.awake small{font-size:12.5px;color:#ffeece}
+.power-art.awake{padding:20px 22px;display:grid;grid-template-columns:1fr auto;align-items:center;background:linear-gradient(120deg,var(--card) 30%,color-mix(in srgb,#f0a03c 16%,var(--card)))}
+.power-art.awake>div:first-child{display:flex;flex-direction:column;gap:6px}
+.power-art.awake b{font-size:13.5px;font-weight:550;color:var(--muted)}
+.power-art.awake strong{font:630 34px/1.15 var(--font-display);letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.power-art.awake small{font-size:12.5px;color:var(--muted)}
+/* what is left of the chosen time, around the same cup as on the hub */
+.left{position:relative;width:104px;height:104px;display:grid;place-items:center}
+.left svg{position:absolute;inset:0;transform:rotate(-90deg)}
+.left circle{fill:none;stroke-width:8;stroke:color-mix(in srgb,#e9912b 20%,transparent)}
+.left .arc{stroke:#ef9b32;stroke-linecap:round}
+.left.off .arc{stroke:color-mix(in srgb,#ef9b32 45%,transparent)}
+.left img{width:46px;height:46px}
+.scroll:not(.still) .left .arc{animation:quota-sweep .76s var(--ease-out) .12s backwards}
 .power-art.scene{aspect-ratio:16/9;color:white;text-align:center;background:linear-gradient(145deg,#050815,#152135);display:flex;flex-direction:column;align-items:center;padding-top:6.4%;text-shadow:0 3px 16px #060e314f}
 .scene time{font:650 51px/1.12 var(--font-display);font-variant-numeric:tabular-nums;letter-spacing:-.045em}
 .scene small{font-size:12px;font-weight:550}
@@ -897,10 +898,9 @@ button.ss:hover .go{color:var(--text);transform:translate(2px,-2px)}
 .app .hero .hbar .hstat{font-size:12.5px;font-weight:560;letter-spacing:-.005em;gap:7px}
 .app .hero .hbar .hstat i{width:7px;height:7px;box-shadow:0 0 0 3px color-mix(in srgb,var(--hs) 28%,transparent)}
 /* ---------------------------------------------------------------- Dock, controls and search
-   The tools are what the hub is opened for: they sit on the panorama's shore, above the status cards. */
-.scroll .w.tools{padding:15px 10px 13px;border-radius:22px;background:color-mix(in srgb,var(--card) 86%,transparent);
-  -webkit-backdrop-filter:blur(22px) saturate(160%);backdrop-filter:blur(22px) saturate(160%);
-  box-shadow:var(--hub-shadow),inset 0 1px 0 var(--hub-glint),0 16px 30px -22px #06132b}
+   The first block after the panorama (VPN and Claude) sits on its shore; the tools follow. */
+.hero + *{position:relative;z-index:1}
+.scroll .w.tools{padding:15px 10px 13px;border-radius:22px;background:var(--card)}
 .w.tools .ti .ico{width:56px;height:56px;margin-bottom:8px;overflow:visible;transform-origin:50% 100%}
 .w.tools .ti .ico::after{inset:3px;border-radius:15px;background:linear-gradient(108deg,transparent 34%,#ffffff5e 47%,transparent 61%) -160% 0/250% 100% no-repeat;transform:none}
 .w.tools .ti:is(:hover,:focus-visible) .ico::after{animation:gloss .6s var(--ease-out)}
@@ -958,7 +958,6 @@ button.ss:hover .go{color:var(--text);transform:translate(2px,-2px)}
 .fr .go{opacity:0;color:var(--accent-ink)}.fr .go svg{width:14px;height:14px}
 .fr.sel .go{opacity:1}
 .app.show .scroll:not(.still) .fr{animation:nb-rise var(--dur-2) var(--ease-out) backwards;animation-delay:calc(min(var(--i),8) * 18ms)}
-@media(prefers-reduced-transparency:reduce){.scroll .w.tools{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}}
 @media(prefers-reduced-motion:reduce){.w.tools .ti .ico{transform:none!important}}
 </style>
 </head>
@@ -1117,13 +1116,6 @@ function renderMain() {
   const artwork = scene ? ` style="--art:var(--scene-${scene[0]},var(--coast));--crop:${scene[2]}%"` : '';
   out.push(`<div class="hero" data-hour="${hour}"${artwork}><div class="hbar">${MARK}<span class="hstat ${st.tone}" role="status"><i></i><span>${esc(st.text)}</span></span><span class="sp"></span><button class="ib flip" data-act="flip" type="button"></button>${close}</div><div class="hrow"><div class="hgreet"><b>${greet}</b><small>${esc(today())}</small></div><div class="hclock" aria-label="${two(hr)}:${two(now.getMinutes())}">${two(hr)}<i>:</i>${two(now.getMinutes())}</div></div></div>`);
 
-  // ---- tools: the dock, first thing under the panorama
-  const tools = Array.isArray(d.tools) ? d.tools : [];
-  if (tools.length) {
-    out.push(`<section class="w tools" aria-label="Araçlar"><div class="tw" style="--n:${Math.min(tools.length, 6)}">` + tools.map((t,i) =>
-      `<button class="ti" data-act="tool" data-id="${esc(t.id)}" style="--order:${i};--k:${TOOL_COLOR[t.id] || '#64748b'}" aria-label="${esc(t.name + ' · ' + t.what)}"><span class="ico" aria-hidden="true">${t.busy ? `<em class="prog">${Number.isFinite(t.percent) ? fmtP(Math.floor(t.percent)) : t.busy}</em>` : ''}</span><span class="nm">${esc(t.name)}</span><span class="wt">${esc(t.id === 'shot' ? 'Yakalama' : t.what)}</span>${t.keys ? `<kbd class="ky">${esc(t.keys)}</kbd>` : ''}</button>`).join('') + `</div></section>`);
-  }
-
   const errs = Array.isArray(d.errors) ? d.errors : [];
   if (errs.length) out.push(`<button class="banner" data-act="console">${ICONS.warn}<span>${errs.length} modül yüklenemedi</span><span class="go">Konsol</span></button>`);
 
@@ -1240,6 +1232,12 @@ function renderMain() {
     if (PC) out.push(`<section class="w claude wide">${cWide}</section>`);
   } else if (row1.length) out.push(`<div class="wrow${row1.length === 1 ? ' one' : ''}">${row1.join('')}</div>`);
 
+  // ---- tools: the dock, under the VPN and Claude cards
+  const tools = Array.isArray(d.tools) ? d.tools : [];
+  if (tools.length) {
+    out.push(`<section class="w tools" aria-label="Araçlar"><div class="tw" style="--n:${Math.min(tools.length, 6)}">` + tools.map((t,i) =>
+      `<button class="ti" data-act="tool" data-id="${esc(t.id)}" style="--order:${i};--k:${TOOL_COLOR[t.id] || '#64748b'}" aria-label="${esc(t.name + ' · ' + t.what)}"><span class="ico" aria-hidden="true">${t.busy ? `<em class="prog">${Number.isFinite(t.percent) ? fmtP(Math.floor(t.percent)) : t.busy}</em>` : ''}</span><span class="nm">${esc(t.name)}</span><span class="wt">${esc(t.id === 'shot' ? 'Yakalama' : t.what)}</span>${t.keys ? `<kbd class="ky">${esc(t.keys)}</kbd>` : ''}</button>`).join('') + `</div></section>`);
+  }
 
   // ---- quick controls
   const tg = d.toggles || {};
@@ -1526,12 +1524,16 @@ function renderAwake() {
   const time = active ? (end ? left : elapsed) : choice;
   const duration = time >= 60 ? `${Math.floor(time/60)} <span>sa</span> ${time%60} <span>dk</span>` : `${time} <span>dk</span>`;
   const until = end ? hm(end*1000) : '';
+  // The ring: the part of the running time that is left; while off, the chosen time against two hours.
+  const whole = end && data.awakeSince < end ? (end - data.awakeSince)/60 : 0;
+  const share = Math.round(100 * Math.max(.02, Math.min(1, !active ? (choice || 120)/120 : whole ? left/whole : 1)));
   const choices = [[30,'30 <span>dk</span>'],[60,'1 <span>sa</span>'],[120,'2 <span>sa</span>'],[0,opt.maxHours ? 'Varsayılan' : 'Süresiz']];
   const cap = opt.maxHours > 0 ? `<p><span>Oturum Sınırı</span> · ${opt.maxHours} <span>sa</span></p>` : '';
   return powerHead('Uyanık Tut') + `<div class="power">
-    <section class="power-art awake"><b>${!active ? 'Seçilen Süre' : end ? 'Kalan Süre' : 'Açık Kalma Süresi'}</b>
+    <section class="power-art awake"><div><b>${!active ? 'Seçilen Süre' : end ? 'Kalan Süre' : 'Açık Kalma Süresi'}</b>
     <strong>${active || time ? duration : opt.maxHours ? `${opt.maxHours} <span>sa</span>` : 'Süresiz'}</strong>
-    <small>${!active ? 'Şu Anda Kapalı' : end ? `<span>Bitiş</span> · ${until}` : 'Süre Sınırı Yok'}</small></section>
+    <small>${!active ? 'Şu Anda Kapalı' : end ? `<span>Bitiş</span> · ${until}` : 'Süre Sınırı Yok'}</small></div>
+    <div class="left${active ? '' : ' off'}" aria-hidden="true"><svg viewBox="0 0 104 104"><circle cx="52" cy="52" r="47"/><circle class="arc" cx="52" cy="52" r="47" pathLength="100" stroke-dasharray="${share} 100"/></svg><img src="${CONTROL_ART.awake}" alt="" draggable="false"></div></section>
     <section class="card"><h3>Uyanık Kalma Süresi</h3>
       ${powerChoices('duration', choices, choice)}
       <p>${active ? 'Yeni süre şu andan itibaren geçerli olur.' : 'Mac ve ekran seçtiğin süre boyunca uyumaz.'}</p>${cap}

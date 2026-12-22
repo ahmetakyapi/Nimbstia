@@ -30,7 +30,8 @@
   .plan{left:235px;top:284px;width:334px}
   .stop{display:flex;align-items:center;gap:13px;height:80px;padding:0 12px 0 10px;margin-bottom:6px;border-radius:14px;box-shadow:inset 0 0 0 1px #15315f17}
   .stop.on{background:#eef3ff;box-shadow:inset 0 0 0 1px #a9bef0}
-  .stop i{flex:none;width:60px;height:60px;border-radius:11px;background-size:cover}
+  .stop i{flex:none;display:grid;place-items:center;width:52px;height:52px;margin:0 2px;border-radius:14px}
+  .stop svg{width:28px;height:28px;fill:none;stroke:#fff;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
   .stop b{display:block;font-size:14px;font-weight:620;letter-spacing:-.012em}.stop small{display:block;margin-top:3px;font-size:12.5px;color:#53647d}
   .stop time{margin-left:auto;align-self:flex-start;margin-top:20px;font-size:13px;font-weight:600;color:#40506c;font-variant-numeric:tabular-nums}
   .ticket{left:586px;top:254px;width:340px;height:196px;padding:18px 20px;border-radius:18px;color:#fff;background:linear-gradient(150deg,#2f66ea,#1a3fae)}
@@ -41,7 +42,7 @@
   .ticket svg{position:absolute;right:18px;bottom:18px;width:84px;height:84px;padding:8px;border-radius:12px;background:#fff}
   .mini{top:466px;width:162px;height:158px;padding:15px 16px;border-radius:18px}
   .mini small{font-size:12.5px;font-weight:550}.mini b{display:block;margin-top:5px;font-size:25px;font-weight:620;letter-spacing:-.04em}
-  .set{left:586px;color:#fff;background:linear-gradient(#5b234f59,#5b234f1a 70%),url(../../assets/ui/dusk.jpg) 52% center/cover}
+  .set{left:586px;color:#fff;background:radial-gradient(circle at 50% 78%,#fff3c4 0 13px,#ffd98a66 14px 26px,transparent 27px),linear-gradient(#b23f68,#d96a4e 45%,#f3a24f 78%,#8a3f63 78.5%,#5c2d5a)}
   .cost{left:764px;background:#f3f6fb}
   .cost u{display:block;height:7px;margin-top:22px;border-radius:4px;background:linear-gradient(90deg,#2453d6 62%,#d5deee 0)}
   .cost em{display:block;margin-top:10px;font:500 12px/1.35 var(--font-ui);color:#53647d}
@@ -62,10 +63,10 @@
   <div class="hero"><h1 data-en="Bosphorus Day">Boğaz’da Bir Gün</h1><p data-en="Saturday 12 December · 2 people">12 Aralık Cumartesi · 2 kişi</p></div>
   <h2 data-en="Plan">Plan</h2>
   <div class="plan">
-    <div class="stop"><i style="background-image:url(../../assets/ui/coffee.jpg);background-position:82% center"></i><div><b data-en="Breakfast">Kahvaltı</b><small>Çengelköy</small></div><time>10:00</time></div>
-    <div class="stop on"><i style="background-image:url(../../assets/ui/day.jpg);background-position:50% center"></i><div><b data-en="Ferry">Vapur</b><small>Üsküdar → Beşiktaş</small></div><time>13:10</time></div>
-    <div class="stop"><i style="background-image:url(../../assets/ui/dusk.jpg);background-position:4% center"></i><div><b data-en="Walk by the Shore">Sahil Yürüyüşü</b><small>Bebek</small></div><time>16:30</time></div>
-    <div class="stop"><i style="background-image:url(../../assets/ui/night.jpg);background-position:50% center"></i><div><b data-en="Dinner">Akşam Yemeği</b><small>Ortaköy</small></div><time>19:30</time></div>
+    <div class="stop"><i style="background-image:linear-gradient(160deg,#e8963a,#c86a1c)"><svg viewBox="0 0 24 24"><path d="M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 10.5h1.5a2.5 2.5 0 0 1 0 5H16M8.5 3.5v2M12.5 3.5v2"/></svg></i><div><b data-en="Breakfast">Kahvaltı</b><small>Çengelköy</small></div><time>10:00</time></div>
+    <div class="stop on"><i style="background-image:linear-gradient(160deg,#3f7cf0,#2453d6)"><svg viewBox="0 0 24 24"><path d="M3.5 14h17l-2.200 4.5H6zM7 14V9.5h9l1.5 4.5M10 9.5V5.5h3v4M3 21c1.5 0 1.5-1 3-1s1.5 1 3 1 1.5-1 3-1 1.5 1 3 1 1.5-1 3-1 1.5 1 3 1"/></svg></i><div><b data-en="Ferry">Vapur</b><small>Üsküdar → Beşiktaş</small></div><time>13:10</time></div>
+    <div class="stop"><i style="background-image:linear-gradient(160deg,#22b492,#0f8a72)"><svg viewBox="0 0 24 24"><path d="M12 21s6.5-5.5 6.5-10.5a6.5 6.5 0 0 0-13 0C5.5 15.5 12 21 12 21z"/><circle cx="12" cy="10.5" r="2.300"/></svg></i><div><b data-en="Walk by the Shore">Sahil Yürüyüşü</b><small>Bebek</small></div><time>16:30</time></div>
+    <div class="stop"><i style="background-image:linear-gradient(160deg,#8263ea,#5a3cc4)"><svg viewBox="0 0 24 24"><path d="M7.5 3.5v17M5 3.5v4a2.5 2.5 0 0 0 5 0v-4M16.5 20.5v-7M16.5 13.5c-2 0-2.5-2-2.5-4.5 0-3 1-5.5 2.5-5.5z"/></svg></i><div><b data-en="Dinner">Akşam Yemeği</b><small>Ortaköy</small></div><time>19:30</time></div>
   </div>
   <div class="ticket"><small data-en="Ferry Ticket">Vapur Bileti</small><div class="from">Üsküdar → Beşiktaş</div><div class="pier" data-en="Pier 3 · 2 people">İskele 3 · 2 kişi</div><div class="at">13:10</div><svg id="qr" viewBox="0 0 17 17" shape-rendering="crispEdges"></svg></div>
   <div class="mini set"><small data-en="Sunset">Gün Batımı</small><b>17:37</b></div>
