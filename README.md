@@ -10,7 +10,11 @@
 
 Copy an error message from a screenshot, jump to the right repository and record the steps to reproduce it. Nimbstia brings these everyday tasks to your Mac’s menu bar and keyboard through [Hammerspoon](https://www.hammerspoon.org).
 
-**macOS 13.3+** · English and Turkish · Light and dark themes · [Watch the 17-second tour](assets/screens/pulstia-demo.mp4) · [MIT](LICENSE)
+**macOS 13.3+** · English and Turkish · Light and dark themes · [Watch the tour](assets/tour-en.mp4) · [MIT](LICENSE)
+
+<p align="center">
+  <a href="assets/tour-en.mp4"><picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/tour-en.jpg"><img src="assets/tour-en.webp" width="100%" alt="The hub opens from the menu bar, keeps the Mac awake, mutes the microphone and searches"></picture></a>
+</p>
 
 <a id="tools"></a>
 
@@ -22,7 +26,9 @@ Copy an error message from a screenshot, jump to the right repository and record
 | <img src="assets/ui/clipstia.svg" width="36" alt=""> | **Clipstia** | <kbd>⌘ .</kbd> | Select an area to annotate or press **V** to record it. |
 | <img src="assets/ui/panestia.svg" width="36" alt=""> | **Panestia** | <kbd>⌃ Space</kbd> | Arrange your last two windows side by side and adjust the split. |
 | <img src="assets/ui/repostia.svg" width="36" alt=""> | **Repostia** | <kbd>⌃ ⇧ P</kbd> | Find a Git repository and review recent changes. |
-| <img src="assets/ui/lexstia.svg" width="36" alt=""> | **Lexstia** | <kbd>⌃ ⇧ O</kbd> | Copy English or Turkish text from anywhere on screen. |
+| <img src="assets/ui/indir.svg" width="36" alt=""> | **Download Video** | <kbd>⌃ ⌥ D</kbd> | Paste a link, or press the keys on the page you are watching. |
+
+Lexstia reads text from the screen, Twistia transforms it and Snipstia expands snippets. See [Keyboard Tools](#keyboard-tools).
 
 ## Install
 
@@ -40,7 +46,7 @@ The [installer](install.sh) uses Homebrew if Hammerspoon is missing. It backs up
 2. Enable **Screen Recording** for screenshots, recording and text recognition. Allow **Microphone** if you want to record your voice. Restart Hammerspoon if macOS asks.
 3. Enable **Launch Hammerspoon at login** in its preferences. Click the **N** in the menu bar. Copy a line and press **⌃ V** to find it in your history.
 
-**For English**, set `language = "en"` inside the table in `~/.hammerspoon/config.local.lua` and click **Yeniden Yükle**. The default language is Turkish.
+**For English**, set `language = "en"` inside the table in `~/.hammerspoon/config.local.lua`, then click the reload button (**Yeniden Yükle**) at the bottom right of the hub. The default language is Turkish.
 
 <details>
 <summary>Install With Claude Code, Codex or Cursor</summary>
@@ -63,7 +69,7 @@ Hover over **N** for microphone status, your configured VPN connection and the e
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screens/popover-dark.png"><img src="assets/screens/popover-light.png" width="365" alt="Office VPN, Claude usage and development servers"></picture>
-  <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screens/en-pulstia-awake-dark.png"><img src="assets/screens/en-pulstia-awake-light.png" width="365" alt="Always Awake countdown and battery protection"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screens/en-pulstia-awake-dark.png"><img src="assets/screens/en-pulstia-awake-light.png" width="365" alt="Keep Awake countdown and battery protection"></picture>
 </p>
 
 - **Connection** separates VPN status from the server’s TCP response. Checks run every 30 seconds, after wake and when the network changes. A disconnect alert needs two negative checks at least three seconds apart. The chart shows up to 24 consecutive successful checks.
@@ -76,7 +82,7 @@ Hover over **N** for microphone status, your configured VPN connection and the e
 
 | | Card | What a Click Does |
 |---|---|---|
-| <img src="assets/ui/awake.png" width="36" alt=""> | **Always Awake** | Toggles sleep prevention. Click the clock for 30 minutes, 1 hour, 2 hours or no timer. |
+| <img src="assets/ui/awake.png" width="36" alt=""> | **Keep Awake** | Toggles sleep prevention. Click the clock for 30 minutes, 1 hour, 2 hours or no timer. |
 | <img src="assets/ui/lock.png" width="36" alt=""> | **Lock Screen** | Locks your Mac immediately. |
 | <img src="assets/ui/mic.png" width="36" alt=""> | **Microphone** | Mutes or unmutes the default input. A diagonal line marks a muted microphone. |
 | <img src="assets/ui/saver.png" width="36" alt=""> | **Screen Saver** | Starts the selected scene. Click the settings icon to browse the gallery. |
@@ -110,17 +116,25 @@ Browse with the arrow keys. Choose Istanbul, nine nature and art scenes, Midnigh
 
 **Pastia** groups text, links, colours and images by kind or day. Preview code with line numbers and switch line wrapping on or off. Edit, pin or copy an item with **⌘ C** without closing the panel. Use [Videos](assets/screens/clipboard-videos-dark.png) to play, rename or edit recordings. After 30 days, Clipstia moves its own unpinned, unmodified screenshots to the Trash. Files without an export record stay in place.
 
-**Download Video** opens a page of its own. Paste a link, pick a quality and drag the ends of the timeline to take only a part.
-
-<p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screens/clipboard-download-sheet-dark.png"><img src="assets/screens/clipboard-download-sheet-light.png" width="70%" alt="Download page with quality choices and a trim track"></picture>
-</p>
-
 **Clipstia** freezes the screen, including open menus. Select an area, a window, the full screen, a square or a circle. Add arrows, labels, numbered steps or blur. **⌃ C** saves and copies. **⌘ S** saves to disk only.
 
 1. Press **⌘ .**, drag a region and press **V** for the [recording controls](assets/screens/shot-video-dark.png). Choose microphone, cursor and countdown settings.
 2. Press **Return** to start. Pause or resume as needed. Press **⌘ .** again to finish. The raw recording goes to `~/Movies/Nimbstia`. The default limit is 30 minutes.
 3. In the [editor](assets/screens/rec-dark.png), trim the video, add zooms and style the cursor. Export MP4 directly. Install `ffmpeg` to export GIFs as well. Find save errors in `clipdata/rec/last.log`.
+
+### Download Video
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screens/clipboard-download-sheet-dark.png"><img src="assets/screens/clipboard-download-sheet-light.png" width="70%" alt="Download page with quality choices and a trim track"></picture>
+</p>
+
+Open it from the hub, with the button at the top of Pastia, with **⌘ D** on a copied link or with **⌃ ⌥ D** for the video in your browser tab.
+
+1. Paste a link and press **Return**. Video links you have copied are suggested.
+2. Pick a quality with **↑ ↓** and compare the sizes. Files that QuickTime and iPhone can play come first. You can also take only the sound, the subtitles or a whole playlist.
+3. For only a part, drag the ends of the timeline. Press **Return** again to start.
+
+Two downloads run at a time. Follow them on the page or on the hub tile, and find finished files under Videos. When a site changes, Nimbstia updates `yt-dlp` once and tries again. A video that needs a sign-in can be retried with your browser’s own session. The first use offers to install what it needs: `brew install yt-dlp ffmpeg deno`. Download only what you have the right to.
 
 ### Panestia and Repostia
 
@@ -133,9 +147,17 @@ Browse with the arrow keys. Choose Istanbul, nine nature and art scenes, Midnigh
 
 **Repostia** scans Git repositories in `~/Projects`. Check the branch, local changes, ahead and behind counts and recent commits. Click the copy icon next to the project path or press **⌘ C** to copy it. Open a project in VS Code, Terminal, Claude Code, GitHub Desktop or Finder. The activity strip shows contributions by day, week or month and opens a searchable 90-day commit history.
 
-### Lexstia
+### Keyboard Tools
 
-Press **⌃ ⇧ O** and drag around text in an image. Lexstia recognises it locally and copies the result. Press **⌘ V** to paste it. Separate notifications distinguish an empty selection from a clipboard error.
+These have no tile in the hub. They work from anywhere.
+
+| Tool | Shortcut | What It Does |
+|---|---|---|
+| **Lexstia** · read text | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>O</kbd> | Drag around text in an image or a video. It is recognised on your Mac, in English or Turkish, and copied. |
+| **Twistia** · transform text | <kbd>Ctrl</kbd> <kbd>Opt</kbd> <kbd>T</kbd> | Replaces the selection: format or minify JSON, decode a JWT, Base64, URL, timestamps and dates, letter case, sort or deduplicate lines, SQL `IN` list, UUID. |
+| **Snipstia** · snippets | `;key` · <kbd>Ctrl</kbd> <kbd>Opt</kbd> <kbd>S</kbd> | Type `;tarih`, `;daily` or `;pr` and it expands. Edit them in `snippets.lua`. |
+| **Hopstia** · app keys | <kbd>Ctrl</kbd> <kbd>Opt</kbd> <kbd>Cmd</kbd> + letter | V VS Code · C Chrome · A Claude · T Teams · X Terminal · O Outlook · W WhatsApp · G GitHub Desktop · F Finder. Press again to cycle windows. |
+| **Jira** | <kbd>Ctrl</kbd> <kbd>Opt</kbd> <kbd>J</kbd> | Opens the issue key found in the selection or clipboard (`ABC-123`). |
 
 ## All Shortcuts
 
@@ -152,17 +174,9 @@ In **N › Shortcuts**, click a row and press a new combination. Conflicts with 
 | <kbd>Ctrl</kbd> <kbd>Opt</kbd> <kbd>S</kbd> | Snipstia | <kbd>Cmd</kbd> <kbd>L</kbd> / <kbd>Ctrl</kbd> <kbd>Cmd</kbd> <kbd>L</kbd> | Lock screen |
 | <kbd>Ctrl</kbd> <kbd>.</kbd> | Alternate Clipstia shortcut | <kbd>Cmd</kbd> <kbd>Q</kbd> | Tap for @, hold to quit |
 
-| Tool | Shortcut | What it does |
-|---|---|---|
-| **Twistia** · transform text | <kbd>Ctrl</kbd> <kbd>Opt</kbd> <kbd>T</kbd> | JSON pretty/minify, JWT decode, Base64, URL, timestamps ↔ dates, case, sort/unique lines, SQL `IN` list, UUID — replaces the selection. |
-| **Snipstia** · snippets | `;key` · <kbd>Ctrl</kbd> <kbd>Opt</kbd> <kbd>S</kbd> | Type `;tarih`, `;daily`, `;pr`… and it expands. Edit them in `snippets.lua`. |
-| **Hopstia** · app keys | <kbd>Ctrl</kbd> <kbd>Opt</kbd> <kbd>Cmd</kbd> + letter | V VS Code · C Chrome · A Claude · T Teams · X Terminal · O Outlook · W WhatsApp · G GitHub Desktop · F Finder. Press again to cycle windows. |
-| **Jira** | <kbd>Ctrl</kbd> <kbd>Opt</kbd> <kbd>J</kbd> | Opens the issue key found in the selection or clipboard (`ABC-123`). |
-| **Pastia · İndir** | The **İndir** button in Pastia's top bar or the hub's İndir tile · <kbd>⌘ D</kbd> on a copied link · <kbd>Ctrl</kbd> <kbd>Opt</kbd> <kbd>D</kbd> for the browser tab | Its own page: paste a link (copied video links are suggested) and press **Return**. Pick a quality with **↑ ↓** (sizes compared side by side, H.264 first so QuickTime and iPhone play it), sound only, subtitles, a part dragged out on the timeline or a whole playlist. Downloads appear in a column on the right once there is one. Two downloads at a time, 4 fragments each, progress on the İndir button, its page and the hub tile, finished files in Videolar. A site that changed is fixed with one automatic `brew upgrade yt-dlp`; a sign-in wall can be retried with the browser's own session. Needs `brew install yt-dlp ffmpeg deno` (offered on first use). Only download what you have the right to. |
-
 ## Configure
 
-Personal settings live in `~/.hammerspoon/config.local.lua` and stay out of Git. Copy only the fields you want from the [example configuration](config.example.lua) and click **Reload**.
+Personal settings live in `~/.hammerspoon/config.local.lua` and stay out of Git. Copy only the fields you want from the [example configuration](config.example.lua), then click the reload button in the hub.
 
 <details>
 <summary>Example Settings and Closed-Lid Operation</summary>
@@ -185,7 +199,7 @@ return {
 
 - Set `devCheck` to a host on your network and the profile name in your VPN app. Use `client = "none"` for a TCP-only check. See [supported clients](AGENTS.md).
 - Edit [snippets.lua](snippets.lua) for snippets, [layouts.lua](layouts.lua) for layouts and [tools.lua](tools.lua) for app keys.
-- **Always Awake** keeps its deadline across reloads. `awakeMaxHours` limits total time. The default reminder interval is two hours (`awakeRemindHours`) and the default battery floor is 20% (`awakeBatteryFloor`).
+- **Keep Awake** keeps its deadline across reloads. `awakeMaxHours` limits total time. The default reminder interval is two hours (`awakeRemindHours`) and the default battery floor is 20% (`awakeBatteryFloor`).
 - For closed-lid use, review the optional [clamshell setup](scripts/clamshell-setup.sh). It adds a sudoers rule limited to `pmset disablesleep 0|1`. The `--uninstall` option removes it. Set `batteryClamshell = true` to prevent sleep with an external display on battery. The [sleep guard](scripts/sleep-guard.sh) checks every 15 seconds and restores sleep if Hammerspoon exits.
 
 </details>
@@ -211,7 +225,8 @@ npm i -D playwright && npx playwright install chromium
 node scripts/preview/check.js
 node scripts/preview/shoot.js --readme
 node scripts/preview/shoot.js --readme --lang tr
-node scripts/preview/showcase.js
+node scripts/preview/showcase.js        # the hub as one offline page
+node scripts/preview/tour.js            # the tour above, in both languages (needs ffmpeg)
 ```
 
 <details>

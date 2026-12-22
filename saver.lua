@@ -12,7 +12,7 @@
 --   * it ends by itself after the Mac wakes from sleep, the screen is unlocked or the user is switched;
 --   * the clock follows the minute to the second.
 -- Optional: `saverIdleMinutes = N` in config.local.lua starts it after N idle minutes, unless an app
--- (a video, a call, Her Zaman Uyanık) is keeping the display awake.
+-- (a video, a call, Uyanık Tut) is keeping the display awake.
 local Keep = require("keep")
 local M = { active = false }
 
@@ -335,7 +335,7 @@ end
 
 -- ---------------------------------------------------------------- optional: start after N idle minutes
 -- Off unless config sets saverIdleMinutes. Like the macOS saver it stays away while something holds the
--- display awake (a video, a call, Her Zaman Uyanık) and while the screen is locked or asleep.
+-- display awake (a video, a call, Uyanık Tut) and while the screen is locked or asleep.
 local idleTimer, idleWatch, idleVersion = nil, nil, 0
 local locked, asleep, inactive = false, false, false
 

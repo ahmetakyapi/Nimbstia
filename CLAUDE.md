@@ -39,6 +39,8 @@ node scripts/preview/shoot.js /tmp/shots-en pulstia --lang en                  #
 ```
 
 If a panel shown in the README changed, regenerate it with `shoot.js --readme <panel>`, and again with `--lang tr`.
+The README tour is filmed from the same panels by `scripts/preview/tour.js` (about 5 minutes; `--draft hub` is a quick look at one
+scene). Film it again when a panel it shows has visibly changed.
 
 ## Scope and updates
 

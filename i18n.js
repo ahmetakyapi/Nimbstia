@@ -177,7 +177,7 @@
     'Ekranı kilitlemez. Çıkmak için fareyi hareket ettir, tıkla veya bir tuşa bas.': 'The screen stays unlocked. Move the mouse, click or press any key to exit.',
     'Otomatik Başlat': 'Start Automatically', 'Varsayılana Dön': 'Reset to Default',
     'Mac boşta kaldığında başlar. Ekran uyanık tutuluyorsa bekler.': 'Starts when your Mac is idle. Pauses while the display is kept awake.',
-    'Günlük Durum Paneli': 'Daily Status Panel', 'Her Zaman Uyanık': 'Always Awake', 'Daralt': 'Collapse', 'Genişlet': 'Expand', 'Geliştirme Sunucuları': 'Dev Servers', 'Daha Az Göster': 'Show Less', 'Durdur': 'Stop',
+    'Günlük Durum Paneli': 'Daily Status Panel', 'Daralt': 'Collapse', 'Genişlet': 'Expand', 'Geliştirme Sunucuları': 'Dev Servers', 'Daha Az Göster': 'Show Less', 'Durdur': 'Stop',
     'Koyu Görünüm': 'Dark Mode', 'Ekran Koruyucu': 'Screen Saver', 'Açık Görünüm': 'Light Mode', 'Sıfırlanma': 'Resets', 'Son Güncelleme': 'Last Updated', 'Son kontrol': 'Checked', 'Son Kontrol': 'Checked', 'Çevrimiçi': 'Online', 'Her Şey Yolunda': 'All Good',
     'Bağlantı Yok': 'No Connection', 'Dikkat': 'Attention', 'Bağlı': 'Online', 'Bağlı Değil': 'Offline',
     'Yanıt Vermiyor': 'Not Responding', 'Kontrol Ediliyor…': 'Checking…', 'Bağlantıyı Kes': 'Disconnect', 'Bağlantı Süresi': 'Connected For', 'sa': 'h', 'dk': 'min',

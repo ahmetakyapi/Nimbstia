@@ -105,7 +105,7 @@ local function menuTooltip(muted, awake)
     or (EN and "Microphone On" or "Mikrofon Açık")
   if not awake then return title .. "\n" .. mic end
   local untilAt = awakeDeadline(tonumber(hs.settings.get(AWAKE_SINCE_KEY)))
-  local label = EN and "Always Awake" or "Her Zaman Uyanık"
+  local label = EN and "Keep Awake" or "Uyanık Tut"
   if untilAt then
     local time = os.date("%H:%M", math.floor(untilAt))
     label = EN and ("Awake Until " .. time) or ("Uyanık · Bitiş " .. time)
@@ -422,7 +422,7 @@ end
 
 -- ---------------------------------------------------------------- keep awake / mic
 
--- Her Zaman Uyanık: the display and the system stay awake, on AC and on battery, and with the lid
+-- Uyanık Tut: the display and the system stay awake, on AC and on battery, and with the lid
 -- closed too (clamshell.lua sets `pmset disablesleep` while it is on), so Remote Control, the VPN and
 -- long jobs keep running. Restore the original start and end on reload. A preset can shorten a
 -- session, but never extend it past awakeMaxHours. Battery protection takes priority.
@@ -464,7 +464,7 @@ function M.toggleAwake(minutes)
   render()
 end
 
--- Ends Her Zaman Uyanık when its limits are reached and warns shortly before: on battery at the floor
+-- Ends Uyanık Tut when its limits are reached and warns shortly before: on battery at the floor
 -- (warning 5 points above it, once), and after awakeMaxHours when set (warning 10 minutes before, once).
 -- Runs on every battery event and every minute, so a quiet battery never skips the floor.
 local function notifyAwake(title, text, sound)
@@ -478,12 +478,12 @@ checkAwakeLimits = function()
   if battery and pct then
     if pct <= floor then
       setAwake(false)
-      notifyAwake("Her Zaman Uyanık kapatıldı", "Pil %" .. math.floor(pct) .. ": %" .. floor .. " sınırına inildi. Şarja tak; Mac artık normal uyuyabilir.", "Basso")
+      notifyAwake("Uyanık Tut kapatıldı", "Pil %" .. math.floor(pct) .. ": %" .. floor .. " sınırına inildi. Şarja tak; Mac artık normal uyuyabilir.", "Basso")
       render()
       return
     elseif pct <= floor + 5 and not awakeWarned.battery then
       awakeWarned.battery = true
-      notifyAwake("Pil azalıyor (%" .. math.floor(pct) .. ")", "Her Zaman Uyanık %" .. floor .. "'de kendiliğinden kapanır. Şarja takarsan açık kalır.", "Glass")
+      notifyAwake("Pil azalıyor (%" .. math.floor(pct) .. ")", "Uyanık Tut %" .. floor .. "'de kendiliğinden kapanır. Şarja takarsan açık kalır.", "Glass")
     end
   end
   local endAt = awakeDeadline(hs.settings.get(AWAKE_SINCE_KEY))
@@ -491,16 +491,16 @@ checkAwakeLimits = function()
     local left = endAt - now
     if left <= 0 then
       setAwake(false)
-      notifyAwake("Her Zaman Uyanık Kapatıldı", "Süre doldu. Mac artık normal uyuyabilir.", "Basso")
+      notifyAwake("Uyanık Tut Kapatıldı", "Süre doldu. Mac artık normal uyuyabilir.", "Basso")
       render()
     elseif left <= 600 and not awakeWarned.time then
       awakeWarned.time = true
-      notifyAwake("Her Zaman Uyanık", "Süre " .. os.date("%H:%M", math.floor(endAt)) .. " itibarıyla dolacak.", "Glass")
+      notifyAwake("Uyanık Tut", "Süre " .. os.date("%H:%M", math.floor(endAt)) .. " itibarıyla dolacak.", "Glass")
     end
   end
 end
 
--- Reminder while Her Zaman Uyanık is on: every awakeRemindHours (default 2), and every 30 minutes when the
+-- Reminder while Uyanık Tut is on: every awakeRemindHours (default 2), and every 30 minutes when the
 -- Mac runs on battery with the lid closed and no display (most likely in a bag, where it heats up).
 remindAwake = function()
   if not awakeOn() then return end
@@ -520,7 +520,7 @@ remindAwake = function()
   remindNote = hs.notify.new(function(n)
     if n:activationType() == hs.notify.activationTypes.actionButtonClicked and awakeOn() then M.toggleAwake() end
   end, {
-    title = "Her Zaman Uyanık " .. dur .. "dir açık", informativeText = detail,
+    title = "Uyanık Tut " .. dur .. "dir açık", informativeText = detail,
     hasActionButton = true, actionButtonTitle = "Kapat", otherButtonTitle = "Açık Kalsın",
     withdrawAfter = 0, soundName = "Glass",
   })
@@ -1428,7 +1428,7 @@ function M.start(help)
       if not Claude.lastPoll or os.time() - Claude.lastPoll > 60 then Claude.poll(claudePolled) end
     end
   end
-  -- Her Zaman Uyanık survives a reload; on battery it lets go at the floor.
+  -- Uyanık Tut survives a reload; on battery it lets go at the floor.
   restoreAwake()
   trackPower()
   Keep.task("/usr/sbin/sysctl", function(_, out) M.bootAt = parseSysctl(out) end, { "-n", "kern.boottime" })

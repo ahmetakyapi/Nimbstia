@@ -30,23 +30,23 @@ return {
   -- updateCheck = false,   -- switch the check and the banner off
 
   -- Start the screen saver (Ekran Koruyucu) by itself after this many idle minutes. It stays away
-  -- while a video, a call or Her Zaman Uyanık keeps the display awake.
+  -- while a video, a call or Uyanık Tut keeps the display awake.
   -- saverIdleMinutes = 10,
   -- captureDim = 30,       -- how dark the screen around a screenshot / recording selection gets (0-80 %)
 
   -- Lid closed + external display on battery (macOS allows it only on AC). Run scripts/clamshell-setup.sh once;
-  -- the same rule lets Her Zaman Uyanık keep a closed Mac running.
+  -- the same rule lets Uyanık Tut keep a closed Mac running.
   -- batteryClamshell = true,
 
-  -- While Her Zaman Uyanık is on, a notification asks every this many hours whether it is still needed
+  -- While Uyanık Tut is on, a notification asks every this many hours whether it is still needed
   -- (every 30 minutes on battery with the lid closed and no display). 0 = never.
   -- awakeRemindHours = 2,
 
-  -- Her Zaman Uyanık switches itself off at this battery percentage when unplugged (default 20, 5-50);
+  -- Uyanık Tut switches itself off at this battery percentage when unplugged (default 20, 5-50);
   -- a notification warns 5 points earlier.
   -- awakeBatteryFloor = 20,
 
-  -- Optional time limit: switch Her Zaman Uyanık off after this many hours (warns 10 minutes before). 0 = no limit.
+  -- Optional time limit: switch Uyanık Tut off after this many hours (warns 10 minutes before). 0 = no limit.
   -- awakeMaxHours = 8,
 
   -- Disk Temizliği (click the hub's disk card): scans for caches, stale node_modules and old downloads every

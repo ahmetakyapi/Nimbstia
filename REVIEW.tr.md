@@ -22,7 +22,7 @@ Takvim hatırlatıcıları ve arka plandaki takvim sorgusu kaldırıldı. Panest
 
 Ekran koruyucu fare hareketinin iki yöndeki toplamını izler. Tek bir sıçrama çıkışa yetmez. Yavaş kayma hareketten düşülür ve 450 milisaniyeden uzun duraklamada sayaç sıfırlanır. Bu hesap yalnız giriş olaylarında yapılır.
 
-[Animasyonlu tur](assets/screens/pulstia-demo.mp4) · [Kişisel görünüm](assets/screens/pulstia-solo-dark.png) · [Açık tema](assets/screens/pulstia-solo-light.png) · [Süre seçimi](assets/screens/pulstia-awake-dark.png) · [Ekran koruyucu](assets/screens/pulstia-saver-dark.png)
+[Animasyonlu tur](assets/tour-tr.mp4) · [Kişisel görünüm](assets/screens/pulstia-solo-dark.png) · [Açık tema](assets/screens/pulstia-solo-light.png) · [Süre seçimi](assets/screens/pulstia-awake-dark.png) · [Ekran koruyucu](assets/screens/pulstia-saver-dark.png)
 
 - Tek limit ve tam genişlikteki Claude kartında yüzde, sıfırlanma zamanı, günlük değişim ve verinin yaşı birlikte görünüyor. Dalga deseni dekoratif. Birden fazla limit veya VPN olduğunda karşılaştırılabilir çubuklar kullanılıyor.
 - Uyanık kalma kartının saat düğmesi süre seçimini açıyor. Bitiş zamanı yeniden yüklediğinde de korunuyor. `awakeMaxHours` ilk başlama anından itibaren uygulanıyor. Yeni süre bu sınırı uzatmıyor.
@@ -62,7 +62,7 @@ Ekran koruyucu fare hareketinin iki yöndeki toplamını izler. Tek bir sıçram
 | Pano ve proje listeleri | Kapalıyken de 30 saniyelik zamanlayıcı | Yalnızca açıkken |
 | Güncelleme | Merkez açılışlarında beş dakikalık alt sınır | Başarılı kontrolden sonra 30 dakika. Ağ hatasında bir dakika sonra tekrar denenebilir |
 | Ekran koruyucu | Arka plan için 0,1 saniyede bir, saat için saniyede bir çağrı | Durağan sahne, saat görünürse dakika değişiminde saat ve konum yenileme. Giriş izleyicisini denetleyen zamanlayıcı etkin kaldığı sürece çalışıyor. |
-| Her Zaman Uyanık | Özellik kapalıyken de dakika denetimi | Etkin süre boyunca denetim ve bitişe göre son kısa zamanlayıcı |
+| Uyanık Tut | Özellik kapalıyken de dakika denetimi | Etkin süre boyunca denetim ve bitişe göre son kısa zamanlayıcı |
 
 ### Ekran Koruyucu Çözünürlüğü
 

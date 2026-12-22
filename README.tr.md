@@ -10,7 +10,11 @@
 
 Bir hata mesajını ekrandan kopyala, ilgili projeyi aç ve hatayı kısa bir videoyla göster. Nimbstia bu işlemleri [Hammerspoon](https://www.hammerspoon.org) üzerinden menü çubuğuna ve klavyene getirir.
 
-**macOS 13.3+** · Türkçe ve İngilizce · Açık ve koyu tema · [17 saniyelik tur](assets/screens/pulstia-demo.mp4) · [MIT](LICENSE)
+**macOS 13.3+** · Türkçe ve İngilizce · Açık ve koyu tema · [Turu izle](assets/tour-tr.mp4) · [MIT](LICENSE)
+
+<p align="center">
+  <a href="assets/tour-tr.mp4"><picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/tour-tr.jpg"><img src="assets/tour-tr.webp" width="100%" alt="Merkez menü çubuğundan açılıyor, Mac’i uyanık tutuyor, mikrofonu kapatıyor ve arama yapıyor"></picture></a>
+</p>
 
 <a id="tools"></a>
 
@@ -22,7 +26,9 @@ Bir hata mesajını ekrandan kopyala, ilgili projeyi aç ve hatayı kısa bir vi
 | <img src="assets/ui/clipstia.svg" width="36" alt=""> | **Clipstia** | <kbd>⌘ .</kbd> | Alanı seçip işaretle veya **V** ile video moduna geç. |
 | <img src="assets/ui/panestia.svg" width="36" alt=""> | **Panestia** | <kbd>⌃ Space</kbd> | Son iki pencereyi yan yana yerleştir ve bölme oranını ayarla. |
 | <img src="assets/ui/repostia.svg" width="36" alt=""> | **Repostia** | <kbd>⌃ ⇧ P</kbd> | Bir Git deposu bul ve son değişikliklere bak. |
-| <img src="assets/ui/lexstia.svg" width="36" alt=""> | **Lexstia** | <kbd>⌃ ⇧ O</kbd> | Ekranda seçilemeyen Türkçe veya İngilizce metni panoya al. |
+| <img src="assets/ui/indir.svg" width="36" alt=""> | **Video İndir** | <kbd>⌃ ⌥ D</kbd> | Bağlantıyı yapıştır veya izlediğin sayfadayken tuşlara bas. |
+
+Lexstia ekrandaki metni okur, Twistia dönüştürür, Snipstia kısaltmaları açar. Hepsi [Klavye Araçları](#klavye-araçları) bölümünde.
 
 ## Kurulum
 
@@ -74,7 +80,7 @@ değiştirmeden önce onayımı al. İzinleri nasıl açacağımı Türkçe anla
 
 | | Kart | Kartı Tıklayınca |
 |---|---|---|
-| <img src="assets/ui/awake.png" width="36" alt=""> | **Her Zaman Uyanık** | Uyku engelini açar veya kapatır. Saat simgesinden 30 dakika, 1 saat, 2 saat veya süresiz çalışma seçebilirsin. |
+| <img src="assets/ui/awake.png" width="36" alt=""> | **Uyanık Tut** | Uyku engelini açar veya kapatır. Saat simgesinden 30 dakika, 1 saat, 2 saat veya süresiz çalışma seçebilirsin. |
 | <img src="assets/ui/lock.png" width="36" alt=""> | **Kilit Ekranı** | Mac’i hemen kilitler. |
 | <img src="assets/ui/mic.png" width="36" alt=""> | **Mikrofon** | Varsayılan mikrofonu sessize alır veya açar. Sessizde simgenin üzeri çizilir. |
 | <img src="assets/ui/saver.png" width="36" alt=""> | **Ekran Koruyucu** | Seçili sahneyi tam ekrana getirir. Ayar simgesinden galeriyi açabilirsin. |
@@ -111,17 +117,25 @@ Ok tuşlarıyla sahneler arasında gez. İstanbul ve dokuz sanat çalışmasına
 
 **Pastia** metinleri, bağlantıları, renkleri ve görselleri türe veya güne göre gruplar. Kod önizlemesinde satır numaralarını görebilir, **Satır Kaydırma** ile uzun satırları pencereye sığdırabilirsin. İçeriği düzenle, sabitle veya paneli kapatmadan **⌘ C** ile kopyala. [Videolar](assets/screens/clipboard-videos-dark.png) bölümünde kayıtları izle, yeniden adlandır veya düzenle. Clipstia yalnızca kendi kaydettiği, sabitlenmemiş ve değişmemiş ekran görüntülerini 30 gün sonra Çöp Sepeti’ne taşır.
 
-**Video İndir** kendi sayfasında açılır. Bağlantıyı yapıştır, kaliteyi seç, yalnızca bir bölüm istiyorsan zaman çizgisinin uçlarını sürükle.
-
-<p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screens/tr/clipboard-download-sheet-dark.png"><img src="assets/screens/tr/clipboard-download-sheet-light.png" width="70%" alt="Kalite seçenekleri ve kırpma çizgisiyle indirme sayfası"></picture>
-</p>
-
 **Clipstia** açık menülerle birlikte ekranı dondurur. Alan, pencere, tam ekran, kare veya daire seç. Ok, yazı, numara veya bulanıklaştırma ekle. **⌃ C** kaydedip kopyalar, **⌘ S** yalnızca kaydeder.
 
 1. **⌘ .** ile alan seç, **V** ile [video araçlarını](assets/screens/shot-video-dark.png) aç. Mikrofonu, imleci ve geri sayımı ayarla.
 2. **Enter** ile başlat. Gerektiğinde duraklat. **⌘ .** ile bitir. Ham kayıt `~/Movies/Nimbstia` klasörüne gider. Varsayılan sınır 30 dakikadır.
 3. [Düzenleyicide](assets/screens/rec-dark.png) kırp, yakınlaştırma ve tıklama efektleri ekle. MP4 olarak veya `ffmpeg` varsa GIF olarak dışa aktar. Kaydetme hatalarının günlüğü `clipdata/rec/last.log` dosyasındadır.
+
+### Video İndir
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screens/tr/clipboard-download-sheet-dark.png"><img src="assets/screens/tr/clipboard-download-sheet-light.png" width="70%" alt="Kalite seçenekleri ve kırpma çizgisiyle indirme sayfası"></picture>
+</p>
+
+Merkezdeki **İndir** kutusundan, Pastia’nın üstündeki düğmeden, kopyaladığın bağlantıda **⌘ D** ile veya tarayıcıda açık olan video için **⌃ ⌥ D** ile aç.
+
+1. Bağlantıyı yapıştır ve **Return**’e bas. Kopyaladığın video bağlantıları öneri olarak çıkar.
+2. **↑ ↓** ile kaliteyi seç, boyutları karşılaştır. QuickTime ve iPhone’un açabildiği dosyalar önceliklidir. Yalnızca sesi, altyazıyı veya tüm oynatma listesini de alabilirsin.
+3. Yalnızca bir bölüm istiyorsan zaman çizgisinin uçlarını sürükle. Başlatmak için yeniden **Return**’e bas.
+
+Aynı anda iki indirme çalışır. İlerlemeyi sayfada veya merkezdeki kutuda izle, biten dosyaları Videolar’da bul. Bir site değişirse Nimbstia `yt-dlp`’yi bir kez güncelleyip yeniden dener. Oturum isteyen bir videoyu tarayıcının kendi oturumuyla tekrar deneyebilirsin. İlk kullanımda gerekenleri kurmayı önerir: `brew install yt-dlp ffmpeg deno`. Yalnızca hakkın olan içeriği indir.
 
 ### Panestia ve Repostia
 
@@ -134,9 +148,17 @@ Ok tuşlarıyla sahneler arasında gez. İstanbul ve dokuz sanat çalışmasına
 
 **Repostia** `~/Projects` altındaki Git depolarını tarar. Dalı, yerel değişiklikleri ve son commit’leri incele. Proje yolunu yanındaki kopyalama düğmesiyle veya **⌘ C** ile kopyala. VS Code, Terminal, Claude Code, GitHub Desktop veya Finder’da aç. Üst şeritten günlük, haftalık ve aylık katkılara veya 90 günlük geçmişe ulaş.
 
-### Lexstia
+### Klavye Araçları
 
-**⌃ ⇧ O** ile görseldeki yazının çevresine bir kutu çiz. Lexstia metni Mac’te tanır ve panoya kopyalar. Sonucu **⌘ V** ile yapıştır. Boş seçim veya kopyalama hatası ayrı bir bildirimle gösterilir.
+Bunların merkezde kutusu yok. Her yerden kısayolla çalışırlar.
+
+| Araç | Kısayol | Ne Yapar |
+|---|---|---|
+| **Lexstia** · metin oku | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>O</kbd> | Görseldeki veya videodaki yazının çevresine kutu çiz. Türkçe veya İngilizce metin Mac’inde tanınır ve panoya kopyalanır. |
+| **Twistia** · metin dönüştür | <kbd>Ctrl</kbd> <kbd>Opt</kbd> <kbd>T</kbd> | Seçimin yerine yazar: JSON biçimlendir veya sıkıştır, JWT çöz, Base64, URL, zaman damgası ve tarih, harf dönüşümü, satır sırala veya tekilleştir, SQL `IN` listesi, UUID. |
+| **Snipstia** · şablonlar | `;anahtar` · <kbd>Ctrl</kbd> <kbd>Opt</kbd> <kbd>S</kbd> | `;tarih`, `;daily` veya `;pr` yaz, metne dönüşsün. `snippets.lua` içinden düzenlenir. |
+| **Hopstia** · uygulama tuşları | <kbd>Ctrl</kbd> <kbd>Opt</kbd> <kbd>Cmd</kbd> + harf | V VS Code · C Chrome · A Claude · T Teams · X Terminal · O Outlook · W WhatsApp · G GitHub Desktop · F Finder. Tekrar basınca pencereleri arasında gezer. |
+| **Jira** | <kbd>Ctrl</kbd> <kbd>Opt</kbd> <kbd>J</kbd> | Seçimdeki veya panodaki iş anahtarını (`ABC-123`) açar. |
 
 <a id="keys"></a>
 
@@ -154,14 +176,6 @@ Ok tuşlarıyla sahneler arasında gez. İstanbul ve dokuz sanat çalışmasına
 | <kbd>Ctrl</kbd> <kbd>Opt</kbd> <kbd>T</kbd> | Twistia | <kbd>Ctrl</kbd> <kbd>Opt</kbd> <kbd>M</kbd> | Mikrofonu kapat |
 | <kbd>Ctrl</kbd> <kbd>Opt</kbd> <kbd>S</kbd> | Snipstia | <kbd>Cmd</kbd> <kbd>L</kbd> / <kbd>Ctrl</kbd> <kbd>Cmd</kbd> <kbd>L</kbd> | Ekranı kilitle |
 | <kbd>Ctrl</kbd> <kbd>.</kbd> | Clipstia ikinci kısayol | <kbd>Cmd</kbd> <kbd>Q</kbd> | Dokununca @, basılı tutunca çıkış |
-
-| Araç | Kısayol | Ne yapar |
-|---|---|---|
-| **Twistia** · metin dönüştür | <kbd>Ctrl</kbd> <kbd>Opt</kbd> <kbd>T</kbd> | JSON biçimlendir/sıkıştır, JWT çöz, Base64, URL, zaman damgası ↔ tarih, harf dönüşümü, satır sırala/tekilleştir, SQL `IN` listesi, UUID — seçimin yerine yazar. |
-| **Snipstia** · şablonlar | `;anahtar` · <kbd>Ctrl</kbd> <kbd>Opt</kbd> <kbd>S</kbd> | `;tarih`, `;daily`, `;pr` yaz, metne dönüşsün. `snippets.lua` içinden düzenlenir. |
-| **Hopstia** · uygulama tuşları | <kbd>Ctrl</kbd> <kbd>Opt</kbd> <kbd>Cmd</kbd> + harf | V VS Code · C Chrome · A Claude · T Teams · X Terminal · O Outlook · W WhatsApp · G GitHub Desktop · F Finder. Tekrar basınca pencereleri arasında gezer. |
-| **Jira** | <kbd>Ctrl</kbd> <kbd>Opt</kbd> <kbd>J</kbd> | Seçimdeki ya da panodaki iş anahtarını (`ABC-123`) açar. |
-| **Pastia · İndir** | Pastia'nın üst çubuğundaki **İndir** düğmesi ya da hub'daki İndir kutusu · kopyalanan bağlantıda <kbd>⌘ D</kbd> · tarayıcı sekmesi için <kbd>Ctrl</kbd> <kbd>Opt</kbd> <kbd>D</kbd> | Kendi sayfası var: bağlantıyı yapıştır (kopyaladığın video bağlantıları öneri olarak çıkar) ve **Return**'e bas. Kaliteyi **↑ ↓** ile seç (boyutlar yan yana; QuickTime ve iPhone açsın diye önce H.264), yalnızca ses, altyazı, zaman çizgisinde sürükleyerek seçtiğin bir bölüm ya da tüm oynatma listesi. İndirme başlayınca sağda bir sütunda izlersin. Aynı anda iki indirme, her biri 4 parçadan; ilerleme İndir düğmesinde, sayfasında ve hub'daki kutusunda, bitenler Videolar'da. Sayfası değişen bir site için bir kez kendiliğinden `brew upgrade yt-dlp`; oturum isteyen videolar tarayıcının kendi oturumuyla yeniden denenebilir. `brew install yt-dlp ffmpeg deno` gerekir (ilk kullanımda önerilir). Yalnızca hakkın olan içeriği indir. |
 
 ## Ayarlar
 
@@ -188,7 +202,7 @@ return {
 
 - `devCheck` için kurum içindeki bir sunucu ve VPN uygulamandaki profil adını kullan. Yalnız TCP denetimi istiyorsan `client = "none"` seç. [İstemci seçeneklerini incele](AGENTS.md).
 - Metin şablonları [snippets.lua](snippets.lua), pencere düzenleri [layouts.lua](layouts.lua), uygulama tuşları [tools.lua](tools.lua) içindedir.
-- **Her Zaman Uyanık** yeniden yüklemeden sonra bitiş saatini korur. `awakeMaxHours` toplam süreyi sınırlar. `awakeRemindHours` varsayılan olarak 2, `awakeBatteryFloor` varsayılan olarak %20’dir.
+- **Uyanık Tut** yeniden yüklemeden sonra bitiş saatini korur. `awakeMaxHours` toplam süreyi sınırlar. `awakeRemindHours` varsayılan olarak 2, `awakeBatteryFloor` varsayılan olarak %20’dir.
 - Kapak kapalıyken çalışmayı etkinleştirmek için isteğe bağlı [clamshell-setup.sh](scripts/clamshell-setup.sh) betiğini incele. Betik `pmset disablesleep 0|1` için bir sudoers kuralı ekler. `--uninstall` bu kuralı kaldırır. `batteryClamshell = true` pilde harici ekran bağlıyken de uyku engelini açar. [Uyku denetimi](scripts/sleep-guard.sh) Hammerspoon kapanırsa 15 saniyelik aralıklarla denetleyerek uykuyu geri açar.
 
 </details>
@@ -216,7 +230,8 @@ npm i -D playwright && npx playwright install chromium
 node scripts/preview/check.js
 node scripts/preview/shoot.js --readme
 node scripts/preview/shoot.js --readme --lang tr
-node scripts/preview/showcase.js
+node scripts/preview/showcase.js        # merkezin çevrimdışı tek sayfası
+node scripts/preview/tour.js            # yukarıdaki tur, iki dilde (ffmpeg gerekir)
 ```
 
 ## Kaldırma

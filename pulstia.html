@@ -224,7 +224,9 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent-rin
 .rt.on small{color:color-mix(in srgb,var(--q) 58%,var(--text))}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .rt.on small{color:color-mix(in srgb,var(--q) 70%,var(--text))}}
 :root[data-theme="dark"] .rt.on small{color:color-mix(in srgb,var(--q) 70%,var(--text))}
-.rt.just .rc{animation:nb-pop var(--dur-2) var(--ease-spring) both}
+/* the icon is already on screen: it dips and springs back, it never fades out */
+.rt.just .rc{animation:rc-press var(--dur-2) var(--ease-spring) both}
+@keyframes rc-press{from{transform:scale(.84)}}
 /* dev servers */
 .w.ports .wh .wi{background:var(--chip);color:var(--muted)}
 .pl{display:flex;flex-direction:column;gap:2px;margin:-4px -6px -6px}
@@ -1526,7 +1528,7 @@ function renderAwake() {
   const until = end ? hm(end*1000) : '';
   const choices = [[30,'30 <span>dk</span>'],[60,'1 <span>sa</span>'],[120,'2 <span>sa</span>'],[0,opt.maxHours ? 'Varsayılan' : 'Süresiz']];
   const cap = opt.maxHours > 0 ? `<p><span>Oturum Sınırı</span> · ${opt.maxHours} <span>sa</span></p>` : '';
-  return powerHead('Her Zaman Uyanık') + `<div class="power">
+  return powerHead('Uyanık Tut') + `<div class="power">
     <section class="power-art awake"><b>${!active ? 'Seçilen Süre' : end ? 'Kalan Süre' : 'Açık Kalma Süresi'}</b>
     <strong>${active || time ? duration : opt.maxHours ? `${opt.maxHours} <span>sa</span>` : 'Süresiz'}</strong>
     <small>${!active ? 'Şu Anda Kapalı' : end ? `<span>Bitiş</span> · ${until}` : 'Süre Sınırı Yok'}</small></section>

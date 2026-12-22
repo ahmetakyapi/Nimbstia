@@ -124,7 +124,7 @@ const DRAW = {
     `<g filter="url(#drop)"><circle cx="32" cy="43.4" r="10.4" fill="url(#solid)"/></g>` +
     `<path d="M32 37.6v10.4M27.6 43.8l4.4 4.4 4.4-4.4" fill="none" stroke="${h.ink}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`,
 
-  // Her Zaman Uyanık: a pearl cup on a glass saucer, glass steam.
+  // Uyanık Tut: a pearl cup on a glass saucer, glass steam.
   awake: h => `<path d="M24.6 22.4c-1.9-2.4 1.9-4 0-6.8M31.2 22.4c-1.9-2.4 1.9-4 0-6.8M37.8 22.4c-1.9-2.4 1.9-4 0-6.8" fill="none" stroke="#fff" stroke-opacity=".62" stroke-width="2.2" stroke-linecap="round"/>` +
     glass(rr(13, 47.2, 36, 4, 2)) +
     `<path d="M42 29.6h2.4a5 5 0 0 1 0 10H41.2" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>` +
