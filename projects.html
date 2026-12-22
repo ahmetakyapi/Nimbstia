@@ -702,9 +702,6 @@ footer span em{margin-left:6px}
 .app .pv-body .pv-sub{margin:10px 4px 0}
 .app .pv-actions .btn.sq:hover{background:var(--accent-soft);color:var(--accent-ink)}
 @media(max-width:880px){
-  #foot kbd[data-key]{font-size:0}
-  #foot kbd[data-key]::after{content:attr(data-key);font-size:12px}
-  #foot span i{margin-inline:2px}
 }
 @media(max-height:660px){
   .app #gh.today{padding-block:5px}
@@ -906,7 +903,7 @@ function openSheet(o) {
   sheetEl.innerHTML = `<div class="shc" role="dialog" aria-modal="true"><div class="shh"><span class="shic">${ICONS.broom}</span><div><b>${esc(o.title)}</b><p>${o.lead}</p></div></div>` +
     `<div class="shl">${list}</div>` +
     `<div class="shk">${o.checks.map(c => `<div>${ICONS.check}<span>${c}</span></div>`).join('')}</div>` +
-    `<div class="shf"><div class="btn" data-sh="no">Vazgeç<kbd>Esc</kbd></div><div class="btn shok" data-sh="ok">${ICONS.broom}${esc(o.ok)}<kbd>Enter</kbd></div></div></div>`;
+    `<div class="shf"><div class="btn" data-sh="no">Vazgeç<kbd>Esc</kbd></div><div class="btn shok" data-sh="ok">${ICONS.broom}${esc(o.ok)}<kbd>↩</kbd></div></div></div>`;
   sheetEl.hidden = false;
   requestAnimationFrame(() => sheetEl.classList.add('on'));
 }
@@ -1113,7 +1110,7 @@ function renderList(toks) {
 let appIcons = {};
 const actIcon = (act, icon) => appIcons[act] ? `<img class="aic" src="${appIcons[act]}" alt="">` : ICONS[icon];
 function btn(act, icon, label, key, cls = '') {
-  return `<div class="btn ${cls}${appIcons[act] ? ' has-aic' : ''}" data-act="${act}"${key ? ` title="${label} (${key})"` : ''}>${actIcon(act, icon)}<span class="bl">${label}</span>${key && cls === 'primary' ? `<span class="k">${key}</span>` : ''}</div>`;
+  return `<div class="btn ${cls}${appIcons[act] ? ' has-aic' : ''}" data-act="${act}"${key ? ` title="${label} (${key})"` : ''}>${actIcon(act, icon)}<span class="bl">${label}</span>${key && cls === 'primary' ? `<span class="k">${key === 'Enter' ? '↩' : key}</span>` : ''}</div>`;
 }
 // Icon-only action: the label lives in the tooltip.
 function ibtn(act, icon, label, on = false) {
@@ -1272,15 +1269,14 @@ function wantLog(p) {
 }
 
 function renderFooter() {
-  // Retain the full key names for assistive technology in narrow windows.
-  const glyph = { '⌘ Cmd': '⌘', '⌥ Option': '⌥', Enter: '↩' };
-  const cap = k => glyph[k] ? `<kbd data-key="${glyph[k]}" aria-label="${k}">${k}</kbd>` : `<kbd>${k}</kbd>`;
-  const K = (keys, label, tip) => `<span title="${tip}">${keys.map(cap).join('<i>+</i>')}<em>${label}</em></span>`;
-  const h = !view.length ? (q ? [K(['Esc'], 'Aramayı Temizle', 'Esc')] : [K(['⌘ Cmd','R'], 'Uzaktan Kontrol Et', '⌘R')]) : [K(['Enter'], "VS Code'da Aç", 'Enter: seçili projeyi VS Code’da açar'),
-    K(['⌥ Option', 'Enter'], 'Claude', 'Option + Enter: projede Terminal açıp Claude Code başlatır'),
-    K(['⌘ Cmd', 'Enter'], 'Terminal', 'Cmd + Enter: projede Terminal açar'),
-    K(['⌘ Cmd', 'C'], 'Yolu Kopyala', 'Cmd + C: klasör yolunu panoya kopyalar')];
-  if (view[sel] && canPull(view[sel])) h.push(K(['⌘ Cmd', 'U'], 'Pull', 'Cmd + U: GitHub’daki yeni commit’leri indirir'));
+  // the same caps as Pastia and Panestia: one cap per shortcut, spelled out for assistive technology
+  const say = { '⌘': 'Cmd', '⌥': 'Option', '↩': 'Enter' };
+  const K = (keys, label, tip) => `<span title="${tip}"><kbd aria-label="${Array.from(keys, k => say[k] || k).join(' + ')}">${keys}</kbd><em>${label}</em></span>`;
+  const h = !view.length ? (q ? ['<span><kbd>Esc</kbd><em>Aramayı Temizle</em></span>'] : [K('⌘R', 'Uzaktan Kontrol Et', '⌘R')]) : [K('↩', "VS Code'da Aç", 'Enter: seçili projeyi VS Code’da açar'),
+    K('⌥↩', 'Claude', 'Option + Enter: projede Terminal açıp Claude Code başlatır'),
+    K('⌘↩', 'Terminal', 'Cmd + Enter: projede Terminal açar'),
+    K('⌘C', 'Yolu Kopyala', 'Cmd + C: klasör yolunu panoya kopyalar')];
+  if (view[sel] && canPull(view[sel])) h.push(K('⌘U', 'Pull', 'Cmd + U: GitHub’daki yeni commit’leri indirir'));
   footEl.innerHTML = h.join('') + `<span class="sp"></span><span class="cnt"><b>${num(view.length)}</b>Proje</span>`;
 }
 

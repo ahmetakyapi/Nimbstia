@@ -233,7 +233,7 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent-rin
 .pr{display:flex;align-items:center;gap:4px;padding:2px 4px 2px 10px;border-radius:12px;transition:background var(--dur-1)}
 .pr:hover{background:var(--hover)}
 .pd{flex:none;width:7px;height:7px;border-radius:50%;background:var(--ok-bar);box-shadow:0 0 0 3px color-mix(in srgb,var(--ok-bar) 18%,transparent)}
-.pp{flex:1;min-width:0;display:flex;align-items:center;gap:8px;padding:6px 4px 6px 6px;text-align:left}
+.pp{flex:1;min-width:0;display:flex;align-items:baseline;gap:8px;padding:6px 4px 6px 6px;text-align:left}
 .pp .pnm{min-width:0;font-size:13px;font-weight:600;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pp small{flex:none;font-size:11.5px;font-weight:500;color:var(--faint);white-space:nowrap}
 .pp .sp{flex:1}
@@ -244,7 +244,7 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent-rin
 .pr .ib[data-tip]:hover::after{top:auto;bottom:calc(100% + 6px)}
 .pmore{display:flex;align-items:center;justify-content:center;gap:4px;margin-top:2px;padding:7px 10px;border-radius:12px;font-size:12px;font-weight:600;letter-spacing:-.005em;color:var(--muted);transition:background var(--dur-1),color var(--dur-1)}
 .pmore:hover{background:var(--hover);color:var(--text)}
-.pmore .chev{display:inline-flex;transform:rotate(90deg)}
+.pmore .chev{display:grid;place-items:center;width:12px;height:12px;transform:rotate(90deg)}
 .pmore .chev.open{transform:rotate(-90deg)}
 .pmore .chev svg{width:12px;height:12px}
 
@@ -800,6 +800,7 @@ button.ss:hover .go{color:var(--text);transform:translate(2px,-2px)}
 .foot .fb.ring:hover{background:var(--card);color:var(--accent-ink)}
 .sys .sc .sh{font-size:13px}
 .sys .sc b{font-size:24px}
+.sc b em.pre{margin:0 2px 0 0}
 .sys .sc small{font-size:12px;font-weight:500}
 .sys .sc .sbar{height:5px;background:color-mix(in srgb,var(--s) 12%,var(--chip))}
 .sys .sc .sbar.none{background:none}
@@ -929,6 +930,7 @@ button.ss:hover .go{color:var(--text);transform:translate(2px,-2px)}
 /* the system columns share the axes of the four cards above, although those have gaps and these do not */
 .sys .sc{text-align:center}
 .sys .sc .sh{justify-content:center}
+.sys .sc .gi{transform:translateY(-1.5px)}
 .sys .four .sc:first-child{padding-right:21px}.sys .four .sc:nth-child(2){padding-right:16px}
 .sys .four .sc:nth-child(3){padding-left:16px}.sys .four .sc:last-child{padding-left:21px}
 .app.tight .quick .rt{padding-block:9px;gap:7px}
@@ -1289,7 +1291,7 @@ function renderMain() {
   // ---- system: meter tiles
   const sy = d.system || {};
   // Keep each gauge in its own hue until a warning threshold is reached.
-  const gauge = (id, icon, tone, value, unit, label, tip, fill, sub) => `<button class="sc${tone ? ' ' + tone : ''}" data-act="${id === 'mem' ? 'memory' : id === 'cpu' ? 'cpu' : id === 'disk' ? 'disk' : id === 'battery' ? 'battery' : 'sys'}" data-id="${id}" type="button" aria-label="${esc(tip)}"><span class="sh"><span class="gi">${ICONS[icon]}</span><span>${label}</span></span><b><span data-roll="${id}">${value}</span><em>${unit}</em></b>${fill == null ? '<span class="sbar none"></span>' : `<span class="sbar"><i style="width:${Math.max(0, Math.min(100, fill || 0))}%"></i></span>`}${sub ? `<small>${sub}</small>` : ''}</button>`;
+  const gauge = (id, icon, tone, value, unit, label, tip, fill, sub) => `<button class="sc${tone ? ' ' + tone : ''}" data-act="${id === 'mem' ? 'memory' : id === 'cpu' ? 'cpu' : id === 'disk' ? 'disk' : id === 'battery' ? 'battery' : 'sys'}" data-id="${id}" type="button" aria-label="${esc(tip)}"><span class="sh"><span class="gi">${ICONS[icon]}</span><span>${label}</span></span><b>${unit === '%' && !pctAfter() ? `<em class="pre">%</em><span data-roll="${id}">${value}</span>` : `<span data-roll="${id}">${value}</span><em>${unit}</em>`}</b>${fill == null ? '<span class="sbar none"></span>' : `<span class="sbar"><i style="width:${Math.max(0, Math.min(100, fill || 0))}%"></i></span>`}${sub ? `<small>${sub}</small>` : ''}</button>`;
   const level = (v, warn, bad) => v >= bad ? 'bad' : v >= warn ? 'warn' : '';
   const cols = [];
   if (typeof sy.cpu === 'number') cols.push(gauge('cpu', 'cpu', level(sy.cpu, 75, 90), sy.cpu, '%', 'İşlemci', 'Neyin ne kadar işlemci kullandığını gör', sy.cpu, 'Kullanılan'));
@@ -1484,7 +1486,7 @@ function renderBattery() {
       : b.source === 'battery' ? (b.remaining ? `<span>Kalan Süre</span> <b>${dur(b.remaining)}</b>` : '<span>Kalan süre hesaplanıyor…</span>')
       : b.charged ? '<span>Şarj aleti takılı</span>' : '<span>Şarj aleti takılı, şarj beklemede</span>';
     const tone = low ? 'bad' : warn ? 'warn' : b.charging ? 'ok' : '';
-    hero = `<section class="card bhero ${tone}"><div class="bh"><div class="bbig"><span data-roll="bpct">${b.pct}</span><small>%</small></div><div class="bst"><b>${stateTxt}</b><div class="bwhen">${when}</div></div>
+    hero = `<section class="card bhero ${tone}"><div class="bh"><div class="bbig">${pctAfter() ? "" : "<small>%</small>"}<span data-roll="bpct">${b.pct}</span>${pctAfter() ? "<small>%</small>" : ""}</div><div class="bst"><b>${stateTxt}</b><div class="bwhen">${when}</div></div>
       <div class="pack" aria-hidden="true"><div class="bbar"><i style="width:${Math.max(0, Math.min(100, b.pct))}%"></i></div></div></div></section>`;
     const src = b.source === 'battery' ? 'Pil' : 'Güç Adaptörü';
     cells.push(cell('Güç Kaynağı', esc(src), b.source !== 'battery' && b.adapterW ? `<span class="nv">${b.adapterW}</span> W Adaptör` : ''));

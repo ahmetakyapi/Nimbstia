@@ -147,7 +147,7 @@ const SCENES = {
         Clip.downloads({ jobs: [{ ...job }] });
       };
       tick();
-    }, { info: { title: s.t.title, uploader: s.t.by, site: 'Youtube', duration: 1834, thumb: 'assets/saver/istanbul-preview.jpg', ffmpeg: true, subs: ['tr', 'en'], inList: false,
+    }, { info: { title: s.t.title, uploader: s.t.by, site: 'YouTube', duration: 1834, thumb: 'assets/saver/istanbul-preview.jpg', ffmpeg: true, subs: ['tr', 'en'], inList: false,
       heights: [{ height: 2160, size: 2.1e9, h264: false }, { height: 1440, size: 1.1e9, h264: false }, { height: 1080, size: 612e6, h264: true }, { height: 720, size: 301e6, h264: true }, { height: 480, size: 140e6, h264: true }], audioSize: 29e6 } });
     const clip = { ...D.CLIP, now: NOW, items: [], downloads: { ready: true, ffmpeg: true, jobs: [] } };
     await s.tool('indir', ...s.t.indir, ['⌃', '⌥', 'D'], 1020, () => s.run(`Clip.open(${JSON.stringify(clip)});Clip.openDownloads()`));

@@ -108,7 +108,7 @@ const PANELS = {
         {id:'c',state:'failed',title:'Members-only stream',error:'Join this channel to get access to members-only content on level: Patron',hint:'cookies',browser:'safari'},
         {id:'d',state:'done',title:'Istanbul in 4K – Bosphorus at sunrise',thumb:__desk,files:1,name:'Istanbul in 4K [x1].mp4'}]};
       Clip.open(c);Clip.dlOpen({id:'yt'});
-      Clip.dlInfo({id:'yt',title:'Designing Calm Interfaces — a talk about motion, restraint and type',uploader:'Config',site:'Youtube',duration:1834,thumb:__desk,ffmpeg:true,subs:['tr','en'],inList:false,
+      Clip.dlInfo({id:'yt',title:'Designing Calm Interfaces — a talk about motion, restraint and type',uploader:'Config',site:'YouTube',duration:1834,thumb:__desk,ffmpeg:true,subs:['tr','en'],inList:false,
         heights:[{height:2160,size:2.1e9,h264:false},{height:1440,size:1.1e9,h264:false},{height:1080,size:612e6,h264:true},{height:720,size:301e6,h264:true},{height:480,size:140e6,h264:true}],audioSize:29e6});
       document.querySelector('[data-dl="q"][data-q="1080"]').dispatchEvent(new MouseEvent('mousedown',{bubbles:true}));
       document.querySelector('[data-dl="tog"][data-k="trim"]').dispatchEvent(new MouseEvent('mousedown',{bubbles:true}));})()` },
@@ -131,12 +131,12 @@ const PANELS = {
     run: `(()=>{const now=Date.now()/1000,c=${JSON.stringify(D.CLIP)};c.items=[{id:'yt',kind:'text',text:'https://www.youtube.com/watch?v=dQw4w9WgXcQ',len:43,words:1,lines:1,t:now-40,app:'Safari'}].concat(c.items);
       c.downloads={ready:true,ffmpeg:true,jobs:[{id:'a',state:'running',title:'Swift Concurrency in Practice: async let, TaskGroup and actors',thumb:__desk,percent:62.4,speed:8.4e6,eta:41,total:612e6}]};
       Clip.open(c);Clip.dlOpen({id:'yt',tab:true});
-      Clip.dlInfo({id:'yt',title:'Designing Calm Interfaces — a talk about motion, restraint and type',uploader:'Config',site:'Youtube',duration:1834,thumb:__desk,ffmpeg:true,subs:['tr','en'],inList:false,
+      Clip.dlInfo({id:'yt',title:'Designing Calm Interfaces — a talk about motion, restraint and type',uploader:'Config',site:'YouTube',duration:1834,thumb:__desk,ffmpeg:true,subs:['tr','en'],inList:false,
         heights:[{height:2160,size:2.1e9,h264:false},{height:1440,size:1.1e9,h264:false},{height:1080,size:612e6,h264:true},{height:720,size:301e6,h264:true},{height:480,size:140e6,h264:true}],audioSize:29e6});})()` },
   // the same sheet with nothing downloading: two columns, a part picked on the track; then the waiting and failing states
   'clipboard-download-sheet': { page: 'clipboard', w: 1060, h: 660, desktop: true,
     run: `(()=>{const c=${JSON.stringify(D.CLIP)};c.downloads={ready:true,ffmpeg:true,jobs:[]};Clip.open(c);Clip.openDownloads();dlInput().value='https://www.youtube.com/watch?v=dQw4w9WgXcQ';openSheet('yt');
-      Clip.dlInfo({id:'yt',title:${JSON.stringify(lang === 'en' ? 'Istanbul in 4K: Sunset on the Bosphorus' : 'İstanbul 4K: Boğaz’da Gün Batımı')},uploader:${JSON.stringify(lang === 'en' ? 'Demo Channel' : 'Demo Kanalı')},site:'Youtube',duration:1834,thumb:'assets/saver/istanbul-preview.jpg',ffmpeg:true,subs:['tr','en'],inList:true,
+      Clip.dlInfo({id:'yt',title:${JSON.stringify(lang === 'en' ? 'Istanbul in 4K: Sunset on the Bosphorus' : 'İstanbul 4K: Boğaz’da Gün Batımı')},uploader:${JSON.stringify(lang === 'en' ? 'Demo Channel' : 'Demo Kanalı')},site:'YouTube',duration:1834,thumb:'assets/saver/istanbul-preview.jpg',ffmpeg:true,subs:['tr','en'],inList:true,
         heights:[{height:2160,size:2.1e9,h264:false},{height:1440,size:1.1e9,h264:false},{height:1080,size:612e6,h264:true},{height:720,size:301e6,h264:true},{height:480,size:140e6,h264:true}],audioSize:29e6});
       Object.assign(dl.sheet.pick,{q:'1080',trim:true,from:'4:10',to:'18:30'});sheetSync();})()` },
   'clipboard-download-loading': { readme: false, page: 'clipboard', w: 1060, h: 660,

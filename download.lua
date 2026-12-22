@@ -52,6 +52,14 @@ function M.dir() return cfg().downloadDir or (HOME .. "/Downloads") end
 M.CACHE = HOME .. "/Library/Caches/Nimbstia/downloads"
 local function sh(s) return "'" .. tostring(s):gsub("'", "'\\''") .. "'" end
 
+-- yt-dlp's name for a site, as the site writes it: "YoutubeTab" is YouTube, "Generic" says nothing.
+local SITES = { Youtube = "YouTube", Twitter = "X" }
+local function siteName(key, domain)
+  if type(key) ~= "string" or key == "Generic" then return domain end
+  for prefix, name in pairs(SITES) do if key:sub(1, #prefix) == prefix then return name end end
+  return key
+end
+
 -- yt-dlp's error line, shortened for a person: no "[extractor] id:" prefix, no "(caused by …)" tail.
 function M.tidy(text)
   local s = tostring(text or ""):gsub("^ERROR:%s*", "")
@@ -142,7 +150,7 @@ function M.info(url, cb)
     local ok, d = pcall(hs.json.decode, out or "")
     if not ok or type(d) ~= "table" then return cb(nil, T("yt-dlp yanıtı okunamadı", "Could not read yt-dlp's answer")) end
     local info = { url = url, title = d.title or d.id or url, uploader = d.uploader or d.channel or d.playlist_uploader,
-      site = d.extractor_key or d.webpage_url_domain, duration = tonumber(d.duration), live = d.is_live == true,
+      site = siteName(d.extractor_key, d.webpage_url_domain), duration = tonumber(d.duration), live = d.is_live == true,
       thumb = type(d.thumbnail) == "string" and d.thumbnail:match("^https://") and d.thumbnail or nil }
     if d._type == "playlist" then
       info.playlist = true

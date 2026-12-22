@@ -167,6 +167,12 @@ local w1, w2, w3 = D.start({ url = "https://x.y/1" }), D.start({ url = "https://
 w1.task:finish(1, "", "ERROR: Unable to extract a\n"); w2.task:finish(1, "", "ERROR: Unable to extract b\n")
 D.cancel(w1.id); D.cancel(w2.id)
 assert(w3.state == "running")
+-- the site is named as it writes itself
+for key, name in pairs({ YoutubeTab = "YouTube", Twitter = "X", Vimeo = "Vimeo", Generic = "example.com" }) do
+  D.info("https://example.com/" .. key, function(i, e) got = i or e end)
+  tasks[#tasks]:finish(0, ('{ title = "T", extractor_key = "%s", webpage_url_domain = "example.com" }'):format(key))
+  assert(got.site == name, tostring(got.site))
+end
 -- the last piece of the details arrives after the end
 D.info("https://example.com/late", function(i, e) got = i or e end)
 local late = tasks[#tasks]

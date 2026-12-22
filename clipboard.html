@@ -896,7 +896,9 @@ function titleOf(it) {
   if (c === 'image') return 'Görsel';
   if (c === 'link') return it.text.trim().replace(/^https?:\/\/(www\.)?/i, '');
   const line = it.text.split('\n').find(l => l.trim()) || it.text;
-  return line.replace(/\s+/g, ' ').trim().slice(0, 240);
+  // a line that is only a bracket says nothing: go on with what follows it
+  const t = /^[\s{}()[\]<>;,'"`]*$/.test(line) ? it.text : line;
+  return t.slice(0, 600).replace(/\s+/g, ' ').trim().slice(0, 240);
 }
 
 const titleTR = s => String(s).split(' ').map(w => w ? w.charAt(0).toLocaleUpperCase('tr') + w.slice(1) : w).join(' ');
@@ -913,12 +915,15 @@ function dayOf(it) {
   if (diff < 7) return titleTR(d.toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long' }));
   return titleTR(d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' }));
 }
-function timeOf(it) {
+// withDay: the list is not under day headings, so an older time needs its day.
+function timeOf(it, withDay) {
   if (it.t < 1e9) return '';
   const s = nowS() - it.t;
   if (s < 60) return 'şimdi';
   if (s < 3600) return Math.floor(s / 60) + ' dk önce';
-  return new Date(it.t * 1000).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+  const d = new Date(it.t * 1000), at = d.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+  if (!withDay || it.t >= day0(nowS())) return at;
+  return it.t >= day0(nowS()) - DAY ? 'dün ' + at : d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' });
 }
 function fullTime(it) {
   if (it.t < 1e9) return 'Bilinmiyor (eski kayıt)';
@@ -961,7 +966,7 @@ function icoHTML(it) {
 }
 function subOf(it) {
   const c = classify(it), parts = [];
-  const t = timeOf(it); if (t) parts.push(t);
+  const t = timeOf(it, grouping !== 'day'); if (t) parts.push(t);
   if (c === 'shot' || c === 'image') { const w = it.w || thumbs[it.id]?.w, h = it.h || thumbs[it.id]?.h; if (w) parts.push(`${w}×${h}`); if (c === 'shot') parts.push('Ekran Görüntüsü'); }
   else if (c === 'multi') parts.push(num(it.lines) + ' satır');
   else if (c !== 'text') parts.push(KIND_LABEL[c]);

@@ -343,7 +343,7 @@ const D = require('./demo');
     await c.keyboard.press('Enter');
     assert.equal((await sent(c, 'dlUrl')).at(-1).url, 'https://youtu.be/abc123');
     // the sheet: arrows pick a quality, the track trims, Return on the same address starts the download
-    const info = {id:'yt',title:'Demo',site:'Youtube',duration:600,ffmpeg:true,subs:['tr'],heights:[{height:1080,size:6e8,h264:true},{height:720,size:3e8,h264:true}],audioSize:3e7};
+    const info = {id:'yt',title:'Demo',site:'YouTube',duration:600,ffmpeg:true,subs:['tr'],heights:[{height:1080,size:6e8,h264:true},{height:720,size:3e8,h264:true}],audioSize:3e7};
     const sheet = o => c.evaluate(o => {Clip.dlOpen({id:'yt',tab:true}); Clip.dlInfo(o);}, o);
     await sheet(info);
     assert.ok(await c.locator('[data-dl=start]').isVisible());
