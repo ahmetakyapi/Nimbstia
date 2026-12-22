@@ -169,9 +169,9 @@ const SCENES = {
     s.x = 760; s.y = 520; await s.stage('cursor', s.x, s.y); await s.stage('on', '#cur'); await s.wait(500);
     await s.to(...P(245, 108), 560); await s.down(); await s.to(...P(1195, 756), 900); await s.up(); await s.wait(300);
     const drag = async (key, a, b, ms) => { await s.page.keyboard.press(key); await s.to(...P(...a), 420); await s.down(); await s.to(...P(...b), ms); await s.up(); await s.wait(130); };
-    await drag('R', [508, 208], [730, 340], 480);
-    await drag('A', [770, 452], [950, 480], 440);
-    await s.page.keyboard.press('T'); await s.to(...P(560, 436), 420); await s.down(); await s.up(); await s.type(s.lang === 'en' ? 'Best day!' : 'En iyi gün!', 70);
+    await drag('R', [823, 354], [1179, 566], 480);
+    await drag('A', [1040, 204], [1040, 346], 380);
+    await s.page.keyboard.press('T'); await s.to(...P(912, 176), 420); await s.down(); await s.up(); await s.type(s.lang === 'en' ? 'Let’s catch this one!' : 'Buna yetişelim!', 70);
     await s.key('Escape', 900);
     await s.leave();
   },
@@ -232,12 +232,16 @@ async function film(browser, name, lang, desk, file) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'nimbstia-tour-')); fs.mkdirSync(out, { recursive: true });
   const names = Object.keys(SCENES).filter(n => !only || only.includes(n)), jobs = langs.flatMap(l => names.map(n => [n, l]));
   const pg0 = await chromium.launch(), pg = await pg0.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
-  await pg.goto('file://' + path.join(__dirname, 'desktop.html')); await pg.evaluate(() => document.fonts.ready.then(() => 0));
-  const desk = 'data:image/png;base64,' + (await pg.screenshot()).toString('base64'); await pg0.close();
+  const desk = {};
+  for (const l of langs) {
+    await pg.goto('file://' + path.join(__dirname, 'desktop.html') + '?lang=' + l, { waitUntil: 'load' }); await pg.evaluate(() => document.fonts.ready.then(() => 0));
+    desk[l] = 'data:image/png;base64,' + (await pg.screenshot()).toString('base64');
+  }
+  await pg0.close();
   // one browser per worker: pages of one browser would wait for each other's screenshots
   await Promise.all(Array.from({ length: Math.min(jobs.length, Math.max(2, os.cpus().length)) }, async () => {
     const b = await chromium.launch();
-    try { for (let j; (j = jobs.shift());) await film(b, j[0], j[1], desk, path.join(tmp, `${j[1]}-${j[0]}.mp4`)); } finally { await b.close(); }
+    try { for (let j; (j = jobs.shift());) await film(b, j[0], j[1], desk[j[1]], path.join(tmp, `${j[1]}-${j[0]}.mp4`)); } finally { await b.close(); }
   }));
   const ff = (...a) => execFileSync('ffmpeg', ['-v', 'error', '-y', ...a], { stdio: 'inherit' });
   for (const lang of langs) {

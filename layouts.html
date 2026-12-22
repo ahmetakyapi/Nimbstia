@@ -247,7 +247,7 @@ footer kbd+kbd{margin-left:-2px}
 .app .grid:not(.small) .card{border-radius:17px;padding:9px 8px 10px}
 .app .grid:not(.small) .screen{border-radius:11px;margin-inline:auto;max-width:max(93%,calc((50vh - 179px)*var(--aspect)))}
 .app .win .body{background:linear-gradient(152deg,color-mix(in srgb,var(--c) 15%,transparent),transparent 86%)}
-.app .grid:not(.small) .app-ic{width:28px;height:28px;transition:transform .26s var(--ease-spring)}
+.app .grid:not(.small) .app-ic{width:30px;height:30px;transition:transform .26s var(--ease-spring)}
 .app .grid .card:hover .app-ic{transform:translateY(-2px) scale(1.075)}
 .app .grid .card.sel .win .body{background:linear-gradient(152deg,color-mix(in srgb,var(--c) 22%,transparent),transparent 86%)}
 .app .grid .card .meta{margin:10px 6px 0;row-gap:2px}
@@ -257,25 +257,49 @@ footer kbd+kbd{margin-left:-2px}
 .app .grid .adj{bottom:7px;background:var(--card);box-shadow:0 0 0 1px var(--hub-edge),0 4px 14px #07132126}
 .app .adj [data-d]{color:var(--accent-ink);background:var(--accent-soft);cursor:pointer}
 .app .adj [data-d]:hover{background:var(--accent-fill);color:var(--on-accent)}
-.app .grid:not(.small) .card:is(:hover,.sel):has(.adj) .body em{visibility:hidden}
-.app .grid:not(.small) .card:is(:hover,.sel):has(.adj) .body{padding-bottom:10px}
+/* the ratio control rises from the bottom edge: the name plate makes room for it */
+.app .grid:not(.small) .card:is(:hover,.sel):has(.adj) .who{transform:translateY(-10px)}
 .app .card.sel .last{background:var(--card)}
 .app .grid .card.sel .idx{background:var(--accent-fill);color:var(--on-accent)}
 .app .grid .card.sel .cell.focus .win{box-shadow:0 0 0 1.5px var(--accent),var(--win-shadow)}
 .app .screen{container-type:inline-size}
-@container (max-width:230px){.win .body{gap:2px}.win .body em{display:none}.app .grid:not(.small) .app-ic{width:21px;height:21px}}
+@container (max-width:230px){.who{gap:2px;padding:5px 6px}.who em{display:none}.app .grid:not(.small) .app-ic{width:21px;height:21px}}
 @media(max-width:800px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.grid.small{grid-template-columns:repeat(5,minmax(0,1fr))}}
 /* ---------------------------------------------------------------- Daylight round (light theme)
-   Lena's daylight: a bright sky-and-slate screen, white windows with slate hairlines; dark keeps the wallpaper. */
-:root{--screen-bg:radial-gradient(80% 100% at 0% 0%,#b4cdff 0%,transparent 62%),radial-gradient(70% 95% at 100% 100%,#d3c4f6 0%,transparent 62%),radial-gradient(55% 70% at 95% 0%,#c3ecee 0%,transparent 70%),linear-gradient(160deg,#d5e1f6,#ddd8f2);
-  --screen-line:#0f172a14;--win:#fff;--win-bar:#f8fafc;--win-tint:9%;
+   A sea-green daylight wallpaper, white windows with slate hairlines; dark keeps the night one. */
+:root{--screen-bg:url("assets/ui/daylight.jpg") center/cover;--art:50%;--plate:#fffffff2;
+  --screen-line:#0f172a14;--win:#fff;--win-bar:#f8fafc;--win-tint:5%;
   --win-shadow:0 0 0 1px #0f172a14,0 1px 2px #0f172a14,0 10px 20px -10px #1e2a5a59}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--screen-bg:linear-gradient(#0d737b26,#100d2b42),url("assets/ui/wall.jpg") center/cover;--win-tint:15%;}}
-:root[data-theme="dark"]{--screen-bg:linear-gradient(#0d737b26,#100d2b42),url("assets/ui/wall.jpg") center/cover;--win-tint:15%;}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--screen-bg:linear-gradient(#0d737b26,#100d2b42),url("assets/ui/wall.jpg") center/cover;--win-tint:5%;--art:46%;--plate:#232328f2;}}
+:root[data-theme="dark"]{--screen-bg:linear-gradient(#0d737b26,#100d2b42),url("assets/ui/wall.jpg") center/cover;--win-tint:5%;--art:46%;--plate:#232328f2;}
 .screen{background:var(--screen-bg)}
 .app .win .body{background:linear-gradient(152deg,color-mix(in srgb,var(--c) var(--win-tint),transparent),transparent 86%)}
 .app .grid .card.sel .win .body{background:linear-gradient(152deg,color-mix(in srgb,var(--c) calc(var(--win-tint) + 7%),transparent),transparent 86%)}
 .win .bar{background:var(--win-bar);box-shadow:inset 0 -1px 0 var(--screen-line)}
+/* The sketch of the app, and in front of it a plate with its icon, name and share of the screen. */
+.who{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:52px;max-width:calc(100% - 4px);padding:7px 5px 8px;border-radius:12px;background:var(--plate);
+  box-shadow:0 0 0 1px var(--screen-line),0 8px 18px -8px #0b1a3a66;transition:transform var(--dur-2) var(--ease-out)}
+.who b{max-width:100%}
+.who:has(>.app-ic:only-child){padding:6px;border-radius:12px}
+.art{position:absolute;inset:0;display:flex;flex-direction:column;gap:5px;padding:8px 9px;overflow:hidden;pointer-events:none}
+.art i{flex:none;height:4px;border-radius:2px;background:color-mix(in srgb,var(--text) calc(var(--art)*.42),transparent)}
+.art i.a{background:color-mix(in srgb,#8b5cf6 var(--art),transparent)}
+.art i.b{background:color-mix(in srgb,#0ea5a4 var(--art),transparent)}
+.art i.c{background:color-mix(in srgb,#f59e0b var(--art),transparent)}
+.art.code{padding-left:30px;gap:6px}
+.art.code::before{content:"";position:absolute;left:0;top:0;bottom:0;width:21px;background:color-mix(in srgb,var(--c) 16%,transparent)}
+.art.web{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:8px minmax(0,1.5fr) minmax(0,1fr) 4px;gap:6px}
+.art.web i{height:auto;border-radius:4px;background:color-mix(in srgb,var(--text) 11%,transparent)}
+.art.web i:first-child{grid-column:1/-1;border-radius:4px;background:color-mix(in srgb,var(--text) 13%,transparent)}
+.art.web i:nth-child(2){grid-column:1/-1;background:linear-gradient(120deg,color-mix(in srgb,#38bdf8 var(--art),transparent),color-mix(in srgb,#818cf8 var(--art),transparent) 60%,color-mix(in srgb,#f472b6 var(--art),transparent))}
+.art.web i:nth-child(n+6){background:color-mix(in srgb,var(--text) calc(var(--art)*.4),transparent)}
+.art.chat{gap:7px;justify-content:space-evenly}
+.art.chat i{height:11px;border-radius:6px 6px 6px 2px;background:color-mix(in srgb,var(--text) 12%,transparent)}
+.art.chat i.me{border-radius:6px 6px 2px 6px;background:color-mix(in srgb,var(--c) var(--art),transparent)}
+.art.term{--text:#fff;background:#161922}
+.art.term i.p{background:linear-gradient(90deg,color-mix(in srgb,#22c55e 75%,transparent) 0 7px,transparent 7px 11px,color-mix(in srgb,var(--text) 34%,transparent) 11px)}
+.art.mail{gap:6px;justify-content:space-evenly}
+.art.mail i{width:auto!important;height:9px;border-radius:3px;background:linear-gradient(90deg,color-mix(in srgb,var(--c) var(--art),transparent) 0 9px,transparent 9px 14px,color-mix(in srgb,var(--text) 14%,transparent) 14px)}
 </style>
 </head>
 <body>
@@ -345,6 +369,21 @@ function cellHTML(rect, inner, color, cls = '') {
 }
 const appIcon = a => a.icon ? `<img class="app-ic" src="${a.icon}">` : `<span class="app-ic">${esc(String(a.name || '?').trim().charAt(0).toLocaleUpperCase('tr'))}</span>`;
 
+// What the window would show, sketched: code, a page, a chat, a prompt or a mailbox. Drawn from the
+// app's name, so it also works for the apps a user adds in config.local.lua.
+const ART = [
+  [/code|studio|xcode|cursor|zed|sublime|idea|storm|vim/i, 'code', [[34, 'a'], [62], [48, 'b', 1], [70, '', 1], [40, 'c', 2], [56, '', 1], [30, 'a'], [66], [44, 'b', 1], [58, 'c', 1], [26]]],
+  [/chrome|safari|firefox|\barc\b|edge|brave|opera|browser/i, 'web', 7],
+  [/claude|chatgpt|teams|slack|whatsapp|telegram|discord|messages|messenger/i, 'chat', [[58], [70], [44, 'me'], [64], [38, 'me'], [52]]],
+  [/terminal|iterm|warp|ghostty|kitty|console/i, 'term', [[46, 'p'], [70], [58], [34, 'p'], [64], [40], [22, 'p']]],
+  [/outlook|mail|spark|thunderbird/i, 'mail', [[70, 'on'], [54], [62], [48], [58], [66]]],
+];
+function artHTML(name) {
+  const [, kind, rows] = ART.find(([re]) => re.test(name)) || [0, 'page', [[42, 'a'], [88], [80], [84], [60], [86], [72]]];
+  const body = typeof rows === 'number' ? '<i></i>'.repeat(rows) : rows.map(([w, c = '', tab = 0]) => `<i class="${c}" style="width:${w}%;margin-left:${c === 'me' ? 100 - w : tab * 9}%"></i>`).join('');
+  return `<div class="art ${kind}" aria-hidden="true">${body}</div>`;
+}
+
 function layoutCard(L, i) {
   const big = L.cells.length <= 2;
   let focused = false;
@@ -356,7 +395,7 @@ function layoutCard(L, i) {
     if (focus) focused = true;
     const showPct = L.adjustable && c.rect[3] === 1;
     const roomy = big || c.rect[2] > 0.3;
-    const inner = `${appIcon(a)}${roomy ? `<b>${esc(a.name)}</b>` : ''}${showPct ? `<em>${pct(c.rect[2])}</em>` : ''}`;
+    const inner = `${artHTML(String(a.name || c.app))}<div class="who">${appIcon(a)}${roomy ? `<b>${esc(a.name)}</b>` : ''}${showPct ? `<em>${pct(c.rect[2])}</em>` : ''}</div>`;
     // Windows sharing a rect are drawn as a cascade: the earlier one in front, the later peeking out behind.
     const stack = L.cells.some((o, oi) => oi !== ci && same(o, c)) ? (L.cells.findIndex(o => same(o, c)) === ci ? ' front' : ' behind') : '';
     return cellHTML(c.rect, inner, a.color || '#888', (focus ? 'focus' : '') + stack);

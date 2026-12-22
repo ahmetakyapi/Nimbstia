@@ -17,16 +17,17 @@ const out = readme ? path.join(ROOT, 'assets/screens', turkish ? 'tr' : '') : (a
 const only = args.slice(1);
 const scale = (readme && !turkish) || process.env.SCALE === '2' ? 2 : 1;
 
-// The Clipstia demo: select the report window of desktop.html and mark two things on it.
+// The Clipstia demo: select the planner window of desktop.html, then circle the ferry and frame its ticket.
 const WIN = { x: 245, y: 108, w: 950, h: 648 };
 const rel = (x, y) => [(x - WIN.x) / WIN.w, (y - WIN.y) / WIN.h];
+const RED = '#ff3b30';
 const OBJS = [
-  { t: 'rect', a: rel(508, 208), b: rel(730, 340), color: '#ff3b30', w: 4 },
-  { t: 'num', at: rel(508, 208), n: 1, color: '#ff3b30', r: 14 },
-  { t: 'rect', a: rel(966, 390), b: rel(1055, 682), color: '#ff3b30', w: 4 },
-  { t: 'num', at: rel(966, 390), n: 2, color: '#ff3b30', r: 14 },
-  { t: 'text', at: rel(560, 420), text: 'Best day: Saturday', color: '#ff3b30', fs: 24 },
-  { t: 'arrow', a: rel(800, 445), b: rel(950, 470), color: '#ff3b30', w: 4 },
+  { t: 'ellipse', a: rel(772, 250), b: rel(886, 306), color: RED, w: 4 },
+  { t: 'num', at: rel(780, 256), n: 1, color: RED, r: 14 },
+  { t: 'text', at: rel(906, 160), text: lang === 'en' ? 'Let’s catch this one!' : 'Buna yetişelim!', color: RED, fs: 25 },
+  { t: 'arrow', a: rel(1040, 200), b: rel(1040, 346), color: RED, w: 4 },
+  { t: 'rect', a: rel(823, 354), b: rel(1179, 566), color: RED, w: 4 },
+  { t: 'num', at: rel(823, 354), n: 2, color: RED, r: 14 },
 ];
 
 const PANELS = {
@@ -135,7 +136,7 @@ const PANELS = {
   // the same sheet with nothing downloading: two columns, a part picked on the track; then the waiting and failing states
   'clipboard-download-sheet': { page: 'clipboard', w: 1060, h: 660, desktop: true,
     run: `(()=>{const c=${JSON.stringify(D.CLIP)};c.downloads={ready:true,ffmpeg:true,jobs:[]};Clip.open(c);Clip.openDownloads();dlInput().value='https://www.youtube.com/watch?v=dQw4w9WgXcQ';openSheet('yt');
-      Clip.dlInfo({id:'yt',title:'Designing Calm Interfaces — a talk about motion, restraint and type',uploader:'Config',site:'Youtube',duration:1834,thumb:__desk,ffmpeg:true,subs:['tr','en'],inList:true,
+      Clip.dlInfo({id:'yt',title:${JSON.stringify(lang === 'en' ? 'Istanbul in 4K: Sunset on the Bosphorus' : 'İstanbul 4K: Boğaz’da Gün Batımı')},uploader:${JSON.stringify(lang === 'en' ? 'Demo Channel' : 'Demo Kanalı')},site:'Youtube',duration:1834,thumb:'assets/saver/istanbul-preview.jpg',ffmpeg:true,subs:['tr','en'],inList:true,
         heights:[{height:2160,size:2.1e9,h264:false},{height:1440,size:1.1e9,h264:false},{height:1080,size:612e6,h264:true},{height:720,size:301e6,h264:true},{height:480,size:140e6,h264:true}],audioSize:29e6});
       Object.assign(dl.sheet.pick,{q:'1080',trim:true,from:'4:10',to:'18:30'});sheetSync();})()` },
   'clipboard-download-loading': { readme: false, page: 'clipboard', w: 1060, h: 660,
@@ -154,18 +155,20 @@ const PANELS = {
 (async () => {
   fs.mkdirSync(out, { recursive: true });
   const b = await chromium.launch();
-  let desk = null;
+  const desks = {};
   for (const [name, P] of Object.entries(PANELS)) {
     if (only.length && !only.includes(name)) continue;
     const detail = P.page === 'pulstia';
     if (readme && (P.readme === false || (detail && !['pulstia-awake','pulstia-saver','pulstia-solo','pulstia-art'].includes(name)))) continue;
     if (readme && !turkish && ['pulstia-solo','pulstia-art'].includes(name)) continue;
     const density = turkish && (detail || ['clipboard','clipboard-download-sheet','projects','layouts'].includes(name)) ? 2 : scale;
-    if (P.desktop && !desk) {
-      const pg = await b.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: scale });
-      await pg.goto('file://' + path.join(__dirname, 'desktop.html'));
+    // the demo movies (demo.js) crop a 1440-pixel desktop, so only Clipstia gets a sharper one
+    const at = (P.page || name) === 'shot' ? scale : 1;
+    if (P.desktop && !desks[at]) {
+      const pg = await b.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: at });
+      await pg.goto('file://' + path.join(__dirname, 'desktop.html') + '?lang=' + lang);
       await pg.waitForTimeout(400);
-      desk = 'data:image/png;base64,' + (await pg.screenshot()).toString('base64');
+      desks[at] = 'data:image/png;base64,' + (await pg.screenshot()).toString('base64');
       await pg.close();
     }
     for (const theme of ['light', 'dark']) {
@@ -176,7 +179,7 @@ const PANELS = {
         window.__msgs = []; window.__desk = d; window.NB_LANG = lang;
         const h = { postMessage: m => window.__msgs.push(m) };
         window.webkit = { messageHandlers: new Proxy({}, { get: () => h }) };
-      }, [desk, lang]);
+      }, [P.desktop ? desks[at] : null, lang]);
       await pg.goto('file://' + path.join(ROOT, (P.page || name) + '.html') + (P.query || ''));
       await pg.evaluate(t => { document.documentElement.dataset.theme = t; }, theme);
       // Show daytime and evening in the documentation, irrespective of the build machine's clock.

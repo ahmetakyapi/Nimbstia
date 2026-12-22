@@ -115,13 +115,13 @@ Ok tuşlarıyla sahneler arasında gez. İstanbul ve dokuz sanat çalışmasına
   <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screens/tr/shot-dark.png"><img src="assets/screens/tr/shot-light.png" width="48%" alt="Clipstia işaretleme araçları"></picture>
 </p>
 
-**Pastia** metinleri, bağlantıları, renkleri ve görselleri türe veya güne göre gruplar. Kod önizlemesinde satır numaralarını görebilir, **Satır Kaydırma** ile uzun satırları pencereye sığdırabilirsin. İçeriği düzenle, sabitle veya paneli kapatmadan **⌘ C** ile kopyala. [Videolar](assets/screens/clipboard-videos-dark.png) bölümünde kayıtları izle, yeniden adlandır veya düzenle. Clipstia yalnızca kendi kaydettiği, sabitlenmemiş ve değişmemiş ekran görüntülerini 30 gün sonra Çöp Sepeti’ne taşır.
+**Pastia** metinleri, bağlantıları, renkleri ve görselleri türe veya güne göre gruplar. Kod önizlemesinde satır numaralarını görebilir, **Satır Kaydırma** ile uzun satırları pencereye sığdırabilirsin. İçeriği düzenle, sabitle veya paneli kapatmadan **⌘ C** ile kopyala. [Videolar](assets/screens/tr/clipboard-videos-dark.png) bölümünde kayıtları izle, yeniden adlandır veya düzenle. Clipstia yalnızca kendi kaydettiği, sabitlenmemiş ve değişmemiş ekran görüntülerini 30 gün sonra Çöp Sepeti’ne taşır.
 
 **Clipstia** açık menülerle birlikte ekranı dondurur. Alan, pencere, tam ekran, kare veya daire seç. Ok, yazı, numara veya bulanıklaştırma ekle. **⌃ C** kaydedip kopyalar, **⌘ S** yalnızca kaydeder.
 
-1. **⌘ .** ile alan seç, **V** ile [video araçlarını](assets/screens/shot-video-dark.png) aç. Mikrofonu, imleci ve geri sayımı ayarla.
+1. **⌘ .** ile alan seç, **V** ile [video araçlarını](assets/screens/tr/shot-video-dark.png) aç. Mikrofonu, imleci ve geri sayımı ayarla.
 2. **Enter** ile başlat. Gerektiğinde duraklat. **⌘ .** ile bitir. Ham kayıt `~/Movies/Nimbstia` klasörüne gider. Varsayılan sınır 30 dakikadır.
-3. [Düzenleyicide](assets/screens/rec-dark.png) kırp, yakınlaştırma ve tıklama efektleri ekle. MP4 olarak veya `ffmpeg` varsa GIF olarak dışa aktar. Kaydetme hatalarının günlüğü `clipdata/rec/last.log` dosyasındadır.
+3. [Düzenleyicide](assets/screens/tr/rec-dark.png) kırp, yakınlaştırma ve tıklama efektleri ekle. MP4 olarak veya `ffmpeg` varsa GIF olarak dışa aktar. Kaydetme hatalarının günlüğü `clipdata/rec/last.log` dosyasındadır.
 
 ### Video İndir
 

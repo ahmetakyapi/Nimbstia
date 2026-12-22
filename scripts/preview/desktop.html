@@ -1,67 +1,83 @@
 <!doctype html>
-<html lang="en">
+<html lang="tr">
 <head>
 <meta charset="utf-8">
-<!-- Demo desktop for the Clipstia README shot: a soft wallpaper and a made-up report window.
-     Rendered to desktop.png by shoot.js; nothing real ever ends up in the picture. -->
+<!-- Demo desktop for the Clipstia shots: a made-up day planner on the Nimbstia wallpaper (?lang=en for English).
+     shoot.js and tour.js photograph it; nothing real ever ends up in the picture. The window is at 245,108, 950×648;
+     shoot.js (OBJS), demo.js (REC_DEMO) and tour.js point at the ferry, the ticket and the menu by position. -->
 <link rel="stylesheet" href="../../theme.css">
 <style>
+  *{box-sizing:border-box}
   html,body{margin:0;width:1440px;height:900px;overflow:hidden}
-  body{font-family:var(--font-ui);color:#0b0b0f;
-    background:radial-gradient(900px 600px at 10% 10%,#cfe0ff 0%,transparent 60%),radial-gradient(800px 700px at 95% 20%,#f6d6e8 0%,transparent 60%),radial-gradient(900px 700px at 60% 110%,#ffe2c7 0%,transparent 60%),#eee9f4}
-  .menubar{height:28px;display:flex;align-items:center;gap:20px;padding:0 18px;font-size:13px;font-weight:500;background:rgba(255,255,255,.45);backdrop-filter:blur(20px)}
-  .menubar b{font-weight:650}.menubar .sp{flex:1}.menubar span{opacity:.85}
-  .win{position:absolute;left:245px;top:108px;width:950px;height:648px;border-radius:14px;background:#fff;box-shadow:0 0 0 .5px rgba(0,0,0,.2),0 30px 70px -12px rgba(30,20,60,.35);display:flex;overflow:hidden}
-  .side{width:210px;background:#f6f6f4;border-right:1px solid rgba(0,0,0,.06);padding:16px 12px}
+  body{font-family:var(--font-ui);color:#14223b;background:url(../../assets/ribbon-dark.jpg) center/cover}
+  .menubar{height:28px;display:flex;align-items:center;gap:20px;padding:0 18px;font-size:13px;font-weight:500;color:#fff;background:#04101f73}
+  .menubar b{font-weight:650}.menubar .sp{flex:1}.menubar span{opacity:.9}
+  .win{position:absolute;left:245px;top:108px;width:950px;height:648px;border-radius:14px;background:#fff;box-shadow:0 0 0 .5px #0006,0 34px 80px -14px #000b;overflow:hidden}
+  .win>*{position:absolute}
+  .side{left:0;top:0;bottom:0;width:211px;background:#f3f6fb;border-right:1px solid #15315f14;padding:16px 12px}
   .tl{display:flex;gap:8px;margin:0 0 26px 6px}.tl i{width:12px;height:12px;border-radius:50%}
-  .nav{display:flex;align-items:center;gap:10px;height:32px;padding:0 10px;border-radius:8px;font-size:13.5px;color:#3f3f46}
-  .nav.on{background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.06);color:#0b0b0f;font-weight:600}
-  .nav i{width:12px;height:12px;border-radius:3px}
-  .main{flex:1;padding:30px 36px}
-  .eb{font:500 10.5px/1 var(--font-mono);letter-spacing:.14em;color:#71717a;text-transform:uppercase}
-  h1{margin:10px 0 4px;font-size:28px;font-weight:650;letter-spacing:-.035em}
-  h1 span{color:#a1a1aa}
-  .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:22px}
-  .k{padding:16px 18px;border-radius:12px;box-shadow:0 0 0 1px rgba(0,0,0,.07)}
-  .k small{font-size:12.5px;color:#71717a}.k b{display:block;margin-top:8px;font-size:26px;font-weight:650;letter-spacing:-.04em}
-  .k em{font:500 11px var(--font-mono);font-style:normal}
-  .chart{margin-top:16px;height:330px;border-radius:12px;box-shadow:0 0 0 1px rgba(0,0,0,.07);padding:18px 20px;display:flex;flex-direction:column}
-  .chart h3{margin:0;font-size:14px;font-weight:600}
-  .bars{flex:1;display:flex;align-items:flex-end;gap:22px;padding:20px 10px 0}
-  .bar{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;height:100%;justify-content:flex-end}
-  .bar i{width:100%;border-radius:8px 8px 4px 4px;background:#e4e4e7}
-  .bar.hi i{background:linear-gradient(180deg,#4c9dff,#0a72ef)}
-  .bar span{font:500 11px var(--font-mono);color:#71717a}
+  .nav{display:flex;align-items:center;gap:10px;height:34px;margin-bottom:2px;padding:0 10px;border-radius:9px;font-size:13.5px;font-weight:500;color:#40506c}
+  .nav svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+  .nav.on{background:#2453d6;color:#fff;font-weight:600}
+  .sky{position:absolute;left:12px;right:12px;bottom:12px;height:112px;padding:14px;border-radius:14px;color:#fff;background:linear-gradient(160deg,#3d9be9,#7cc4f2)}
+  .sky small{font-size:12px;font-weight:550}.sky b{display:block;margin-top:4px;font-size:34px;font-weight:350;letter-spacing:-.05em;line-height:1}
+  .sky em{position:absolute;left:14px;bottom:12px;font:500 11.5px/1 var(--font-ui)}
+  .sky i{position:absolute;right:16px;top:16px;width:34px;height:34px;border-radius:50%;background:#ffd75e;box-shadow:0 0 0 7px #ffffff2e,0 0 26px #ffe48f}
+  .hero{left:235px;top:24px;width:691px;height:210px;border-radius:16px;color:#fff;background:linear-gradient(75deg,#04163080,#04163000 46%),url(../../assets/ui/day.jpg) center/cover}
+  .hero h1{position:absolute;left:22px;bottom:40px;margin:0;font-size:28px;font-weight:650;letter-spacing:-.035em}
+  .hero p{position:absolute;left:22px;bottom:18px;margin:0;font-size:13.5px;font-weight:500}
+  h2{left:237px;top:254px;margin:0;font-size:15px;font-weight:650;letter-spacing:-.015em}
+  .plan{left:235px;top:284px;width:334px}
+  .stop{display:flex;align-items:center;gap:13px;height:80px;padding:0 12px 0 10px;margin-bottom:6px;border-radius:14px;box-shadow:inset 0 0 0 1px #15315f17}
+  .stop.on{background:#eef3ff;box-shadow:inset 0 0 0 1px #a9bef0}
+  .stop i{flex:none;width:60px;height:60px;border-radius:11px;background-size:cover}
+  .stop b{display:block;font-size:14px;font-weight:620;letter-spacing:-.012em}.stop small{display:block;margin-top:3px;font-size:12.5px;color:#53647d}
+  .stop time{margin-left:auto;align-self:flex-start;margin-top:20px;font-size:13px;font-weight:600;color:#40506c;font-variant-numeric:tabular-nums}
+  .ticket{left:586px;top:254px;width:340px;height:196px;padding:18px 20px;border-radius:18px;color:#fff;background:linear-gradient(150deg,#2f66ea,#1a3fae)}
+  .ticket small{font-size:12px;font-weight:550;color:#d5e1ff}
+  .ticket .from{margin-top:7px;font-size:17px;font-weight:620;letter-spacing:-.02em}
+  .ticket .at{position:absolute;left:20px;bottom:18px;font-size:46px;font-weight:600;letter-spacing:-.05em;line-height:1;font-variant-numeric:tabular-nums}
+  .ticket .pier{position:absolute;left:20px;bottom:74px;font-size:12.5px;font-weight:550;color:#d5e1ff}
+  .ticket svg{position:absolute;right:18px;bottom:18px;width:84px;height:84px;padding:8px;border-radius:12px;background:#fff}
+  .mini{top:466px;width:162px;height:158px;padding:15px 16px;border-radius:18px}
+  .mini small{font-size:12.5px;font-weight:550}.mini b{display:block;margin-top:5px;font-size:25px;font-weight:620;letter-spacing:-.04em}
+  .set{left:586px;color:#fff;background:linear-gradient(#5b234f59,#5b234f1a 70%),url(../../assets/ui/dusk.jpg) 52% center/cover}
+  .cost{left:764px;background:#f3f6fb}
+  .cost u{display:block;height:7px;margin-top:22px;border-radius:4px;background:linear-gradient(90deg,#2453d6 62%,#d5deee 0)}
+  .cost em{display:block;margin-top:10px;font:500 12px/1.35 var(--font-ui);color:#53647d}
 </style>
 </head>
 <body>
-<div class="menubar"><b>Report</b><span>File</span><span>Edit</span><span>View</span><span>Window</span><span class="sp"></span><span>Tue 3 Nov 14:20</span></div>
+<div class="menubar"><b data-en="Day Planner">Gün Planı</b><span data-en="File">Dosya</span><span data-en="Edit">Düzen</span><span data-en="View">Görünüm</span><span class="sp"></span><span data-en="Sat 12 Dec 11:20">12 Ara Cmt 11:20</span></div>
 <div class="win">
   <div class="side">
     <div class="tl"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i></div>
-    <div class="nav on"><i style="background:#0a72ef"></i>Overview</div>
-    <div class="nav"><i style="background:#7448e6"></i>Sales</div>
-    <div class="nav"><i style="background:#22a55a"></i>Customers</div>
-    <div class="nav"><i style="background:#f09a0b"></i>Reports</div>
-    <div class="nav"><i style="background:#a1a1aa"></i>Settings</div>
+    <div class="nav on"><svg viewBox="0 0 18 18"><rect x="2.5" y="3.5" width="13" height="12" rx="3"/><path d="M2.5 7.5h13M6 2v3M12 2v3"/></svg><span data-en="Saturday">Cumartesi</span></div>
+    <div class="nav"><svg viewBox="0 0 18 18"><path d="M9 16s5.5-4.7 5.5-8.800a5.5 5.5 0 0 0-11 0C3.5 11.3 9 16 9 16z"/><circle cx="9" cy="7.2" r="1.9"/></svg><span data-en="Places">Yerler</span></div>
+    <div class="nav"><svg viewBox="0 0 18 18"><path d="M2.5 6.5v-2h13v2a2.5 2.5 0 0 0 0 5v2h-13v-2a2.5 2.5 0 0 0 0-5zM10.5 5v8"/></svg><span data-en="Tickets">Biletler</span></div>
+    <div class="nav"><svg viewBox="0 0 18 18"><rect x="2.5" y="3" width="13" height="12" rx="3"/><path d="m3 13 4-4 3 3 2-2 3 3"/></svg><span data-en="Photos">Fotoğraflar</span></div>
+    <div class="nav"><svg viewBox="0 0 18 18"><path d="M4 2.5h7l3 3v10H4zM6.5 8h5M6.5 11h5"/></svg><span data-en="Notes">Notlar</span></div>
+    <div class="sky"><i></i><small>İstanbul</small><b>14°</b><em data-en="Clear until evening">Akşama kadar açık</em></div>
   </div>
-  <div class="main">
-    <div class="eb">27 Oct – 2 Nov</div>
-    <h1>Weekly Report. <span>All on Track.</span></h1>
-    <div class="kpis">
-      <div class="k"><small>Revenue</small><b>$184,320</b><em style="color:#15803d">+12.4%</em></div>
-      <div class="k"><small>New Customers</small><b>1,248</b><em style="color:#0a72ef">+8.1%</em></div>
-      <div class="k"><small>Conversion</small><b>3.9%</b><em style="color:#c8102e">−0.3%</em></div>
-    </div>
-    <div class="chart"><h3>Daily Revenue</h3>
-      <div class="bars">
-        <div class="bar"><i style="height:42%"></i><span>Mon</span></div><div class="bar"><i style="height:58%"></i><span>Tue</span></div>
-        <div class="bar"><i style="height:36%"></i><span>Wed</span></div><div class="bar"><i style="height:74%"></i><span>Thu</span></div>
-        <div class="bar"><i style="height:52%"></i><span>Fri</span></div><div class="bar hi"><i style="height:96%"></i><span>Sat</span></div>
-        <div class="bar"><i style="height:66%"></i><span>Sun</span></div>
-      </div>
-    </div>
+  <div class="hero"><h1 data-en="Bosphorus Day">Boğaz’da Bir Gün</h1><p data-en="Saturday 12 December · 2 people">12 Aralık Cumartesi · 2 kişi</p></div>
+  <h2 data-en="Plan">Plan</h2>
+  <div class="plan">
+    <div class="stop"><i style="background-image:url(../../assets/ui/coffee.jpg);background-position:82% center"></i><div><b data-en="Breakfast">Kahvaltı</b><small>Çengelköy</small></div><time>10:00</time></div>
+    <div class="stop on"><i style="background-image:url(../../assets/ui/day.jpg);background-position:50% center"></i><div><b data-en="Ferry">Vapur</b><small>Üsküdar → Beşiktaş</small></div><time>13:10</time></div>
+    <div class="stop"><i style="background-image:url(../../assets/ui/dusk.jpg);background-position:4% center"></i><div><b data-en="Walk by the Shore">Sahil Yürüyüşü</b><small>Bebek</small></div><time>16:30</time></div>
+    <div class="stop"><i style="background-image:url(../../assets/ui/night.jpg);background-position:50% center"></i><div><b data-en="Dinner">Akşam Yemeği</b><small>Ortaköy</small></div><time>19:30</time></div>
   </div>
+  <div class="ticket"><small data-en="Ferry Ticket">Vapur Bileti</small><div class="from">Üsküdar → Beşiktaş</div><div class="pier" data-en="Pier 3 · 2 people">İskele 3 · 2 kişi</div><div class="at">13:10</div><svg id="qr" viewBox="0 0 17 17" shape-rendering="crispEdges"></svg></div>
+  <div class="mini set"><small data-en="Sunset">Gün Batımı</small><b>17:37</b></div>
+  <div class="mini cost"><small data-en="Budget">Bütçe</small><b>₺1.860</b><u></u><em data-en="₺1,140 left">₺1.140 kaldı</em></div>
 </div>
+<script>
+if (/lang=en/.test(location.search)) { document.documentElement.lang = 'en'; document.querySelectorAll('[data-en]').forEach(e => { e.textContent = e.dataset.en; }); document.querySelector('.cost b').textContent = '₺1,860'; }
+// a picture of a code, not a code: three corners and noise that is the same every time
+let d = '', n = 7; const corner = (x, y) => [[0, 0], [10, 0], [0, 10]].some(([a, b]) => x >= a && x < a + 7 && y >= b && y < b + 7);
+for (let y = 0; y < 17; y++) for (let x = 0; x < 17; x++) { n = (n * 73 + 41) % 1021; if (!corner(x, y) && n % 2) d += `M${x} ${y}h1v1h-1z`; }
+for (const [a, b] of [[0, 0], [10, 0], [0, 10]]) d += `M${a} ${b}h7v7h-7zM${a + 1} ${b + 1}v5h5v-5zM${a + 2} ${b + 2}h3v3h-3z`;
+document.getElementById('qr').innerHTML = `<path d="${d}" fill="#14223b" fill-rule="evenodd"/>`;
+</script>
 </body>
 </html>
