@@ -34,13 +34,13 @@ end
 
 local function gb(b) local g = (b or 0) / 1e9; return g >= 10 and string.format("%.0f", g) or (string.format("%.1f", g):gsub("%.", ",")) end
 
-local function notify(res, low)
+local function notify(res, low, free)
   local now = os.time()
   if now - (tonumber(hs.settings.get(NOTE_KEY)) or 0) < DAY then return end
   local can = res.reclaim or 0
   if can < NOTIFY_MIN and not low then return end
   hs.settings.set(NOTE_KEY, now)
-  local title = low and ("Disk dolmak üzere · " .. gb(res.free) .. " GB boş") or ("Disk Temizliği · " .. gb(can) .. " GB açılabilir")
+  local title = low and ("Disk dolmak üzere · " .. gb(free and free * 1e9 or res.free) .. " GB boş") or ("Disk Temizliği · " .. gb(can) .. " GB açılabilir")
   local body = can >= NOTIFY_MIN and (gb(can) .. " GB güvenle temizlenebilir. Göz atmak için tıkla; hiçbir şey sormadan silinmez.")
     or "Güvenle silinebilecek büyük bir şey bulunamadı. Depolama Ayarları'na göz atmak için tıkla."
   hs.notify.new(function() if M.openView then M.openView() end end,
@@ -117,7 +117,7 @@ local function tick()
   local age = M.last and os.time() - (tonumber(M.last.at) or 0) or math.huge
   if low and age > DAY / 4 then M.scan(true, true)
   elseif days > 0 and age > days * DAY then M.scan(true, false)
-  elseif low and M.last then notify(M.last, true) end
+  elseif low and M.last then notify(M.last, true, free) end
 end
 
 function M.start(openView)

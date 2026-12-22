@@ -27,6 +27,7 @@ end
 
 function UI.start()
   UI.refresh()
+  require("native").start()
   if hs.distributednotifications then
     UI.appearanceWatcher = hs.distributednotifications.new(function()
       if Panel.theme() == "auto" then UI.refresh() end

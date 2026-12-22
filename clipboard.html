@@ -637,6 +637,7 @@ main.vmode #vids{display:grid}
 .vsteps i{font-style:normal;color:var(--faint)}
 .vempty .hint{margin:14px auto 0;max-width:360px;font-size:var(--fs-ui);color:var(--faint);line-height:1.5}
 .vempty .row2{display:flex;justify-content:center;gap:8px;margin-top:18px}
+.vempty .btn.primary{padding:0 14px 0 12px}
 #vlb{position:absolute;inset:0;z-index:30;display:none;flex-direction:column;background:rgba(6,8,14,.86);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-radius:inherit}
 #vlb.on{display:flex;animation:nb-fade var(--dur-2) ease-out both}
 .lb-top{flex:none;display:flex;align-items:center;gap:8px;height:56px;padding:0 14px 0 20px;color:#fff}
@@ -647,7 +648,7 @@ main.vmode #vids{display:grid}
 .lb-btn svg{width:15px;height:15px}
 .lb-btn.x{width:30px;padding:0;justify-content:center}
 .lb-btn.x:hover{background:var(--danger-fill,#e5484d)}
-.lb-stage{position:relative;flex:1;min-height:0;display:grid;place-items:center;padding:0 28px 28px}
+.lb-stage{position:relative;flex:1;min-height:0;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;padding:0 28px 28px}
 .lb-stage video{max-width:100%;max-height:100%;border-radius:12px;background:#000;box-shadow:0 24px 60px -20px rgba(0,0,0,.8);outline:0}
 .lb-stage video.round{border-radius:50%;aspect-ratio:1;object-fit:cover}
 .lb-stage img{max-width:100%;max-height:100%;border-radius:12px;opacity:.55}
@@ -827,11 +828,12 @@ function syncGroup() {
   groupBtn.innerHTML = grouping === 'kind' ? G_KIND : G_DATE; groupBtn.dataset.tip = tip; groupBtn.setAttribute('aria-label', tip);
 }
 syncGroup();
+const keepSel = () => kind === 'video' ? vview[vsel]?.id : view[sel]?.id;
 groupBtn.addEventListener('click', e => {
   e.preventDefault();
   grouping = grouping === 'kind' ? 'date' : 'kind';
   try { localStorage.setItem('pastia.group', grouping); } catch (err) {}
-  syncGroup(); refresh(view[sel]?.id);
+  syncGroup(); refresh(keepSel());
 });
 themeBtn.addEventListener('click', e => { e.preventDefault(); post({ action: 'toggleTheme' }); });
 $('#closeBtn').addEventListener('click', e => { e.preventDefault(); post({ action: 'close' }); });
@@ -1659,7 +1661,7 @@ function jobLive(j) {
   if (j.speed) bits.push(rate(j.speed));
   return [bits.map(x => `<span${/^%/.test(x) ? ' class="p"' : ''}>${x}</span>`).join(' · '), j.eta != null ? vdur(j.eta) : '', pct == null ? null : pct / 100];
 }
-const jobSig = j => JSON.stringify([j.state, j.title, j.thumb, j.error, j.files, j.name, j.cookies]);
+const jobSig = j => JSON.stringify([j.state, j.title, j.thumb, j.error, j.files, j.name, j.cookies, j.partial]);
 function dockRow(j) {
   const th = j.thumb ? `<img src="${esc(j.thumb)}" alt="" onerror="this.remove()">` : (j.audio ? ICONS.note : ICONS.film);
   const ib = (act, label, inner, extra = '') => `<button type="button" class="ib" data-dk="${act}" title="${label}" aria-label="${label}"${extra}>${inner}</button>`;
@@ -1670,7 +1672,7 @@ function dockRow(j) {
     bar = `<div class="pg${p == null ? ' ind' : ''}"><i style="--p:${p || 0}"></i></div>`;
     acts = ib('dlCancel', 'İptal', ICONS.x);
   } else if (j.state === 'done') {
-    st = `<span class="l"><span>${j.files > 1 ? `${num(j.files)} dosya indirildi` : 'İndirildi'}</span></span>`;
+    st = `<span class="l"><span>${j.files > 1 ? `${num(j.files)} dosya indirildi` : 'İndirildi'}</span>${j.partial ? ' · <span>Bazıları indirilemedi</span>' : ''}</span>`;
     show = ' data-dk="dlShow"';
     acts = ib('dlShow', j.audio || j.files > 1 ? 'Göster' : 'Oynat', j.audio || j.files > 1 ? ICONS.path : VI.play) + ib('dlReveal', 'Finder’da Göster', ICONS.open);
   } else if (j.state === 'failed') {
@@ -1794,7 +1796,9 @@ function dlSubmit() {
   }
   if (/^www\./i.test(v) || (!/^[a-z]+:\/\//i.test(v) && /^[\w-]+(\.[\w-]+)+\//.test(v))) v = 'https://' + v;
   if (!/^https?:\/\/\S+$/i.test(v)) { toast('Bu bir bağlantı değil: https:// ile başlayan bir adres yapıştır'); return; }
-  const have = items.find(it => it.kind === 'text' && it.text.trim() === v);
+  const same = u => items.find(it => it.kind === 'text' && it.text.trim() === u);
+  let have = same(v);
+  if (!have) { try { v = new URL(v).href; } catch (e) { toast('Bu bir video bağlantısı değil'); return; } have = same(v); } // “ş” → %C5%9F
   if (have) return openSheet(have.id);
   openSheet(null); // loading at once; Lua adds the link to the history and answers with dlOpen
   post({ action: 'dlUrl', url: v });
@@ -1849,6 +1853,7 @@ window.Clip = {
   },
   toast,
   downloads(state) { if (state) Object.assign(dl, state); renderDock(); },
+  dlReject(msg) { if (dl.sheet && !dl.sheet.id) { dl.sheet = null; sheetRender(); } toast(msg); },
   dlInfo(o) {
     const S = dl.sheet; if (!S || S.id !== o.id) return;
     if (o.missing) S.state = 'missing';
@@ -1913,7 +1918,7 @@ window.Clip = {
     app.classList.remove('show');
     app.classList.add('intro'); clearTimeout(introTimer); introTimer = setTimeout(() => app.classList.remove('intro'), 700);
     clearInterval(refreshTimer);
-    refreshTimer = setInterval(() => { if (!editing && !vrenaming && !vlbId) refresh(view[sel]?.id); }, 30000);
+    refreshTimer = setInterval(() => { if (!editing && !vrenaming && !vlbId) refresh(keepSel()); }, 30000);
     cancelAnimationFrame(enterFrame);
     enterFrame = requestAnimationFrame(() => app.classList.add('show'));
     input.focus();

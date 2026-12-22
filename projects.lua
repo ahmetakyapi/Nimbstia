@@ -294,7 +294,7 @@ local function gitTask(path, args, timeout, cb)
   end
   local full = { "GIT_TERMINAL_PROMPT=0", GIT, "-C", path }
   for _, a in ipairs(args) do table.insert(full, a) end
-  t = Keep.task("/usr/bin/env", function(code, out, err) finish(code, out, err) end, full)
+  t = Keep.task("/usr/bin/env", function(code, out, err) finish(code, out, err) end, full, true)
   if not t then return false end
   Keep.after(timeout, function()
     if done then return end
@@ -480,14 +480,44 @@ end
 -- commit of its HEAD on a remote branch (checked again here, not trusted from the page). `git worktree
 -- remove` without --force refuses anything else as well. A branch whose upstream is gone (PR merged, branch
 -- deleted on GitHub) is deleted too; any other branch stays. The main checkout is never touched.
+-- Ignored files go with the folder too, and git does not mention them. Build output comes back by itself;
+-- anything else (.env.local, a local database) must be the same as in the main checkout, or the worktree stays.
+local REBUILT = {}
+for name in ([[node_modules dist build out coverage target venv .venv __pycache__ .next .nuxt .turbo .cache .vite
+  .parcel-cache .svelte-kit .expo .gradle .pytest_cache .mypy_cache .ruff_cache .tox .eslintcache .DS_Store Thumbs.db
+  next-env.d.ts Pods DerivedData storybook-static playwright-report test-results]]):gmatch("%S+") do REBUILT[name] = true end
+local function sameFile(a, b)
+  local attr = hs.fs.attributes(a)
+  if not attr or attr.mode ~= "file" or attr.size > 1024 * 1024 then return false end
+  local f, g = io.open(a, "rb"), io.open(b, "rb")
+  local same = f ~= nil and g ~= nil and f:read("a") == g:read("a")
+  if f then f:close() end
+  if g then g:close() end
+  return same
+end
+local function onlyHere(status, path, main)
+  for rel in status:gmatch("!! ([^\n]+)") do
+    rel = rel:gsub('^"(.*)"$', "%1"):gsub("/$", "")
+    local name = rel:match("[^/]+$") or rel
+    if not REBUILT[name] and not name:match("%.log$") and not name:match("%.tsbuildinfo$") and not name:match("%.pyc$")
+        and (main == path or not sameFile(path .. "/" .. rel, main .. "/" .. rel)) then
+      return rel
+    end
+  end
+end
+
 local function removeWorktree(path, cb)
   local p = current[path]
   local dotgit = hs.fs.attributes(path .. "/.git")
   if not p or not validPath(path) or not dotgit or dotgit.mode ~= "file" then return cb(false, "worktree değil") end
   local main = (p.mainPath and validPath(p.mainPath)) and p.mainPath or path
-  gitTask(path, { "status", "--porcelain" }, 30, function(code, out, _, to)
+  gitTask(path, { "-c", "core.quotePath=false", "status", "--porcelain", "--ignored" }, 30, function(code, out, _, to)
     if code ~= 0 or to then return cb(false, "durum okunamadı") end
-    if out:match("%S") then return cb(false, "commit’lenmemiş değişiklik var") end
+    for line in out:gmatch("[^\n]+") do
+      if line:sub(1, 3) ~= "!! " then return cb(false, "commit’lenmemiş değişiklik var") end
+    end
+    local extra = onlyHere(out, path, main)
+    if extra then return cb(false, "yalnız burada olan dosya var: " .. extra) end
     gitTask(path, { "rev-list", "-n1", "HEAD", "--not", "--remotes" }, 30, function(c2, o2, _, t2)
       if c2 ~= 0 or t2 then return cb(false, "GitHub ile karşılaştırılamadı") end
       if o2:match("%S") then return cb(false, "push edilmemiş commit var") end
@@ -631,7 +661,7 @@ local function fetchLog(path, key)
       for _, cm in ipairs(incoming) do cm.full = nil end
       logCache[path] = { sha = key, commits = commits, incoming = incoming }
       if panel then sendLogFull(path, key, commits, incoming) end
-    end, { "-c", LOG_SCRIPT, GIT, path, tostring(LOG_COUNT) })
+    end, { "-c", LOG_SCRIPT, GIT, path, tostring(LOG_COUNT) }, true)
     if not t then logBusy[path] = nil end
   end)
 end
@@ -664,7 +694,7 @@ local function fetchWorktree(path)
     if panel then
       panel:js(string.format("Projects.worktree(%s,%s)", hs.json.encode({ path }):sub(2, -2), hs.json.encode(wt)))
     end
-  end, { "-c", WT_SCRIPT, GIT, path })
+  end, { "-c", WT_SCRIPT, GIT, path }, true)
   if not t then wtBusy[path] = nil end
 end
 

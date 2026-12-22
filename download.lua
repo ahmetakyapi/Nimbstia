@@ -20,7 +20,8 @@
 --
 -- API: M.ytdlp(), M.info(url, cb(info|nil, err)), M.start(opts) -> job, M.cancel(id), M.retry(id, { cookies })
 --      M.jobs (newest first), M.onChange = function(job) end, M.parse(line), M._args(job) (tests)
-local M = { jobs = {}, PARALLEL = 2 }
+local Keep = require("keep")
+local M = { jobs = {}, PARALLEL = 2, INFO_TIMEOUT = 60 }
 
 local HOME = os.getenv("HOME")
 local function cfg()
@@ -122,7 +123,15 @@ function M.info(url, cb)
   if not bin then return cb(nil, "missing") end
   if not M.isUrl(url) then return cb(nil, T("Bağlantı geçersiz", "Invalid link")) end
   local args = { "-J", "--no-warnings", "--flat-playlist", "--no-playlist", "--socket-timeout", "15", "--", url }
+  -- The answer is often larger than a pipe buffer: read it while yt-dlp runs, or it would block for ever.
+  local outs, errs, answered, timer = {}, {}, false, nil
+  local function collect(out, err) outs[#outs + 1] = out or ""; errs[#errs + 1] = err or "" end
   local t = newTask(bin, args, function(code, out, err)
+    if answered then return end
+    answered = true
+    Keep.cancel(timer)
+    collect(out, err)
+    out, err = table.concat(outs), table.concat(errs)
     if code ~= 0 then
       local msg = (err or ""):match("ERROR:%s*([^\n]+)") or (out or ""):match("ERROR:%s*([^\n]+)")
       return cb(nil, msg and M.tidy(msg) or T("Bu sayfada video bulunamadı", "No video found on this page"))
@@ -146,8 +155,16 @@ function M.info(url, cb)
     end
     info.ffmpeg = M.ffmpeg() ~= nil
     cb(info)
-  end)
+  end, function(_, out, err) collect(out, err); return true end)
   if not t or not t:start() then return cb(nil, T("yt-dlp başlatılamadı", "yt-dlp did not start")) end
+  if not answered then
+    timer = Keep.after(M.INFO_TIMEOUT, function()
+      if answered then return end
+      answered = true
+      if t:isRunning() then t:terminate() end
+      cb(nil, T("Site yanıt vermedi, yeniden dene", "The site did not answer, try again"))
+    end)
+  end
   return t
 end
 
@@ -287,6 +304,7 @@ local function upgradeThenRetry(job)
   job.state, job.note = "updating", T("yt-dlp güncelleniyor…", "Updating yt-dlp…")
   changed(job)
   local t = newTask(brew, { "upgrade", "yt-dlp" }, function()
+    if job.state ~= "updating" then return end -- cancelled meanwhile
     job.state, job.note, job.error, job.hint, job.p = "queued", nil, nil, nil, nil
     changed(job)
     pump()
@@ -325,12 +343,16 @@ end
 local function finish(job, code)
   running = math.max(0, running - 1)
   job.task = nil
-  if code == 0 and job.state ~= "canceled" then moveStaged(job) end
+  -- A playlist with one private or removed video ends with an error code although the rest is there.
+  local got = #job.files > 0 and (code == 0 or job.playlist)
+  if got and job.state ~= "canceled" then moveStaged(job) end
   os.execute("/bin/rm -rf " .. sh(job.stage))
   if job.state == "canceled" then
     removePartials(job)
-  elseif code == 0 and #job.files > 0 then
+  elseif got then
     job.state = "done"
+    job.partial = code ~= 0 or nil
+    if job.partial then removePartials(job); job.error = nil end
     job.p = job.p or {}
     job.p.percent = 100
   else
@@ -451,6 +473,7 @@ function M.retry(id, o)
   local job = M.find(id)
   if not job or job.state == "running" or job.state == "queued" or job.state == "updating" then return end
   job.state, job.error, job.hint, job.p, job.part = "queued", nil, nil, nil, nil
+  job.announced, job.partial = nil, nil
   if o and type(o.cookies) == "string" and o.cookies:match("^%a+$") then job.cookies = o.cookies end
   changed(job)
   pump()

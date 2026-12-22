@@ -242,6 +242,7 @@ theme.css           shared colours, fonts, keycaps and motion
 media.lua           media directories and screenshot retention
 motion.js           motion helpers shared by every panel: gliding selection, sliding thumb, count-up, keycap feedback
 ui.lua              shared style for toasts and pickers
+native.lua          English toasts, notifications and pickers (language = "en")
 keep.lua            keeps fire-and-forget timers/tasks alive until they finish
 pb.lua              pasteboard helpers: secret detection, safe save/restore
 status.lua          Nimbstia hub: menu bar icon + status popover (pulstia.html)

@@ -1,6 +1,7 @@
 -- Window layout picker (⌃Space): multi-app layouts with adjustable split, plus quick
 -- placement actions for the window that was focused when the picker opened.
 local Panel = require("panel")
+local Keep = require("keep")
 local M = {}
 
 local RATIO_KEY = "layout.ratios"
@@ -155,9 +156,17 @@ local function mainWindowOf(app)
   return w
 end
 
-local function prepare(win)
-  if win:isFullScreen() then win:setFullScreen(false) end
+-- Runs fn once the window can be placed. Leaving full screen is animated, and a frame set meanwhile is ignored.
+function M.prepare(win, fn)
   if win:isMinimized() then win:unminimize() end
+  if not win:isFullScreen() then return fn() end
+  win:setFullScreen(false)
+  local tries = 0
+  local function wait()
+    tries = tries + 1
+    if win:isFullScreen() and tries < 20 then Keep.after(0.1, wait) else Keep.after(0.35, fn) end
+  end
+  Keep.after(0.4, wait)
 end
 
 -- ---------------------------------------------------------------- applying
@@ -171,13 +180,14 @@ local function applyLayout(L, screen, focused)
     local a, b = recentPair(focused)
     if not (a and b) then hs.alert.show("Yan yana koymak için iki pencere gerekiyor", 1); return end
     M.remember({ a, b })
-    for i, w in ipairs({ a, b }) do prepare(w); w:setFrame(frameIn(f, cells[i][2])) end
+    for i, w in ipairs({ a, b }) do M.prepare(w, function() w:setFrame(frameIn(f, cells[i][2])) end) end
     b:raise(); a:focus()
     return
   end
   for _, c in ipairs(cells) do
     local app = hs.application.get(APPS[c[1]].bid)
-    if app then app:unhide() else hs.application.launchOrFocusByBundleID(APPS[c[1]].bid) end
+    if app then app:unhide() end
+    if not (app and mainWindowOf(app)) then hs.application.launchOrFocusByBundleID(APPS[c[1]].bid) end
   end
   if applyTimer then applyTimer:stop() end
   local tries = 0
@@ -197,8 +207,7 @@ local function applyLayout(L, screen, focused)
     for i = #cells, 1, -1 do
       local win = wins[i]
       if win then
-        prepare(win)
-        win:setFrame(frameIn(f, cells[i][2]))
+        M.prepare(win, function() win:setFrame(frameIn(f, cells[i][2])) end)
         win:raise()
       end
     end
@@ -217,15 +226,16 @@ end
 local function applyAction(A, win)
   if not win then hs.alert.show("Yerleştirilecek pencere yok", 1); return end
   M.remember({ win })
-  prepare(win)
-  if A.nextScreen then
-    local next = win:screen():next()
-    if next == win:screen() then hs.alert.show("Tek ekran var", 0.8); return end
-    win:moveToScreen(next, false, true)
-  else
-    win:setFrame(frameIn(win:screen():frame(), A.rect))
-  end
-  win:focus()
+  M.prepare(win, function()
+    if A.nextScreen then
+      local next = win:screen():next()
+      if next == win:screen() then hs.alert.show("Tek ekran var", 0.8); return end
+      win:moveToScreen(next, false, true)
+    else
+      win:setFrame(frameIn(win:screen():frame(), A.rect))
+    end
+    win:focus()
+  end)
 end
 
 -- ---------------------------------------------------------------- page data

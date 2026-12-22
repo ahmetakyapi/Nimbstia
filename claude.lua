@@ -20,11 +20,12 @@ local function parseTime(iso)
   if type(iso) ~= "string" then return nil end
   local y, mo, d, h, mi, s = iso:match("^(%d+)-(%d+)-(%d+)T(%d+):(%d+):(%d+)")
   if not y then return nil end
-  -- The timestamps are UTC; os.time() reads a table as local time, so correct by the UTC offset.
-  local t = os.time({ year = tonumber(y), month = tonumber(mo), day = tonumber(d), hour = tonumber(h), min = tonumber(mi), sec = tonumber(s) })
-  local now = os.time()
-  local offset = os.time(os.date("*t", now)) - os.time(os.date("!*t", now))
-  return t + offset
+  -- The timestamps are UTC. Counted by hand: os.time() reads local time, and correcting it by an offset
+  -- is an hour off wherever summer time is in force.
+  y, mo, d = tonumber(y), tonumber(mo), tonumber(d)
+  if mo <= 2 then y, mo = y - 1, mo + 12 end
+  local days = 365 * y + y // 4 - y // 100 + y // 400 + (153 * (mo - 3) + 2) // 5 + d - 719469
+  return days * 86400 + tonumber(h) * 3600 + tonumber(mi) * 60 + tonumber(s)
 end
 
 local DAYS = { "Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi" }
@@ -241,7 +242,7 @@ function M.today(current)
   -- (using today's first reading would undercount), so the badge stays hidden until then.
   local m0, base = midnight(), nil
   for _, e in ipairs(log) do
-    if e.t < m0 then base = e.p end
+    if e.t < m0 and e.t >= m0 - 86400 then base = e.p end -- older than a day: that use was not today's
   end
   if not base then return nil end
   local d = current - base

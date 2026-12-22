@@ -520,7 +520,7 @@ remindAwake = function()
   remindNote = hs.notify.new(function(n)
     if n:activationType() == hs.notify.activationTypes.actionButtonClicked and awakeOn() then M.toggleAwake() end
   end, {
-    title = "Uyanık Tut " .. dur .. "dir açık", informativeText = detail,
+    title = "Uyanık Tut " .. dur .. "'dır açık", informativeText = detail,
     hasActionButton = true, actionButtonTitle = "Kapat", otherButtonTitle = "Açık Kalsın",
     withdrawAfter = 0, soundName = "Glass",
   })
@@ -560,8 +560,10 @@ function M.toggleMic()
   local mute = not current
   if not d:setInputMuted(mute) then
     -- Some devices have no mute switch: fall back to input volume.
-    if mute then savedVolume = d:inputVolume(); d:setInputVolume(0) else d:setInputVolume(savedVolume or 75) end
+    if mute then local v = d:inputVolume(); savedVolume = v and v > 0 and v or nil; d:setInputVolume(0) else d:setInputVolume(savedVolume or 75) end
   end
+  -- a device with a mute switch can also sit at volume 0
+  if not mute and d:inputVolume() == 0 then d:setInputVolume(savedVolume or 75) end
   if micMuted(d) ~= mute then
     hs.alert.show("Mikrofon durumu değiştirilemedi", 2)
     return
@@ -733,6 +735,18 @@ local function systemData()
 end
 
 local githubData -- defined with the GitHub numbers below; popoverData only runs after start-up
+-- Every reading is logged, whether the hub is open or not: "Bugün +%7" and the forecast compare with the last ones.
+local function noteClaude()
+  local u = Claude.usage()
+  for _, l in ipairs(u and u.limits or {}) do
+    if (l.weekly or l.session) and not l.reset then
+      Claude.track(l.weekly and "weekly" or "session", l.percent, l.resetsAt, u.fetchedAt)
+      if l.weekly then Claude.record(l.percent, u.fetchedAt) end
+    end
+  end
+  return u
+end
+
 local function popoverData()
   local muted = micMuted()
   local d = { errors = LOAD_ERRORS or {}, theme = Panel.theme(),
@@ -767,7 +781,7 @@ local function popoverData()
         uncertain = state.unverified, busy = state.vpnBusy, since = state.vpn and state.vpnSince or nil }
     end
   end
-  local u = Claude.usage()
+  local u = noteClaude()
   local peak
   if u then
     local limits = {}
@@ -777,7 +791,6 @@ local function popoverData()
       local item = { label = l.label, percent = pct, resets = l.resetsAt and Claude.when(l.resetsAt) or "", reset = l.reset or nil }
       if (l.weekly or l.session) and not l.reset then
         local key = l.weekly and "weekly" or "session"
-        Claude.track(key, l.percent, l.resetsAt, u.fetchedAt)
         local pace = Claude.pace(key, l.percent, l.resetsAt)
         -- a 45-minute slope says nothing about a week: only the session window gets a forecast
         if pace and l.session then
@@ -786,7 +799,6 @@ local function popoverData()
         end
       end
       if l.weekly and not l.reset then
-        Claude.record(l.percent, u.fetchedAt)
         local t = Claude.today(l.percent)
         if t then item.today = math.floor(t + 0.5) end
       end
@@ -1349,7 +1361,7 @@ local function onPopMessage(p, msg)
     Update.apply() -- the hub stays open: it shows the progress, then the reload closes it
   elseif a == "reload" then
     if Update.updating() then hs.alert.show("Güncelleme sürüyor", 1.5); return end
-    if not Update.canReload() then hs.alert.show("Önce Clipstia işlemini tamamla", 2); return end
+    if not Update.canReload() then hs.alert.show(Update.blockedBy(), 2); return end
     after(function() if Update.canReload() then hs.reload() end end, 0.14)
   end
 end
@@ -1421,7 +1433,7 @@ function M.start(help)
   -- Live Claude limits: every few minutes, and at once when the hub opens on a reading older than a minute.
   local pollMin = tonumber(Config.claudeUsageMinutes) or 5
   if pollMin > 0 then
-    local function claudePolled() if pop.visible then pushPopover() else render() end end
+    local function claudePolled() if pop.visible then pushPopover() else noteClaude(); render() end end
     M.claudePoll = hs.timer.doEvery(pollMin * 60, function() Claude.poll(claudePolled) end)
     Keep.after(3, function() Claude.poll(claudePolled) end)
     M.pollClaudeSoon = function()

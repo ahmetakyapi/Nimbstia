@@ -304,6 +304,12 @@ local function trackDownload(path, old)
   hs.settings.set(K_DOWNLOADS, downloaded)
 end
 
+-- By name in the recordings folder, by whole path elsewhere: a download may share a recording's name.
+local function videoId(path)
+  local dir, name = path:match("^(.*)/([^/]+)$")
+  return "vid:" .. (dir == M.recDir and name or path)
+end
+
 local function scanVideos()
   local list = {}
   local ok, iter, dirObj = pcall(hs.fs.dir, M.recDir)
@@ -314,7 +320,7 @@ local function scanVideos()
         local p = M.recDir .. "/" .. f
         local a = hs.fs.attributes(p)
         if a and a.mode == "file" and a.size > 0 then
-          table.insert(list, { id = "vid:" .. f, path = p, name = f, ext = ext:lower(), t = a.modification, size = a.size, key = videoKey(p) })
+          table.insert(list, { id = videoId(p), path = p, name = f, ext = ext:lower(), t = a.modification, size = a.size, key = videoKey(p) })
         end
       end
     end
@@ -327,7 +333,7 @@ local function scanVideos()
     local a = not seen[p] and ext and VIDEO_EXT[ext:lower()] and hs.fs.attributes(p)
     if a and a.mode == "file" and a.size > 0 then
       seen[p] = true
-      table.insert(list, { id = "vid:" .. name, path = p, name = name, ext = ext:lower(), t = a.modification, size = a.size, key = videoKey(p), dl = true })
+      table.insert(list, { id = videoId(p), path = p, name = name, ext = ext:lower(), t = a.modification, size = a.size, key = videoKey(p), dl = true })
     end
   end
   table.sort(list, function(a, b) if a.t ~= b.t then return a.t > b.t end return a.name < b.name end)
@@ -656,7 +662,7 @@ local function bump(e, i)
   save()
 end
 
--- Videolar actions (ids "vid:<file name>")
+-- Videolar actions (ids from videoId)
 local lastTrash = nil -- { from = original path, to = path in the Trash, side = sidecar pair } for Geri Al
 local function videoAction(p, msg)
   local a = msg.action
@@ -670,7 +676,7 @@ local function videoAction(p, msg)
     lastTrash = nil
     if t and not hs.fs.attributes(t.from) and os.rename(t.to, t.from) then
       if t.sideTo then os.rename(t.sideTo, t.sideFrom) end
-      scanVideos(); pushItems(false, "vid:" .. t.from:match("[^/]+$"))
+      scanVideos(); pushItems(false, videoId(t.from))
       p:js("Clip.toast('Geri alındı')")
     else
       p:js("Clip.toast('Geri alınamadı')")
@@ -726,7 +732,7 @@ local function videoAction(p, msg)
     if not os.rename(v.path, dest) then p:js("Clip.toast('Yeniden adlandırılamadı')"); return end
     if v.dl then trackDownload(dest, v.path) end
     if oldSide and hs.fs.attributes(oldSide) then os.rename(oldSide, sidecarOf(dest)) end
-    scanVideos(); pushItems(false, "vid:" .. name .. "." .. v.ext)
+    scanVideos(); pushItems(false, videoId(dest))
     p:js("Clip.toast('Yeniden adlandırıldı')")
   elseif a == "vdelete" then
     local side = sidecarOf(v.path)
@@ -834,7 +840,7 @@ panel = Panel.new({
     if pendingVideo then
       local pv = pendingVideo
       pendingVideo = nil
-      panel:js("Clip.openVideos(" .. hs.json.encode({ id = type(pv) == "string" and ("vid:" .. pv:match("[^/]+$")) or nil }) .. ")")
+      panel:js("Clip.openVideos(" .. hs.json.encode({ id = type(pv) == "string" and videoId(pv) or nil }) .. ")")
     end
   end,
 })
@@ -913,7 +919,7 @@ local function jobView(j)
   local p = j.p or {}
   return { id = j.id, title = j.current or j.title, thumb = j.thumb, state = j.state, url = j.url,
     percent = p.percent, speed = p.speed, eta = p.eta, total = p.total, index = p.index, count = p.count,
-    part = j.part, post = j.post or nil, note = j.note, error = j.error, hint = j.hint, audio = j.audio or nil,
+    part = j.part, post = j.post or nil, note = j.note, partial = j.partial, error = j.error, hint = j.hint, audio = j.audio or nil,
     height = j.height, files = #j.files, browser = j.browser, cookies = j.cookies,
     name = j.files[1] and j.files[1]:match("[^/]+$") or nil }
 end
@@ -997,7 +1003,7 @@ downloadAction = function(p, msg)
   -- a link typed or pasted on the İndir tab: it joins the history like a copy, then the sheet opens on it
   if a == "dlUrl" then
     local url = type(msg.url) == "string" and msg.url:match("^%s*(https?://%S+)%s*$")
-    if not url or not DL.isUrl(url) then p:js("Clip.toast('Bu bir video bağlantısı değil')"); return end
+    if not url or not DL.isUrl(url) then p:js("Clip.dlReject('Bu bir video bağlantısı değil')"); return end
     local e
     for _, x in ipairs(history) do if x.kind == "text" and x.text == url then e = x; break end end
     if not e then addEntry({ kind = "text", text = url }); e = history[1] end

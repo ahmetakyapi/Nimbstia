@@ -194,6 +194,15 @@ local function deliver(path, png, copy)
   end
 end
 
+-- The folder is gone or full, but the picture is there: ⌘C still delivers it.
+local function copyOnly(png, copy)
+  if not copy or not png or #png == 0 then return false end
+  if Clip and Clip.quietImages then Clip.quietImages(3) end
+  if not hs.pasteboard.writeAllData({ ["public.png"] = png }) then return false end
+  hs.alert.show("Panoda · dosya kaydedilemedi, klasörü ve boş alanı kontrol et", 2.5)
+  return true
+end
+
 local function finishExport(body)
   local png = hs.base64.decode(body.data or "")
   if M.debugLog then local f = io.open(M.debugLog, "a"); if f then f:write("export data=" .. tostring(body.data and #body.data) .. " png=" .. tostring(png and #png) .. "\n"); f:close() end end
@@ -204,14 +213,14 @@ local function finishExport(body)
   local path = uniquePath()
   local f = io.open(path, "wb")
   if not f then
-    hs.alert.show("Kaydedilemedi: " .. path, 2)
+    if not copyOnly(png, body.copy) then hs.alert.show("Kaydedilemedi: " .. path, 2) end
     return
   end
   local wrote = f:write(png)
   local closed = f:close()
   if not wrote or not closed or hs.fs.attributes(path, "size") ~= #png then
     os.remove(path)
-    hs.alert.show("Kaydedilemedi · boş disk alanını kontrol et", 2)
+    if not copyOnly(png, body.copy) then hs.alert.show("Kaydedilemedi · boş disk alanını kontrol et", 2) end
     return
   end
   deliver(path, png, body.copy)
@@ -288,12 +297,21 @@ local function onMessage(msg)
       Keep.timedTask(9, "/usr/bin/sips", function(code)
         if session ~= s or not exporting then os.remove(path); return end
         hideNow(true)
-        if code == 0 and (hs.fs.attributes(path, "size") or 0) > 0 then deliver(path, nil, body.copy)
-        else
-          os.remove(path)
+        if code == 0 and (hs.fs.attributes(path, "size") or 0) > 0 then deliver(path, nil, body.copy); return endExport() end
+        os.remove(path)
+        if not body.copy then
           hs.alert.show("Ekran görüntüsü kaydedilemedi", 1.5)
+          return endExport()
         end
-        endExport()
+        -- once more next to the app itself, for the clipboard alone
+        cropArgs[#cropArgs] = TMP_CROP
+        Keep.timedTask(9, "/usr/bin/sips", function(again)
+          if session ~= s or not exporting then os.remove(TMP_CROP); return end
+          local png = again == 0 and readFile(TMP_CROP) or nil
+          os.remove(TMP_CROP)
+          if not copyOnly(png, true) then hs.alert.show("Ekran görüntüsü kaydedilemedi", 1.5) end
+          endExport()
+        end, cropArgs)
       end, cropArgs)
       return
     end
@@ -527,6 +545,7 @@ end
 -- a new file; the original stays untouched.
 function M.editFile(path)
   if M.visible or M.isCapturing() or exporting or type(path) ~= "string" or not hs.fs.attributes(path) then return end
+  if Rec and Rec.active then hs.alert.show("Önce ekran kaydını bitir", 1.5); return end -- M.start would stop it
   local screen = hs.mouse.getCurrentScreen() or hs.screen.mainScreen()
   local f = screen:fullFrame()
   local mode = screen:currentMode()

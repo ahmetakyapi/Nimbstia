@@ -948,7 +948,7 @@ button.ss:hover .go{color:var(--text);transform:translate(2px,-2px)}
 .fbar{display:flex;align-items:center;gap:10px;height:62px;padding:0 8px;flex:none}
 .fbar .ksearch{flex:1;height:44px;border-radius:14px}
 .fbar .ksearch input{font-size:15px}
-.flist{position:relative;flex:1;min-height:0;overflow-y:auto;padding:0 8px 6px;scroll-padding:34px 0 10px}
+.flist{position:relative;flex:1;min-height:0;overflow-y:auto;padding:0 8px 18px;scroll-padding:34px 0 22px;-webkit-mask-image:linear-gradient(#000 calc(100% - 22px),transparent);mask-image:linear-gradient(#000 calc(100% - 22px),transparent)}
 .flist .dgh{padding:10px 10px 6px}
 .fr{position:relative;display:flex;align-items:center;gap:12px;width:100%;height:46px;padding:0 10px;border-radius:12px;cursor:pointer}
 .fr.sel{background:color-mix(in srgb,var(--accent) 13%,var(--card));box-shadow:inset 0 0 0 1px var(--accent-line)}
@@ -1348,14 +1348,15 @@ function renderUsage(cpu) {
 
 // ---- Disk Temizliği: suggestions from the weekly scan (diskcare.lua + bin/disk-scan.py). The page picks
 // ids; the helper re-checks every path itself. Emptying the Trash is permanent, so it asks a second time.
-let diskSel = null, diskConfirm = false;
+let diskSel = null, diskSelAt = 0, diskConfirm = false;
 const diskItems = () => Array.isArray(data.diskCare?.items) ? data.diskCare.items : [];
 const gbTxt = b => { if (!b) return '0 GB'; const g = b / 1e9; return (g >= 10 ? Math.round(g) : g >= 0.1 ? g.toFixed(1) : '<0,1').toString().replace('.', ',') + ' GB'; };
 // The gauge's caption: how much can go, when a scan found at least 1 GB.
 function diskCan() { const c = data.diskCare; return c && c.reclaim >= 1e9 ? `<span>${gbTxt(c.reclaim)}</span> <span>Yer Açılabilir</span>` : ''; }
 function diskSyncSel() {
   const items = diskItems();
-  if (!diskSel) diskSel = new Set(items.filter(i => i.on).map(i => i.id));
+  // a new scan brings its own suggestions
+  if (!diskSel || diskSelAt !== data.diskCare?.at) { diskSelAt = data.diskCare?.at; diskSel = new Set(items.filter(i => i.on).map(i => i.id)); }
   for (const id of [...diskSel]) if (!items.some(i => i.id === id)) diskSel.delete(id);
 }
 function renderDisk() {
@@ -1374,7 +1375,7 @@ function renderDisk() {
   const used = c.total ? (c.total - c.free) / c.total * 100 : 0, can = c.total ? Math.min(used, (c.possible || 0) / c.total * 100) : 0;
   const top = c.total ? `<section class="card storage"><div class="dsum">${ICONS.disk}<b>${gbTxt(c.free)}</b><span>boş · ${gbTxt(c.total)} disk</span></div>
     <div class="dbar"><i style="width:${Math.max(0, used - can)}%"></i><i class="can" style="width:${can}%"></i></div>
-    ${c.result ? `<div class="dok">${c.result.freed > 0 ? gbTxt(c.result.freed) + ' açıldı.' : 'Temizlendi.'}${c.result.failed ? ` ${c.result.failed} öğe temizlenemedi.` : ''}</div>` : ''}</section>` : '';
+    ${c.result ? `<div class="dok"><span>${c.result.freed > 0 ? gbTxt(c.result.freed) + ' açıldı.' : c.result.error ? esc(c.result.error) : c.result.failed ? '' : 'Temizlendi.'}</span>${c.result.failed ? ` <span>${c.result.failed} öğe temizlenemedi.</span>` : ''}</div>` : ''}</section>` : '';
   let body;
   if (c.busy === 'scan' && !items.length) body = '<div class="empty">Disk taranıyor…</div>';
   else if (!c.at) body = '<div class="empty">Henüz tarama yapılmadı.</div>';
@@ -1811,7 +1812,7 @@ document.addEventListener('click', e => {
     case 'kforce': if (keyState && keyState.mode === 'conflict') { post({ action: 'keySet', id: keyState.id, spec: keyState.spec, force: true }); flashKey(keyState.id); keyState = null; render(); } break;
     case 'kcancel': keyState = null; render(); break;
     case 'kreset': post({ action: 'keyReset', id: el.dataset.id }); flashKey(el.dataset.id); break;
-    case 'kresetall': if (!keyResetAsk) { keyResetAsk = true; render(); } else { keyResetAsk = false; post({ action: 'keyResetAll' }); render(); } break;
+    case 'kresetall': if (!keyResetAsk) { keyResetAsk = true; render(); } else if (e.detail < 2) { keyResetAsk = false; post({ action: 'keyResetAll' }); render(); } break;
     case 'kclear': keyQuery = ''; render(); { const q = document.getElementById('kq'); if (q) q.focus(); } break;
     case 'battery': if (view === 'battery') post({ action: 'battery' }); else openBattery(); break;
     case 'url': if (el.dataset.url) post({ action: 'url', url: el.dataset.url }); break;
@@ -1862,6 +1863,7 @@ document.addEventListener('click', e => {
       const items = diskItems(), ids = items.filter(i => diskSel.has(i.id)).map(i => i.id);
       if (!ids.length) break;
       if (items.some(i => i.kind === 'bin' && diskSel.has(i.id)) && !diskConfirm) { diskConfirm = true; render(); break; }
+      if (diskConfirm && e.detail > 1) break; // the second half of a double click is not an answer
       diskConfirm = false; post({ action: 'diskClean', ids }); break;
     }
     case 'back': keyCancelLocal(); view = 'main'; diskConfirm = false; render(); break;

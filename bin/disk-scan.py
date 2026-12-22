@@ -127,7 +127,7 @@ def old_downloads():
     except OSError:
         return out
     for e in entries:
-        if e.name.startswith("."):
+        if e.name.startswith(".") or e.is_symlink():
             continue
         try:
             st = e.stat(follow_symlinks=False)
@@ -160,7 +160,10 @@ def scan():
                           "note": f"{STALE_DAYS}+ gündür dokunulmamış proje; npm install ile geri gelir",
                           "paths": [p], "bytes": size, "on": False})
     for p in old_downloads():
-        size = du(p) if os.path.isdir(p) else os.path.getsize(p)
+        try:
+            size = du(p) if os.path.isdir(p) else os.path.getsize(p)
+        except OSError:
+            continue
         if size >= DOWNLOAD_MIN:
             items.append({"id": "dl:" + p, "group": "review", "kind": "trash", "title": os.path.basename(p),
                           "note": f"İndirilenler · {DOWNLOAD_DAYS}+ gündür açılmadı; Çöp Kutusu'na taşınır",
@@ -209,6 +212,18 @@ def clear_contents(path):
                 pass
 
 
+def to_trash(path):
+    """Move to the Trash; older macOS has no /usr/bin/trash, so there the item is renamed into ~/.Trash."""
+    if os.path.exists("/usr/bin/trash"):
+        subprocess.run(["/usr/bin/trash", path], check=True, timeout=120, capture_output=True)
+        return
+    base, ext = os.path.splitext(os.path.basename(path))
+    dest, n = H(".Trash/" + base + ext), 2
+    while os.path.lexists(dest):
+        dest, n = H(f".Trash/{base} {n}{ext}"), n + 1
+    os.rename(path, dest)
+
+
 def clean(ids):
     try:
         with open(CACHE_FILE) as f:
@@ -236,7 +251,7 @@ def clean(ids):
                     elif item["kind"] == "deps":
                         shutil.rmtree(p, ignore_errors=True)
                     elif item["kind"] == "trash":
-                        subprocess.run(["/usr/bin/trash", p], check=True, timeout=120, capture_output=True)
+                        to_trash(p)
             done.append(cid)
         except (subprocess.SubprocessError, OSError):
             failed.append(cid)

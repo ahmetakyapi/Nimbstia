@@ -4,6 +4,7 @@
 local Keep = require("keep")
 local PB = require("pb")
 local UI = require("ui")
+local T = require("native").t
 local Config = require("config")
 local M = {}
 
@@ -180,15 +181,15 @@ local function transform()
       if not ok or type(list) ~= "table" then return end
       local choices = {}
       for _, x in ipairs(list) do
-        table.insert(choices, { text = x.label, subText = oneLine(x.result), result = x.result, id = x.id })
+        table.insert(choices, { text = T(x.label), subText = x.id == "count" and T(x.result) or oneLine(x.result), result = x.result, id = x.id })
       end
       chooser:choices(choices)
       -- Only the size of the input is shown, never its content.
       local size = (utf8.len(input) or #input) .. " karakter"
-      chooser:placeholderText(sel and ("Seçili metin · " .. size) or
-        (input ~= "" and ("Panodaki metin · " .. size) or "Üretici seç…"))
+      chooser:placeholderText(T(sel and ("Seçili metin · " .. size) or
+        (input ~= "" and ("Panodaki metin · " .. size) or "Üretici seç…")))
       UI.styleChooser(chooser):show()
-    end, { BIN .. "/transform.py", TMP .. "/transform-in.txt" })
+    end, { BIN .. "/transform.py", TMP .. "/transform-in.txt" }, true)
   end)
 end
 
@@ -318,7 +319,7 @@ function M.start()
         break
       end
     end
-  end):searchSubText(true):rows(10):width(36):placeholderText("Şablon seç…")
+  end):searchSubText(true):rows(10):width(36):placeholderText(T("Şablon seç…"))
 
   for _, a in ipairs(M.APPS) do bind(a.id, "Uygulamalar", "ctrl+alt+cmd+" .. a.key, "Hopstia · " .. a.name, focusApp(a)) end
   bind("lexstia", "Araçlar", "ctrl+shift+o", "Lexstia · Ekrandan Metin Oku", ocr)

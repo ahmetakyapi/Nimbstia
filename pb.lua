@@ -45,10 +45,18 @@ local MAIN = { "public.utf8-plain-text", "public.rtf", "public.html", "public.pn
 
 function P.save()
   if P.currentIsSecret() then return { secret = true } end
+  -- Several files are several pasteboard items; the types below would only keep the first.
+  local ok, urls = pcall(hs.pasteboard.readURL, nil, true)
+  if ok and type(urls) == "table" and #urls > 1 then return { urls = urls } end
   local data = {}
   for _, t in ipairs(MAIN) do
     local v = hs.pasteboard.readDataForUTI(t)
     if v and #v > 0 then data[t] = v end
+  end
+  -- Nothing common on it (objects of a design tool): keep whatever is there rather than lose it.
+  if not next(data) then
+    local fine, all = pcall(hs.pasteboard.readAllData)
+    if fine and type(all) == "table" then data = all end
   end
   return { data = data }
 end
@@ -56,7 +64,9 @@ end
 -- A secret is not written back: re-writing it would give it a fresh changeCount and defeat the
 -- password manager's auto-clear. The pasteboard is cleared instead.
 function P.restore(saved)
-  if not saved or saved.secret or not next(saved.data or {}) then
+  if saved and saved.urls then
+    hs.pasteboard.writeObjects(saved.urls)
+  elseif not saved or saved.secret or not next(saved.data or {}) then
     hs.pasteboard.clearContents()
   else
     hs.pasteboard.writeAllData(saved.data)

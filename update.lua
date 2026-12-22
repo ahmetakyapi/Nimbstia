@@ -108,15 +108,27 @@ local function fail(msg)
 end
 
 -- Never reload away a capture, an export or an editor with unsaved work.
-function M.canReload()
-  return not ((Rec and (Rec.active or (Rec.isEditorOpen and Rec.isEditorOpen())))
+local function capturing()
+  return ((Rec and (Rec.active or (Rec.isEditorOpen and Rec.isEditorOpen())))
     or (Shot and (Shot.visible or (Shot.isCapturing and Shot.isCapturing()) or (Shot.isExporting and Shot.isExporting()))))
 end
+-- Download jobs live in memory only: a reload would lose the queue and the last file move.
+local function downloading()
+  local DL = package.loaded.download
+  for _, j in ipairs(type(DL) == "table" and DL.jobs or {}) do
+    if j.state == "queued" or j.state == "running" or j.state == "updating" then return true end
+  end
+  return false
+end
+function M.blockedBy()
+  return capturing() and "Önce Clipstia işlemini tamamla" or downloading() and "Önce video indirmesi bitsin" or nil
+end
+function M.canReload() return M.blockedBy() == nil end
 
 function M.apply()
   if not M.enabled() or state.updating then return end
   if state.checking then return hs.alert.show("Güncelleme kontrolü sürüyor", 1.5) end
-  if not M.canReload() then return hs.alert.show("Önce Clipstia işlemini tamamla", 2) end
+  if not M.canReload() then return hs.alert.show(M.blockedBy(), 2) end
   state.updating, state.error = true, nil
   changed()
   git({ "rev-parse", "--abbrev-ref", "HEAD" }, function(ok, branch)
@@ -139,7 +151,7 @@ function M.apply()
               if M.canReload() then return hs.reload() end
               state.updating, state.behind, state.subjects = false, 0, {}
               changed()
-              hs.alert.show("Güncelleme hazır · Clipstia kapanınca Yeniden Yükle’ye bas", 3)
+              hs.alert.show("Güncelleme hazır · işin bitince Yeniden Yükle’ye bas", 3)
             end
             -- the app icon is built from the logo: rebuild it only when its sources changed
             if files:find("assets/logo.png", 1, true) or files:find("scripts/build%-app%.sh") or files:find("scripts/svg2png%.js") then

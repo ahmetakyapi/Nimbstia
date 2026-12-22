@@ -8,7 +8,7 @@ os.getenv = function(k) if k == "HOME" then return HOME end return realGetenv(k)
 package.loaded.config = { language = "tr", downloadDir = HOME .. "/Downloads" }
 
 local files = { ["/opt/homebrew/bin/yt-dlp"] = true, ["/opt/homebrew/bin/ffmpeg"] = true, ["/opt/homebrew/bin/brew"] = true }
-local tasks = {}
+local tasks, timers = {}, {}
 local function decode(s) return assert(load("return " .. s))() end -- fixtures below are Lua tables
 hs = {
   fs = {
@@ -28,7 +28,8 @@ hs = {
     return t
   end },
   json = { decode = decode },
-  timer = { secondsSinceEpoch = function() return os.clock() * 1000 end },
+  timer = { secondsSinceEpoch = function() return os.clock() * 1000 end,
+    doAfter = function(_, fn) local t = { fn = fn }; function t:stop() self.fn = nil end; timers[#timers + 1] = t; return t end },
   osascript = { applescript = function() return true end },
 }
 local D = require("download")
@@ -53,6 +54,7 @@ assert(got.subs[1] == "tr" and got.subs[2] == "en" and #got.subs == 2)
 D.info("https://example.com/nothing", function(i, e) got = i or e end)
 tasks[2]:finish(1, "", "ERROR: Unsupported URL: https://example.com/nothing\n")
 assert(got == "Bu sayfada indirilebilir video yok")
+assert(not timers[1].fn and not timers[2].fn) -- answered: the time limit is off
 
 -- lines
 local p = D.parse("NIMBP|524288|1048576|NA|2097152|3|2|12")
@@ -128,6 +130,36 @@ for _, j in ipairs(D.jobs) do assert(j.state == "running" or j.state == "queued"
 files["/opt/homebrew/bin/yt-dlp"] = nil
 local none, why = D.start({ url = "https://example.com/e" })
 assert(none == nil and why == "missing")
+
+-- details that arrive in pieces, and a site that never answers
+files["/opt/homebrew/bin/yt-dlp"], files["/opt/homebrew/bin/ffmpeg"] = true, true
+D.info("https://example.com/long", function(i, e) got = i or e end)
+local long = tasks[#tasks]
+long.stream(long, '{ title = "Lo', "")
+long.stream(long, 'ng" }', "")
+long:finish(0)
+assert(got.title == "Long")
+local answers = 0
+D.info("https://example.com/slow", function(i, e) answers = answers + 1; got = i or e end)
+timers[#timers].fn()
+assert(got == "Site yanıt vermedi, yeniden dene" and answers == 1)
+
+-- a playlist with one private video: what arrived is kept and announced
+for _, j in ipairs(D.jobs) do D.cancel(j.id) end
+local j5 = D.start({ url = "https://www.youtube.com/playlist?list=PL2", playlist = true, audio = true })
+local one = HOME .. "/Downloads/One [1].m4a"
+io.open(one, "w"):close()
+tasks[#tasks]:finish(1, "NIMBF|" .. one .. "\n", "ERROR: [youtube] 2: Private video\n")
+assert(j5.state == "done" and j5.partial and not j5.error and #j5.files == 1)
+-- a cancel during the yt-dlp upgrade stays a cancel
+local j6 = D.start({ url = "https://www.youtube.com/watch?v=u" })
+tasks[#tasks]:finish(1, "", "ERROR: Unable to extract uploader id\n")
+if j6.state == "updating" then
+  local up = tasks[#tasks]
+  D.cancel(j6.id)
+  if up.running then up:finish(0) end
+  assert(j6.state == "canceled")
+end
 
 os.execute("rm -rf '" .. HOME .. "'")
 print("Downloads: details, arguments, progress, two at a time, cancel cleanup, auto update, cookie retry and no ffmpeg OK")

@@ -72,6 +72,7 @@
 --   meter, so the pill shows a mic icon. GIF export needs ffmpeg (/opt/homebrew/bin or /usr/local/bin).
 local Keep = require("keep")
 local Media = require("media")
+local T = require("native").t
 local M = {}
 
 local _preload = { hs.canvas, hs.menubar, hs.eventtap, hs.task, hs.json, hs.base64, hs.settings, hs.styledtext, hs.notify, hs.sharing, hs.pasteboard, hs.sound, hs.host }
@@ -164,7 +165,8 @@ end
 -- Hidden events file next to a saved movie, renamed and trashed together with it (clipboard.lua).
 function M.sidecar(path)
   local dir, name = path:match("^(.*)/([^/]+)$")
-  if not dir then return nil end
+  -- Raw movies only: an exported "X.mp4" beside "X.mov" must not use, move or trash the raw movie's events.
+  if not dir or not name:lower():match("%.mov$") then return nil end
   return dir .. "/." .. (name:gsub("%.[^.]+$", "")) .. ".nimbstia.json"
 end
 
@@ -450,12 +452,12 @@ local function buildMenu()
   local paused = isPaused(rec)
   local head = saving and "Kaydediliyor…" or ((paused and "Duraklatıldı · " or "Kayıt Sürüyor · ") .. fmtTime(elapsed(rec)))
   return {
-    { title = head, disabled = true },
+    { title = T(head), disabled = true },
     { title = "-" },
-    paused and { title = "Devam Et", disabled = saving, fn = function() M.resume() end }
-      or { title = "Duraklat", disabled = saving, fn = function() M.pause() end },
-    { title = "Bitir ve Kaydet", disabled = saving, fn = function() M.stop() end },
-    { title = "Vazgeç", disabled = saving, fn = function() M.discard() end },
+    paused and { title = T("Devam Et"), disabled = saving, fn = function() M.resume() end }
+      or { title = T("Duraklat"), disabled = saving, fn = function() M.pause() end },
+    { title = T("Bitir ve Kaydet"), disabled = saving, fn = function() M.stop() end },
+    { title = T("Vazgeç"), disabled = saving, fn = function() M.discard() end },
   }
 end
 
@@ -935,11 +937,11 @@ local function runCountdown(done)
     startAngle = 0, endAngle = 0.1, strokeWidth = 3, strokeColor = { red = 0.22, green = 0.74, blue = 0.97, alpha = 1 },
     arcRadii = false } -- no lines to the centre: a plain ring
   c[4] = { type = "text", text = txt("3", 58, 1), frame = { x = 0, y = S / 2 - 38, w = W, h = 76 } }
-  c[5] = { type = "text", text = txt("Esc vazgeç · ↩ hemen başla", 12, 0.8), frame = { x = 0, y = S + 12, w = W, h = 20 } }
+  c[5] = { type = "text", text = txt(T("Esc vazgeç · ↩ hemen başla"), 12, 0.8), frame = { x = 0, y = S + 12, w = W, h = 20 } }
   -- the pill sits inside the recorded area (full screen on one display): say here how the recording stops
   if within then
     local k = stopKeys()
-    c[6] = { type = "text", text = txt((k ~= "" and (k .. " ya da ") or "") .. "alttaki Bitir düğmesiyle durdur", 12, 0.8),
+    c[6] = { type = "text", text = txt(T((k ~= "" and (k .. " ya da ") or "") .. "alttaki Bitir düğmesiyle durdur"), 12, 0.8),
       frame = { x = 0, y = S + 32, w = W, h = 20 } }
   end
   c:show()
@@ -1259,6 +1261,7 @@ end
 
 local function closeOut(remove)
   if E and E.out then
+    if E.out.task then local t = E.out.task; E.out.task = nil; pcall(function() t:terminate() end) end
     if E.out.fh then pcall(function() E.out.fh:close() end) end
     if remove and E.out.tmp then os.remove(E.out.tmp) end
     E.out = nil
@@ -1277,8 +1280,11 @@ local function destroyEditor(keepRaw)
   if keepRaw and not ed.rawSaved and ed.ownsMov then
     local dst = uniqueOut(ed.stamp, "mov")
     copyAsync(ed.mov, dst, function(ok)
-      if ok then announce(dst) else toast("Ham kayıt saklanamadı", 1.6) end
-      cleanup()
+      if ok then announce(dst); return cleanup() end
+      -- this is the only copy: keep it where it is and show it
+      os.remove(dst)
+      toast("Ham kayıt klasöre yazılamadı · dosya Finder'da gösteriliyor", 3)
+      reveal(ed.mov)
     end)
   elseif ed.ownsMov then
     cleanup()
@@ -1332,6 +1338,7 @@ local function finishExport(body)
   end
   local function deliver(path)
     if E ~= ed then announce(path); return end
+    if E.out ~= o then return end -- cancelled at the last moment
     ed.saved = path
     E.out = nil
     announce(path)
@@ -1344,10 +1351,11 @@ local function finishExport(body)
     local vf = "fps=15,scale='min(960,iw)':-1:flags=lanczos,split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=sierra2_4a:diff_mode=rectangle"
     local t = ff and Keep.task(ff, function(code)
       os.remove(tmp)
+      if E ~= ed or E.out ~= o then os.remove(dst); return end -- cancelled or closed meanwhile
       if code == 0 and fileSize(dst) > 0 then deliver(dst)
-      else os.remove(dst); if E == ed then E.out = nil; ejs("Rec.exportFailed('gif')") end end
+      else os.remove(dst); E.out = nil; ejs("Rec.exportFailed('gif')") end
     end, { "-y", "-loglevel", "error", "-i", tmp, "-vf", vf, "-loop", "0", dst }, true)
-    if not t then os.remove(tmp); E.out = nil; ejs("Rec.exportFailed('gif')") end
+    if not t then os.remove(tmp); E.out = nil; ejs("Rec.exportFailed('gif')") else o.task = t end
     return
   end
   local dst = uniqueOut(ed.stamp, o.ext, ed.orig)
@@ -1401,7 +1409,8 @@ local function onEditorMessage(msg)
   elseif a == "exportBegin" then
     closeOut(true)
     local ext = body.ext == "webm" and "webm" or "mp4"
-    local tmp = TMP .. "/" .. (E.id or "export") .. "-out." .. ext
+    E.outN = (E.outN or 0) + 1 -- a cancelled export may still be letting go of its own file
+    local tmp = TMP .. "/" .. (E.id or "export") .. "-" .. E.outN .. "-out." .. ext
     local fh = io.open(tmp, "wb")
     if not fh then ejs("Rec.exportFailed('write')"); return end
     E.out = { fh = fh, tmp = tmp, ext = ext, gif = body.gif == true and ffmpegPath() ~= nil, next = 0, buf = {}, bytes = 0 }
@@ -1435,12 +1444,15 @@ end
 -- A movie outside ~/.hammerspoon (a saved recording) is opened through a hard link (else an APFS clone)
 -- in clipdata/rec: the page reads file:// URLs below ~/.hammerspoon, the original stays untouched.
 local openNow
+local openSeq = 0 -- a movie on another disk takes a while to copy: only the last one asked for opens
 function M.openEditor(mov, events)
   if type(mov) ~= "string" or not hs.fs.attributes(mov) then return end
   closeCard()
   if E then destroyEditor(true) end -- one editor at a time; an older one keeps its raw movie
+  openSeq = openSeq + 1
+  local mine = openSeq
   if not events then
-    for _, j in ipairs({ M.sidecar(mov) or "", (mov:gsub("%.mov$", ".json")) }) do
+    for _, j in ipairs(mov:lower():match("%.mov$") and { M.sidecar(mov), (mov:gsub("%.%w+$", ".json")) } or {}) do
       local raw = readFile(j)
       local ok, d = pcall(hs.json.decode, raw or "")
       if ok and type(d) == "table" then events = d; break end
@@ -1450,11 +1462,13 @@ function M.openEditor(mov, events)
   if mov:find(DIR .. "/", 1, true) == 1 then return openNow(mov, events, nil) end
   hs.fs.mkdir(DIR .. "/clipdata"); hs.fs.mkdir(TMP)
   local ext = mov:match("%.(%w+)$") or "mov"
-  local link = TMP .. "/edit-" .. os.date("%Y%m%d-%H%M%S") .. "." .. ext:lower()
+  local link = TMP .. "/edit-" .. os.date("%Y%m%d-%H%M%S") .. "-" .. mine .. "." .. ext:lower()
   os.remove(link)
   Keep.task("/bin/ln", function(code)
+    if mine ~= openSeq then os.remove(link); return end
     if code == 0 then return openNow(link, events, mov) end
     copyAsync(mov, link, function(ok)
+      if mine ~= openSeq then os.remove(link); return end
       if ok then openNow(link, events, mov) else toast("Kayıt açılamadı", 1.4) end
     end)
   end, { mov, link })
@@ -1507,6 +1521,57 @@ if Keys and Keys.define then
       end })
   end)
 end
+
+-- After a quit, a crash or a reload in the middle of a recording its pieces are still in clipdata/rec, a
+-- hidden folder nobody looks in. Move every complete movie to recordingDir and drop the editor's leftovers.
+-- A movie without its index (moov) was cut off while being written; it stays, a repair tool may still read it.
+local function complete(path)
+  local f = io.open(path, "rb")
+  if not f then return false end
+  local size, at, found = f:seek("end"), 0, false
+  while at + 8 <= size do
+    f:seek("set", at)
+    local head = f:read(16)
+    if not head or #head < 8 then break end
+    local n, kind = string.unpack(">I4c4", head)
+    if n == 1 and #head == 16 then n = string.unpack(">I8", head, 9) elseif n == 0 then n = size - at end
+    if n < 8 or at + n > size then break end
+    if kind == "moov" then found = true; break end
+    at = at + n
+  end
+  f:close()
+  return found
+end
+M._complete = complete -- tests
+
+function M.recover()
+  if M.active or R or E then Keep.after(120, M.recover); return end
+  local ok, iter, d = pcall(hs.fs.dir, TMP)
+  if not ok or not iter then return end
+  local movies = {}
+  for f in iter, d do
+    local p = TMP .. "/" .. f
+    if f:match("^edit%-") or f:match("%-out%.%w+$") or f:match("%-list%.txt$") then os.remove(p)
+    elseif f:match("%.mov$") and complete(p) then movies[#movies + 1] = p end
+  end
+  table.sort(movies)
+  local saved, last = 0, nil
+  for _, p in ipairs(movies) do
+    local dst = uniqueOut(hs.fs.attributes(p, "modification"), "mov")
+    if os.rename(p, dst) then
+      saved, last = saved + 1, dst
+      local json = p:gsub("%.mov$", ".json")
+      if hs.fs.attributes(json) then os.rename(json, M.sidecar(dst)) end
+    end
+  end
+  if saved > 0 then toast("Yarım kalan ekran kaydı kurtarıldı · Pastia › Videolar", 3); print("rec: recovered " .. last) end
+end
+-- A recording that outlived its Hammerspoon has no pill to stop it with: end it the way it saves its file.
+function M.recoverSoon() Keep.after(8, function()
+  if M.active then return Keep.after(120, M.recover) end
+  Keep.task("/usr/bin/pkill", function(code) Keep.after(code == 0 and 6 or 0, M.recover) end,
+    { "-INT", "-f", "/usr/sbin/screencapture .*clipdata/rec/" })
+end) end
 
 -- Replace a previous instance (re-running dofile): stop its recording and close its editor.
 if _G.Rec and type(_G.Rec) == "table" and _G.Rec ~= M and _G.Rec.shutdown then pcall(_G.Rec.shutdown) end

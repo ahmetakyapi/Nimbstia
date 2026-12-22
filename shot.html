@@ -960,11 +960,11 @@
   // ---------- drawing tools ----------
   function beginDraw(p, e) {
     var t = S.tool, col = S.color, w = lineWidth();
-    S.redo = [];
     if (t === 'text') { startText(p); return; }
     if (t === 'num') {
       var n = S.objs.filter(function (o) { return o.t === 'num'; }).length + 1;
       S.objs.push({ t: 'num', x: p.x, y: p.y, n: n, color: col, r: NUMR[S.size] });
+      S.redo = [];
       syncButtons(); schedule(); return;
     }
     if (t === 'pen') S.cur = { t: 'pen', pts: [p], color: col, w: w };
@@ -990,7 +990,7 @@
     var c = S.cur; S.cur = null;
     if (!c) return;
     if (!c.pts && Math.hypot(c.b.x - c.a.x, c.b.y - c.a.y) < 2) return;
-    S.objs.push(c);
+    S.objs.push(c); S.redo = [];
   }
 
   // ---------- text ----------
@@ -1052,7 +1052,7 @@
     if (S.editing) commitText();
     var was = S.shape;
     S.shape = id; tip.style.display = 'none';
-    if (id === 'full') { if (!isFull()) S.prevSel = S.sel; S.sel = { x: 0, y: 0, w: S.w, h: S.h }; S.objs = []; S.redo = []; }
+    if (id === 'full') { if (!isFull()) { S.prevSel = S.sel; S.sel = { x: 0, y: 0, w: S.w, h: S.h }; S.objs = []; S.redo = []; } }
     else {
       if (was === 'full' && isFull()) S.sel = S.prevSel || null;
       if (id === 'window') { needWins(); S.sel = null; S.objs = []; S.redo = []; S.tool = null; S.hov = S.mouse ? winAt(S.mouse) : null; }
