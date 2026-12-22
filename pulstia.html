@@ -703,19 +703,16 @@ button.ss:hover .go{color:var(--text);transform:translate(2px,-2px)}
 .w.tools .ti{padding:2px 0 0;gap:0}
 .w.tools .ti .ico{height:50px;width:50px;margin:0 0 9px;transition:transform .25s var(--ease-spring);background:var(--art) center/contain no-repeat;border-radius:30%;box-shadow:none;filter:drop-shadow(0 3px 4px color-mix(in srgb,var(--tint) 18%,transparent))}
 .w.tools .ti .ico::before{display:none}
-.ti[data-id=clip]{--tint:#448aff;--art:url("assets/ui/pastia.svg")}
-.ti[data-id=shot]{--tint:#18af80;--art:url("assets/ui/clipstia.svg")}
-.ti[data-id=layout]{--tint:#8556f5;--art:url("assets/ui/panestia.svg")}
-.ti[data-id=repo]{--tint:#f39239;--art:url("assets/ui/repostia.svg")}
-.ti[data-id=text]{--tint:#00a8bd;--art:url("assets/ui/lexstia.svg")}
-.ti[data-id=dl]{--tint:#e0408f;--art:url("assets/ui/indir.svg")}
-.w.tools .tw[style*="--n:6"] .ti .nm{font-size:13.5px}
+:is(.ti,.fr)[data-id=clip]{--tint:#448aff;--art:url("assets/ui/pastia.svg")}
+:is(.ti,.fr)[data-id=shot]{--tint:#18af80;--art:url("assets/ui/clipstia.svg")}
+:is(.ti,.fr)[data-id=layout]{--tint:#8556f5;--art:url("assets/ui/panestia.svg")}
+:is(.ti,.fr)[data-id=repo]{--tint:#f39239;--art:url("assets/ui/repostia.svg")}
+:is(.ti,.fr)[data-id=dl]{--tint:#e0408f;--art:url("assets/ui/indir.svg")}
 .w.tools .ti{cursor:pointer}
 .w.tools .ti .ico{overflow:hidden}
 .w.tools .ti .ico::after{content:"";position:absolute;inset:-25%;background:linear-gradient(108deg,transparent 34%,#ffffff5e 47%,transparent 61%);transform:translateX(-84%);pointer-events:none}
 .w.tools .ti:is(:hover,:focus-visible) .ico::after{animation:gloss .52s var(--ease-out)}
 
-@keyframes gloss{to{transform:translateX(84%)}}
 .app.tight .tools{padding-block:12px}
 .app.tighter .tools .ti .ico{height:44px;width:44px;margin-bottom:7px}
 .app.tighter .tools{padding:10px 7px}
@@ -897,6 +894,70 @@ button.ss:hover .go{color:var(--text);transform:translate(2px,-2px)}
 .app.tighter .hero .hclock{font-size:42px}
 .app .hero .hbar .hstat{font-size:12.5px;font-weight:560;letter-spacing:-.005em;gap:7px}
 .app .hero .hbar .hstat i{width:7px;height:7px;box-shadow:0 0 0 3px color-mix(in srgb,var(--hs) 28%,transparent)}
+/* ---------------------------------------------------------------- Dock, controls and search
+   The tools are what the hub is opened for: they sit on the panorama's shore, above the status cards. */
+.scroll .w.tools{padding:15px 10px 13px;border-radius:22px;background:color-mix(in srgb,var(--card) 86%,transparent);
+  -webkit-backdrop-filter:blur(22px) saturate(160%);backdrop-filter:blur(22px) saturate(160%);
+  box-shadow:var(--hub-shadow),inset 0 1px 0 var(--hub-glint),0 16px 30px -22px #06132b}
+.w.tools .ti .ico{width:56px;height:56px;margin-bottom:8px;overflow:visible;transform-origin:50% 100%}
+.w.tools .ti .ico::after{inset:3px;border-radius:15px;background:linear-gradient(108deg,transparent 34%,#ffffff5e 47%,transparent 61%) -160% 0/250% 100% no-repeat;transform:none}
+.w.tools .ti:is(:hover,:focus-visible) .ico::after{animation:gloss .6s var(--ease-out)}
+@keyframes gloss{from{background-position:160% 0}to{background-position:-160% 0}}
+/* the dock leans towards the pointer: the tile under it grows, its neighbours follow half way */
+.w.tools .ti:is(:hover,:focus-visible) .ico{transform:translateY(-3px) scale(1.13)}
+.w.tools .ti:has(+ .ti:hover) .ico,.w.tools .ti:hover + .ti .ico{transform:translateY(-1px) scale(1.05)}
+.w.tools .ti:active .ico{transform:scale(.95)}
+.ti .prog{position:absolute;right:-5px;top:-5px;min-width:24px;height:20px;padding:0 6px;border-radius:10px;display:grid;place-items:center;font:700 10.5px/1 var(--font-ui);font-style:normal;font-variant-numeric:tabular-nums;
+  color:var(--on-accent);background:var(--accent-fill);box-shadow:0 0 0 2px var(--card)}
+.app.tighter .tools .ti .ico{width:48px;height:48px}
+/* the water runs on under the dock and fades out, so no edge cuts the panel in two */
+.app .hero{background:none;padding:16px 22px 104px;gap:18px;margin-bottom:-72px}
+.app.tight .hero{padding:14px 21px 94px;gap:14px;margin-bottom:-68px}
+.app.tighter .hero{padding:12px 20px 84px;gap:11px;margin-bottom:-64px}
+.hero::before,.hero::after{-webkit-mask-image:linear-gradient(#000 56%,transparent);mask-image:linear-gradient(#000 56%,transparent)}
+/* one row of four: icon and its options on top, name and state below */
+.quick .rw{grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.quick .rt,.control-pair .rt,.app.tighter .control-pair .rt{flex-direction:column;align-items:flex-start;gap:9px;padding:11px 6px 11px 11px;height:100%;width:100%}
+.quick .rt .rc,.quick .rt:not(.on) .rc{width:38px;height:38px;margin-left:-2px}
+.quick .rt>span:last-child{width:100%}
+.quick .rt .rn{font-size:12.5px;letter-spacing:-.02em}
+.quick .rt small{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.quick .control-pair .options{top:11px;right:8px;transform:none;width:28px;height:28px}
+.quick .options svg{width:15px;height:15px}
+.app.tight .quick .rt{padding-block:9px;gap:7px}
+.app.tighter .quick .rt .rc,.app.tighter .quick .rt:not(.on) .rc{width:32px;height:32px}
+/* footer: the search field is the footer; the rest are icons */
+.foot{gap:7px}
+.fsearch{flex:1;min-width:0;display:flex;align-items:center;gap:9px;height:36px;padding:0 8px 0 12px;border-radius:12px;background:color-mix(in srgb,var(--card) 78%,transparent);box-shadow:var(--hub-shadow);color:var(--faint);font-size:13px;cursor:text;transition:background var(--dur-1),color var(--dur-1)}
+.fsearch:hover{background:var(--card);color:var(--muted)}
+.fsearch svg{width:15px;height:15px;flex:none}
+.fsearch span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.foot .ib{width:36px;height:36px;border-radius:12px}
+.foot .ib[data-tip]:hover::after{top:auto;bottom:calc(100% + 7px)}
+.foot .ib[aria-current]{background:var(--accent-soft);color:var(--accent-ink)}
+.foot .hint{display:flex;align-items:center;gap:6px;height:36px;margin:0 7px 0 4px;font-size:12px;color:var(--faint)}
+/* search: tools, switches, places and running servers in one list */
+.find{display:flex;flex-direction:column;height:476px;margin:0 -8px}
+.fbar{display:flex;align-items:center;gap:10px;height:62px;padding:0 8px;flex:none}
+.fbar .ksearch{flex:1;height:44px;border-radius:14px}
+.fbar .ksearch input{font-size:15px}
+.flist{position:relative;flex:1;min-height:0;overflow-y:auto;padding:0 8px 6px;scroll-padding:34px 0 10px}
+.flist .dgh{padding:10px 10px 6px}
+.fr{position:relative;display:flex;align-items:center;gap:12px;width:100%;height:46px;padding:0 10px;border-radius:12px;cursor:pointer}
+.fr.sel{background:color-mix(in srgb,var(--accent) 13%,var(--card));box-shadow:inset 0 0 0 1px var(--accent-line)}
+.fr:not(.sel):hover{background:var(--hover)}
+.fr:active{transform:scale(.99)}
+.fr .fi{flex:none;width:30px;height:30px;display:grid;place-items:center;border-radius:9px;color:var(--muted);background:var(--chip)}
+.fr .fi svg{width:16px;height:16px}
+.fr .fi.art{background:var(--art) center/contain no-repeat}
+.fr .fi img{width:32px;height:32px}.fr .fi:has(img){background:none}
+.fr b{font-size:13.5px;font-weight:600;letter-spacing:-.01em;white-space:nowrap}
+.fr small{flex:1;min-width:0;font-size:12px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fr .go{opacity:0;color:var(--accent-ink)}.fr .go svg{width:14px;height:14px}
+.fr.sel .go{opacity:1}
+.app.show .scroll:not(.still) .fr{animation:nb-rise var(--dur-2) var(--ease-out) backwards;animation-delay:calc(min(var(--i),8) * 18ms)}
+@media(prefers-reduced-transparency:reduce){.scroll .w.tools{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}}
+@media(prefers-reduced-motion:reduce){.w.tools .ti .ico{transform:none!important}}
 </style>
 </head>
 <body>
@@ -942,7 +1003,7 @@ const CONTROL_ART = {
   awake:'assets/ui/awake.png', lock:'assets/ui/lock.png',
   mic:'assets/ui/mic.png', saver:'assets/ui/saver.png'
 };
-const TOOL_COLOR = { clip: '#3b82f6', shot: '#22c55e', layout: '#8b5cf6', repo: '#f59e0b', text: '#14b8a6', dl: '#e0408f' };
+const TOOL_COLOR = { clip: '#3b82f6', shot: '#22c55e', layout: '#8b5cf6', repo: '#f59e0b', dl: '#e0408f' };
 const W_ICON = {
   spark: `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${Array.from({length:12},(_,i)=>`<path transform="rotate(${i*30-9} 12 12)" d="M11.55 12 10.7 ${i%3 ? 2 : .8}l2.4-.3L12.6 12Z"/>`).join('')}</svg>`,
   grid: '<svg viewBox="0 0 16 16" fill="currentColor"><rect x="2" y="2" width="5" height="5" rx="1.5"/><rect x="9" y="2" width="5" height="5" rx="1.5"/><rect x="2" y="9" width="5" height="5" rx="1.5"/><rect x="9" y="9" width="5" height="5" rx="1.5" opacity=".6"/></svg>',
@@ -1053,6 +1114,13 @@ function renderMain() {
   if (scene) loadGallery([scene[0]]);
   const artwork = scene ? ` style="--art:var(--scene-${scene[0]},var(--coast));--crop:${scene[2]}%"` : '';
   out.push(`<div class="hero" data-hour="${hour}"${artwork}><div class="hbar">${MARK}<span class="hstat ${st.tone}" role="status"><i></i><span>${esc(st.text)}</span></span><span class="sp"></span><button class="ib flip" data-act="flip" type="button"></button>${close}</div><div class="hrow"><div class="hgreet"><b>${greet}</b><small>${esc(today())}</small></div><div class="hclock" aria-label="${two(hr)}:${two(now.getMinutes())}">${two(hr)}<i>:</i>${two(now.getMinutes())}</div></div></div>`);
+
+  // ---- tools: the dock, first thing under the panorama
+  const tools = Array.isArray(d.tools) ? d.tools : [];
+  if (tools.length) {
+    out.push(`<section class="w tools" aria-label="Araçlar"><div class="tw" style="--n:${Math.min(tools.length, 6)}">` + tools.map((t,i) =>
+      `<button class="ti" data-act="tool" data-id="${esc(t.id)}" style="--order:${i};--k:${TOOL_COLOR[t.id] || '#64748b'}" aria-label="${esc(t.name + ' · ' + t.what)}"><span class="ico" aria-hidden="true">${t.busy ? `<em class="prog">${Number.isFinite(t.percent) ? fmtP(Math.floor(t.percent)) : t.busy}</em>` : ''}</span><span class="nm">${esc(t.name)}</span><span class="wt">${esc(t.id === 'shot' ? 'Yakalama' : t.what)}</span>${t.keys ? `<kbd class="ky">${esc(t.keys)}</kbd>` : ''}</button>`).join('') + `</div></section>`);
+  }
 
   const errs = Array.isArray(d.errors) ? d.errors : [];
   if (errs.length) out.push(`<button class="banner" data-act="console">${ICONS.warn}<span>${errs.length} modül yüklenemedi</span><span class="go">Konsol</span></button>`);
@@ -1192,13 +1260,6 @@ function renderMain() {
       `<div class="pr"><span class="pd"></span><button class="pp" data-act="port" data-v="open" data-port="${x.port}" type="button" aria-label="localhost:${x.port}"><span class="pnm">${esc(x.folder || x.cmd)}</span>${x.folder ? `<small>${esc(cmdLabel(x.cmd))}</small>` : ''}<span class="sp"></span><span class="ppt">:${x.port}</span></button>${controls(x)}</div>`).join('') + more + `</div>`}</section>`);
   }
 
-  // ---- tools: app icons
-  const tools = Array.isArray(d.tools) ? d.tools : [];
-  if (tools.length) {
-    out.push(`<section class="w tools" aria-label="Araçlar"><div class="tw" style="--n:${Math.min(tools.length, 6)}">` + tools.map((t,i) =>
-      `<button class="ti" data-act="tool" data-id="${esc(t.id)}" style="--order:${i};--k:${TOOL_COLOR[t.id] || '#64748b'}" aria-label="${esc(t.name + ' · ' + t.what)}"><span class="ico" aria-hidden="true"></span><span class="nm">${esc(t.name)}</span><span class="wt">${esc(t.id === 'shot' ? 'Yakalama' : t.what)}</span>${t.keys ? `<kbd class="ky">${esc(t.keys)}</kbd>` : ''}</button>`).join('') + `</div></section>`);
-  }
-
   // ---- quick controls
   const tg = d.toggles || {};
   const awakeMin = tg.awake && d.awakeSince && d.now ? Math.max(0, Math.floor((d.now - d.awakeSince) / 60)) : null;
@@ -1215,7 +1276,7 @@ function renderMain() {
   const timeLeft = tg.awake && d.power?.awakeUntil ? Math.max(0, Math.ceil((d.power.awakeUntil - Date.now()/1000)/60)) : 0;
   const micStatus = tg.micUnavailable ? 'Kullanılamıyor' : tg.mic ? 'Sessiz' : 'Açık';
   out.push(`<section class="w quick"><div class="rw">` +
-    control('awake', 'Her Zaman Uyanık', '#f59e0b', timeLeft ? `<span>Kalan Süre</span> · ${timeLeft} <span>dk</span>` : awakeFor ? `<span>Açık</span> · ${awakeFor}` : tg.awake ? 'Açık' : 'Kapalı', !!tg.awake) +
+    control('awake', 'Uyanık Tut', '#f59e0b', timeLeft ? `<span>${timeLeft} dk kaldı</span>` : awakeFor ? awakeFor : tg.awake ? 'Açık' : 'Kapalı', !!tg.awake) +
     control('lock', 'Kilit Ekranı', '#0ea5e9', 'Hemen Kilitle') +
     control('mic', 'Mikrofon', tg.mic ? '#f43f5e' : 'var(--ok-bar)', micStatus, !tg.mic, tg.micUnavailable) +
     control('saver', 'Ekran Koruyucu', '#6366f1', tg.saver ? 'Çalışıyor' : 'Başlat') + '</div></section>');
@@ -1541,11 +1602,73 @@ function renderSaver() {
 }
 
 function renderFoot() {
-  // Labelled actions: what each one does is written on it (the theme switch lives in the header).
-  return `<button class="fb" data-act="keys" type="button" title="⌘K" aria-keyshortcuts="Meta+k"${view === 'keys' ? ' aria-current="page"' : ''}>${ICONS.keys}<span>Kısayollar</span></button>
-    <button class="fb" data-act="console" type="button">${ICONS.term}<span>Konsol</span></button>
-    <span class="sp"></span>
-    <button class="fb ring" data-act="reload" type="button">${ICONS.reload}<span>Yeniden Yükle</span></button>`;
+  const ib = (act, icon, label, extra = '') => `<button class="ib" data-act="${act}" type="button" data-tip="${label}" aria-label="${label}"${extra}>${icon}</button>`;
+  if (view === 'find') return `<span class="hint"><kbd>↑↓</kbd><span>Seç</span></span><span class="hint"><kbd>↩</kbd><span>Aç</span></span><span class="hint"><kbd>Esc</kbd><span>Geri</span></span>`;
+  return `<button class="fsearch" data-act="find" type="button" aria-keyshortcuts="/">${SEARCH}<span>Ara ya da yazmaya başla</span><kbd>/</kbd></button>` +
+    ib('keys', ICONS.keys, 'Kısayollar', ` aria-keyshortcuts="Meta+k"${view === 'keys' ? ' aria-current="page"' : ''}`) +
+    ib('console', ICONS.term, 'Konsol') + ib('reload', ICONS.reload, 'Yeniden Yükle');
+}
+
+// ---- Search: everything the hub can do, one list. Each row carries the same data-act a button on the
+// home screen has, so choosing a row runs the ordinary click handler and needs no second code path.
+let findQ = '', findSel = 0;
+function findItems() {
+  const d = data, out = [], tg = d.toggles || {};
+  const add = (group, act, title, hint, icon, attrs = {}, keys = '', words = '') => out.push({ group, act, title, hint, icon, attrs, keys, words });
+  for (const t of d.tools || []) add('Araçlar', 'tool', t.name, t.what, '', { id: t.id }, t.keys);
+  const img = id => `<img src="${CONTROL_ART[id]}" alt="">`;
+  add('Kontroller', 'toggle', 'Uyanık Tut', tg.awake ? 'Açık' : 'Kapalı', img('awake'), { id: 'awake' }, '', 'uyku kahve caffeine awake');
+  add('Kontroller', 'toggle', 'Kilit Ekranı', 'Hemen Kilitle', img('lock'), { id: 'lock' }, '', 'lock');
+  if (!tg.micUnavailable) add('Kontroller', 'toggle', 'Mikrofon', tg.mic ? 'Sessiz' : 'Açık', img('mic'), { id: 'mic' }, '', 'ses mute');
+  add('Kontroller', 'toggle', 'Ekran Koruyucu', 'Başlat', img('saver'), { id: 'saver' });
+  add('Kontroller', 'flip', isDark() ? 'Açık Tema' : 'Koyu Tema', 'Görünüm', isDark() ? ICONS.sun : ICONS.moon, {}, '', 'theme dark light');
+  const v = d.vpn;
+  if (d.dev && v && !v.busy && !v.uncertain) {
+    const act = v.openOnly ? ['open', 'Uygulamayı Aç'] : v.connected ? ['disconnect', 'Bağlantıyı Kes'] : ['connect', 'Bağlan'];
+    add('Kontroller', 'vpn', act[1], d.dev.title || 'VPN Bağlantısı', ICONS.shield, { v: act[0] }, '', 'vpn');
+  }
+  for (const x of d.ports || []) add('Geliştirme Sunucuları', 'port', x.folder || x.cmd, 'localhost:' + x.port, ICONS.term, { v: 'open', port: x.port });
+  add('Sayfalar', 'keys', 'Kısayollar', 'Tuşları gör ve değiştir', ICONS.keys, {}, '⌘K');
+  add('Sayfalar', 'power', 'Uyanık Kalma Süresi', '', ICONS.cup, { id: 'awake' });
+  add('Sayfalar', 'power', 'Ekran Koruyucu Ayarları', '', ICONS.moonf, { id: 'saver' });
+  add('Sayfalar', 'cpu', 'İşlemci', 'Neyin ne kadar işlemci kullandığını gör', ICONS.cpu, {}, '', 'cpu');
+  add('Sayfalar', 'memory', 'Bellek', 'Neyin ne kadar kullandığını gör', ICONS.memo, {}, '', 'ram');
+  add('Sayfalar', 'battery', d.system && !d.system.battery ? 'Enerji' : 'Pil', 'Pil ve enerji ayrıntıları', ICONS.bat, {}, '', 'enerji');
+  add('Sayfalar', 'disk', 'Disk Temizliği', '', ICONS.disk, {}, '', 'depolama yer');
+  if (d.claude?.sessions?.length) add('Sayfalar', 'sessions', 'Claude Oturumları', '', W_ICON.spark);
+  add('Sayfalar', 'console', 'Konsol', 'Hammerspoon', ICONS.term, {}, '', 'log');
+  add('Sayfalar', 'reload', 'Yeniden Yükle', 'Hammerspoon', ICONS.reload, {}, '', 'reload restart');
+  return out;
+}
+function renderFind() {
+  const words = NB.fold(findQ).split(/\s+/).filter(Boolean);
+  // a word that starts the title outranks one found in the hint, so "pa" + Return is Pastia
+  const shown = findItems().map((x, i) => {
+    const title = NB.fold(x.title + ' ' + trText(x.title)), hay = NB.fold([title, x.hint, trText(x.hint), x.words, x.group, trText(x.group)].join(' '));
+    return words.every(w => hay.includes(w)) ? { x, i, rank: words.length && !title.startsWith(words[0]) ? (title.includes(' ' + words[0]) ? 1 : 2) : 0 } : null;
+  }).filter(Boolean);
+  if (words.length) shown.sort((a, b) => a.rank - b.rank || a.i - b.i);
+  findSel = Math.max(0, Math.min(findSel, shown.length - 1));
+  let last = null;
+  const rows = shown.map(({ x }, i) => {
+    const head = !words.length && x.group !== last ? `<div class="dgh">${esc(x.group)}</div>` : ''; last = x.group;
+    const attrs = Object.entries(x.attrs).map(([k, v]) => ` data-${k}="${esc(v)}"`).join('');
+    return `${head}<button type="button" tabindex="-1" role="option" id="fr${i}" aria-selected="${i === findSel}" class="fr${i === findSel ? ' sel' : ''}" style="--i:${i}" data-act="${x.act}"${attrs}><span class="fi${x.icon ? '' : ' art'}">${x.icon}</span><b>${esc(x.title)}</b><small>${esc(x.hint)}</small>${x.keys ? `<span class="kbds">${keySym(x.keys)}</span>` : ''}<span class="go">${ARROW}</span></button>`;
+  }).join('');
+  return `<div class="find"><div class="fbar"><button class="ib ring" data-act="back" type="button" aria-label="Geri">${ICONS.back}</button><label class="ksearch">${SEARCH}<input id="fq" data-fk="fq" type="text" role="combobox" aria-expanded="true" aria-controls="flist" aria-activedescendant="fr${findSel}" value="${esc(findQ)}" placeholder="Araç, ayar ya da sunucu ara…" autocomplete="off" spellcheck="false" aria-label="Ara"></label></div>
+    <div class="flist" id="flist" role="listbox">${rows || '<div class="kempty"><b>Sonuç Yok</b><small>Başka bir kelime dene</small></div>'}</div></div>`;
+}
+function openFind(text = '') {
+  view = 'find'; findQ = text; findSel = 0; render();
+  const f = document.getElementById('fq'); f.focus({ preventScroll: true }); f.setSelectionRange(text.length, text.length);
+}
+function moveFind(step) {
+  const rows = scrollEl.querySelectorAll('.fr'); if (!rows.length) return;
+  rows[findSel]?.classList.remove('sel'); rows[findSel]?.setAttribute('aria-selected', 'false');
+  findSel = (findSel + step + rows.length) % rows.length;
+  rows[findSel].classList.add('sel'); rows[findSel].setAttribute('aria-selected', 'true');
+  rows[findSel].scrollIntoView({ block: 'nearest' });
+  document.getElementById('fq')?.setAttribute('aria-activedescendant', 'fr' + findSel);
 }
 
 function applyTheme() {
@@ -1576,7 +1699,7 @@ function render() {
     savedFocus = focus?.dataset?.act ? focusKey(focus) : null;
   }
   const activeKey = backToMain ? savedFocus : lastView === view && focus?.dataset?.act ? focusKey(focus) : null;
-  const html = view === 'awake' ? renderAwake() : view === 'saver' ? renderSaver() : view === 'keys' ? renderKeys() : view === 'battery' ? renderBattery() : view === 'sessions' ? renderSessions() : (view === 'memory' || view === 'cpu') ? renderUsage(view === 'cpu') : view === 'disk' ? renderDisk() : renderMain();
+  const html = view === 'find' ? renderFind() : view === 'awake' ? renderAwake() : view === 'saver' ? renderSaver() : view === 'keys' ? renderKeys() : view === 'battery' ? renderBattery() : view === 'sessions' ? renderSessions() : (view === 'memory' || view === 'cpu') ? renderUsage(view === 'cpu') : view === 'disk' ? renderDisk() : renderMain();
   // Live updates that change nothing visible leave the DOM (and a running entrance) alone; a new view
   // plays the entrance, a data change within the same view just swaps in place.
   if (html === lastHTML && lastView === view) return;
@@ -1667,7 +1790,10 @@ document.addEventListener('click', e => {
   const a = el.dataset.act;
   if (stopChoice && !['portAsk','port','portCancel'].includes(a)) { stopChoice = null; render(); }
   if (a !== 'kresetall' && keyResetAsk) { keyResetAsk = false; if (a !== 'kcap') render(); }
+  // a choice from the search list leaves it: a page opens its own view, everything else lands on home
+  if (view === 'find' && el.classList.contains('fr')) { view = 'main'; if (['tool', 'toggle', 'flip', 'vpn', 'port', 'console', 'reload'].includes(a)) render(); }
   switch (a) {
+    case 'find': openFind(); break;
     case 'kcap': {
       const id = el.dataset.id;
       if (keyState && keyState.id === id && keyState.mode === 'capture') break;
@@ -1748,6 +1874,14 @@ document.addEventListener('keydown', e => {
   if (view === 'main' && (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
     e.preventDefault(); footEl.querySelector('[data-act=keys]')?.click(); return;
   }
+  if (view === 'find') {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); moveFind(e.key === 'ArrowDown' ? 1 : -1); return; }
+    if (e.key === 'Enter' && e.target.id === 'fq') { e.preventDefault(); if (!e.isComposing) scrollEl.querySelector('.fr.sel')?.click(); return; }
+  }
+  // typing on the home screen starts a search
+  if (view === 'main' && e.key.length === 1 && e.key !== ' ' && !e.metaKey && !e.ctrlKey && !e.altKey && !e.isComposing) {
+    e.preventDefault(); openFind(e.key === '/' ? '' : e.key); return;
+  }
   if (view === 'saver' && !e.altKey && !e.ctrlKey && !e.metaKey && e.target.matches('.sample')) {
     const delta = {ArrowLeft:-1,ArrowRight:1,ArrowDown:4,ArrowUp:-4}[e.key];
     if (delta) { e.preventDefault(); changeScene(delta,true); return; }
@@ -1771,7 +1905,7 @@ document.addEventListener('keydown', e => {
     const q = document.getElementById('kq'); if (q) q.focus();
   }
 });
-document.addEventListener('input', e => { if (e.target && e.target.id === 'kq') { keyQuery = e.target.value; render(); } });
+document.addEventListener('input', e => { if (e.target && e.target.id === 'kq') { keyQuery = e.target.value; render(); } else if (e.target && e.target.id === 'fq') { findQ = e.target.value; findSel = 0; render(); } });
 
 function openDisk() {
   view = 'disk'; diskSel = null; diskConfirm = false; render();

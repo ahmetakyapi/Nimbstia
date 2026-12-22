@@ -4,6 +4,8 @@ This file is the runbook for coding agents (Claude Code, Codex, Cursor, Copilot 
 install or reconfigure Nimbstia on a user's Mac. Follow the steps in order, run every check, and ask the
 user where a step says so. Humans can follow it too.
 
+Changing Nimbstia's own code instead? Read [CLAUDE.md](CLAUDE.md).
+
 The flow is: check → install → **detect** → **interview** → apply → permissions → verify. Detection and
 the config writer are scripted (`bin/setup.py`), so you never hand-edit Lua and never guess what is
 installed.

@@ -610,9 +610,21 @@ local TOOLS = {
   { id = "shot",   name = "Clipstia", what = "Ekran Görüntüsü", key = "clipstia", ok = function() return Shot end,    run = function() Shot.start() end, delay = 0.3 },
   { id = "layout", name = "Panestia", what = "Düzen", key = "panestia", ok = function() return Layouts end, run = function() Layouts.toggle() end },
   { id = "repo",   name = "Repostia", what = "Projeler",          key = "repostia", ok = function() return Projects end, run = function() Projects.toggle() end },
-  { id = "text",   name = "Lexstia",  what = "Metin Oku",    key = "lexstia",  ok = function() return Tools and Tools.ocr end, run = function() Tools.ocr() end, delay = 0.3 },
   { id = "dl",     name = "İndir",    what = "Video",        key = "download", ok = function() return Clip and Clip.openDownloads and Clip.downloadState and Clip.downloadState() end, run = function() Clip.openDownloads() end },
 }
+
+-- What the İndir tile wears while downloads run: how many, and their mean percent once it is known.
+local function downloadProgress(jobs)
+  local busy, sum, known = 0, 0, 0
+  for _, j in ipairs(type(jobs) == "table" and jobs or {}) do
+    if j.state == "running" or j.state == "queued" or j.state == "updating" then
+      busy = busy + 1
+      if type(j.percent) == "number" then sum, known = sum + j.percent, known + 1 end
+    end
+  end
+  if busy == 0 then return nil end
+  return busy, known > 0 and sum / known or nil
+end
 
 -- ---------------------------------------------------------------- system strip (CPU, memory, battery, disk)
 
@@ -791,7 +803,12 @@ local function popoverData()
   end
   d.tools = {}
   for _, t in ipairs(TOOLS) do
-    if t.ok() then table.insert(d.tools, { id = t.id, name = t.name, what = t.what, keys = Keys and Keys.keys and Keys.keys(t.key) or "" }) end
+    local state = t.ok()
+    if state then
+      local tile = { id = t.id, name = t.name, what = t.what, keys = Keys and Keys.keys and Keys.keys(t.key) or "" }
+      if t.id == "dl" then tile.busy, tile.percent = downloadProgress(state.jobs) end
+      table.insert(d.tools, tile)
+    end
   end
   d.system = systemData()
   d.update = Update.data()

@@ -67,6 +67,7 @@ değiştirmeden önce onayımı al. İzinleri nasıl açacağımı Türkçe anla
 - **Bağlantı** kartı VPN durumunu ve sunucunun TCP yanıtını ayrı gösterir. Denetim 30 saniyede bir, ağ değişiminde ve uyanışta çalışır. Kopma bildirimi için en az üç saniye arayla iki olumsuz kontrol gerekir. Grafik son 24 başarılı ölçümü gösterir.
 - **Claude** kartında kullanım yüzdesini, sıfırlanma zamanını, verinin yaşını ve varsa açık oturumları görürsün. Tek sınır geniş bir kadranda, birden fazla sınır karşılaştırmalı çubuklarda görünür.
 - **Geliştirme Sunucuları** üzerinden bir portu tarayıcıda açabilir veya sunucuyu onay vererek durdurabilirsin. Nimbstia durdurmadan önce süreç kimliğini, komutunu ve portunu tekrar denetler.
+- **Arama**, merkezde yazmaya başladığın anda (ya da **/** ile) açılır. Araçları, anahtarları, kısayolları, sunucuları ve sistem ayrıntılarını bulur. Seçili olanı **Return** açar.
 - **İşlemci**, **Bellek** ve **Pil** kartları uygulama ayrıntılarını açar. Pil görünümünde tüketim, döngü sayısı, sağlık ve şarj gücü de yer alır.
 
 ### Hızlı İşlemler
@@ -109,6 +110,12 @@ Ok tuşlarıyla sahneler arasında gez. İstanbul ve dokuz sanat çalışmasına
 </p>
 
 **Pastia** metinleri, bağlantıları, renkleri ve görselleri türe veya güne göre gruplar. Kod önizlemesinde satır numaralarını görebilir, **Satır Kaydırma** ile uzun satırları pencereye sığdırabilirsin. İçeriği düzenle, sabitle veya paneli kapatmadan **⌘ C** ile kopyala. [Videolar](assets/screens/clipboard-videos-dark.png) bölümünde kayıtları izle, yeniden adlandır veya düzenle. Clipstia yalnızca kendi kaydettiği, sabitlenmemiş ve değişmemiş ekran görüntülerini 30 gün sonra Çöp Sepeti’ne taşır.
+
+**Video İndir** kendi sayfasında açılır. Bağlantıyı yapıştır, kaliteyi seç, yalnızca bir bölüm istiyorsan zaman çizgisinin uçlarını sürükle.
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screens/tr/clipboard-download-sheet-dark.png"><img src="assets/screens/tr/clipboard-download-sheet-light.png" width="70%" alt="Kalite seçenekleri ve kırpma çizgisiyle indirme sayfası"></picture>
+</p>
 
 **Clipstia** açık menülerle birlikte ekranı dondurur. Alan, pencere, tam ekran, kare veya daire seç. Ok, yazı, numara veya bulanıklaştırma ekle. **⌃ C** kaydedip kopyalar, **⌘ S** yalnızca kaydeder.
 
@@ -154,7 +161,7 @@ Ok tuşlarıyla sahneler arasında gez. İstanbul ve dokuz sanat çalışmasına
 | **Snipstia** · şablonlar | `;anahtar` · <kbd>Ctrl</kbd> <kbd>Opt</kbd> <kbd>S</kbd> | `;tarih`, `;daily`, `;pr` yaz, metne dönüşsün. `snippets.lua` içinden düzenlenir. |
 | **Hopstia** · uygulama tuşları | <kbd>Ctrl</kbd> <kbd>Opt</kbd> <kbd>Cmd</kbd> + harf | V VS Code · C Chrome · A Claude · T Teams · X Terminal · O Outlook · W WhatsApp · G GitHub Desktop · F Finder. Tekrar basınca pencereleri arasında gezer. |
 | **Jira** | <kbd>Ctrl</kbd> <kbd>Opt</kbd> <kbd>J</kbd> | Seçimdeki ya da panodaki iş anahtarını (`ABC-123`) açar. |
-| **Pastia · İndir** | Pastia'nın üst çubuğundaki **İndir** düğmesi ya da hub'daki İndir kutusu · kopyalanan bağlantıda <kbd>⌘ D</kbd> · tarayıcı sekmesi için <kbd>Ctrl</kbd> <kbd>Opt</kbd> <kbd>D</kbd> | Kendi sayfası var: bağlantıyı yapıştır (kopyaladığın video bağlantıları öneri olarak çıkar), üç yolu gör, bütün indirmeleri sağda izle. Kaliteyi seç (boyutlarıyla; QuickTime ve iPhone açsın diye önce H.264), yalnızca ses, altyazı, yalnızca bir bölüm (başlangıç / bitiş) ya da tüm oynatma listesi. Aynı anda iki indirme, her biri 4 parçadan; ilerleme İndir düğmesinde ve sayfasında, bitenler Videolar'da. Sayfası değişen bir site için bir kez kendiliğinden `brew upgrade yt-dlp`; oturum isteyen videolar tarayıcının kendi oturumuyla yeniden denenebilir. `brew install yt-dlp ffmpeg deno` gerekir (ilk kullanımda önerilir). Yalnızca hakkın olan içeriği indir. |
+| **Pastia · İndir** | Pastia'nın üst çubuğundaki **İndir** düğmesi ya da hub'daki İndir kutusu · kopyalanan bağlantıda <kbd>⌘ D</kbd> · tarayıcı sekmesi için <kbd>Ctrl</kbd> <kbd>Opt</kbd> <kbd>D</kbd> | Kendi sayfası var: bağlantıyı yapıştır (kopyaladığın video bağlantıları öneri olarak çıkar) ve **Return**'e bas. Kaliteyi **↑ ↓** ile seç (boyutlar yan yana; QuickTime ve iPhone açsın diye önce H.264), yalnızca ses, altyazı, zaman çizgisinde sürükleyerek seçtiğin bir bölüm ya da tüm oynatma listesi. İndirme başlayınca sağda bir sütunda izlersin. Aynı anda iki indirme, her biri 4 parçadan; ilerleme İndir düğmesinde, sayfasında ve hub'daki kutusunda, bitenler Videolar'da. Sayfası değişen bir site için bir kez kendiliğinden `brew upgrade yt-dlp`; oturum isteyen videolar tarayıcının kendi oturumuyla yeniden denenebilir. `brew install yt-dlp ffmpeg deno` gerekir (ilk kullanımda önerilir). Yalnızca hakkın olan içeriği indir. |
 
 ## Ayarlar
 

@@ -69,6 +69,7 @@ Hover over **N** for microphone status, your configured VPN connection and the e
 - **Connection** separates VPN status from the server’s TCP response. Checks run every 30 seconds, after wake and when the network changes. A disconnect alert needs two negative checks at least three seconds apart. The chart shows up to 24 consecutive successful checks.
 - **Claude** shows plan usage, reset times, data age and open sessions. One full-width limit gets a dial. Multiple limits use bars for comparison.
 - **Dev Servers** lists local servers by port and project. Open one in the browser or confirm a stop. Nimbstia rechecks the process ID, command and listening socket first.
+- **Search** starts as soon as you type in the hub (or press **/**). It finds tools, switches, shortcuts, servers and system details. Press **Return** to open the selected one.
 - **CPU**, **Memory** and **Battery** open app-level details. The battery view also shows energy use, cycle count, health and charger wattage.
 
 ### Quick Actions
@@ -108,6 +109,12 @@ Browse with the arrow keys. Choose Istanbul, nine nature and art scenes, Midnigh
 </p>
 
 **Pastia** groups text, links, colours and images by kind or day. Preview code with line numbers and switch line wrapping on or off. Edit, pin or copy an item with **⌘ C** without closing the panel. Use [Videos](assets/screens/clipboard-videos-dark.png) to play, rename or edit recordings. After 30 days, Clipstia moves its own unpinned, unmodified screenshots to the Trash. Files without an export record stay in place.
+
+**Download Video** opens a page of its own. Paste a link, pick a quality and drag the ends of the timeline to take only a part.
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screens/clipboard-download-sheet-dark.png"><img src="assets/screens/clipboard-download-sheet-light.png" width="70%" alt="Download page with quality choices and a trim track"></picture>
+</p>
 
 **Clipstia** freezes the screen, including open menus. Select an area, a window, the full screen, a square or a circle. Add arrows, labels, numbered steps or blur. **⌃ C** saves and copies. **⌘ S** saves to disk only.
 
@@ -151,7 +158,7 @@ In **N › Shortcuts**, click a row and press a new combination. Conflicts with 
 | **Snipstia** · snippets | `;key` · <kbd>Ctrl</kbd> <kbd>Opt</kbd> <kbd>S</kbd> | Type `;tarih`, `;daily`, `;pr`… and it expands. Edit them in `snippets.lua`. |
 | **Hopstia** · app keys | <kbd>Ctrl</kbd> <kbd>Opt</kbd> <kbd>Cmd</kbd> + letter | V VS Code · C Chrome · A Claude · T Teams · X Terminal · O Outlook · W WhatsApp · G GitHub Desktop · F Finder. Press again to cycle windows. |
 | **Jira** | <kbd>Ctrl</kbd> <kbd>Opt</kbd> <kbd>J</kbd> | Opens the issue key found in the selection or clipboard (`ABC-123`). |
-| **Pastia · İndir** | The **İndir** button in Pastia's top bar or the hub's İndir tile · <kbd>⌘ D</kbd> on a copied link · <kbd>Ctrl</kbd> <kbd>Opt</kbd> <kbd>D</kbd> for the browser tab | Its own page: paste a link (copied video links are suggested), see the three ways in, follow every download on the right. Pick a quality (sizes shown, H.264 first so QuickTime and iPhone play it), sound only, subtitles, only a part (from / to) or a whole playlist. Two downloads at a time, 4 fragments each, progress on the İndir button and page, finished files in Videolar. A site that changed is fixed with one automatic `brew upgrade yt-dlp`; a sign-in wall can be retried with the browser's own session. Needs `brew install yt-dlp ffmpeg deno` (offered on first use). Only download what you have the right to. |
+| **Pastia · İndir** | The **İndir** button in Pastia's top bar or the hub's İndir tile · <kbd>⌘ D</kbd> on a copied link · <kbd>Ctrl</kbd> <kbd>Opt</kbd> <kbd>D</kbd> for the browser tab | Its own page: paste a link (copied video links are suggested) and press **Return**. Pick a quality with **↑ ↓** (sizes compared side by side, H.264 first so QuickTime and iPhone play it), sound only, subtitles, a part dragged out on the timeline or a whole playlist. Downloads appear in a column on the right once there is one. Two downloads at a time, 4 fragments each, progress on the İndir button, its page and the hub tile, finished files in Videolar. A site that changed is fixed with one automatic `brew upgrade yt-dlp`; a sign-in wall can be retried with the browser's own session. Needs `brew install yt-dlp ffmpeg deno` (offered on first use). Only download what you have the right to. |
 
 ## Configure
 

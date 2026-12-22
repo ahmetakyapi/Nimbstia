@@ -41,6 +41,9 @@ const PANELS = {
   'pulstia-art': { page:'pulstia', w:D.HUB_WIDTH, h:940, fit:true, run:`Pulse.open({...${JSON.stringify(D.SOLO)},power:{style:'aurora',matchHub:true}});` },
   'pulstia-saver': { page:'pulstia', w:D.HUB_WIDTH, h:980, fit:true, run:`Pulse.open({...${JSON.stringify(D.SOLO)},power:{style:'moonsea',matchHub:true}});document.querySelector('[data-act=power][data-id=saver]').click();` },
   'pulstia-awake': { page:'pulstia', w:D.HUB_WIDTH, h:940, fit:true, run:`Pulse.open({...${JSON.stringify(D.POP)},power:{awakeUntil:Date.now()/1000+2700}});document.querySelector('[data-act=power][data-id=awake]').click();` },
+  // search: the whole list, and a query typed on the home screen
+  'pulstia-find': { readme: false, page: 'pulstia', w: D.HUB_WIDTH, h: 1080, fit: true, run: `Pulse.open(${JSON.stringify(D.POP)});openFind();` },
+  'pulstia-find-query': { readme: false, page: 'pulstia', w: D.HUB_WIDTH, h: 1080, fit: true, run: `Pulse.open(${JSON.stringify(D.POP)});openFind('ek');` },
   'pulstia-keys': { page: 'pulstia', w: D.HUB_WIDTH, h: 1080, fit: true, run: `Pulse.open(${JSON.stringify(D.POP)});Pulse.go('keys');` },
   'pulstia-keys-capture': { page: 'pulstia', w: D.HUB_WIDTH, h: 1080, fit: true, run: `Pulse.open(${JSON.stringify(D.POP)});Pulse.go('keys');document.querySelector('[data-act="kcap"][data-id="clipstia"]').click();` },
   'pulstia-keys-conflict': { page: 'pulstia', w: D.HUB_WIDTH, h: 1080, fit: true, run: `Pulse.open(${JSON.stringify(D.POP)});Pulse.go('keys');Pulse.keyResult(${JSON.stringify(D.KEY_CONFLICT)});` },
@@ -118,14 +121,10 @@ const PANELS = {
         {id:'c',state:'failed',title:'Members-only stream',error:'Join this channel to get access to members-only content on level: Patron',hint:'cookies',browser:'safari'},
         {id:'d',state:'done',title:'Istanbul in 4K – Bosphorus at sunrise',thumb:__desk,files:1,name:'Istanbul in 4K [x1].mp4'}]};
       Clip.open(c);Clip.openDownloads();})()` },
-  // the İndir tab on a first visit: suggestions from the clipboard, three ways in, no downloads yet
+  // the İndir tab on a first visit: suggestions from the clipboard, no downloads yet
   'clipboard-download-empty': { readme: false, page: 'clipboard', w: 1060, h: 660,
     run: `(()=>{const now=Date.now()/1000,c=${JSON.stringify(D.CLIP)};c.items=[{id:'yt',kind:'text',text:'https://www.youtube.com/watch?v=dQw4w9WgXcQ',len:43,words:1,lines:1,t:now-40,app:'Safari'},{id:'ig',kind:'text',text:'https://www.instagram.com/reel/C9xYz/',len:37,words:1,lines:1,t:now-400,app:'Chrome'}].concat(c.items);
       c.downloads={ready:true,ffmpeg:true,jobs:[],key:'⌃⌥D'};Clip.open(c);Clip.openDownloads();})()` },
-  // the same page scrolled to the feature tiles
-  'clipboard-download-features': { readme: false, page: 'clipboard', w: 1060, h: 660,
-    run: `(()=>{const c=${JSON.stringify(D.CLIP)};c.downloads={ready:true,ffmpeg:true,jobs:[],key:'⌃⌥D'};Clip.open(c);Clip.openDownloads();
-      setTimeout(()=>{document.querySelector('.dlv-main').scrollTop=1e4;},50);})()` },
   // the quality sheet on the İndir tab (⌃⌥D from a browser), one download already running
   'clipboard-download-tab': { readme: false, page: 'clipboard', w: 1060, h: 660, desktop: true,
     run: `(()=>{const now=Date.now()/1000,c=${JSON.stringify(D.CLIP)};c.items=[{id:'yt',kind:'text',text:'https://www.youtube.com/watch?v=dQw4w9WgXcQ',len:43,words:1,lines:1,t:now-40,app:'Safari'}].concat(c.items);
@@ -133,6 +132,18 @@ const PANELS = {
       Clip.open(c);Clip.dlOpen({id:'yt',tab:true});
       Clip.dlInfo({id:'yt',title:'Designing Calm Interfaces — a talk about motion, restraint and type',uploader:'Config',site:'Youtube',duration:1834,thumb:__desk,ffmpeg:true,subs:['tr','en'],inList:false,
         heights:[{height:2160,size:2.1e9,h264:false},{height:1440,size:1.1e9,h264:false},{height:1080,size:612e6,h264:true},{height:720,size:301e6,h264:true},{height:480,size:140e6,h264:true}],audioSize:29e6});})()` },
+  // the same sheet with nothing downloading: two columns, a part picked on the track; then the waiting and failing states
+  'clipboard-download-sheet': { page: 'clipboard', w: 1060, h: 660, desktop: true,
+    run: `(()=>{const c=${JSON.stringify(D.CLIP)};c.downloads={ready:true,ffmpeg:true,jobs:[]};Clip.open(c);Clip.openDownloads();dlInput().value='https://www.youtube.com/watch?v=dQw4w9WgXcQ';openSheet('yt');
+      Clip.dlInfo({id:'yt',title:'Designing Calm Interfaces — a talk about motion, restraint and type',uploader:'Config',site:'Youtube',duration:1834,thumb:__desk,ffmpeg:true,subs:['tr','en'],inList:true,
+        heights:[{height:2160,size:2.1e9,h264:false},{height:1440,size:1.1e9,h264:false},{height:1080,size:612e6,h264:true},{height:720,size:301e6,h264:true},{height:480,size:140e6,h264:true}],audioSize:29e6});
+      Object.assign(dl.sheet.pick,{q:'1080',trim:true,from:'4:10',to:'18:30'});sheetSync();})()` },
+  'clipboard-download-loading': { readme: false, page: 'clipboard', w: 1060, h: 660,
+    run: `(()=>{const c=${JSON.stringify(D.CLIP)};c.downloads={ready:true,ffmpeg:true,jobs:[]};Clip.open(c);Clip.openDownloads();dlInput().value='https://youtu.be/dQw4w9WgXcQ';openSheet('yt');})()` },
+  'clipboard-download-error': { readme: false, page: 'clipboard', w: 1060, h: 660,
+    run: `(()=>{const c=${JSON.stringify(D.CLIP)};c.downloads={ready:true,ffmpeg:true,jobs:[]};Clip.open(c);Clip.openDownloads();dlInput().value='https://example.com/page';openSheet('yt');Clip.dlInfo({id:'yt',error:'Unsupported URL: https://example.com/page'});})()` },
+  'clipboard-download-setup': { readme: false, page: 'clipboard', w: 1060, h: 660,
+    run: `(()=>{const c=${JSON.stringify(D.CLIP)};c.downloads={ready:false,ffmpeg:false,jobs:[]};Clip.open(c);Clip.openDownloads();})()` },
   'clipboard-videos-empty': { readme: false, page: 'clipboard', w: 1060, h: 660,
     run: `Clip.setItems(Object.assign(${JSON.stringify(D.CLIP)},{videos:[],recDir:'~/Movies/Nimbstia'}));Clip.open();Clip.openVideos();` },
   'clipboard-videos-lightbox': { readme: false, page: 'clipboard', w: 1060, h: 660, desktop: true,
@@ -149,7 +160,7 @@ const PANELS = {
     const detail = P.page === 'pulstia';
     if (readme && (P.readme === false || (detail && !['pulstia-awake','pulstia-saver','pulstia-solo','pulstia-art'].includes(name)))) continue;
     if (readme && !turkish && ['pulstia-solo','pulstia-art'].includes(name)) continue;
-    const density = turkish && (detail || ['clipboard','projects','layouts'].includes(name)) ? 2 : scale;
+    const density = turkish && (detail || ['clipboard','clipboard-download-sheet','projects','layouts'].includes(name)) ? 2 : scale;
     if (P.desktop && !desk) {
       const pg = await b.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: scale });
       await pg.goto('file://' + path.join(__dirname, 'desktop.html'));

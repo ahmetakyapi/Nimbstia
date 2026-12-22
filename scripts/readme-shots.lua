@@ -107,7 +107,7 @@ local POP = {
             { id = "shot", name = "Clipstia", what = "Ekran Al", keys = "⌃." },
             { id = "layout", name = "Panestia", what = "Düzen", keys = "⌃Space" },
             { id = "repo", name = "Repostia", what = "Projeler", keys = "⌃⇧P" },
-            { id = "text", name = "Lexstia", what = "Metin Oku", keys = "⌃⇧O" } },
+            { id = "dl", name = "İndir", what = "Video", keys = "⌃⌥D" } },
   toggles = { awake = true, mic = false },
   system = { battery = { pct = 82, charging = false }, mem = 58, disk = 412, diskUsedGB = 582, diskUsed = 57 },
   theme = "auto", shortcuts = {}, errors = {},

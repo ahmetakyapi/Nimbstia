@@ -22,6 +22,8 @@
   // accept VoiceOver activation (click without mousedown) and expose pressed state.
   NB.commandBar = function (input) {
     var query = input.closest('.query'), bar = input.closest('.command-bar');
+    // the field on screen: Pastia's download page swaps the search for its own
+    var field = function () { return input.offsetWidth ? input : Array.from(bar.querySelectorAll('input')).find(function (i) { return i.offsetWidth; }) || input; };
     // F6 visits the toolbar without taking over Tab in the search field (filter/layout shortcut).
     bar.addEventListener('keydown', function (e) {
       if (e.isComposing || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -29,7 +31,7 @@
       if (e.key === 'F6' || (button && e.key === 'Escape')) {
         e.preventDefault();
         e.stopPropagation();
-        (button ? input : bar.querySelector('.tb:enabled')).focus();
+        (button ? field() : Array.from(bar.querySelectorAll('.tb:enabled')).find(function (b) { return b.offsetWidth; })).focus();
       } else if (button && ['Tab','ArrowLeft','ArrowRight'].includes(e.key)) {
         var items = Array.from(bar.querySelectorAll('button:enabled')).filter(function (b) { return b.offsetWidth; });
         var step = e.shiftKey || e.key === 'ArrowLeft' ? -1 : 1;
@@ -40,7 +42,7 @@
           var preview = D.querySelector('[data-preview-control]');
           if (preview && preview.offsetWidth) next = preview;
         }
-        (next || input).focus();
+        (next || field()).focus();
       } else if (button && (e.key === 'Enter' || e.key === ' ')) {
         e.stopPropagation(); // native click, no panel-level shortcut
       }
@@ -51,11 +53,11 @@
       if (e.key === 'Tab' || e.key === 'Escape' || e.key === 'F6') {
         e.preventDefault();
         e.stopPropagation();
-        (e.key === 'Tab' && e.shiftKey ? bar.querySelector('#closeBtn') : input).focus();
+        (e.key === 'Tab' && e.shiftKey ? bar.querySelector('#closeBtn') : field()).focus();
       }
     });
     bar.addEventListener('mousedown', function (e) {
-      if (e.target !== input) { e.preventDefault(); input.focus(); }
+      if (e.target !== input) { e.preventDefault(); field().focus(); }
     });
     query.querySelector('.clear-query').addEventListener('click', function () {
       input.value = '';
