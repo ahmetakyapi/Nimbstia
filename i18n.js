@@ -103,7 +103,7 @@
     // Panestia (layouts.html, layouts.lua)
     'Düzen veya uygulama ara…': 'Search layouts or apps…', 'Diğerlerini Gizler': 'Hides Others', 'Özel Oran': 'Custom Ratio',
     'Oranı ayarlamak için sürükle': 'Drag to set the ratio', 'Ortada': 'Centered',
-    'Öndeki solda · önceki sağda': 'Front on the left · previous on the right', 'Bu Pencere': 'This Window',
+    'Öndeki solda · önceki sağda': 'Front left · previous right', 'Bu Pencere': 'This Window',
     'Odakta Pencere Yok': 'No Focused Window', 'Eşleşen Düzen Yok': 'No Matching Layout', 'Uygula': 'Apply',
     'Hızlı Seç': 'Quick Pick', 'Oran': 'Ratio', 'Sıfırla': 'Reset',
     'İki Uygulama': 'Two Apps', 'Üç Uygulama': 'Three Apps', 'Odak': 'Focus',
