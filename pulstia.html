@@ -730,7 +730,7 @@ button.ss:hover .go{color:var(--text);transform:translate(2px,-2px)}
 .w.tools .ti:active .ico{transform:scale(.94)}
 .scroll .w.quick{padding:0;background:transparent;box-shadow:none;overflow:visible}
 .quick .rt,.quick .rt.on{--strength:12%;box-shadow:var(--hub-shadow);
-  background:radial-gradient(ellipse 46% 140% at 10% 35%,color-mix(in srgb,var(--q) var(--strength),transparent),transparent),var(--card)}
+  background:linear-gradient(180deg,color-mix(in srgb,var(--q) var(--strength),var(--card)),var(--card) 72%),var(--card)}
 .quick .rt.on{--strength:21%}
 .quick .rt:is(:hover,:focus-visible){box-shadow:var(--hub-shadow),0 5px 12px -6px color-mix(in srgb,var(--q) 28%,transparent);transform:translateY(-1px)}
 .quick .rt:active,.sys .sc:active{transform:scale(.98)}
@@ -917,15 +917,20 @@ button.ss:hover .go{color:var(--text);transform:translate(2px,-2px)}
 .app.tight .hero{padding:14px 21px 94px;gap:14px;margin-bottom:-68px}
 .app.tighter .hero{padding:12px 20px 84px;gap:11px;margin-bottom:-64px}
 .hero::before,.hero::after{-webkit-mask-image:linear-gradient(#000 56%,transparent);mask-image:linear-gradient(#000 56%,transparent)}
-/* one row of four: icon and its options on top, name and state below */
+/* one row of four, centred like the dock above it: icon, name, state; the options sit in the corner */
 .quick .rw{grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
-.quick .rt,.control-pair .rt,.app.tighter .control-pair .rt{flex-direction:column;align-items:flex-start;gap:9px;padding:11px 6px 11px 11px;height:100%;width:100%}
-.quick .rt .rc,.quick .rt:not(.on) .rc{width:38px;height:38px;margin-left:-2px}
+.quick .rt,.control-pair .rt,.app.tighter .control-pair .rt{flex-direction:column;align-items:center;text-align:center;gap:9px;padding:13px 6px 12px;height:100%;width:100%}
+.quick .rt .rc,.quick .rt:not(.on) .rc{width:40px;height:40px}
 .quick .rt>span:last-child{width:100%}
 .quick .rt .rn{font-size:12.5px;letter-spacing:-.02em}
 .quick .rt small{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.quick .control-pair .options{top:11px;right:8px;transform:none;width:28px;height:28px}
-.quick .options svg{width:15px;height:15px}
+.quick .control-pair .options{top:6px;right:6px;transform:none;width:25px;height:25px}
+.quick .options svg{width:14px;height:14px}
+/* the system columns share the axes of the four cards above, although those have gaps and these do not */
+.sys .sc{text-align:center}
+.sys .sc .sh{justify-content:center}
+.sys .four .sc:first-child{padding-right:21px}.sys .four .sc:nth-child(2){padding-right:16px}
+.sys .four .sc:nth-child(3){padding-left:16px}.sys .four .sc:last-child{padding-left:21px}
 .app.tight .quick .rt{padding-block:9px;gap:7px}
 .app.tighter .quick .rt .rc,.app.tighter .quick .rt:not(.on) .rc{width:32px;height:32px}
 /* footer: the search field is the footer; the rest are icons */
