@@ -234,9 +234,9 @@ local buffer = ""
 local RESET_KEYS = { ["return"] = true, tab = true, escape = true, left = true, right = true, up = true, down = true,
   home = true, ["end"] = true, pageup = true, pagedown = true, padenter = true }
 
-local T = hs.eventtap.event.types
-M.snipTap = hs.eventtap.new({ T.keyDown, T.leftMouseDown, T.rightMouseDown }, function(e)
-  if e:getType() ~= T.keyDown then buffer = ""; return false end -- a click moves the caret elsewhere
+local TYPES = hs.eventtap.event.types
+M.snipTap = hs.eventtap.new({ TYPES.keyDown, TYPES.leftMouseDown, TYPES.rightMouseDown }, function(e)
+  if e:getType() ~= TYPES.keyDown then buffer = ""; return false end -- a click moves the caret elsewhere
   if expanding then return false end
   local f = e:getFlags()
   if f.cmd or f.ctrl then buffer = ""; return false end
