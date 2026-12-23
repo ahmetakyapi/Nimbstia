@@ -23,6 +23,7 @@ hs = {
   end },
   settings = { get = function() end, set = function() end },
 }
+hs.task.new = dofile("tests/shim.lua")(hs.task.new)
 local Claude = require("claude")
 local changed = 0
 -- not signed in: nothing is requested

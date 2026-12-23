@@ -207,6 +207,9 @@ const D = require('./demo');
       assert.equal(await p.locator('.vpn [data-act=vpn]').count(),0);
       assert.equal(await p.locator('.vpn .vchip').innerText(),lang === 'tr' ? 'Doğrulanıyor…' : 'Verifying…');
       await p.click('.vpn .vbtn[data-act=check]');
+      // unclear and not connected: Connect stays on offer, "check again" alone would be a dead end
+      await p.evaluate(d => Pulse.set({...d,health:'down',dev:{...d.dev,note:'Durum Belirsiz'},vpn:{...d.vpn,connected:false,uncertain:true}}),D.POP);
+      assert.equal(await p.locator('.vpn [data-act=vpn][data-v=connect]').count(),1);
       assert.ok((await sent(p,'check')).length);
       await p.evaluate(d=>Pulse.set(d),D.POP);
       // search: typing on the home screen opens it, a title match leads, Return runs the row's own action

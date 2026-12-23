@@ -190,10 +190,14 @@ function startScan(force)
   end
 
   scanTask = hs.task.new("/usr/bin/nice", function(code) -- low CPU priority
-    if gen ~= scanGen then return end -- abandoned by the watchdog
-    -- Flush a trailing line without newline, if any.
-    if buf ~= "" then handleLine(buf); buf = "" end
-    finishScan(gotDone and code == 0)
+    local function finish()
+      if gen ~= scanGen then return end -- abandoned by the watchdog
+      -- Flush a trailing line without newline, if any.
+      if buf ~= "" then handleLine(buf); buf = "" end
+      finishScan(gotDone and code == 0)
+    end
+    -- Hammerspoon may hand over the last piece of the output just after the end: a good scan waits for it.
+    if gotDone or code ~= 0 then finish() else Keep.after(0.5, finish) end
   end, function(_, out)
     buf = buf .. (out or "")
     while true do
@@ -255,10 +259,12 @@ local function rescanRepos(paths)
   end
   local t
   t = hs.task.new("/usr/bin/nice", function()
-    rescanTasks[t] = nil
-    if buf ~= "" then handleLine(buf); buf = "" end
-    saveCache()
-    if panel and panel.visible then pushItems(false) end
+    Keep.after(0.3, function() -- the last piece of the output can come just after the end
+      rescanTasks[t] = nil
+      if buf ~= "" then handleLine(buf); buf = "" end
+      saveCache()
+      if panel and panel.visible then pushItems(false) end
+    end)
   end, function(_, out)
     buf = buf .. (out or "")
     while true do

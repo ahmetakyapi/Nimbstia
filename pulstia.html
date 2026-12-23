@@ -1165,7 +1165,7 @@ function renderMain() {
       ? `<button class="vbtn" type="button" disabled>${esc(v.busy)}</button>`
       : v.openOnly
         ? `<button class="vbtn" data-act="vpn" data-v="open" type="button">${W_ICON.ext}<span>Uygulamayı Aç</span></button>`
-      : v.uncertain
+      : v.uncertain && v.connected
         ? `<button class="vbtn" data-act="check" type="button">${ICONS.refresh}<span>Yeniden Kontrol Et</span></button>`
       : v.connected
         ? `<button class="vbtn" data-act="vpn" data-v="disconnect" type="button">${power}Bağlantıyı Kes</button>`
@@ -1635,7 +1635,7 @@ function findItems() {
   add('Kontroller', 'toggle', 'Ekran Koruyucu', 'Başlat', img('saver'), { id: 'saver' });
   add('Kontroller', 'flip', isDark() ? 'Açık Tema' : 'Koyu Tema', 'Görünüm', isDark() ? ICONS.sun : ICONS.moon, {}, '', 'theme dark light');
   const v = d.vpn;
-  if (d.dev && v && !v.busy && !v.uncertain) {
+  if (d.dev && v && !v.busy && !(v.uncertain && v.connected)) {
     const act = v.openOnly ? ['open', 'Uygulamayı Aç'] : v.connected ? ['disconnect', 'Bağlantıyı Kes'] : ['connect', 'Bağlan'];
     add('Kontroller', 'vpn', act[1], d.dev.title || 'VPN Bağlantısı', ICONS.shield, { v: act[0] }, '', 'vpn');
   }

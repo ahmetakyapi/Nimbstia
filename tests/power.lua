@@ -48,6 +48,7 @@ hs = {
     return {start=function() return true end}
   end},
 }
+hs.task.new = dofile("tests/shim.lua")(hs.task.new)
 package.loaded.panel, package.loaded.diskcare, package.loaded.update = {}, {}, {}
 package.loaded.claude, package.loaded.vpn = {}, {kind=function() return "none" end}
 local cfg = {awakeRemindHours=0}

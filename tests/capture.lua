@@ -56,6 +56,8 @@ os.remove=noop
 package.loaded.panel={lang=function() return "tr" end}
 local SHOTS = os.tmpname(); os.remove(SHOTS); SHOTS = SHOTS .. "-Shots"
 package.loaded.media,package.loaded.config={ensureDir=function(d) os.execute("mkdir -p '"..d.."'") return true end},{screenshotDir=SHOTS}
+local plain = hs.task.new
+hs.task.new = dofile("tests/shim.lua")(plain)
 local shot,keys = require("shot"),require("keys")
 local binding={id="clipstia",default="cmd+.",tap=true,fn=shot.trigger}
 keys.define(binding)

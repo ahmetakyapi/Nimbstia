@@ -1,6 +1,6 @@
 -- VPN clients the hub's Connect / Disconnect button can drive (config: devCheck.vpn = { client, service, profile }).
 -- The service, the route and the TCP target are distinct signals. A failed lookup is not a disconnect.
---   forticlient            FortiTray's own "Connect to <profile>" item (status.lua, it holds the saved login)
+--   forticlient            FortiTray's own "Connect to <profile>" item (fortiConnect below; it holds the saved login)
 --   wireguard/openvpn/system  scutil --nc start|stop "<service>" (status.lua's existing path)
 --   tailscale              the CLI inside Tailscale.app: up / down (uses the signed-in account)
 --   tunnelblick            AppleScript: connect / disconnect "<profile>"
@@ -90,6 +90,80 @@ function M.openApp(dev)
   if not bid then return false end
   hs.application.launchOrFocusByBundleID(bid)
   return true
+end
+
+local function plain(s) return (s:gsub('^[%s"“”]+', ""):gsub('[%s"“”…]+$', "")):lower() end
+
+-- The "Connect to <profile>" item to press in FortiTray's menu. items: { title, el } for every entry.
+-- The macOS service can have another name than the profile, so the only profile there is needs no match;
+-- with several, a wrong one is never picked. Returns the item, or nil and why ("connected", "missing", "several", "none").
+function M.fortiPick(items, profile, service)
+  local offers, connected = {}, false
+  for _, it in ipairs(items) do
+    local name = it.title:match("^Connect to%s+(.+)$")
+    if name then table.insert(offers, { name = plain(name), el = it.el })
+    elseif it.title:match("^Disconnect") then connected = true end
+  end
+  local want = plain(profile or service or "")
+  for _, o in ipairs(offers) do if o.name == want then return o end end
+  if connected then return nil, "connected" end
+  if profile and #offers > 0 then return nil, "missing" end
+  if #offers == 1 then return offers[1] end
+  return nil, #offers > 1 and "several" or "none"
+end
+
+-- FortiClient's tunnel only starts when FortiTray opens the session (it holds the saved login);
+-- "scutil --nc start" alone brings the extension up and it exits at once. So press "Connect to <profile>" in
+-- FortiTray's menu bar menu through Accessibility. A press can report a timeout although the click arrived (the
+-- app answers only when its menu or login window is done), so its result says nothing: the service does.
+-- done(pressed, message) runs once.
+function M.fortiConnect(dev, service, done)
+  local finished = false
+  local function finish(ok, msg) if not finished then finished = true; done(ok, msg) end end
+  if hs.accessibilityState() == false then return finish(false, "Hammerspoon için Erişilebilirlik izni kapalı") end
+  local tray
+  for _, a in ipairs(hs.application.runningApplications()) do
+    if (a:bundleID() or ""):match("^com%.fortinet%..*[Tt]ray") or a:name() == "FortiTray" then tray = a; break end
+  end
+  if not tray then return finish(false) end
+  local item
+  local function collect(menu, out, depth)
+    for _, m in ipairs(menu:attributeValue("AXChildren") or {}) do
+      local title = m:attributeValue("AXTitle")
+      if type(title) == "string" and title ~= "" then table.insert(out, { title = title, el = m }) end
+      local sub = depth < 2 and (m:attributeValue("AXChildren") or {})[1]
+      if sub then collect(sub, out, depth + 1) end
+    end
+    return out
+  end
+  local tries = 0
+  local step
+  local function guarded() -- an app that quits half way must not leave the button on "Bağlanıyor…"
+    local ok, err = pcall(step)
+    if not ok then print("vpn: FortiTray: " .. tostring(err)); finish(false) end
+  end
+  function step()
+    tries = tries + 1
+    if not item then
+      local extras = hs.axuielement.applicationElementForPID(tray:pid()):attributeValue("AXExtrasMenuBar")
+      item = extras and (extras:attributeValue("AXChildren") or {})[1]
+      if item then item:performAction("AXPress") end
+    end
+    local menu = item and (item:attributeValue("AXChildren") or {})[1]
+    local items = menu and collect(menu, {}, 1) or {}
+    if #items == 0 then
+      if tries < 20 then return Keep.after(0.1, guarded) end
+      if menu then menu:performAction("AXCancel") end
+      return finish(false)
+    end
+    local pick, why = M.fortiPick(items, vpnCfg(dev).profile, service)
+    if pick then pick.el:performAction("AXPress"); return finish(true) end
+    menu:performAction("AXCancel")
+    if why == "connected" then return finish(true) end
+    finish(false, why == "missing" and "FortiClient’te profil bulunamadı · " .. vpnCfg(dev).profile
+      or why == "several" and "Birden çok profil var · ayarlara vpn.profile ekle" or nil)
+  end
+  guarded()
 end
 
 local function tailscaleBin()

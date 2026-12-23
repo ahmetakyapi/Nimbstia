@@ -145,20 +145,25 @@ end
 local vpnName
 local function vpnService()
   if Vpn.kind(DEV) ~= "nc" and Vpn.kind(DEV) ~= "forti" then return nil end
-  local named = Vpn.service(DEV)
-  if named then return named end
   if vpnName ~= nil then return vpnName or nil end
+  local named = Vpn.service(DEV)
   local out, success = hs.execute("/usr/sbin/scutil --nc list")
-  if not out or success == false then return nil end
+  if not out or success == false then return named end
   vpnName = false
   local provider = ({ forticlient = "fortinet", wireguard = "com.wireguard", openvpn = "org.openvpn" })[Vpn.client(DEV)]
+  local count = 0
   for line in out:gmatch("[^\n]+") do
-    local name = line:match('VPN %([^)]*%)%s+"([^"]+)"')
+    local name = line:match('"([^"]+)"')
+    if name and name == named then vpnName = name; return name end
+    name = line:match('VPN %([^)]*%)%s+"([^"]+)"')
     if name and (not provider or line:lower():find(provider, 1, true)) then
-      if vpnName then vpnName = false; break end
-      vpnName = name
+      count = count + 1
+      vpnName = count == 1 and name or false
     end
   end
+  -- A configured name that macOS does not list (the app renamed its service) falls back to the client's only one;
+  -- without a known client there is nothing to tell them apart by.
+  if named and not (provider and vpnName) then vpnName = named end
   return vpnName or nil
 end
 
@@ -186,45 +191,6 @@ local function applyNc(status, since)
   state.ncStatus = status
 end
 
--- FortiClient's tunnel only starts when FortiTray opens the session (it holds the saved login);
--- "scutil --nc start" alone brings the extension up and it exits at once. So for a FortiClient
--- service, press "Connect to <profile>" in FortiTray's menu bar menu through Accessibility.
-local function fortiConnect(svc, done)
-  local tray
-  for _, a in ipairs(hs.application.runningApplications()) do
-    if (a:bundleID() or ""):match("^com%.fortinet%..*[Tt]ray") or a:name() == "FortiTray" then tray = a; break end
-  end
-  if not tray then return done(false) end
-  local ok, item = pcall(function()
-    return hs.axuielement.applicationElementForPID(tray:pid()):attributeValue("AXExtrasMenuBar"):attributeValue("AXChildren")[1]
-  end)
-  if not ok or not item then return done(false) end
-  item:performAction("AXPress")
-  local tries = 0
-  local function pick()
-    tries = tries + 1
-    local menu = (item:attributeValue("AXChildren") or {})[1]
-    if not menu then
-      if tries < 10 then return Keep.after(0.1, pick) end
-      return done(false)
-    end
-    local wanted = (DEV.vpn and DEV.vpn.profile) or svc
-    local choices, match = {}, nil
-    for _, m in ipairs(menu:attributeValue("AXChildren") or {}) do
-      local profile = (m:attributeValue("AXTitle") or ""):match("^Connect to (.+)$")
-      if profile and m:attributeValue("AXEnabled") then
-        table.insert(choices, m)
-        if profile == wanted then match = m end
-      end
-    end
-    if #choices == 1 and not (DEV.vpn and DEV.vpn.profile) and not Vpn.service(DEV) then match = choices[1] end
-    if match and match:performAction("AXPress") then return done(true) end
-    menu:performAction("AXCancel")
-    done(false)
-  end
-  Keep.after(0.15, pick)
-end
-
 local function isForti(svc)
   local out, success = hs.execute("/usr/sbin/scutil --nc list")
   if not out or success == false then return nil end
@@ -234,28 +200,45 @@ local function isForti(svc)
   return false
 end
 
+-- "Connected" / "Disconnected" / … from the service, or from the route and the host when macOS lists none.
+local function linkStatus(svc, cb)
+  if svc then return ncStatus(svc, cb) end
+  Keep.timedTask(5, "/sbin/route", function(code, out)
+    local up = Vpn.link(nil, code == 0 and out:match("interface:%s*(%S+)") or nil, false)
+    if up ~= nil then return cb(up and "Connected" or "Disconnected") end
+    Keep.timedTask(6, "/usr/bin/nc", function(exit) cb(exit == 0 and "Connected" or "Disconnected") end,
+      { "-z", "-G", "2", DEV_HOST, DEV_PORT })
+  end, { "-n", "get", DEV_HOST })
+end
+
 -- Poll the service until it reaches the wanted state (or gives up), then refresh the card at once
--- instead of waiting for the next periodic check.
-local settleTimer
+-- instead of waiting for the next periodic check. While macOS says "Connecting" a login or a second factor may
+-- still be open, so that gets longer.
 local function settle(svc, connect)
-  local deadline = os.time() + (connect and 25 or 8)
+  local started = os.time()
   local function finish(reached)
     state.vpnBusy = nil
-    if not reached then hs.alert.show(connect and "VPN bağlanamadı" or "VPN bağlantısı kesilemedi", 2) end
+    if not reached then hs.alert.show(connect and "VPN bağlanamadı" or "VPN bağlantısı kesilemedi", 2)
+    elseif connect and not (M.popover and M.popover.visible) then hs.alert.show("VPN bağlandı", 1) end
     if reached then
       state.vpn, state.dev, state.devMs, state.linkNote, state.unverified = connect, nil, nil, nil, false
       samples = {}
     end
     render()
-    checking = false -- the next check must run now, not be skipped by an older one
-    M.check(false)
+    invalidateCheck() -- the next check must run now, not be skipped by an older one
+    -- a new tunnel needs a moment before the host answers through it
+    if reached and connect then
+      Keep.after(1, function() M.check(false) end)
+      Keep.after(5, function() if not state.dev then M.check(false) end end)
+    else M.check(false) end
   end
   local function poll()
-    ncStatus(svc, function(status, since)
+    linkStatus(svc, function(status, since)
       applyNc(status, since)
       if (connect and status == "Connected") or (not connect and status == "Disconnected") then return finish(true) end
-      if os.time() >= deadline then return finish(false) end
-      settleTimer = Keep.after(0.5, poll)
+      local limit = not connect and 8 or (status == "Connecting" or status == "Reasserting") and 90 or 45
+      if os.time() - started >= limit then return finish(false) end
+      Keep.after(0.5, poll)
     end)
   end
   poll()
@@ -285,13 +268,18 @@ local function vpnViaClient(connect)
 end
 
 function M.vpn(connect)
-  if state.vpnBusy then return end
+  if not DEV or state.vpnBusy then return end
   local kind = Vpn.kind(DEV)
   if kind == "none" then return end
   invalidateCheck()
   if kind == "app" or kind == "cli" or kind == "script" then return vpnViaClient(connect) end
+  vpnName = nil -- look again: the profile may have been added or renamed since
   local svc = vpnService()
-  if not svc then hs.alert.show("VPN hizmeti bulunamadı", 1.5); return end
+  if not svc and kind == "forti" and not connect then
+    hs.application.launchOrFocusByBundleID("com.fortinet.FortiClient")
+    return
+  end
+  if not svc and kind ~= "forti" then hs.alert.show("VPN hizmeti bulunamadı", 1.5); return end
   state.vpnBusy = connect and "Bağlanıyor…" or "Bağlantı Kesiliyor…"
   if M.pushPopover then M.pushPopover() end
   local function viaScutil()
@@ -303,17 +291,17 @@ function M.vpn(connect)
       M.check(false)
     end, { "--nc", connect and "start" or "stop", svc })
   end
-  if connect and (kind == "forti" or (Vpn.client(DEV) == "auto" and isForti(svc))) then
+  if connect and (kind == "forti" or (svc and Vpn.client(DEV) == "auto" and isForti(svc))) then
     -- FortiTray's menu takes focus and the hub closes on focus loss; bring it back to show progress.
     local wasOpen = M.popover and M.popover.visible
-    fortiConnect(svc, function(pressed)
+    Vpn.fortiConnect(DEV, svc, function(pressed, why)
       if wasOpen then Keep.after(0.3, function() if not M.popover.visible then M.popover:show() end end) end
       if pressed then return settle(svc, true) end
       -- FortiTray not reachable: hand over to the FortiClient window.
       state.vpnBusy = nil
       render()
       hs.application.launchOrFocusByBundleID("com.fortinet.FortiClient")
-      hs.alert.show("FortiClient açıldı · bağlantıyı oradan başlatın", 2)
+      hs.alert.show(why or "FortiClient açıldı · bağlantıyı oradan başlatın", why and 4 or 2)
     end)
   else
     viaScutil()
@@ -351,7 +339,9 @@ local function publishCheck(result, manual)
     end
   end
   missingSince = nil
+  state.service = result.status
   if vpn == nil then
+    state.unsureSince = state.unsureSince or now
     if state.linkNote ~= note then verifyLater(VERIFY_IN) end
     state.linkNote, state.unverified = note, true
     if manual then hs.alert.show(note, 1.5) end
@@ -359,7 +349,7 @@ local function publishCheck(result, manual)
     return
   end
   Keep.cancel(verifyTimer)
-  verifyTimer = nil
+  verifyTimer, state.unsureSince = nil, nil
   applyNc(result.status, result.since)
   if not vpn then state.vpnSince = nil end
   local dev = result.dev
@@ -776,8 +766,12 @@ local function popoverData()
       state = state.vpnBusy and "busy" or h }
     d.forti = hs.application.pathForBundleID("com.fortinet.FortiClient") ~= nil
     local vk = Vpn.kind(DEV)
-    if vpnService() or vk == "app" or vk == "cli" or vk == "script" then
-      d.vpn = { app = Vpn.appName(DEV), openOnly = vk == "app", connected = state.vpn == true,
+    if vpnService() or vk == "forti" or vk == "app" or vk == "cli" or vk == "script" then
+      -- An unclear state offers "check again" only for a tunnel that was up. If macOS keeps saying Disconnected
+      -- (another VPN can hold the route), the way out is Connect.
+      local gone = state.service == "Disconnected" and state.unsureSince
+        and hs.timer.secondsSinceEpoch() - state.unsureSince > 10
+      d.vpn = { app = Vpn.appName(DEV), openOnly = vk == "app", connected = state.vpn == true and not gone,
         uncertain = state.unverified, busy = state.vpnBusy, since = state.vpn and state.vpnSince or nil }
     end
   end

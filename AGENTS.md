@@ -95,7 +95,7 @@ server, e.g. `10.0.0.10`, port `22`) and a short name for the card. This is what
 
 | client | Connect | Disconnect | Notes |
 |---|---|---|---|
-| `forticlient` | Presses "Connect to <profile>" in FortiTray (it holds the saved login) | `scutil --nc stop` | Needs Accessibility (already granted for Nimbstia). If FortiTray is not running, the FortiClient window opens. |
+| `forticlient` | Presses "Connect to <profile>" in FortiTray (it holds the saved login) | `scutil --nc stop` | Needs Accessibility (already granted for Nimbstia). With several profiles, name the one to use: `"profile": "<name after Connect to>"`. If FortiTray is not running, the FortiClient window opens. |
 | `wireguard`, `openvpn`, `system` | `scutil --nc start "<service>"` | `scutil --nc stop` | `service` = the name from `vpn.clients[].services` or `vpn.builtinServices` |
 | `tailscale` | `tailscale up` (the CLI shipped inside Tailscale.app) | `tailscale down` | Uses the account already signed in to Tailscale |
 | `tunnelblick` | Tunnelblick connects the configuration named in `profile` | Tunnelblick disconnects it | Add `"profile": "<configuration name>"` |

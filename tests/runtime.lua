@@ -20,6 +20,7 @@ hs = {
   host = {}, json = {},
   alert = { show = function(s) table.insert(alerts, s) end },
 }
+hs.task.new = dofile("tests/shim.lua")(hs.task.new)
 local Keep = require("keep")
 local calls = {}
 local function collect(code, out, err) table.insert(calls, {code, out, err}) end
@@ -31,8 +32,7 @@ assert(task.killed and calls[2][3] == "timeout")
 task.done(0, "late", "")
 assert(#calls == 2 and not next(Keep.live))
 Keep.timedTask(1, "demo", collect, {})
-task:stream("hello ", "")
-task.done(0, "world", "")
+task.done(0, "hello world", "")
 assert(timer.stopped and calls[3][2] == "hello world" and not next(Keep.live))
 
 local cfg = require("config")

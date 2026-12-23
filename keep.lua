@@ -69,6 +69,8 @@ function K.capture(path, cb, args)
 end
 
 -- Bounded operations (VPN, process inspection): complete exactly once, including startup failure.
+-- Through K.capture: with a stream callback Hammerspoon may hand over the output after the end, and a short answer
+-- such as `scutil --nc status` then reads as empty.
 function K.timedTask(seconds, path, cb, args)
   local done, timer = false, nil
   local function finish(code, out, err)
@@ -77,7 +79,7 @@ function K.timedTask(seconds, path, cb, args)
     K.cancel(timer)
     cb(code, out or "", err or "")
   end
-  local t = K.task(path, finish, args, true)
+  local t = K.capture(path, finish, args)
   if not t then finish(-1, "", "start failed"); return end
   if not done then
     timer = K.after(seconds, function()
