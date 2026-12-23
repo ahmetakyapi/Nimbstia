@@ -6,6 +6,7 @@ local M = {}
 local HOME = os.getenv("HOME")
 local Config = require("config")
 local Vpn = require("vpn")
+local T = require("native").t
 local DEV = Config.devCheck
 local hostOnly = Vpn.kind(DEV) == "none"
 local samples = {} -- current run only: up to 24 real consecutive TCP timings
@@ -142,28 +143,34 @@ local function invalidateCheck()
 end
 -- The VPN service as macOS knows it (FortiClient and most VPN apps register a NetworkExtension
 -- service). config devCheck.vpnService names it explicitly; otherwise use only a single unambiguous match.
-local vpnName
+local vpnName, vpnGuess -- vpnGuess: the name only serves to read the state, it does not say which connection is meant
 local function vpnService()
   if Vpn.kind(DEV) ~= "nc" and Vpn.kind(DEV) ~= "forti" then return nil end
   if vpnName ~= nil then return vpnName or nil end
-  local named = Vpn.service(DEV)
+  local named, client = Vpn.service(DEV), Vpn.client(DEV)
   local out, success = hs.execute("/usr/sbin/scutil --nc list")
   if not out or success == false then return named end
-  vpnName = false
-  local provider = ({ forticlient = "fortinet", wireguard = "com.wireguard", openvpn = "org.openvpn" })[Vpn.client(DEV)]
-  local count = 0
+  vpnName, vpnGuess = false, false
+  local provider = ({ forticlient = "fortinet", wireguard = "com.wireguard", openvpn = "org.openvpn" })[client]
+  local names, live, known, forti = {}, nil, false, true
   for line in out:gmatch("[^\n]+") do
-    local name = line:match('"([^"]+)"')
-    if name and name == named then vpnName = name; return name end
-    name = line:match('VPN %([^)]*%)%s+"([^"]+)"')
+    if named and line:match('"([^"]+)"') == named then known = true end
+    local name = line:match('VPN %([^)]*%)%s+"([^"]+)"')
     if name and (not provider or line:lower():find(provider, 1, true)) then
-      count = count + 1
-      vpnName = count == 1 and name or false
+      table.insert(names, name)
+      if not line:find("fortinet", 1, true) then forti = false end
+      if line:match("%(Connected%)") or line:match("%(Connecting%)") then live = live or name end
     end
   end
-  -- A configured name that macOS does not list (the app renamed its service) falls back to the client's only one;
-  -- without a known client there is nothing to tell them apart by.
-  if named and not (provider and vpnName) then vpnName = named end
+  if forti and #names > 1 and (client == "forticlient" or client == "auto") then
+    -- FortiClient can list a service for each of its connections: the live one, else the one meant.
+    vpnName = live or Vpn.fortiName(names, DEV)
+    vpnGuess = not vpnName or live ~= nil
+    vpnName = vpnName or names[1]
+  elseif known then vpnName = named
+  elseif #names == 1 and (provider or not named) then vpnName = names[1]
+  elseif named then vpnName = named end
+  -- (a configured name that macOS does not list falls back to the known client's only service)
   return vpnName or nil
 end
 
@@ -214,11 +221,12 @@ end
 -- Poll the service until it reaches the wanted state (or gives up), then refresh the card at once
 -- instead of waiting for the next periodic check. While macOS says "Connecting" a login or a second factor may
 -- still be open, so that gets longer.
-local function settle(svc, connect)
-  local started = os.time()
-  local function finish(reached)
+local function settle(svc, connect, forti)
+  local started, looked, waits, presses = os.time(), 0, 0, 0
+  local function finish(reached, why)
     state.vpnBusy = nil
-    if not reached then hs.alert.show(connect and "VPN bağlanamadı" or "VPN bağlantısı kesilemedi", 2)
+    if why then hs.alert.show(why, 4)
+    elseif not reached then hs.alert.show(connect and "VPN bağlanamadı" or "VPN bağlantısı kesilemedi", 2)
     elseif connect and not (M.popover and M.popover.visible) then hs.alert.show("VPN bağlandı", 1) end
     if reached then
       state.vpn, state.dev, state.devMs, state.linkNote, state.unverified = connect, nil, nil, nil, false
@@ -238,6 +246,19 @@ local function settle(svc, connect)
       if (connect and status == "Connected") or (not connect and status == "Disconnected") then return finish(true) end
       local limit = not connect and 8 or (status == "Connecting" or status == "Reasserting") and 90 or 45
       if os.time() - started >= limit then return finish(false) end
+      -- FortiClient opened its window instead of connecting: press Connect there too, or say what it waits for.
+      if forti and presses < 2 and status ~= "Connecting" and status ~= "Reasserting" and os.time() - started >= 3 and os.time() ~= looked then
+        looked = os.time()
+        vpnName = nil
+        svc = vpnService() or svc -- the service can appear or change its name with the connection
+        local w = Vpn.fortiWindow(DEV, not vpnGuess and svc or nil)
+        if w == "pressed" then presses = presses + 1 end -- at most twice: a wrong saved password must not lock the account
+        waits = (w == "password" or w == "choose") and waits + 1 or 0
+        if waits >= 3 then -- three looks in a row: the page is not just loading
+          hs.application.launchOrFocusByBundleID("com.fortinet.FortiClient")
+          return finish(false, w == "password" and "FortiClient şifreni bekliyor · yazıp Connect’e bas" or "FortiClient’te bağlantıyı seçip Connect’e bas")
+        end
+      end
       Keep.after(0.5, poll)
     end)
   end
@@ -267,6 +288,20 @@ local function vpnViaClient(connect)
   end)
 end
 
+-- Several FortiClient connections and nothing says which: ask once. The hub remembers it and can change it.
+local profileChooser
+local function askProfile(names)
+  profileChooser = hs.chooser.new(function(c)
+    if c and c.name then Vpn.choose(c.name); M.vpn(true) end
+  end)
+  local rows = {}
+  for _, n in ipairs(names) do table.insert(rows, { text = n, subText = T("Bu bağlantıyla bağlan ve hatırla"), name = n }) end
+  profileChooser:choices(rows)
+  profileChooser:rows(math.min(#rows, 8)):width(30):placeholderText(T("Hangi VPN bağlantısı?"))
+  if UIStyle then UIStyle.styleChooser(profileChooser) end
+  profileChooser:show()
+end
+
 function M.vpn(connect)
   if not DEV or state.vpnBusy then return end
   local kind = Vpn.kind(DEV)
@@ -294,14 +329,19 @@ function M.vpn(connect)
   if connect and (kind == "forti" or (svc and Vpn.client(DEV) == "auto" and isForti(svc))) then
     -- FortiTray's menu takes focus and the hub closes on focus loss; bring it back to show progress.
     local wasOpen = M.popover and M.popover.visible
-    Vpn.fortiConnect(DEV, svc, function(pressed, why)
+    Vpn.fortiConnect(DEV, not vpnGuess and svc or nil, function(pressed, why, names)
+      if names then
+        state.vpnBusy = nil
+        render()
+        return askProfile(names)
+      end
       if wasOpen then Keep.after(0.3, function() if not M.popover.visible then M.popover:show() end end) end
-      if pressed then return settle(svc, true) end
-      -- FortiTray not reachable: hand over to the FortiClient window.
+      if pressed then return settle(svc, true, true) end
+      hs.application.launchOrFocusByBundleID("com.fortinet.FortiClient")
+      if not why then return settle(svc, true, true) end -- FortiTray not reachable: use the window's own button
       state.vpnBusy = nil
       render()
-      hs.application.launchOrFocusByBundleID("com.fortinet.FortiClient")
-      hs.alert.show(why or "FortiClient açıldı · bağlantıyı oradan başlatın", why and 4 or 2)
+      hs.alert.show(why, 4)
     end)
   else
     viaScutil()
@@ -773,6 +813,11 @@ local function popoverData()
         and hs.timer.secondsSinceEpoch() - state.unsureSince > 10
       d.vpn = { app = Vpn.appName(DEV), openOnly = vk == "app", connected = state.vpn == true and not gone,
         uncertain = state.unverified, busy = state.vpnBusy, since = state.vpn and state.vpnSince or nil }
+      local names = (vk == "forti" or Vpn.client(DEV) == "auto") and Vpn.profiles() or {}
+      if #names > 1 then
+        local svc = vpnService()
+        d.vpn.several, d.vpn.profile = true, Vpn.fortiName(names, DEV, not vpnGuess and svc or nil)
+      end
     end
   end
   local u = noteClaude()
@@ -1302,7 +1347,10 @@ local function onPopMessage(p, msg)
   elseif a == "diskClean" and type(msg.ids) == "table" then
     DiskCare.clean(msg.ids)
   elseif a == "vpn" then
-    M.vpn(msg.v == "connect")
+    if msg.v == "profile" then
+      local names = Vpn.profiles()
+      if #names > 0 and not state.vpnBusy then after(function() askProfile(names) end) end
+    else M.vpn(msg.v == "connect") end
   elseif a == "forti" then
     after(function() hs.application.launchOrFocusByBundleID("com.fortinet.FortiClient") end)
   elseif a == "fold" then

@@ -180,7 +180,7 @@
     'Günlük Durum Paneli': 'Daily Status Panel', 'Daralt': 'Collapse', 'Genişlet': 'Expand', 'Geliştirme Sunucuları': 'Dev Servers', 'Daha Az Göster': 'Show Less', 'Durdur': 'Stop',
     'Koyu Görünüm': 'Dark Mode', 'Ekran Koruyucu': 'Screen Saver', 'Açık Görünüm': 'Light Mode', 'Sıfırlanma': 'Resets', 'Son Güncelleme': 'Last Updated', 'Son kontrol': 'Checked', 'Son Kontrol': 'Checked', 'Çevrimiçi': 'Online', 'Her Şey Yolunda': 'All Good',
     'Bağlantı Yok': 'No Connection', 'Dikkat': 'Attention', 'Bağlı': 'Online', 'Bağlı Değil': 'Offline',
-    'Yanıt Vermiyor': 'Not Responding', 'Kontrol Ediliyor…': 'Checking…', 'Bağlantıyı Kes': 'Disconnect', 'Bağlantı Süresi': 'Connected For', 'sa': 'h', 'dk': 'min',
+    'Yanıt Vermiyor': 'Not Responding', 'Kontrol Ediliyor…': 'Checking…', 'Bağlantıyı Kes': 'Disconnect', 'Başka Bağlantı Seç': 'Pick Another Connection', 'Bağlantı Süresi': 'Connected For', 'sa': 'h', 'dk': 'min',
     'Bağlan': 'Connect', 'Bağlanıyor…': 'Connecting…', 'Bağlantı Kesiliyor…': 'Disconnecting…',
     'Yeniden Kontrol Et': 'Check Again', 'VPN Bağlantısı': 'VPN Connection', 'VPN Kapalı': 'VPN Off',
     'Mikrofon Kapalı': 'Microphone Off', 'Kullanım': 'Usage', 'Haftalık': 'Weekly', 'Oturum': 'Session',

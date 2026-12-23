@@ -161,6 +161,10 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent-rin
 .vbtn.solid{color:var(--on-primary);background:var(--primary);box-shadow:var(--primary-shadow)}
 .vbtn.solid:hover{color:var(--on-primary);background:var(--primary);filter:brightness(1.05)}
 .vbtn[disabled]{opacity:.7}
+.vpick{display:flex;align-items:center;gap:2px;min-width:0;max-width:62%;margin:-4px -6px -4px 0;padding:4px 2px 4px 8px;border-radius:9px;color:var(--text);transition:background var(--dur-1)}
+.vpick:hover{background:var(--hover)}
+.vpick b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vpick .chev{flex:none;transform:rotate(90deg)}
 
 /* Claude usage */
 .w.claude{display:flex;flex-direction:column;--wc:rgba(217,119,87,.16)}
@@ -1186,6 +1190,7 @@ function renderMain() {
     row1.push(`<section class="w vpn ${tone}">
       <div class="vtr"><span class="vic">${ICONS.shield}</span><div class="vt">${esc(dev.title || 'VPN Bağlantısı')}</div>${vChip}</div>
       <div class="vbody">
+        ${v && v.several && !v.connected && !v.busy ? `<div class="vlat"><span>Bağlantı</span><span class="sp"></span><button class="vpick" data-act="vpn" data-v="profile" type="button" title="Başka Bağlantı Seç"><b>${esc(v.profile || 'Seç')}</b><span class="chev">${CHEV}</span></button></div>` : ''}
         ${upVal ? `<div class="vlat"><span>Bağlantı Süresi</span><span class="sp"></span><b>${upVal}</b></div>` : ''}
         ${tone === 'warn' && connected
           ? `<div class="vlat"><span>Sunucu</span><span class="sp"></span><b>${esc(dev.note || 'Yanıt Yok')}</b></div>`
