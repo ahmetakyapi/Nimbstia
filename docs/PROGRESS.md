@@ -45,7 +45,7 @@ Değerler önizleme ve testlerle verildi; hiçbir işlev bu turlarda gerçek Mac
 Bilinen küçük eksikler: ⌘C çok hızlı bırakılırsa araç kısayolundan hemen sonraki kopya eski panoya dönebilir; mikrofon kapalı
 simgesi çekim çubuğunda sessiz duruyor; “En İyi” kalitenin QuickTime uyarısı yalnız altta.
 
-**Sıradaki ilk adım:** gerçek Mac denemesinin sonuçlarını Mac sütununa işlemek.
+**Sıradaki ilk adım:** [ROADMAP.md](ROADMAP.md) içindeki Mac denemesi; [MAC-PROMPT.md](MAC-PROMPT.md) bunu yürütür.
 
 ## 0. tur (başlangıç, e915f9a)
 
