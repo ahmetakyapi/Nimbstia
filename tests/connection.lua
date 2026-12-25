@@ -58,8 +58,15 @@ probe("Disconnected","en0",1)
 assert(#alerts==0 and state.vpn)
 probe("Connected","utun5",0,true)
 assert(first.cancelled and state.vpn and state.vpnSince==since and #alerts==0)
+-- One slow answer is not an unreachable server: it is asked again before anything is said.
 probe("Connected","utun5",1)
-assert(status._health()=="warn" and not alerts[1]:find("VPN"))
+assert(#alerts==0 and state.dev and state.unverified and retry.delay==3)
+probe("Connected","utun5",0)
+assert(#alerts==0 and status._health()=="ok" and not state.linkNote)
+probe("Connected","utun5",1)
+now=now+3
+probe("Connected","utun5",1)
+assert(status._health()=="warn" and #alerts==1 and not alerts[1]:find("VPN"))
 probe("Connected","utun5",0)
 assert(#alerts==2 and status._health()=="ok")
 alerts={}

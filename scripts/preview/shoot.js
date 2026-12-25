@@ -43,6 +43,7 @@ const HARD = {
   'projects-empty': projH({ items: [], busy: {} }),
   'projects-scan': projH({ items: [], busy: {}, scanning: true }),
   'projects-long': projH({ items: D.PROJECTS.items.map(p => ({ ...p, name: p.name + '-with-a-very-long-repository-name-indeed', branch: 'feature/TICKET-12345-a-really-long-branch-name', subject: LONG.repeat(3) })) }),
+  'projects-oldstats': projH({}, `Projects.setGitHub(${JSON.stringify({ ...D.GH, old: true, updatedAgo: '3 sa önce', error: 'timeout' })})`),
   'projects-none': projH({}, find('zzqx')),
   'layouts-none': { readme: false, page: 'layouts', w: 980, h: 680, run: `Layouts.open(${JSON.stringify(D.LAYOUTS)});${find('zzqx')}` },
   'pulstia-min': hubH({ dev: null, vpn: null, claude: null, ports: [] }),

@@ -99,15 +99,27 @@ local lastId = hs.settings.get(LAST_KEY)
 
 -- Undo: frames of the windows moved by the last placement (⌃⌥Z or the panel's ⌘Z).
 local undoStack = {}
-function M.remember(wins)
-  local snap = {}
-  for _, w in ipairs(wins) do
+function M.remember(wins, count) -- count: with gaps in the list (an app that did not open)
+  local snap = { hidden = {} }
+  for i = 1, count or #wins do
+    local w = wins[i]
     if w and w:id() then table.insert(snap, { win = w, frame = w:frame() }) end
   end
   if #snap > 0 then
     table.insert(undoStack, snap)
     if #undoStack > 20 then table.remove(undoStack, 1) end
   end
+  return snap
+end
+-- The frame itself, or the same size on the main screen when its own screen is gone.
+local function reachable(f)
+  for _, s in ipairs(hs.screen.allScreens()) do
+    local r = s:frame()
+    if math.min(f.x + f.w, r.x + r.w) - math.max(f.x, r.x) > 60 and math.min(f.y + f.h, r.y + r.h) - math.max(f.y, r.y) > 40 then return f end
+  end
+  local r = hs.screen.mainScreen():frame()
+  local w, h = math.min(f.w, r.w), math.min(f.h, r.h)
+  return { x = math.max(r.x, math.min(f.x, r.x + r.w - w)), y = math.max(r.y, math.min(f.y, r.y + r.h - h)), w = w, h = h }
 end
 -- A later placement or an undo of the same window replaces one that is still waiting.
 local turn = {}
@@ -121,8 +133,9 @@ function M.undo()
   if not snap then hs.alert.show("Geri alınacak yerleşim yok", 0.8); return end
   for _, s in ipairs(snap) do
     nextTurn(s.win)
-    if s.win:application() then s.win:setFrame(s.frame) end
+    if s.win:application() then s.win:setFrame(reachable(s.frame)) end
   end
+  for _, app in ipairs(snap.hidden) do pcall(function() app:unhide() end) end
   hs.alert.show("Yerleşim geri alındı", 0.7)
 end
 
@@ -221,7 +234,7 @@ local function applyLayout(L, screen, focused)
     for i = 1, #cells do if not wins[i] then all = false end end
     if not all and tries < 60 then return end
     applyTimer:stop(); applyTimer = nil
-    M.remember(wins)
+    local snap = M.remember(wins, #cells)
 
     for i = #cells, 1, -1 do
       local win = wins[i]
@@ -234,7 +247,7 @@ local function applyLayout(L, screen, focused)
       local keep = { ["org.hammerspoon.Hammerspoon"] = true }
       for _, c in ipairs(cells) do keep[APPS[c[1]].bid] = true end
       for _, app in ipairs(hs.application.runningApplications()) do
-        if app:kind() == 1 and not keep[app:bundleID() or ""] and not app:isHidden() then app:hide() end
+        if app:kind() == 1 and not keep[app:bundleID() or ""] and not app:isHidden() then app:hide(); table.insert(snap.hidden, app) end
       end
     end
     if wins[1] then wins[1]:focus() end
@@ -259,7 +272,10 @@ end
 
 -- ---------------------------------------------------------------- page data
 
-local function buildData(p)
+-- What the panel found when it opened: apps and the two front windows. A ratio step only changes numbers, so it
+-- must not ask every window again (that is slow with many windows, and slower with one that hangs).
+local seen
+local function look(p)
   local apps = {}
   for key, a in pairs(APPS) do
     if installed(a.bid) then
@@ -274,6 +290,12 @@ local function buildData(p)
         icon = app:bundleID() and iconURI(app:bundleID()), running = true }
     end
   end
+  return apps
+end
+
+local function buildData(p, fresh)
+  if fresh or not seen then seen = look(p) end
+  local apps = seen
   local layouts = {}
   for _, L in ipairs(LAYOUTS) do
     local cells, ok = {}, true
@@ -308,7 +330,7 @@ local function buildData(p)
 end
 
 local function push(p, andOpen)
-  p:js((andOpen and "Layouts.open(" or "Layouts.setData(") .. hs.json.encode(buildData(p)) .. ")")
+  p:js((andOpen and "Layouts.open(" or "Layouts.setData(") .. hs.json.encode(buildData(p, andOpen)) .. ")")
 end
 
 local function findById(list, id)

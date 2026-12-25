@@ -57,6 +57,35 @@ send({ action = "apply", id = "code" }); run()
 assert(near(code.f.w, 600) and near(chrome.f.x, 600) and sets["layout.last"] == "code")
 M.undo(); assert(code.f.x == 1 and chrome.f.h == 4)
 
+-- one app of the layout never opens: the window that did move can still be put back
+local getApp = hs.application.get
+hs.application.get = function(bid) if bid == "com.microsoft.VSCode" then return nil end return getApp(bid) end
+send({ action = "apply", id = "code" }); run()
+assert(near(chrome.f.x, 600))
+hs.application.get = getApp
+M.undo(); assert(chrome.f.x == 1, "undo after a layout with a missing app")
+-- undo shows the apps that a focus layout hid, and never puts a window where no screen is any more
+local other = window(3, "com.apple.Notes")
+local otherApp, hidden = other:application(), false
+otherApp.isHidden, otherApp.hide, otherApp.unhide = function() return hidden end, function() hidden = true end, function() hidden = false end
+hs.application.runningApplications = function() return { otherApp } end
+local focusLayout = "focusCode"
+assert(layout(focusLayout).hideOthers)
+code.f, chrome.f = { x = 3000, y = 100, w = 700, h = 400 }, { x = 1, y = 2, w = 3, h = 4 }
+send({ action = "apply", id = focusLayout }); run()
+assert(hidden)
+M.undo(); run()
+assert(not hidden, "undo brings the hidden apps back")
+assert(code.f.x + code.f.w <= 1000 and code.f.x >= 0 and code.f.w == 700, "back on a screen that exists")
+code.f = { x = 1, y = 2, w = 3, h = 4 }
+-- a ratio step does not read every window again
+local reads, ordered = 0, hs.window.orderedWindows
+hs.window.orderedWindows = function() reads = reads + 1; return ordered() end
+options.onShow(panel)
+for _ = 1, 10 do send({ action = "ratio", id = "code", delta = 0.01 }) end
+assert(reads == 1, "windows are read once per opening")
+send({ action = "ratio", id = "code", reset = true })
+
 -- a window leaving full screen: the newer placement wins, and it is placed once
 code.full, code.placed = true, 0
 send({ action = "apply", id = "left" }); send({ action = "apply", id = "right" })

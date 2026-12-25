@@ -134,10 +134,10 @@ end
 -- ---------------------------------------------------------------- VPN / DEV checks (async)
 
 local checking, checkStarted, checkSeq = false, 0, 0
-local verifyTimer, missingSince
+local verifyTimer, missingSince, devMissing
 local function invalidateCheck()
   checkSeq = checkSeq + 1
-  checking, missingSince = false, nil
+  checking, missingSince, devMissing = false, nil, nil
   Keep.cancel(verifyTimer)
   verifyTimer = nil
 end
@@ -247,14 +247,14 @@ local function settle(svc, connect, forti)
       local limit = not connect and 8 or (status == "Connecting" or status == "Reasserting") and 90 or 45
       if os.time() - started >= limit then return finish(false) end
       -- FortiClient opened its window instead of connecting: press Connect there too, or say what it waits for.
-      if forti and presses < 2 and status ~= "Connecting" and status ~= "Reasserting" and os.time() - started >= 3 and os.time() ~= looked then
+      if forti and presses < 2 and status ~= "Connecting" and status ~= "Reasserting" and os.time() - started >= 3 and os.time() - looked >= 3 then
         looked = os.time()
         vpnName = nil
         svc = vpnService() or svc -- the service can appear or change its name with the connection
         local w = Vpn.fortiWindow(DEV, not vpnGuess and svc or nil)
         if w == "pressed" then presses = presses + 1 end -- at most twice: a wrong saved password must not lock the account
         waits = (w == "password" or w == "choose") and waits + 1 or 0
-        if waits >= 3 then -- three looks in a row: the page is not just loading
+        if waits >= 2 then -- two looks, three seconds apart: the page is not just loading
           hs.application.launchOrFocusByBundleID("com.fortinet.FortiClient")
           return finish(false, w == "password" and "FortiClient şifreni bekliyor · yazıp Connect’e bas" or "FortiClient’te bağlantıyı seçip Connect’e bas")
         end
@@ -379,6 +379,18 @@ local function publishCheck(result, manual)
     end
   end
   missingSince = nil
+  -- One slow answer over a busy VPN is not an unreachable server: ask again before saying so.
+  if prevDev == true and result.dev == false and not note and not manual and (vpn or hostOnly) then
+    if not devMissing or now - devMissing > 45 then devMissing = now end
+    local remaining = VERIFY_IN - (now - devMissing)
+    if remaining > 0 then
+      verifyLater(remaining)
+      state.linkNote, state.unverified = "Doğrulanıyor…", true
+      render()
+      return
+    end
+  end
+  devMissing = nil
   state.service = result.status
   if vpn == nil then
     state.unsureSince = state.unsureSince or now
@@ -752,9 +764,8 @@ local function systemData()
   -- desktops have no battery tile: an uptime tile opens the same Pil / Enerji view instead
   if not sys.battery and M.bootAt then sys.bootAt = M.bootAt end
   pcall(function()
-    local root = hs.fs.volume.allVolumes()["/"]
-    local free = root and (root.NSURLVolumeAvailableCapacityForImportantUsageKey or root.NSURLVolumeAvailableCapacityKey)
-    local total = root and root.NSURLVolumeTotalCapacityKey
+    local s = DiskCare.space() or {} -- read in the background (see onShow), so an unreachable share cannot block here
+    local free, total = s.free, s.total
     if free then sys.disk = math.floor(free / 1e9 + 0.5) end
     if free and total then sys.diskUsedGB = math.floor((total - free) / 1e9 + 0.5) end
     if free and total and total > 0 then sys.diskUsed = math.floor((1 - free / total) * 100 + 0.5) end
@@ -974,8 +985,11 @@ end
 -- stay on screen while a fresh run is under way, instead of the strip vanishing until the helper finishes.
 local DEV_KEY = "nimbstia.devStats.v1"
 local devStats, devStatsBusy = hs.settings.get(DEV_KEY), false
--- a result from an earlier day would show yesterday's work as "Bugün": drop it
-if type(devStats) ~= "table" or os.date("%Y%m%d", tonumber(devStats.at) or 0) ~= os.date("%Y%m%d") then devStats = nil end
+-- a result from an earlier day would show yesterday's work as "Bugün": drop it, after midnight too
+local function dropOldStats()
+  if type(devStats) ~= "table" or os.date("%Y%m%d", tonumber(devStats.at) or 0) ~= os.date("%Y%m%d") then devStats = nil end
+end
+dropOldStats()
 local devTask
 local devStatsErr -- short reason of the last failed run, shown in Repostia's strip instead of nothing
 function M.fetchDevStats(force)
@@ -1018,8 +1032,8 @@ function M.fetchDevStats(force)
       for line in (err or ""):gmatch("[^\n]+") do if line:match("%S") then last = line end end
       devStatsErr = (last or ("çıkış kodu " .. tostring(code))):sub(1, 160)
       print("status: dev-stats failed: " .. tostring(err or code))
-      if not devStats and Projects and Projects.panel and Projects.panel.visible then
-        Projects.panel:js("Projects.setGitHub(" .. hs.json.encode(M.githubStatus()) .. ")")
+      if Projects and Projects.panel and Projects.panel.visible then
+        Projects.panel:js("Projects.setGitHub(" .. hs.json.encode(githubData() or M.githubStatus()) .. ")")
       end
     end
   end, (function()
@@ -1038,6 +1052,7 @@ function M.fetchDevStats(force)
 end
 
 function githubData()
+  dropOldStats()
   if not devStats then return nil end
   local g, h = devStats.git or {}, devStats.gh
   local function top(list)
@@ -1079,6 +1094,8 @@ function githubData()
     days = type(g.days) == "table" and g.days or nil,
     org = devStats.org,
     updatedAgo = devStats.at and ago(devStats.at) or nil,
+    -- shown when the numbers are not fresh: the last run failed, or it was long ago
+    old = (devStatsErr or os.time() - (tonumber(devStats.at) or 0) > 1800) and true or nil, error = devStatsErr,
     ghMissing = h == nil,
   }
 end
@@ -1408,6 +1425,14 @@ local function onPopMessage(p, msg)
   end
 end
 
+function M._periodicCheck()
+  if M.away then return end
+  local open = pop and pop.visible
+  if not open and not state.unverified and hs.battery.powerSource() == "Battery Power"
+    and os.time() - (state.checkedAt or 0) < CHECK_EVERY * 4 - 5 then return end
+  M.check(false)
+end
+
 function M.togglePopover() if pop then pop:toggle() end end
 
 -- ---------------------------------------------------------------- start
@@ -1424,6 +1449,7 @@ function M.start(help)
       Keep.after(1.2, function() if pop and pop.visible then pushPopover() end end)
       p:js("Pulse.open(" .. hs.json.encode(popoverData()) .. ")")
       M.fetchPorts()
+      DiskCare.readSpace(function(new) if new then pushPopover() end end)
       if M.pollClaudeSoon then M.pollClaudeSoon() end
       Update.check(false)
     end,
@@ -1443,7 +1469,9 @@ function M.start(help)
   bar:setClickCallback(function() pop:toggle() end)
   render()
   M.check(false)
-  if DEV then M.timer = hs.timer.doEvery(CHECK_EVERY, function() M.check(false) end) end
+  -- Nobody looks at the dot while the screen sleeps or is locked: no checks then, one right after. On battery with
+  -- the hub closed every fourth round is enough; a network change still asks at once.
+  if DEV then M.timer = hs.timer.doEvery(CHECK_EVERY, M._periodicCheck) end
   -- Git history and PRs are consumed exclusively by Repostia, which refreshes on open.
   M.statsTimer = hs.timer.doEvery(900, function()
     if Projects and Projects.panel and Projects.panel.visible then M.fetchDevStats(false) end
@@ -1496,11 +1524,16 @@ function M.start(help)
     if ev == hs.caffeinate.watcher.systemWillSleep then
       invalidateCheck()
     elseif ev == hs.caffeinate.watcher.systemDidWake then
+      M.away = false
       invalidateCheck()
       checkAwakeLimits()
       scheduleAwake()
       state.wokeAt = os.time() -- the Pil view's "Son uyanma" when sysctl has no kern.waketime
       Keep.after(4, function() M.check(false) end)
+    elseif ev == hs.caffeinate.watcher.screensDidSleep or ev == hs.caffeinate.watcher.screensDidLock then
+      M.away = true
+    elseif ev == hs.caffeinate.watcher.screensDidWake or ev == hs.caffeinate.watcher.screensDidUnlock then
+      if M.away then M.away = false; M.check(false) end
     end
   end):start()
   if DEV then

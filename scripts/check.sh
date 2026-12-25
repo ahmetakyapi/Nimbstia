@@ -17,7 +17,7 @@ run syntax syntax
 for t in tests/*.lua; do
   [ "$t" = tests/shim.lua ] || run "$(basename "$t" .lua)" "$lua" "$t"
 done
-run setup python3 -B tests/test_setup.py
+for t in tests/test_*.py; do n=$(basename "$t" .py); run "${n#test_}" python3 -B "$t"; done
 [ "$1" = --fast ] || run panels node scripts/preview/check.js
 
 failed=0

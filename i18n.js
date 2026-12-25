@@ -239,6 +239,7 @@
     'Depo Durumu Okunamadı': 'Could Not Read the Repository State',
     "Yerel Değişiklik Var · Önce Commit'le ya da Geri Al": 'Local Changes Found · Commit or Revert Them First',
     'Bağlantı Yok · Sonra Yeniden Dene': 'No Connection · Try Again Later',
+    'Yeni Sürüm Açılmıyor · Eski Sürümde Kalındı': 'The New Version Does Not Load · Kept the Old One',
     'Güncelleme Uygulanamadı · Ayrıntı Konsolda': 'Update Could Not Be Applied · Details in the Console',
     // shortcut labels (init.lua HELP, tools.lua bind), shown in the hub's shortcuts view
     'Pano Geçmişi': 'Clipboard History', 'Pencere Düzenleri': 'Window Layouts',
@@ -575,7 +576,7 @@
     "Pull bunları indirir; commit’lenmemiş değişiklik aynı dosyalara dokunuyorsa git durdurur, hiçbir şey kaybolmaz.": "Pull downloads them; if uncommitted changes touch the same files git stops, and nothing is lost.",
     "Pull bunları bu klasöre indirir (yalnız ileri sarma, birleştirme yapmaz). Aşağıda neler geleceği listeleniyor.": "Pull brings them into this folder (fast-forward only, no merging). What will arrive is listed below.",
     "Güncel ve temiz": "Up to date and clean",
-    "GitHub ile aynı, commit’lenmemiş değişiklik yok.": "Same as GitHub, no uncommitted changes.",
+    "Son kontrole göre GitHub ile aynı; commit’lenmemiş değişiklik yok.": "Same as GitHub at the last check; no uncommitted changes.",
     "Commit’lenmemiş değişiklik yok.": "No uncommitted changes.",
     "Dalı GitHub’da silinmiş": "Its branch is deleted on GitHub",
     "Genelde PR birleşince olur. İş GitHub’daysa bu klasör artık gerekmeyebilir.": "Usually this follows a merged PR. If the work is on GitHub, this folder may no longer be needed.",

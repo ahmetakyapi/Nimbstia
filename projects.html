@@ -245,6 +245,8 @@ body{-webkit-font-smoothing:auto}
 .today[hidden]{display:none}
 .today{position:relative;display:flex;align-items:stretch;gap:0;margin:0;padding:12px 20px 0;border-top:1px solid var(--line);flex:none}
 .today .gl{display:flex;flex:none;flex-direction:column;justify-content:center;align-items:flex-start;gap:8px;padding:0 18px 0 0;margin-right:4px;border-right:1px solid var(--line);min-width:150px}
+.today .gl .gr{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.today .gl .old{font:550 var(--fs-key)/1 var(--font-ui);color:var(--warn)}
 .today .gl .eyebrow{display:flex;align-items:center;gap:8px}
 .today .gl b{font:650 14.5px/1.2 var(--font-display);letter-spacing:var(--track-title);color:var(--text)}
 /* Bugün / Hafta / Ay switch */
@@ -1133,7 +1135,7 @@ function statusCard(p) {
   if (p.dirty > 0) row('warn', `${num(p.dirty)} dosyada commit’lenmemiş değişiklik`);
   const unknown = p.dirty == null, hasUp = p.ahead != null;
   if (unknown) row('mute', 'Durum hesaplanıyor…');
-  else if (!rows.length) row('ok', hasUp ? 'Güncel ve temiz' : 'Temiz', '', hasUp ? 'GitHub ile aynı, commit’lenmemiş değişiklik yok.' : 'Commit’lenmemiş değişiklik yok.');
+  else if (!rows.length) row('ok', hasUp ? 'Güncel ve temiz' : 'Temiz', '', hasUp ? 'Son kontrole göre GitHub ile aynı; commit’lenmemiş değişiklik yok.' : 'Commit’lenmemiş değişiklik yok.');
   if (!hasUp) {
     if (p.gone) row('mute', 'Dalı GitHub’da silinmiş', '', 'Genelde PR birleşince olur. İş GitHub’daysa bu klasör artık gerekmeyebilir.');
     else if (p.branch) row('mute', 'Bu dal GitHub’a hiç push edilmedi', '', 'Push edilene kadar karşılaştırılacak bir uzak dal yok.');
@@ -1534,7 +1536,7 @@ function renderGitHub() {
   const btn = (key, label, count) => count == null ? '' :
     `<button class="gb${ghOpen === key ? ' on' : ''}${key === 'review' && count > 0 ? ' hot' : ''}" data-gh="${key}" type="button" title="${esc(label[0])}"><span class="gs-l">${label[0]}</span><span class="gs-s">${label[1]}</span><b>${n(count)}</b>${CHEV}</button>`;
   const NEXT = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6.5 4 4 4-4 4"/></svg>';
-  let html = `<span class="gl">${seg}<b class="gt" data-hist role="button" title="Gün gün geçmiş">${P.title}${NEXT}</b></span>` +
+  let html = `<span class="gl">${seg}<span class="gr"><b class="gt" data-hist role="button" title="Gün gün geçmiş">${P.title}${NEXT}</b>${gh.old && gh.updatedAgo ? `<small class="old" title="${esc(gh.error || '')}">${esc(gh.updatedAgo)}</small>` : ''}</span></span>` +
     stat('pr', cur.prs == null ? '–' : n(cur.prs), 'Açılan PR', cur.opened ? 'opened' : null) +
     stat('cm', n(cur.commits), 'Commit', 'commits') +
     stat('add', '+' + n(cur.added), 'Eklenen Satır') + stat('del', '−' + n(cur.deleted), 'Silinen Satır') +

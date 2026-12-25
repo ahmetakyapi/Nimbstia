@@ -417,8 +417,10 @@ local function fetchAll()
   end, function()
     fetching = false
     fetchProgress = nil
-    lastFetch = os.time()
-    hs.settings.set(K_FETCHED, lastFetch)
+    if failed == 0 then -- "Uzak Kontrol · şimdi" only when every repository was really reached
+      lastFetch = os.time()
+      hs.settings.set(K_FETCHED, lastFetch)
+    end
     pushBusy()
     if failed > 0 then
       toast("Kontrol tamamlandı, " .. failed .. " repo kontrol edilemedi", "err")
@@ -527,7 +529,10 @@ local function removeWorktree(path, cb)
     gitTask(path, { "rev-list", "-n1", "HEAD", "--not", "--remotes" }, 30, function(c2, o2, _, t2)
       if c2 ~= 0 or t2 then return cb(false, "GitHub ile karşılaştırılamadı") end
       if o2:match("%S") then return cb(false, "push edilmemiş commit var") end
-      local branch, gone = p.branch, p.gone
+     -- the branch it is on now, not the one of the last scan: only its commits were checked above
+     gitTask(path, { "symbolic-ref", "--short", "-q", "HEAD" }, 20, function(_, live)
+      live = live:match("%S+")
+      local branch, gone = p.branch, p.gone and live == p.branch
       gitTask(main, { "worktree", "remove", path }, 120, function(c3, o3, e3, t3)
         if t3 then return cb(false, "zaman aşımı") end
         if c3 ~= 0 then return cb(false, gitError(e3 ~= "" and e3 or o3, c3)) end
@@ -541,6 +546,7 @@ local function removeWorktree(path, cb)
         end
         if branch and gone then gitTask(main, { "branch", "-D", branch }, 20, function() done() end) else done() end
       end)
+     end)
     end)
   end)
 end

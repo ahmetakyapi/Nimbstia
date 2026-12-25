@@ -28,7 +28,8 @@ local function changed() if onChange then onChange() end end
 -- git with the checkout as its work tree; cb(ok, stdout, stderr)
 -- Never waits on a credential prompt, and is cut off after a timeout; cb runs exactly once.
 local function git(args, cb)
-  local full = { "GIT_TERMINAL_PROMPT=0", GIT, "-C", DIR }
+  -- the reflog name keeps bin/follow-main.sh from taking our own way back for work of the user
+  local full = { "GIT_TERMINAL_PROMPT=0", "GIT_REFLOG_ACTION=pull", GIT, "-C", DIR }
   for _, a in ipairs(args) do table.insert(full, a) end
   local done, watchdog = false, nil
   local function finish(ok, out, err)
@@ -145,6 +146,18 @@ function M.apply()
             fail(why:find("[Cc]ould not resolve host") and "Bağlantı Yok · Sonra Yeniden Dene" or "Güncelleme Uygulanamadı · Ayrıntı Konsolda")
           end
           local function apply() git({ "diff", "--name-only", before, "HEAD" }, function(_, files)
+            -- A version that does not even load would take the hub, this button and every shortcut with it: go back.
+            for f in files:gmatch("[^\n]+") do
+              if f:match("%.lua$") and not f:match("^tests/") and hs.fs.attributes(DIR .. "/" .. f) then
+                local chunk, why = loadfile(DIR .. "/" .. f)
+                if not chunk then
+                  return git({ "reset", "--quiet", "--keep", before }, function(back, _, err2)
+                    print("update: " .. tostring(why) .. (back and "" or " · " .. err2))
+                    fail(back and "Yeni Sürüm Açılmıyor · Eski Sürümde Kalındı" or "Güncelleme Uygulanamadı · Ayrıntı Konsolda")
+                  end)
+                end
+              end
+            end
             local n = state.behind
             -- shown once after the reload (see M.start)
             hs.settings.set("nimbstia.updated", n > 0 and n or 1)
@@ -156,7 +169,7 @@ function M.apply()
             end
             -- the app icon is built from the logo: rebuild it only when its sources changed
             if files:find("assets/logo.png", 1, true) or files:find("scripts/build%-app%.sh") or files:find("scripts/svg2png%.js") then
-              local t = Keep.task("/bin/bash", reload, { DIR .. "/scripts/build-app.sh" })
+              local t = Keep.timedTask(120, "/bin/bash", reload, { DIR .. "/scripts/build-app.sh" })
               if not t then reload() end
             else
               Keep.after(0.2, reload)
@@ -164,7 +177,7 @@ function M.apply()
           end) end
           if pulled then return apply() end
           if not (err:find("fast%-forward") or err:find("unrelated histories")) then return failed("git pull failed: " .. err) end
-          local t = Keep.task("/bin/bash", function(code, _, why)
+          local t = Keep.timedTask(90, "/bin/bash", function(code, _, why)
             if code == 0 then return apply() end
             failed(code == 3 and "main was rewritten and this checkout has its own commits" or "follow-main: " .. (why or ""))
           end, { DIR .. "/bin/follow-main.sh", DIR })

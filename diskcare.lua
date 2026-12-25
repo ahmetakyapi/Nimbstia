@@ -25,11 +25,32 @@ M.onChange = nil  -- status.lua re-renders the hub
 
 local function changed() if M.onChange then M.onChange() end end
 
-local function freeGB()
-  local ok, v = pcall(function() return hs.fs.volume.allVolumes()["/"] end)
-  if not ok or not v then return nil end
-  local free = v.NSURLVolumeAvailableCapacityForImportantUsageKey or v.NSURLVolumeAvailableCapacityKey
-  return free and free / 1e9
+-- Free and total bytes of the startup disk, read outside Hammerspoon: hs.fs.volume.allVolumes() asks every mounted
+-- volume, and one network share that went away with the VPN would block every shortcut. The JavaScript asks for "/"
+-- alone and counts purgeable space as Finder does; df is the fallback. cb(changed) once there is a reading.
+local SPACE_JS = [[ObjC.import('Foundation');
+var a='NSURLVolumeAvailableCapacityForImportantUsageKey',b='NSURLVolumeAvailableCapacityKey',c='NSURLVolumeTotalCapacityKey';
+var v=ObjC.deepUnwrap($.NSURL.fileURLWithPath('/').resourceValuesForKeysError($([a,b,c]),null));
+Math.round(v[a]||v[b])+' '+Math.round(v[c])]]
+local space, spaceBusy
+function M.space() return space end
+function M.readSpace(cb)
+  if spaceBusy or (space and os.time() - space.at < 60) then if cb and not spaceBusy then cb(false) end return end
+  spaceBusy = true
+  local function got(free, total)
+    spaceBusy = false
+    local old = space
+    if free and total and total > 0 then space = { free = free, total = total, at = os.time() } end
+    if cb then cb(space ~= old) end
+  end
+  Keep.timedTask(6, "/usr/bin/osascript", function(code, out)
+    local free, total = out:match("^(%d+) (%d+)")
+    if code == 0 and free then return got(tonumber(free), tonumber(total)) end
+    Keep.timedTask(6, "/bin/df", function(_, text)
+      local blocks, _, avail = text:match("\n%S+%s+(%d+)%s+(%d+)%s+(%d+)")
+      got(avail and avail * 1024, blocks and blocks * 1024)
+    end, { "-k", "/" })
+  end, { "-l", "JavaScript", "-e", SPACE_JS })
 end
 
 local function gb(b) local g = (b or 0) / 1e9; return g >= 10 and string.format("%.0f", g) or (string.format("%.1f", g):gsub("%.", ",")) end
@@ -110,15 +131,17 @@ function M.data()
   return d
 end
 
-local function tick()
+local function check()
   local days = everyDays()
-  local free = freeGB()
+  local free = space and os.time() - space.at < 3600 and space.free / 1e9 or nil
   local low = free and free < lowGB()
   local age = M.last and os.time() - (tonumber(M.last.at) or 0) or math.huge
   if low and age > DAY / 4 then M.scan(true, true)
   elseif days > 0 and age > days * DAY then M.scan(true, false)
   elseif low and M.last then notify(M.last, true, free) end
 end
+
+local function tick() M.readSpace(check) end
 
 function M.start(openView)
   M.openView = openView
