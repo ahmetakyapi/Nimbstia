@@ -204,6 +204,11 @@ do
   assert(table.concat(sc.got, " ") == "stop", "still growing: left alone, got " .. table.concat(sc.got, " "))
   sc.cb(0, "", ""); pass(1)
   assert(saved()); size = {}
+  -- the stop never arrived: the file keeps growing because it is still recording, and it must end all the same
+  sc, file = begin(); pass(5); R3.stop()
+  for i = 1, 40 do size[file] = i * 1000; pass(1) end
+  assert(sc.got[2] == "INT", "a recording that cannot be stopped")
+  sc.cb(0, "", ""); pass(1); assert(not R3.active and saved()); size = {}
   -- one that really hangs is ended
   sc = begin(); pass(5); R3.stop(); pass(40)
   assert(sc.got[#sc.got] == "TERM"); sc.cb(15, "", ""); pass(5); assert(not R3.active)

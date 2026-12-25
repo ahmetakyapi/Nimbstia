@@ -3,7 +3,7 @@
 Kural: 10 = kanıtı var, bilinen önemli kusur yok, iki bağımsız hakem önemli bir şey bulamıyor. Yalnız önizlemede görülen
 işlevsel alan en çok 8 alır; gerçek Mac'te denenince yükselir. "Mac" sütunu alanın gerçek bir Mac'te denenip denenmediğini söyler.
 
-## Şimdi (1–4. turlar sonunda)
+## Şimdi (1–5. turlar sonunda)
 
 Değerler önizleme ve testlerle verildi; hiçbir işlev bu turlarda gerçek Mac'te denenmedi.
 
@@ -17,21 +17,21 @@ Değerler önizleme ve testlerle verildi; hiçbir işlev bu turlarda gerçek Mac
 | Panestia | 8 | Geri alma gizleneni ve çıkarılan ekranı biliyor; hakemler 9 ve 9 | Çoklu ekran | Hayır |
 | Repostia | 8 | Her işlem klavyeyle; ulaşılamayan repo kendini söylüyor; worktree testleri | Gerçek repolarla deneme | Hayır |
 | Lexstia, Twistia, Snipstia, Hopstia | 8 | tests/runtime.lua: geç kopya panoyu ezmiyor | Gerçek uygulamalarda deneme | Hayır |
-| VPN | 8 | tests/connection.lua: iki kontrol, bekletmeyen bağlanma | İki bağlantılı FortiClient, yavaş VPN | Bağlı durumu evet |
-| Claude kartı | 8 | tests/claude.lua; hakemler önemli bulgu görmedi | Süresi geçmiş oturum | Görünüm evet |
-| Uyanık Tut ve pil | 8 | tests/power.lua; süre seçilmeden başlamıyor | Kapak, pil, uyku | Hayır |
-| Ekran koruyucu | 7 | Görüntüler, check.js | Çoklu ekran ve kilit | Hayır |
+| VPN | 8 | tests/connection.lua: iki kontrol; servis listesi en çok 2 s bekletiyor | İki bağlantılı FortiClient, yavaş VPN | Bağlı durumu evet |
+| Claude kartı | 8 | tests/claude.lua; anahtar dosyaya düşmüyor, bayat dönem “—” gösteriyor | Süresi geçmiş oturum | Görünüm evet |
+| Uyanık Tut ve pil | 8 | tests/power.lua; pil sınırı kapak ayarını da bırakıyor | Kapak, pil, uyku | Hayır |
+| Ekran koruyucu | 8 | Görüntüler, tests/power.lua; kod incelemesi ekran, kilit ve uykuda kusur bulmadı | Çoklu ekran ve kilit | Hayır |
 | Arama ve klavye | 8 | F6, Tab, Esc ve onay penceresi check.js'te | Gerçek Mac klavye odağı | Hayır |
 | Paneller arası tutarlılık | 9 | Ortak düzeltmeler motion.js ve theme.css'te; iki hakem | Birkaç küçük cila | – |
 | Açık ve koyu tema | 9 | İki hakem iki temada karşıtlık kusuru bulmadı | Gerçek ekranda bakış | Koyu evet |
 | Hareket | 8 | motion.js, azaltılmış hareket denetimi | 60/120 Hz ölçümü | Hayır |
 | TR/EN | 9 | İngilizce kör tur; dosya adları da dile uyuyor | İkinci bir İngilizce tur | Hayır |
 | Açılış hızı ve boşta tüketim | 8 | Pastia 300 öğe 42 ms, Repostia 160 satır 18 ms (kapsayıcıda) | Mac'te ölçüm | Hayır |
-| Hata ve kurtarma | 8 | İki bağımsız kod incelemesi | Kötü gün denemesi | Hayır |
+| Hata ve kurtarma | 8 | Üç kod incelemesi; eksik izin adıyla söyleniyor | Kötü gün denemesi | Hayır |
 | Kurulum ve ilk açılış | 7 | tests/test_setup.py | Temiz Mac | Hayır |
 | Güncelleme | 8 | tests/test_update.py: bozuk güncellemeden dönüş | Gerçek güncelleme | Kısmen |
 | Gizlilik | 8 | Bulanıklık kenarı kapandı; gizli pano testleri | Gerçek parola yöneticisiyle deneme | – |
-| README ve belgeler | 8 | Renk, klavye ve görüntüler güncel; scripts/check.sh | Tanıtım turu yeniden çekilecek | – |
+| README ve belgeler | 8 | Renk, klavye ve görüntüler güncel; scripts/check.sh | Gerçek Mac sonuçları | – |
 
 ## Turlar
 
@@ -39,6 +39,11 @@ Değerler önizleme ve testlerle verildi; hiçbir işlev bu turlarda gerçek Mac
 2. Denetlenmeyen silinmiyor ve kesinmiş gibi söylenmiyor: güncelleme, worktree, VPN, çevrimdışı kontrol.
 3. Kayıt (geç duruş, uyku, dolu disk) ve Repostia'da tam klavye. Birinci kör tur ve kod incelemesi: dört gerçek bulgu.
 4. O bulgular düzeldi. İkinci kör tur (İngilizce): bir önemli bulgu (Türkçe dosya adları) düzeldi.
+5. Kötü gün incelemesi: dokuz bulgu (izinler, yarım film, değişen ekran, pil sınırı, anahtar dosyası) ve ardından son farkın
+   incelemesi (durdurulamayan kayıt) düzeldi. Görsel tur bu tur için yapılmadı; son fark kodda incelendi.
+
+Bilinen küçük eksikler: ⌘C çok hızlı bırakılırsa araç kısayolundan hemen sonraki kopya eski panoya dönebilir; mikrofon kapalı
+simgesi çekim çubuğunda sessiz duruyor; “En İyi” kalitenin QuickTime uyarısı yalnız altta.
 
 **Sıradaki ilk adım:** gerçek Mac denemesinin sonuçlarını Mac sütununa işlemek.
 

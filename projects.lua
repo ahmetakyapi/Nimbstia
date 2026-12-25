@@ -348,6 +348,10 @@ local function pullRepo(path, cb)
   local started = gitTask(path, { "pull", "--ff-only", "--no-rebase" }, PULL_TIMEOUT, function(code, out, err, timedOut)
     if timedOut then return cb(false, "zaman aşımı") end
     if code ~= 0 then return cb(false, gitError(err ~= "" and err or out, code)) end
+    local repo = (current[path] or {}).common or path
+    for i = #unreached, 1, -1 do
+      if unreached[i] == repo then table.remove(unreached, i); hs.settings.set(K_UNREACHED, unreached) end
+    end
     cb(true, nil, out:find("Already up to date", 1, true) ~= nil or out:find("Already up-to-date", 1, true) ~= nil)
   end)
   if not started then cb(false, "git başlatılamadı") end

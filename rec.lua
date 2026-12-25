@@ -194,18 +194,20 @@ end
 -- Copy (APFS clone when possible) without blocking; cb(ok). limit: seconds after which a copy to a folder that no
 -- longer answers (a share behind a VPN that dropped) counts as failed.
 local function copyAsync(src, dst, cb, limit)
+  local over, task = false, nil
   if limit then
-    local whole, over = cb, false
+    local whole = cb
     local timer
     cb = function(ok) if over then return end; over = true; Keep.cancel(timer); whole(ok) end
-    timer = Keep.after(limit, function() cb(false) end)
+    timer = Keep.after(limit, function() if task and task:isRunning() then task:terminate() end; cb(false) end)
   end
-  local started = Keep.task("/bin/cp", function(code)
+  task = Keep.task("/bin/cp", function(code)
     if code == 0 then return cb(true) end
-    local retry = Keep.task("/bin/cp", function(c2) cb(c2 == 0) end, { src, dst })
-    if not retry then cb(false) end
+    if over then return end
+    task = Keep.task("/bin/cp", function(c2) cb(c2 == 0) end, { src, dst })
+    if not task then cb(false) end
   end, { "-c", src, dst })
-  if not started then cb(false) end
+  if not task then cb(false) end
 end
 
 ---------------------------------------------------------------------------------------------------- hud webviews
@@ -858,11 +860,11 @@ local function stopSeg(rec, seg, hard)
   local before = fileSize(seg.path)
   seg.nudge = hs.timer.doEvery(2.5, function()
     local size = fileSize(seg.path)
-    if task:isRunning() and size ~= before then before = size; return end -- it is writing the movie: leave it alone
+    if task:isRunning() and wrote and size ~= before and now() - seg.stopReq < 30 then before = size; return end -- it is writing the movie: leave it alone
     stopTimer(seg, "nudge")
     if task:isRunning() then
       seg.method = seg.method .. " > SIGINT"
-      logw("segment " .. seg.n .. ": still running after stdin and not writing, SIGINT")
+      logw("segment " .. seg.n .. ": still running after stdin, SIGINT")
       pcall(function() task:interrupt() end)
     end
   end)

@@ -87,7 +87,7 @@ function M.sync()
   setFlag(want, function(ok)
     -- Nothing keeps the closed Mac up any more (display unplugged, Uyanık Tut switched off):
     -- sleep now instead of waiting for the next lid event.
-    if ok and not want and M.lidClosed() and not M.hasExternal() then hs.caffeinate.systemSleep() end
+    if ok and not want and M.lidClosed() and (low() or not M.hasExternal()) then hs.caffeinate.systemSleep() end
     -- The switch may have moved while sudo was running; a failed call is not repeated.
     if ok and M.wanted() ~= M.applied then M.sync() end
   end)
