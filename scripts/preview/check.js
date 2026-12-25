@@ -527,6 +527,13 @@ const D = require('./demo');
     assert.equal((await sent(r, 'terminal')).length, 1);
     await r.keyboard.press('Escape');
     assert.equal(await r.evaluate(() => document.activeElement.id), 'q');
+    // a sheet opened by keyboard owns Enter and Esc: Esc cancels it for good
+    await r.evaluate(() => { document.querySelector('[data-act=terminal]').focus(); __msgs.length = 0; openSheet({title:'t',lead:'',items:[],checks:[],ok:'Sil',onOk(){ post({action:'removed'}); }}); });
+    await r.keyboard.press('Escape');
+    assert.equal(await r.evaluate(() => sheet), null);
+    await r.evaluate(() => { document.querySelector('[data-act=terminal]').focus(); openSheet({title:'t',lead:'',items:[],checks:[],ok:'Sil',onOk(){ post({action:'removed'}); }}); });
+    await r.keyboard.press('Enter');
+    assert.deepEqual(await r.evaluate(() => __msgs.map(m => m.action).filter(a => a !== 'log')), ['removed']);
     await r.keyboard.press('Meta+9');
     assert.equal((await sent(r, 'vscode')).length, 0);
     await r.keyboard.press('Enter');

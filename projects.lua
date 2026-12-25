@@ -45,6 +45,9 @@ local scanGen, scanStarted = 0, 0 -- generation of the running scan (late callba
 local pendingRescan = false -- a pull / fetch finished while a scan was running: scan again afterwards
 
 -- Git sync state shown by the page (buttons spin / read "Çekiliyor…").
+local K_UNREACHED = "projects.unreached.v1"
+local unreached = hs.settings.get(K_UNREACHED) -- repositories that check could not reach: their numbers are older
+unreached = type(unreached) == "table" and unreached or {}
 local lastFetch = tonumber(hs.settings.get(K_FETCHED)) or 0 -- epoch of the last "Uzaktan Kontrol Et"
 local fetching, pullAllBusy = false, false
 local fetchProgress = nil -- { done, total } while "Uzaktan Kontrol Et" runs
@@ -56,7 +59,7 @@ local function busyState()
   for path in pairs(pullBusy) do table.insert(pulling, path) end
   local rm = {}
   for path in pairs(removing) do table.insert(rm, path) end
-  return { removing = rm, fetching = fetching, pullAll = pullAllBusy, pulling = pulling, fetched = lastFetch, progress = fetchProgress or scanProgress }
+  return { removing = rm, fetching = fetching, pullAll = pullAllBusy, pulling = pulling, fetched = lastFetch, unreached = unreached, progress = fetchProgress or scanProgress }
 end
 
 do
@@ -405,19 +408,22 @@ local function fetchAll()
   fetching = true
   fetchProgress = { 0, #paths }
   pushBusy()
-  local failed = 0
+  local failed, missed = 0, {}
+  local function miss(path) failed = failed + 1; missed[failed] = (current[path] or {}).common or path end
   runPool(paths, FETCH_PARALLEL, function(path, release)
     local started = gitTask(path, { "fetch", "--quiet", "--prune" }, FETCH_TIMEOUT, function(code, _, _, timedOut)
-      if code ~= 0 or timedOut then failed = failed + 1 end
+      if code ~= 0 or timedOut then miss(path) end
       fetchProgress[1] = fetchProgress[1] + 1
       pushBusy()
       release()
     end)
-    if not started then failed = failed + 1; release() end
+    if not started then miss(path); release() end
   end, function()
     fetching = false
     fetchProgress = nil
-    if failed == 0 then -- "Uzak Kontrol · şimdi" only when every repository was really reached
+    if failed < #paths then -- offline is not a check; one repository that is gone must not hide a check of the rest
+      unreached = missed
+      hs.settings.set(K_UNREACHED, unreached)
       lastFetch = os.time()
       hs.settings.set(K_FETCHED, lastFetch)
     end

@@ -48,7 +48,7 @@
 --      pointer samples are logged on the recording clock (paused time left out), normalised to the rect.
 --   3. Ending a segment (pause, finish, discard): ONE character on its stdin ("type any character to stop",
 --      the documented stop; the pipe is opened at launch with an empty write). SIGINT only if it is still
---      running after 2.5 s, SIGTERM once the file has not grown for 15 s. SIGINT from a parent without a terminal can end screencapture
+--      running after 2.5 s without writing, SIGTERM once the file has not grown for 15 s. SIGINT from a parent without a terminal can end screencapture
 --      before the movie is finalised: that, and checking the size the instant the task exited, was the
 --      "Kayıt kaydedilemedi" bug. After the exit the movie is polled (≤ 3 s, longer while it still grows)
 --      until its size is > 0 and stable; if it stays empty, a .mov written next to it under another name is
@@ -827,7 +827,7 @@ local function segExited(rec, seg, code, err)
   settle(rec, seg, function(ok, size) segSettled(rec, seg, ok, size) end)
 end
 
--- End a segment the documented way: one character on stdin. SIGINT after 2.5 s, SIGTERM once it is stuck.
+-- End a segment the documented way: one character on stdin. SIGINT after 2.5 s without writing, SIGTERM once it is stuck.
 local function stopSeg(rec, seg, hard)
   if not seg or seg.stopReq then return end
   seg.stopReq = now()
@@ -842,11 +842,14 @@ local function stopSeg(rec, seg, hard)
   local wrote = pcall(function() task:setInput("\n") end)
   if not wrote then seg.method = "stdin (write failed)" end
   logw(string.format("segment %d: stop requested (%s)", seg.n, seg.method))
-  seg.nudge = hs.timer.doAfter(2.5, function()
-    seg.nudge = nil
+  local before = fileSize(seg.path)
+  seg.nudge = hs.timer.doEvery(2.5, function()
+    local size = fileSize(seg.path)
+    if task:isRunning() and size ~= before then before = size; return end -- it is writing the movie: leave it alone
+    stopTimer(seg, "nudge")
     if task:isRunning() then
       seg.method = seg.method .. " > SIGINT"
-      logw("segment " .. seg.n .. ": still running 2.5 s after stdin, SIGINT")
+      logw("segment " .. seg.n .. ": still running after stdin and not writing, SIGINT")
       pcall(function() task:interrupt() end)
     end
   end)

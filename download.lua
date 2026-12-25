@@ -363,7 +363,7 @@ local function moveStaged(job, done)
       ok = false
       step()
     end)
-    if not t or not t:start() then ok = false; step() end
+    if not t or not t:start() then ok = false; step() else job.mover, job.moverAt = t, os.time() end
   end
   step()
 end
@@ -494,7 +494,7 @@ function M.start(opts)
   for i = #M.jobs, 1, -1 do -- keep at most 30 rows; finished ones go first
     if #M.jobs <= 30 then break end
     local s = M.jobs[i].state
-    if s == "done" or s == "failed" or s == "canceled" then table.remove(M.jobs, i) end
+    if (s == "done" or s == "failed" or s == "canceled") and not M.jobs[i].stuck then table.remove(M.jobs, i) end
   end
   changed(job)
   pump()
@@ -509,7 +509,11 @@ function M.cancel(id)
   if job.state == "queued" or job.state == "updating" then
     job.state = "canceled"; changed(job); return pump() -- an upgrade held a place in the queue
   end
-  if job.state ~= "running" or job.moving then return end -- downloaded, only being moved: let it land
+  if job.state ~= "running" then return end
+  if job.moving then -- downloaded: let it land. A move that hangs for a minute is ended; the file stays and can be tried again
+    if job.mover and job.mover:isRunning() and os.time() - job.moverAt > 60 then job.mover:terminate() end
+    return
+  end
   job.state = "canceled"
   if job.late then job.late:stop(); job.late = nil end
   if job.task and job.task:isRunning() then job.task:terminate() else finish(job, -1) end
@@ -532,12 +536,31 @@ function M.retry(id, o)
   pump()
 end
 
--- Drop finished / failed / canceled rows.
+-- Drop finished / failed / canceled rows. One whose file still waits to be moved stays: it is the way to the file.
 function M.clear()
   for i = #M.jobs, 1, -1 do
     local s = M.jobs[i].state
-    if s == "done" or s == "failed" or s == "canceled" then table.remove(M.jobs, i) end
+    if (s == "done" or s == "failed" or s == "canceled") and not M.jobs[i].stuck then table.remove(M.jobs, i) end
   end
+end
+
+local AUDIO = { m4a = true, mp3 = true, opus = true, ogg = true, aac = true, flac = true, wav = true }
+-- Finished sound files a reload left in the stage folders: put them where they were going.
+function M.recover()
+  Keep.task("/usr/bin/find", function(_, out)
+    local byStage = {}
+    for f in (out or ""):gmatch("[^\n]+") do
+      local id = f:sub(#M.CACHE + 2):match("^([^/]+)/")
+      if id and not M.find(id) and AUDIO[(f:match("%.(%w+)$") or ""):lower()] then
+        byStage[id] = byStage[id] or {}
+        table.insert(byStage[id], f)
+      end
+    end
+    for id, files in pairs(byStage) do
+      local job = { id = id, stage = M.CACHE .. "/" .. id, dir = M.dir(), files = files }
+      moveStaged(job, function(ok) print("download: recovered " .. #files .. " file(s) from " .. id .. (ok and "" or ", some still wait")) end)
+    end
+  end, { M.CACHE, "-type", "f", "-not", "-path", "*/parts/*" }, true)
 end
 
 -- Half-loaded pieces of downloads that a quit or a crash cut off: nobody goes on with them. Only a job's parts

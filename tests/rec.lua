@@ -199,7 +199,7 @@ do
   sc, file = begin()
   pass(60); R3.stop()
   for i = 1, 20 do size[file] = i * 1000; pass(1) end
-  assert(table.concat(sc.got, " ") == "stop INT", "still growing: never killed, got " .. table.concat(sc.got, " "))
+  assert(table.concat(sc.got, " ") == "stop", "still growing: left alone, got " .. table.concat(sc.got, " "))
   sc.cb(0, "", ""); pass(1)
   assert(saved()); size = {}
   -- one that really hangs is ended

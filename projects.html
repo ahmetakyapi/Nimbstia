@@ -193,6 +193,7 @@ body{-webkit-font-smoothing:auto}
 .btn.sq{width:30px;padding:0;justify-content:center;gap:0}
 .btn.sq.on svg{color:var(--accent)}
 .pv-sub{display:flex;flex-wrap:wrap;gap:6px 20px;margin-top:12px;font:500 12px/1.3 var(--font-ui);color:var(--muted);font-variant-numeric:tabular-nums}
+.pv-sub .miss{color:var(--warn)}
 .pv-sub em{font-style:normal;color:var(--faint);margin-right:6px}
 #pullall,#cleanbtn{flex:none}
 #cleanbtn b{display:grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:var(--r-pill);font:650 11.5px/1 var(--font-ui);font-variant-numeric:tabular-nums;color:var(--ok);background:color-mix(in srgb,var(--ok) 13%,transparent)}
@@ -766,7 +767,7 @@ footer span em{margin-left:6px}
 const $ = s => document.querySelector(s);
 const app = $('#app'), input = $('#q'), listEl = $('#list'), pvEl = $('#preview'), kindsEl = $('#kinds'), sortsEl = $('#sorts'), footEl = $('#foot'), resetEl = $('#reset'), toastEl = $('#toast'), syncEl = $('#sync'), syncTx = $('#syncTx'), fetchBtn = $('#fetchBtn'), pullAllEl = $('#pullall');
 let items = [], view = [], sel = 0, q = '', kind = 'all', sort = 'recent', logs = {}, wts = {}, scanning = false, selPath = null;
-let busy = { fetching: false, pullAll: false, pulling: new Set(), fetched: 0, removing: new Set() };
+let busy = { fetching: false, pullAll: false, pulling: new Set(), unreached: new Set(), fetched: 0, removing: new Set() };
 const nowS = () => Date.now() / 1000;
 
 // Duotone set: 16px grid, 1.6px round stroke; a soft fill (same colour, 20%) sits behind part of each glyph.
@@ -907,6 +908,7 @@ function openSheet(o) {
     `<div class="shk">${o.checks.map(c => `<div>${ICONS.check}<span>${c}</span></div>`).join('')}</div>` +
     `<div class="shf"><button type="button" class="btn" data-sh="no">Vazgeç<kbd>Esc</kbd></button><button type="button" class="btn shok" data-sh="ok">${ICONS.broom}${esc(o.ok)}<kbd>↩</kbd></button></div></div>`;
   sheetEl.hidden = false;
+  document.activeElement?.blur(); // Enter and Esc belong to the sheet, not to the button that opened it
   requestAnimationFrame(() => sheetEl.classList.add('on'));
 }
 function closeSheet(ok) {
@@ -914,6 +916,7 @@ function closeSheet(ok) {
   const o = sheet; sheet = null;
   sheetEl.classList.remove('on');
   setTimeout(() => { if (!sheet) { sheetEl.hidden = true; sheetEl.innerHTML = ''; } }, 160);
+  input.focus();
   if (ok) o.onOk();
 }
 sheetEl.addEventListener('mousedown', e => {
@@ -1135,7 +1138,7 @@ function statusCard(p) {
   if (p.dirty > 0) row('warn', `${num(p.dirty)} dosyada commit’lenmemiş değişiklik`);
   const unknown = p.dirty == null, hasUp = p.ahead != null;
   if (unknown) row('mute', 'Durum hesaplanıyor…');
-  else if (!rows.length) row('ok', hasUp ? 'Güncel ve temiz' : 'Temiz', '', hasUp ? 'Son kontrole göre GitHub ile aynı; commit’lenmemiş değişiklik yok.' : 'Commit’lenmemiş değişiklik yok.');
+  else if (!rows.length) row('ok', hasUp ? 'Güncel ve temiz' : 'Temiz', '', hasUp && !busy.unreached.has(p.common || p.path) ? 'Son kontrole göre GitHub ile aynı; commit’lenmemiş değişiklik yok.' : 'Commit’lenmemiş değişiklik yok.');
   if (!hasUp) {
     if (p.gone) row('mute', 'Dalı GitHub’da silinmiş', '', 'Genelde PR birleşince olur. İş GitHub’daysa bu klasör artık gerekmeyebilir.');
     else if (p.branch) row('mute', 'Bu dal GitHub’a hiç push edilmedi', '', 'Push edilene kadar karşılaştırılacak bir uzak dal yok.');
@@ -1168,7 +1171,8 @@ function renderPreview() {
   const sub = [];
   if (p.ct) sub.push(`<span title="${esc(fullTime(p.ct))}"><em>Son Commit</em>${esc(rel(p.ct))}</span>`);
   if (p.opened) sub.push(`<span><em>Son Açılış</em>${esc(rel(p.opened))}</span>`);
-  if (busy.fetched) sub.push(`<span title="${esc(fullTime(busy.fetched))}"><em>Uzak Kontrol</em>${esc(rel(busy.fetched))}</span>`);
+  if (busy.unreached.has(p.common || p.path)) sub.push(`<span class="miss"><em>Uzak Kontrol</em>Ulaşılamadı</span>`);
+  else if (busy.fetched) sub.push(`<span title="${esc(fullTime(busy.fetched))}"><em>Uzak Kontrol</em>${esc(rel(busy.fetched))}</span>`);
 
   pvEl.innerHTML = `<div class="pv-actions">${acts}</div>` +
     `<div class="pv-body"><div class="pv-head" style="--h:${hueOf(p.name)}">${ridHTML(p, 'lg')}
@@ -1310,7 +1314,7 @@ function toast(msg, kind) {
 // Sync state from Lua (pull / fetch in flight, last fetch time): spinners, labels and disabled buttons.
 function applyBusy(b, repaint = true) {
   b = b || {};
-  busy = { fetching: !!b.fetching, pullAll: !!b.pullAll, pulling: new Set(Array.isArray(b.pulling) ? b.pulling : []), fetched: b.fetched || 0, progress: Array.isArray(b.progress) ? b.progress : null, removing: new Set(Array.isArray(b.removing) ? b.removing : []) };
+  busy = { fetching: !!b.fetching, pullAll: !!b.pullAll, pulling: new Set(Array.isArray(b.pulling) ? b.pulling : []), fetched: b.fetched || 0, unreached: new Set(Array.isArray(b.unreached) ? b.unreached : []), progress: Array.isArray(b.progress) ? b.progress : null, removing: new Set(Array.isArray(b.removing) ? b.removing : []) };
   fetchBtn.classList.toggle('spin', busy.fetching);
   fetchBtn.dataset.tip = fetchTip();
   updateSync();
@@ -1406,7 +1410,7 @@ document.addEventListener('keydown', e => {
   // the history sheet owns the keyboard while it is open: Esc closes it, everything else types
   if (sheet) { // the sheet owns the keyboard
     e.preventDefault();
-    if (k === 'Escape') closeSheet(false); else if (k === 'Enter') closeSheet(true);
+    if (k === 'Escape') closeSheet(false); else if (k === 'Enter' && !e.repeat) closeSheet(true); // a held Enter that opened it is no answer
     return;
   }
   if (histOpen) {

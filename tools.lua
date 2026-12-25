@@ -51,7 +51,8 @@ local function withSelection(cb)
     if changed then return end
     -- An app this slow may still answer; its copy would replace the clipboard for good.
     PB.waitChange(before, 0.9, function(late)
-      if late and written == mine then pausedClip(0.5); PB.restore(saved) end
+      -- ⌘ still held: this is the user's own copy, newer than what was saved
+      if late and written == mine and not hs.eventtap.checkKeyboardModifiers().cmd then pausedClip(0.5); PB.restore(saved) end
     end)
   end)
 end

@@ -1235,6 +1235,6 @@ Keep.after(1, function()
   saveVmetaSoon()
 end)
 
-if DL and DL.sweep then Keep.after(90, DL.sweep) end
+if DL and DL.sweep then Keep.after(90, function() DL.recover(); DL.sweep() end) end
 save()
 return M

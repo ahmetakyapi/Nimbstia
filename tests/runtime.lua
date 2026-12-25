@@ -361,6 +361,8 @@ do
   local waits, restored = {}, 0
   hs.pasteboard = {changeCount=function() return 1 end,getContents=function() return "mine" end,setContents=function() end}
   hs.eventtap.keyStroke = function() end
+  local cmd = false
+  hs.eventtap.checkKeyboardModifiers = function() return {cmd=cmd} end
   local pb = package.loaded.pb
   pb.save, pb.restore = function() return {data={}} end, function() restored = restored + 1 end
   pb.waitChange = function(_, _, cb) waits[#waits+1] = cb end
@@ -369,6 +371,9 @@ do
   assert(restored == 1)
   tools._withSelection(function() end)
   waits[3](false); tools._insertText("snippet"); waits[4](true)
+  tools._withSelection(function() end)
+  waits[5](false); cmd = true; waits[6](true)
+  assert(restored == 1, "the user's own copy stays")
   assert(restored == 1, "a snippet pasted meanwhile is left alone")
   os.remove = oldRemove
   print("Lexstia notices, UTF-8 preview, clipboard failure and icon reuse OK")

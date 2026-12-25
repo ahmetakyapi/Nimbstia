@@ -250,4 +250,17 @@ do
   assert(left == "./new/parts/b.part\n./old/song.mp3\n", left)
   os.execute("rm -rf " .. cache .. " " .. cache .. ".sh"); D2.CACHE = keep
 end
-print("Leftover pieces swept OK")
+-- a file that could not be moved keeps its row, a hanging move can be ended, and a reload brings the file home
+do
+  local stage = D.CACHE .. "/dl9"
+  local job = { id = "dl9", state = "failed", stuck = true, stage = stage, files = {} }
+  table.insert(D.jobs, 1, job); D.clear()
+  assert(D.find("dl9"), "still the way to the file"); for _, j in ipairs(D.jobs) do j.stuck = nil end; D.clear(); assert(not D.find("dl9"))
+  local ended
+  table.insert(D.jobs, { id = "m", state = "running", moving = true, files = {}, moverAt = 0, mover = { isRunning = function() return true end, terminate = function() ended = true end } })
+  D.cancel("m"); assert(ended); table.remove(D.jobs)
+  os.execute("mkdir -p '" .. stage .. "/parts' '" .. D.dir() .. "' && echo sound >'" .. stage .. "/Lost song.m4a'")
+  D.recover(); tasks[#tasks]:finish(0, stage .. "/Lost song.m4a\n" .. stage .. "/cover.webp\n")
+  local f = io.open(D.dir() .. "/Lost song.m4a"); assert(f, "the file waits in the cache for ever"); f:close(); os.remove(D.dir() .. "/Lost song.m4a")
+end
+print("Leftover pieces swept, stuck and lost files brought home OK")
