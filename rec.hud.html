@@ -370,7 +370,7 @@ body.compact .time{min-width:58px}
     $('#ftt').textContent = o.title || 'Kayıt Kaydedilemedi';
     $('#fmsg').textContent = o.text || '';
     $('#flog').textContent = o.log || ''; $('#flog').parentNode.title = o.log || '';
-    $('#flog').parentNode.style.display = o.log ? '' : 'none';
+    $('#flog').parentNode.style.display = $('#fcopy').style.display = o.log ? '' : 'none';
     runLife(flife, o.life || 30);
   };
   $('#fail').addEventListener('click', function (e) {

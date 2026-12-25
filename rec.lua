@@ -48,7 +48,7 @@
 --      pointer samples are logged on the recording clock (paused time left out), normalised to the rect.
 --   3. Ending a segment (pause, finish, discard): ONE character on its stdin ("type any character to stop",
 --      the documented stop; the pipe is opened at launch with an empty write). SIGINT only if it is still
---      running after 2.5 s, SIGTERM after 6 s. SIGINT from a parent without a terminal can end screencapture
+--      running after 2.5 s, SIGTERM once the file has not grown for 15 s. SIGINT from a parent without a terminal can end screencapture
 --      before the movie is finalised: that, and checking the size the instant the task exited, was the
 --      "Kayıt kaydedilemedi" bug. After the exit the movie is polled (≤ 3 s, longer while it still grows)
 --      until its size is > 0 and stable; if it stays empty, a .mov written next to it under another name is
@@ -724,8 +724,25 @@ end
 
 local finalize, finishDiscard -- forward
 
+-- Sleep would end up inside the recording: close the running part before it and wait, paused, until the user goes on.
+local sleepWatch, slept
+local function watchSleep()
+  local W = hs.caffeinate.watcher
+  sleepWatch = sleepWatch or W.new(function(ev)
+    if ev == W.systemWillSleep and R and R.state == "recording" and R.cur then
+      slept = R
+      M.pause()
+    elseif ev == W.systemDidWake then
+      if slept and slept == R then toast("Kayıt uykuda duraklatıldı · Sürdür ya da bitir", 4) end
+      slept = nil
+    end
+  end)
+  sleepWatch:start()
+end
+
 -- The recording is over (saved, failed or thrown away): no chrome, nothing active.
 local function endRec(rec)
+  if sleepWatch then sleepWatch:stop() end
   if R == rec then dropChrome(false); R = nil end
   M.active = false
 end
@@ -779,10 +796,11 @@ local function segSettled(rec, seg, ok, size)
   if not ok then os.remove(seg.path) end
   if R ~= rec then return end
   if rec.discard then return finishDiscard(rec) end
+  if seg.selfEnded then rec.selfStop = true end
   if seg.selfEnded and rec.state == "recording" then
     -- screencapture ended on its own (display gone, permission revoked, a crash): save what there is
     logw("segment " .. seg.n .. " ended by itself: saving")
-    rec.selfStop, rec.wantSave = true, true
+    rec.wantSave = true
   end
   if rec.wantSave then return finalize(rec) end
   if rec.state == "pausing" then
@@ -809,7 +827,7 @@ local function segExited(rec, seg, code, err)
   settle(rec, seg, function(ok, size) segSettled(rec, seg, ok, size) end)
 end
 
--- End a segment the documented way: one character on stdin. SIGINT after 2.5 s, SIGTERM after 6 s.
+-- End a segment the documented way: one character on stdin. SIGINT after 2.5 s, SIGTERM once it is stuck.
 local function stopSeg(rec, seg, hard)
   if not seg or seg.stopReq then return end
   seg.stopReq = now()
@@ -832,13 +850,18 @@ local function stopSeg(rec, seg, hard)
       pcall(function() task:interrupt() end)
     end
   end)
-  seg.kill = hs.timer.doAfter(6, function()
-    seg.kill = nil
-    if task:isRunning() then
-      seg.method = seg.method .. " > SIGTERM"
-      logw("segment " .. seg.n .. ": still running 6 s after stdin, SIGTERM")
-      pcall(function() task:terminate() end)
-    end
+  -- SIGTERM throws the movie away, so it is the last resort: a long recording may need a while to be closed. Only a
+  -- file that has not grown for 15 s counts as stuck.
+  local last, still = -1, 0
+  seg.kill = hs.timer.doEvery(3, function()
+    if not task:isRunning() then return stopTimer(seg, "kill") end
+    local size = fileSize(seg.path)
+    if size ~= last then last, still = size, 0 else still = still + 3 end
+    if still < 15 then return end
+    stopTimer(seg, "kill")
+    seg.method = seg.method .. " > SIGTERM"
+    logw(string.format("segment %d: stuck %.0f s after the stop, SIGTERM", seg.n, now() - seg.stopReq))
+    pcall(function() task:terminate() end)
   end)
 end
 
@@ -995,6 +1018,7 @@ local function begin(rect, screen, opts, full)
     clicks = {}, moves = {}, segs = {}, acc = 0, state = "countdown",
   }
   M.active = true
+  watchSleep()
   closeCard()
   local okv, osv = pcall(hs.host.operatingSystemVersionString)
   logw("Nimbstia screen recording " .. id, true)
@@ -1046,19 +1070,26 @@ local function deliver(rec, src, dst, durs, segs)
       logw("could not move " .. src .. " to " .. dst .. ": opening it in the editor from clipdata/rec")
       endRec(rec)
       -- keep the temporary movie and open it in the editor: its Ham Kaydı Sakla button still works
+      if M.openEditor(src, data) == false then -- another edit is open: show where the only copy is
+        reveal(src)
+        return toast("Kayıt klasöre taşınamadı · dosya Finder'da gösteriliyor", 3)
+      end
       toast("Kayıt klasöre taşınamadı: düzenleyicide açılıyor", 2)
-      M.openEditor(src, data)
       return
     end
     if segs then for _, s in ipairs(segs) do os.remove(s.path) end end
     logw(string.format("saved %s (%d bytes, %.2f s)", dst, fileSize(dst), data.span or 0))
     endRec(rec)
     cue("Pop")
-    showCard(dst, data, rec.screen)
+    showCard(dst, data, rec.screen, rec.selfStop and {
+      title = "Kayıt Kendiliğinden Bitti",
+      text = "O ana kadarki kısım kaydedildi. Ekran çıkarılmış ya da izin değişmiş olabilir.",
+    } or nil)
   end
   if os.rename(src, dst) then return done(true) end
   copyAsync(src, dst, function(ok)
-    if ok and fileSize(dst) > 0 then os.remove(src); return done(true) end
+    if ok and fileSize(dst) > 0 and fileSize(dst) == fileSize(src) then os.remove(src); return done(true) end
+    os.remove(dst) -- half a copy (the disk is full): the whole one is still in clipdata/rec
     done(false)
   end)
 end
@@ -1194,7 +1225,10 @@ function M.stop()
     if rec.cur and not rec.atMax and now() - rec.cur.t0 < MIN_SEG then return end -- a double press
     rec.wantSave, rec.state = true, "saving"
     pushPill(); paintMenu()
-    if rec.cur then stopSeg(rec, rec.cur) else finalize(rec) end
+    if rec.cur then return stopSeg(rec, rec.cur) end
+    -- screencapture ended by itself a moment ago and its movie is still being looked at: segSettled saves then
+    for _, s in ipairs(rec.segs) do if s.ok == nil then return end end
+    finalize(rec)
   elseif rec.state == "pausing" then -- the last segment is still being finalised: save right after it
     rec.wantSave, rec.state = true, "saving"
     pushPill(); paintMenu()
@@ -1298,7 +1332,7 @@ local function saveRaw()
   local ed = E
   local dst = uniqueOut(ed.stamp, "mov")
   copyAsync(ed.mov, dst, function(ok)
-    if not ok then toast("Ham kayıt saklanamadı", 1.6); return end
+    if not ok then os.remove(dst); toast("Ham kayıt saklanamadı · Boş alanı kontrol et", 2); return end
     if E == ed then ed.rawSaved = dst end
     announce(dst)
     if E == ed then ejs("Rec.rawSaved(" .. hs.json.encode({ name = dst:match("([^/]+)$"), path = dst }) .. ")") end
@@ -1318,7 +1352,12 @@ local function writeChunk(body)
   while o.buf[o.next] do
     local raw = hs.base64.decode(o.buf[o.next]) or ""
     o.buf[o.next] = nil
-    if #raw == 0 or not o.fh:write(raw) then o.failed = true; return end
+    if #raw == 0 then o.failed = true; return end
+    if not o.fh:write(raw) then -- the disk is full: say so now, not after the last frame
+      closeOut(true)
+      ejs("Rec.exportFailed('space')")
+      return
+    end
     o.bytes = o.bytes + #raw
     o.next = o.next + 1
   end
@@ -1406,6 +1445,8 @@ local function onEditorMessage(msg)
     ejs("Rec.load(" .. hs.json.encode(init) .. ")")
   elseif a == "pull" then
     sendPiece(tonumber(body.seq) or 0)
+  elseif a == "dirty" then
+    E.dirty = body.on == true
   elseif a == "style" then
     if type(body.style) == "table" then hs.settings.set("rec.style", body.style) end
   elseif a == "exportBegin" then
@@ -1450,6 +1491,11 @@ local opening = 0 -- links and copies being made: M.recover must not clear them 
 local openSeq = 0 -- a movie on another disk takes a while to copy: only the last one asked for opens
 function M.openEditor(mov, events)
   if type(mov) ~= "string" or not hs.fs.attributes(mov) then return end
+  if E and (E.out or E.dirty) then -- one editor at a time, and never at the price of the work in it
+    if E.wv then E.wv:show(); E.wv:bringToFront(true) end
+    toast(E.out and "Önce açık dışa aktarma bitsin" or "Önce açık düzenlemeyi bitir ya da kapat", 2)
+    return false
+  end
   closeCard()
   if E then destroyEditor(true) end -- one editor at a time; an older one keeps its raw movie
   openSeq = openSeq + 1
@@ -1556,14 +1602,21 @@ function M.recover()
   if M.active or R or E or opening > 0 then Keep.after(120, M.recover); return end
   local ok, iter, d = pcall(hs.fs.dir, TMP)
   if not ok or not iter then return end
-  local movies = {}
+  local movies, cut = {}, nil
   for f in iter, d do
     local p = TMP .. "/" .. f
     if f:match("^edit%-") or f:match("%-out%.%w+$") or f:match("%-list%.txt$") then os.remove(p)
     elseif f:match("%.mov$") then
       if complete(p) then movies[#movies + 1] = p
-      else print("rec: " .. p .. " was cut off while recording and cannot be played") end
+      else
+        print("rec: " .. p .. " was cut off while recording and cannot be played")
+        cut = cut or p
+      end
     end
+  end
+  if cut and hs.settings.get("rec.cutTold") ~= cut then -- once per file, not at every start
+    hs.settings.set("rec.cutTold", cut)
+    showFail({ title = "Yarım Kalan Kayıt Açılamadı", text = "Kayıt sürerken Mac ya da Hammerspoon kapandı. Dosya duruyor; onarım araçları deneyebilir.", reveal = cut })
   end
   table.sort(movies)
   local saved = 0

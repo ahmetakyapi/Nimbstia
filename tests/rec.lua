@@ -99,7 +99,7 @@ do
     battery = { powerSource = function() return "AC Power" end },
     sound = { getByName = function() return nil end },
     osascript = { javascript = function() return true, 1 end },
-    alert = { show = function() end },
+    alert = { show = function() end }, caffeinate = { watcher = { new = function() return obj() end } },
   }, { __index = function() return magic end })
   package.loaded.rec, package.loaded.keep = nil, nil
   package.loaded.config = { recordingDir = "/tmp" }
@@ -115,4 +115,120 @@ do
   assert(#menubars == 1, "menu bar clock")
   assert(#webviews == 1, "control pill")
   print("Recording flow: countdown, screencapture, menu bar clock and control pill OK")
+end
+
+-- What must never be lost: a stop that comes while the movie is being closed, a long movie that takes its time, a Mac
+-- going to sleep, an export on a full disk and an open editor with work in it.
+do
+  local clock, timers, tasks, size, told, pages, caff, uccb, sleepCb = 5000, {}, {}, {}, {}, {}, nil, nil, nil
+  local function chain(extra) return setmetatable(extra or {}, { __index = function() return function(self) return self end end }) end
+  local function timer(delay, cb, every)
+    local t = { at = clock + delay, delay = delay, cb = cb, every = every }
+    function t:stop() self.off = true end
+    function t:running() return not self.off end
+    timers[#timers + 1] = t
+    return t
+  end
+  local function pass(sec) -- let time go by, a tenth at a time
+    for _ = 1, math.floor(sec * 10 + 0.5) do
+      clock = clock + 0.1
+      for _, t in ipairs({ table.unpack(timers) }) do
+        if not t.off and t.at <= clock + 1e-9 then if t.every then t.at = t.at + t.delay else t.off = true end; t.cb() end
+      end
+    end
+  end
+  local LV = { overlay = 1, floating = 1, canJoinAllSpaces = 1, stationary = 2, moveToActiveSpace = 4 }
+  local scr = { id = function() return 1 end, frame = function() return { x = 0, y = 25, w = 1512, h = 957 } end, name = function() return "x" end,
+    fullFrame = function() return { x = 0, y = 0, w = 1512, h = 982 } end, currentMode = function() return { scale = 2 } end }
+  local magic; magic = setmetatable({}, { __index = function() return function() return magic end end, __call = function() return magic end })
+  hs = setmetatable({
+    screen = { allScreens = function() return { scr } end, mainScreen = function() return scr end },
+    mouse = { getCurrentScreen = function() return scr end, absolutePosition = function() return { x = 1, y = 1 } end },
+    settings = { get = function() end, set = function() end }, json = { encode = function(v) return type(v) == "table" and v.warn and "WARN" or type(v) == "table" and v.title or "{}" end },
+    fs = { mkdir = function() end, symlinkAttributes = function() end, dir = function() return function() end end,
+      attributes = function(p, k) local s = size[p]; if not s then return nil end local a = { mode = "file", size = s, modification = clock }; return k and a[k] or a end },
+    host = { operatingSystemVersionString = function() return "15" end },
+    canvas = { new = function() return chain() end, windowLevels = LV, windowBehaviors = LV }, drawing = { windowLevels = LV, windowBehaviors = LV },
+    hotkey = { new = function() return chain() end }, eventtap = { new = function() return chain() end, event = { types = {} } },
+    timer = { doAfter = function(d, cb) return timer(d, cb) end, doEvery = function(d, cb) return timer(d, cb, true) end, secondsSinceEpoch = function() return clock end },
+    task = { new = function(path, cb, stream, args)
+      local t = { path = path, args = type(stream) == "table" and stream or args, alive = true, got = {} }
+      t.cb = function(...) t.alive = false; cb(...) end
+      function t:start() return self end
+      function t:isRunning() return self.alive end
+      function t:setInput(s) if s ~= "" then self.got[#self.got + 1] = "stop" end return self end
+      function t:interrupt() self.got[#self.got + 1] = "INT" end
+      function t:terminate() self.got[#self.got + 1] = "TERM" end
+      tasks[#tasks + 1] = t; return t end },
+    menubar = { new = function() return chain() end }, battery = { powerSource = function() return "AC Power" end },
+    webview = { new = function() local w = chain(); w.evaluateJavaScript = function(_, s) pages[#pages + 1] = s end; return w end,
+      usercontent = { new = function() return chain({ setCallback = function(_, cb) uccb = cb end }) end } },
+    base64 = { decode = function(s) return s end, encode = function(s) return s end },
+    alert = { show = function(s) told[#told + 1] = s end }, sound = { getByName = function() end },
+    caffeinate = { watcher = setmetatable({ systemWillSleep = 1, systemDidWake = 2, new = function(cb) sleepCb = cb; return chain() end }, {}) },
+  }, { __index = function() return magic end })
+  package.loaded.rec, package.loaded.keep = nil, nil
+  local HOMEDIR = os.tmpname(); os.remove(HOMEDIR); os.execute("mkdir -p " .. HOMEDIR .. "/.hammerspoon/clipdata/rec")
+  local getenv, rename, remove = os.getenv, os.rename, os.remove
+  os.getenv = function(k) return k == "HOME" and HOMEDIR or getenv(k) end
+  os.rename = function(a, b) if not size[a] then return nil end size[b], size[a] = size[a], nil; return true end
+  os.remove = function(p) size[p] = nil; return remove(p) end
+  package.loaded.config = { recordingDir = HOMEDIR }
+  package.loaded.media = { ensureDir = function() return true end, remember = function() end }
+  package.loaded.panel.themeJS = function() return "" end
+  Rec = nil
+  local R3 = require("rec")
+  local function begin()
+    tasks, pages, told = {}, {}, {}
+    R3.startRegion({ x = 400, y = 200, w = 600, h = 400 }, scr, { countdown = false })
+    assert(R3.active and tasks[1].path == "/usr/sbin/screencapture")
+    return tasks[1], tasks[1].args[#tasks[1].args]
+  end
+  local function saved() for p in pairs(size) do if p:find("Ekran Kaydı", 1, true) then return p end end end
+
+  -- the display went away: screencapture ended, its file is still being looked at, and now the user presses stop
+  local sc, file = begin()
+  pass(8); size[file] = 4000; sc.cb(0, "", "")
+  R3.stop(); pass(1)
+  assert(saved(), "a stop during the last look must not lose the movie")
+  uccb({ body = { action = "ready" } })
+  assert(table.concat(pages):find("WARN"), "a recording that ended by itself says so")
+  size = {}
+
+  -- a long movie is written for longer than six seconds
+  sc, file = begin()
+  pass(60); R3.stop()
+  for i = 1, 20 do size[file] = i * 1000; pass(1) end
+  assert(table.concat(sc.got, " ") == "stop INT", "still growing: never killed, got " .. table.concat(sc.got, " "))
+  sc.cb(0, "", ""); pass(1)
+  assert(saved()); size = {}
+  -- one that really hangs is ended
+  sc = begin(); pass(5); R3.stop(); pass(40)
+  assert(sc.got[#sc.got] == "TERM"); sc.cb(15, "", ""); pass(5); assert(not R3.active)
+
+  -- sleep pauses: the clock does not run on, and the part before it is whole
+  sc, file = begin()
+  pass(10); sleepCb(1); size[file] = 9000
+  assert(sc.got[1] == "stop", "the movie is closed before the Mac sleeps")
+  sc.cb(0, "", ""); pass(1); clock = clock + 3600; sleepCb(2); pass(1)
+  assert(R3.active and told[#told]:find("[Uu]yku"))
+  R3.stop(); pass(1); assert(saved())
+
+  -- the editor: another recording never throws away unsaved work, a full disk is said at once
+  local movie = saved()
+  tasks = {}; size[HOMEDIR .. "/.hammerspoon/clipdata/rec/a.mov"] = 5000
+  R3.openEditor(HOMEDIR .. "/.hammerspoon/clipdata/rec/a.mov", {})
+  assert(R3.isEditorOpen())
+  uccb({ body = { action = "dirty", on = true } })
+  pages, told = {}, {}
+  assert(R3.openEditor(HOMEDIR .. "/.hammerspoon/clipdata/rec/a.mov", {}) == false and told[1]:find("düzenleme"), "unsaved edits stay")
+  local open = io.open
+  io.open = function(p, m) if p:find("-out.mp4", 1, true) then return { write = function() return nil end, close = function() return true end } end return open(p, m) end
+  uccb({ body = { action = "exportBegin", ext = "mp4" } })
+  uccb({ body = { action = "chunk", seq = 0, data = "x" } })
+  io.open = open
+  assert(table.concat(pages):find("exportFailed%('space'%)"), "said at the first failed write, not at the end")
+  os.getenv, os.rename, os.remove = getenv, rename, remove
+  os.execute("rm -rf " .. HOMEDIR)
+  print("Recording: late stop, long movie, hang, sleep, unsaved edits and full disk OK")
 end
