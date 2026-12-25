@@ -23,6 +23,8 @@ hs = {
   end },
   settings = { get = function() end, set = function() end },
 }
+-- the sign-in must never be written to a file, not even for a moment
+os.tmpname = function() error("the keychain answer goes to a temporary file") end
 hs.task.new = dofile("tests/shim.lua")(hs.task.new)
 local Claude = require("claude")
 local changed = 0

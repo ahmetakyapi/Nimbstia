@@ -262,3 +262,17 @@ io.open = open
 saver.setClock(true)
 assert(saver.clockVisible())
 print("Gallery, portrait crop, Retina mode changes, shared decode, fallback and hidden clock OK")
+
+-- batteryClamshell holds a closed Mac awake for its display, but not below the battery limit
+do
+  local clam = require("clamshell")
+  clam.enabled = true
+  displays = { { name = function() return "LG" end } }
+  source, percent = "Battery Power", 50
+  assert(clam.wanted() == true)
+  percent = 20
+  assert(clam.wanted() == false, "the Mac runs until it is empty")
+  source = "AC Power"
+  assert(clam.wanted() == true)
+end
+print("Battery limit releases the lid setting OK")

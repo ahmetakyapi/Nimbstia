@@ -7,7 +7,7 @@ local function after(delay,cb)
   retry={delay=delay,fire=cb}
   return retry
 end
-hs = {settings={get=function() end},execute=function() return '* (Connected) 1 VPN (com.fortinet.x) "Office" [VPN:com.fortinet.x]\n' end,host={},timer={secondsSinceEpoch=function() return now end},alert={show=function(s) table.insert(alerts,s) end}}
+hs = {settings={get=function() end},execute=function() return '* (Connected) 1 VPN (com.fortinet.x) "Office" [VPN:com.fortinet.x]\n', true end,host={},timer={secondsSinceEpoch=function() return now end},alert={show=function(s) table.insert(alerts,s) end}}
 os.time = function() return now end
 package.loaded.keep = {timedTask=timed,after=after,cancel=function(t) if t then t.cancelled=true end end}
 for _,name in ipairs({"diskcare","claude","panel","saver","update"}) do package.loaded[name]={} end
@@ -207,3 +207,16 @@ assert(not state.vpnBusy and alerts[#alerts]=="VPN bağlanamadı")
 trusted = false; connect(); pump(1)
 assert(not state.vpnBusy and alerts[1]:find("Erişilebilirlik"))
 print("FortiClient: two connections, its own window, late answers, slow login, disconnect and fallbacks OK")
+
+-- the list of VPN services holds the run loop, so the command itself gives up after two seconds
+do
+  local src = io.open("status.lua"):read("a"):match("hs%.execute%(%[%[(.-)%]%]%)"):gsub("/usr/sbin/scutil %-%-nc list", "%%s")
+  local function run(cmd)
+    local p = io.popen(src:format(cmd)); local out = p:read("a"); return out, p:close()
+  end
+  local out, ok = run("echo hi"); assert(out == "hi\n" and ok)
+  assert(select(2, run("false")) == nil)
+  local t0 = io.popen("date +%s"):read("n")
+  assert(select(2, run("sleep 9")) == nil and io.popen("date +%s"):read("n") - t0 <= 4)
+end
+print("VPN list ends by itself OK")

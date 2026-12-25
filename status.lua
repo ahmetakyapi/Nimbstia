@@ -70,6 +70,7 @@ local AWAKE_KEY, AWAKE_SINCE_KEY = "nimbstia.awake", "nimbstia.awakeSince"
 local Saver = require("saver")
 local AWAKE_END_KEY = "nimbstia.awakeUntil"
 local AWAKE_REMIND_KEY = "nimbstia.awakeRemindedAt"
+local wasLow -- the battery was at the limit at the last look
 local awakeWarned = {} -- "battery" / "time": warned during this awake session
 local function awakeFloor()
   local f = tonumber(Config.awakeBatteryFloor) or 20
@@ -144,14 +145,21 @@ end
 -- The VPN service as macOS knows it (FortiClient and most VPN apps register a NetworkExtension
 -- service). config devCheck.vpnService names it explicitly; otherwise use only a single unambiguous match.
 local ncRetryAt = 0 -- a list that failed is not asked for again at every check: the call holds the run loop
+-- `scutil --nc list`, ended after two seconds: the call holds the run loop. nil when it failed.
+local function ncList()
+  local out, ok = hs.execute([[/usr/sbin/scutil --nc list & p=$!
+(sleep 2; kill $p) >/dev/null 2>&1 & k=$!
+wait $p; r=$?; kill $k 2>/dev/null; exit $r]])
+  return ok == true and out or nil
+end
 local vpnName, vpnGuess -- vpnGuess: the name only serves to read the state, it does not say which connection is meant
 local function vpnService()
   if Vpn.kind(DEV) ~= "nc" and Vpn.kind(DEV) ~= "forti" then return nil end
   if vpnName ~= nil then return vpnName or nil end
   local named, client = Vpn.service(DEV), Vpn.client(DEV)
   if os.time() < ncRetryAt then return named end
-  local out, success = hs.execute("/usr/sbin/scutil --nc list")
-  if not out or success == false then ncRetryAt = os.time() + 60; return named end
+  local out = ncList()
+  if not out then ncRetryAt = os.time() + 60; return named end
   vpnName, vpnGuess = false, false
   local provider = ({ forticlient = "fortinet", wireguard = "com.wireguard", openvpn = "org.openvpn" })[client]
   local names, live, known, forti = {}, nil, false, true
@@ -201,8 +209,8 @@ local function applyNc(status, since)
 end
 
 local function isForti(svc)
-  local out, success = hs.execute("/usr/sbin/scutil --nc list")
-  if not out or success == false then return nil end
+  local out = ncList()
+  if not out then return nil end
   for line in out:gmatch("[^\n]+") do
     if line:find('"' .. svc .. '"', 1, true) then return line:find("fortinet", 1, true) ~= nil end
   end
@@ -504,7 +512,9 @@ function M.toggleAwake(minutes)
   setAwake(on)
   local untilAt = on and awakeDeadline(hs.settings.get(AWAKE_SINCE_KEY))
   local label = untilAt and ("Mac uyanık · " .. os.date("%H:%M", math.floor(untilAt)) .. " saatine kadar") or "Mac uyanık tutuluyor"
-  hs.alert.show(on and label or "Uyku normale döndü", 1.2)
+  -- batteryClamshell can still hold a closed Mac awake for its display
+  local held = not on and Clamshell and Clamshell.wanted()
+  hs.alert.show(on and label or held and "Uyanık Tut kapandı · Harici ekranla kapak kapalı çalışır" or "Uyku normale döndü", held and 2.5 or 1.2)
   render()
 end
 
@@ -517,7 +527,10 @@ end
 checkAwakeLimits = function()
   local floor, now = awakeFloor(), os.time()
   local pct, battery = hs.battery.percentage(), onBattery()
-  Saver.setLowBattery(battery and pct ~= nil and pct <= floor)
+  local low = battery and pct ~= nil and pct <= floor
+  Saver.setLowBattery(low)
+  if Clamshell and low ~= wasLow and not awakeOn() then Clamshell.sync() end -- batteryClamshell stops there too
+  wasLow = low
   if not awakeOn() then return end
   if battery and pct then
     if pct <= floor then
@@ -638,6 +651,9 @@ end
 local function overall(claudePeak)
   local errs = LOAD_ERRORS or {}
   if #errs > 0 then return { text = #errs .. " Modül Yüklenemedi", tone = "bad" } end
+  -- without it shortcuts, pasting and window layouts do nothing, and nothing else says why
+  local okAx, trusted = pcall(function() return hs.accessibilityState() end)
+  if okAx and trusted == false then return { text = "Erişilebilirlik İzni Kapalı", tone = "bad" } end
   local h = DEV and health()
   if DEV and state.linkNote then return { text = state.linkNote, tone = "warn" } end
   if DEV and not h then return { text = "Kontrol Ediliyor…", tone = "warn" } end

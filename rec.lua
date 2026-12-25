@@ -191,8 +191,15 @@ local function announce(path)
   end)
 end
 
--- Copy (APFS clone when possible) without blocking; cb(ok)
-local function copyAsync(src, dst, cb)
+-- Copy (APFS clone when possible) without blocking; cb(ok). limit: seconds after which a copy to a folder that no
+-- longer answers (a share behind a VPN that dropped) counts as failed.
+local function copyAsync(src, dst, cb, limit)
+  if limit then
+    local whole, over = cb, false
+    local timer
+    cb = function(ok) if over then return end; over = true; Keep.cancel(timer); whole(ok) end
+    timer = Keep.after(limit, function() cb(false) end)
+  end
   local started = Keep.task("/bin/cp", function(code)
     if code == 0 then return cb(true) end
     local retry = Keep.task("/bin/cp", function(c2) cb(c2 == 0) end, { src, dst })
@@ -253,6 +260,12 @@ local function makeHud(frame, view, onMsg, onReady, constrain, query)
 end
 
 ---------------------------------------------------------------------------------------------------- result card
+-- The screen as it is connected now, or nil when it was unplugged since.
+local function present(screen)
+  local id = screen and screen:id()
+  for _, s in ipairs(id and hs.screen.allScreens() or {}) do if s:id() == id then return s end end
+end
+
 local CARD = nil -- the card of the last recording (or the failure note)
 local CARD_LIFE = 8 -- seconds a card stays without the pointer on it
 
@@ -270,7 +283,7 @@ end
 -- warn: { title, text } when the movie was saved with problems (segments kept apart)
 local function showCard(path, data, screen, warn)
   closeCard()
-  screen = screen or hs.mouse.getCurrentScreen() or hs.screen.mainScreen()
+  screen = present(screen) or hs.mouse.getCurrentScreen() or hs.screen.mainScreen()
   local f = screen:frame()
   local W, H = 580, 200
   local frame = { x = f.x + f.w - W - 8, y = f.y + f.h - H - 8, w = W, h = H }
@@ -312,7 +325,7 @@ end
 -- A recording that could not be saved: what happened, where the log is, Günlüğü Kopyala / Finder'da Göster.
 local function showFail(o, screen)
   closeCard()
-  screen = screen or hs.mouse.getCurrentScreen() or hs.screen.mainScreen()
+  screen = present(screen) or hs.mouse.getCurrentScreen() or hs.screen.mainScreen()
   local f = screen:frame()
   local W, H = 500, 176
   local frame = { x = f.x + f.w - W - 8, y = f.y + f.h - H - 8, w = W, h = H }
@@ -1016,11 +1029,17 @@ local function begin(rect, screen, opts, full)
     id = id,
     rect = { x = x, y = y, w = w, h = h }, g = { x = math.floor(f.x) + x, y = math.floor(f.y) + y, w = w, h = h },
     scale = (mode and mode.scale) or 2, screen = screen, full = full,
+    at = { x = f.x, y = f.y, w = f.w, h = f.h },
     mic = pick("mic", false) == true, cursor = pick("cursor", false) == true,
     mask = opts.mask == "circle" and "circle" or nil,
     clicks = {}, moves = {}, segs = {}, acc = 0, state = "countdown",
   }
   M.active = true
+  local okMic, mic = pcall(function() return hs.microphoneState() end)
+  if R.mic and okMic and mic == false then
+    R.micDenied = true
+    toast("Mikrofon izni kapalı · Ses kaydedilmeyebilir", 3)
+  end
   watchSleep()
   closeCard()
   local okv, osv = pcall(hs.host.operatingSystemVersionString)
@@ -1063,13 +1082,35 @@ local function failed(rec)
   }, rec.screen)
 end
 
+-- Whether a movie has its index (moov): without one it was cut off while being written and will not open.
+-- nil: could not be read.
+local function complete(path)
+  local f = io.open(path, "rb")
+  if not f then return nil end
+  local size, at, found = f:seek("end"), 0, false
+  while at + 8 <= size do
+    f:seek("set", at)
+    local head = f:read(16)
+    if not head or #head < 8 then break end
+    local n, kind = string.unpack(">I4c4", head)
+    if n == 1 and #head == 16 then n = string.unpack(">I8", head, 9) elseif n == 0 then n = size - at end
+    if n < 8 or at + n > size then break end
+    if kind == "moov" then found = true; break end
+    at = at + n
+  end
+  f:close()
+  return found
+end
+
 -- Move the finished movie into recordingDir with its events beside it, then show the card.
 -- durs: real segment durations from the join (nil: the clock spans), segs: files to delete once saved.
 local function deliver(rec, src, dst, durs, segs)
   local data = writeEvents(rec, M.sidecar(dst), durs)
+  local cut = complete(src) == false
+  if cut then logw("the movie has no index: it was cut off while being written") end
   local function done(ok)
     if not ok then
-      os.remove(M.sidecar(dst))
+      Keep.task("/bin/rm", nil, { "-f", M.sidecar(dst), dst }) -- half a copy; on its own, the folder may not answer
       logw("could not move " .. src .. " to " .. dst .. ": opening it in the editor from clipdata/rec")
       endRec(rec)
       -- keep the temporary movie and open it in the editor: its Ham Kaydı Sakla button still works
@@ -1084,17 +1125,22 @@ local function deliver(rec, src, dst, durs, segs)
     logw(string.format("saved %s (%d bytes, %.2f s)", dst, fileSize(dst), data.span or 0))
     endRec(rec)
     cue("Pop")
-    showCard(dst, data, rec.screen, rec.selfStop and {
+    showCard(dst, data, rec.screen, cut and {
+      title = "Kayıt Yarım Kalmış Olabilir",
+      text = "Film düzgün kapanmadı ve açılmayabilir. Dosya klasörde duruyor.",
+    } or rec.selfStop and {
       title = "Kayıt Kendiliğinden Bitti",
       text = "O ana kadarki kısım kaydedildi. Ekran çıkarılmış ya da izin değişmiş olabilir.",
+    } or rec.micDenied and {
+      title = "Ses Kaydedilmemiş Olabilir",
+      text = "Mikrofon izni kapalı. Sistem Ayarları › Gizlilik ve Güvenlik › Mikrofon’da Hammerspoon’u aç.",
     } or nil)
   end
   if os.rename(src, dst) then return done(true) end
   copyAsync(src, dst, function(ok)
     if ok and fileSize(dst) > 0 and fileSize(dst) == fileSize(src) then os.remove(src); return done(true) end
-    os.remove(dst) -- half a copy (the disk is full): the whole one is still in clipdata/rec
-    done(false)
-  end)
+    done(false) -- the disk is full or the folder went away: the whole one is still in clipdata/rec
+  end, 120 + fileSize(src) / 1e6)
 end
 
 -- The join failed: every segment is kept, moved to recordingDir as "… (Bölüm n).mov".
@@ -1256,6 +1302,13 @@ function M.resume()
   if rec.state == "pausing" then rec.wantResume = true; return end
   if rec.state ~= "paused" then return end
   if elapsed(rec) >= maxSec() - 1 then toast("En uzun kayıt süresine ulaşıldı", 1.6); return end
+  local s = present(rec.screen)
+  local f = s and s:fullFrame()
+  if not f or f.x ~= rec.at.x or f.y ~= rec.at.y or f.w ~= rec.at.w or f.h ~= rec.at.h then
+    -- the same coordinates would now show something else
+    toast("Kaydedilen ekran değişti · Kaydı bitir, yeni kayıt başlat", 4)
+    return
+  end
   if not launchSeg(rec) then
     toast("Kayıt sürdürülemedi · Ayrıntı: " .. shortDir(LOG) .. "/last.log", 2.4)
     return
@@ -1582,23 +1635,6 @@ end
 -- After a quit, a crash or a reload in the middle of a recording its pieces are still in clipdata/rec, a
 -- hidden folder nobody looks in. Move every complete movie to recordingDir and drop the editor's leftovers.
 -- A movie without its index (moov) was cut off while being written; it stays, a repair tool may still read it.
-local function complete(path)
-  local f = io.open(path, "rb")
-  if not f then return false end
-  local size, at, found = f:seek("end"), 0, false
-  while at + 8 <= size do
-    f:seek("set", at)
-    local head = f:read(16)
-    if not head or #head < 8 then break end
-    local n, kind = string.unpack(">I4c4", head)
-    if n == 1 and #head == 16 then n = string.unpack(">I8", head, 9) elseif n == 0 then n = size - at end
-    if n < 8 or at + n > size then break end
-    if kind == "moov" then found = true; break end
-    at = at + n
-  end
-  f:close()
-  return found
-end
 M._complete = complete -- tests
 
 function M.recover()

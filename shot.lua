@@ -62,6 +62,12 @@ local function uniquePath()
   return path
 end
 
+-- Without the permission macOS hands over a picture with the wallpaper only, or none.
+local function denied()
+  local ok, allowed = pcall(function() return hs.screenRecordingState() end)
+  return ok and allowed == false
+end
+
 local SHAPES = { area = true, full = true, window = true, square = true, circle = true }
 
 -- "/Users/a/Movies/Nimbstia" -> "~/Movies/Nimbstia"
@@ -192,6 +198,7 @@ local function deliver(path, png, copy)
   else
     hs.alert.show("Kaydedildi: " .. name, 1.5)
   end
+  if denied() then hs.alert.show("Ekran Kaydı izni kapalı: görüntüde pencereler eksik olabilir", 4) end
 end
 
 -- The folder is gone or full, but the picture is there: it goes to the clipboard, after ⌘S as well, rather than away.
@@ -415,14 +422,14 @@ end
 local function freeze(opts, screen)
   local snap = screen:snapshot() -- first: the frozen moment is the key press, not after the window scan
   local menu = opts.checkMenu and M.menuOpen()
-  if not snap then hs.alert.show("Ekran görüntüsü alınamadı", 1.5); return end
+  if not snap then hs.alert.show(denied() and "Ekran Kaydı izni kapalı · Sistem Ayarları › Gizlilik ve Güvenlik" or "Ekran görüntüsü alınamadı", denied() and 4 or 1.5); return end
   pendingCapture = opts
   captureToFile(screen, function(ok)
     if pendingCapture ~= opts then return end
     if not ok then
       pendingCapture = nil
       os.remove(TMP_IMG)
-      hs.alert.show("Ekran görüntüsü alınamadı", 1.5)
+      hs.alert.show(denied() and "Ekran Kaydı izni kapalı · Sistem Ayarları › Gizlilik ve Güvenlik" or "Ekran görüntüsü alınamadı", denied() and 4 or 1.5)
       return
     end
     opts.captured, opts.snap, opts.screen = true, snap, screen

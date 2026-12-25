@@ -71,8 +71,14 @@ local function setFlag(on, cb)
   end, { "-n", PMSET, "disablesleep", v })
 end
 
+-- At the battery limit of Uyanık Tut (awakeBatteryFloor) the Mac may sleep again, whatever is connected.
+local function low()
+  local pct = hs.battery.powerSource() == "Battery Power" and hs.battery.percentage()
+  return pct and pct <= math.max(5, math.min(50, math.floor(tonumber(Config.awakeBatteryFloor) or 20)))
+end
+
 function M.wanted()
-  return awakeWanted() or (M.enabled and M.hasExternal())
+  return awakeWanted() or (M.enabled and M.hasExternal() and not low()) or false
 end
 
 function M.sync()

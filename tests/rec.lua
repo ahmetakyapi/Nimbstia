@@ -140,9 +140,11 @@ do
   local LV = { overlay = 1, floating = 1, canJoinAllSpaces = 1, stationary = 2, moveToActiveSpace = 4 }
   local scr = { id = function() return 1 end, frame = function() return { x = 0, y = 25, w = 1512, h = 957 } end, name = function() return "x" end,
     fullFrame = function() return { x = 0, y = 0, w = 1512, h = 982 } end, currentMode = function() return { scale = 2 } end }
+  local scr2, micOK = nil, true
   local magic; magic = setmetatable({}, { __index = function() return function() return magic end end, __call = function() return magic end })
   hs = setmetatable({
-    screen = { allScreens = function() return { scr } end, mainScreen = function() return scr end },
+    screen = { allScreens = function() return { scr2 or scr } end, mainScreen = function() return scr end },
+    microphoneState = function() return micOK end,
     mouse = { getCurrentScreen = function() return scr end, absolutePosition = function() return { x = 1, y = 1 } end },
     settings = { get = function() end, set = function() end }, json = { encode = function(v) return type(v) == "table" and v.warn and "WARN" or type(v) == "table" and v.title or "{}" end },
     fs = { mkdir = function() end, symlinkAttributes = function() end, dir = function() return function() end end,
@@ -212,7 +214,24 @@ do
   assert(sc.got[1] == "stop", "the movie is closed before the Mac sleeps")
   sc.cb(0, "", ""); pass(1); clock = clock + 3600; sleepCb(2); pass(1)
   assert(R3.active and told[#told]:find("[Uu]yku"))
+  -- the display was swapped while paused: the same coordinates would record something else
+  local n = #tasks
+  scr2 = setmetatable({ id = function() return 2 end }, { __index = scr })
+  R3.resume()
+  assert(#tasks == n and told[#told]:find("ekran değişti"), "resume on another display")
+  scr2 = nil
   R3.stop(); pass(1); assert(saved())
+  -- a movie without its index is not called whole; a microphone without permission is said
+  sc, file = begin()
+  pass(5); size[file] = 24
+  local raw = io.open(file, "wb"); raw:write(string.pack(">I4c4", 24, "mdat"), ("x"):rep(16)); raw:close()
+  R3.stop(); sc.cb(1, "", ""); pass(1); pages = {}
+  uccb({ body = { action = "ready" } })
+  assert(table.concat(pages):find("WARN"), "a cut-off movie must say so")
+  micOK = false; tasks, told = {}, {}
+  R3.startRegion({ x = 400, y = 200, w = 600, h = 400 }, scr, { countdown = false, mic = true })
+  assert(table.concat(told):find("Mikrofon izni"))
+  R3.discard(); tasks[1].cb(0, "", ""); pass(4); assert(not R3.active)
 
   -- the editor: another recording never throws away unsaved work, a full disk is said at once
   local movie = saved()

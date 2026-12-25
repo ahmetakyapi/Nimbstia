@@ -1102,11 +1102,11 @@ const limTone = p => p >= 90 ? 'bad' : p >= 70 ? 'warn' : '';
 const today = () => { const s = new Date().toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long' }); return s.charAt(0).toLocaleUpperCase('tr') + s.slice(1); };
 // Widget header: small coloured glyph + name, optional right side.
 // A single limit has space for a dedicated gauge and the full reset date.
-function claudeDial(l, percent, label) {
+function claudeDial(l, percent, label, stale) {
   const title = l.label === 'Haftalık Limit' ? 'Haftalık Kullanım' : l.label === 'Oturum Limiti' ? 'Oturum Kullanımı' : l.label;
   return `<div class="quota ${limTone(percent)}">
     <div class="quota-title">${esc(title)}</div>
-    <div class="quota-line">${l.reset ? '<span>Sıfırlandı</span>' : l.resets ? `<span>${ICONS.refresh}<span>${esc(l.resets)}</span></span>` : ''}
+    <div class="quota-line">${l.reset ? (stale ? '<span>Claude Code’u Açınca Yenilenir</span>' : '<span>Sıfırlandı</span>') : l.resets ? `<span>${ICONS.refresh}<span>${esc(l.resets)}</span></span>` : ''}
       ${Number.isFinite(l.today) && l.today > 0 ? `<span class="delta">Bugün +%${l.today}</span>` : ''}
       ${l.fullAt ? `<span class="forecast"><span>Bu Hızla</span> ${esc(l.fullAt)}<span>’de Dolar</span></span>` : ''}
     </div>
@@ -1244,11 +1244,11 @@ function renderMain() {
     const cup = c.updatedAgo && lim ? `<div class="cup${c.stale ? ' stale' : ''}" title="Birkaç dakikada bir Claude’dan ve her Claude Code yanıtından sonra güncellenir"><i></i>FEAT<span>${esc(c.updatedAgo)}</span></div>` : '';
     const last = Math.min(lims.length, 2); // the last meter's title row also says how fresh the numbers are
     const barRow = (l, k) => {
-      const v = pct(l), t = typeof l.today === 'number' ? Math.min(v, Math.max(0, Math.round(l.today))) : 0;
+      const v = pct(l), unsure = l.reset && c.stale, t = typeof l.today === 'number' ? Math.min(v, Math.max(0, Math.round(l.today))) : 0;
       // what the number means right now: a window that reset, or when it would fill at this pace
-      const sub = (l.reset ? `<span class="td ok">Sıfırlandı</span>` : '') + (l.resets ? `<span>↻ ${esc(l.resets)}</span>` : '') + (Number.isFinite(l.today) && l.today > 0 ? `<span class="td">Bugün +%${l.today}</span>` : '') +
+      const sub = (unsure ? `<span>Claude Code’u Açınca Yenilenir</span>` : l.reset ? `<span class="td ok">Sıfırlandı</span>` : '') + (l.resets ? `<span>↻ ${esc(l.resets)}</span>` : '') + (Number.isFinite(l.today) && l.today > 0 ? `<span class="td">Bugün +%${l.today}</span>` : '') +
         (l.fullAt ? `<span class="td hot" title="Son 45 dakikanın hızıyla"><span>Bu Hızla</span> ${esc(l.fullAt)}<span>’de Dolar</span></span>` : typeof l.perHour === 'number' && l.perHour > 0 ? `<span class="td">+%${l.perHour}<span>/sa</span></span>` : '');
-      return `<div class="cbr ${limTone(v)}"><div class="cbt"><span>${esc(short(l))}</span>${k === last ? cup.replace('FEAT', '') : ''}<b data-roll="b${k}">${fmtP(v)}</b></div><div class="cbm b${k}"><i style="width:${Math.max(0, v - t)}%"></i>${t ? `<i class="tday" style="width:${t}%"></i>` : ''}</div>${sub ? `<div class="cbx">${sub}</div>` : ''}</div>`;
+      return `<div class="cbr ${limTone(v)}"><div class="cbt"><span>${esc(short(l))}</span>${k === last ? cup.replace('FEAT', '') : ''}${unsure ? '<b>—</b>' : `<b data-roll="b${k}">${fmtP(v)}</b>`}</div><div class="cbm b${k}"><i style="width:${Math.max(0, v - t)}%"></i>${t ? `<i class="tday" style="width:${t}%"></i>` : ''}</div>${sub ? `<div class="cbx">${sub}</div>` : ''}</div>`;
     };
     const barBody = lim ? `<div class="cbars">${barRow(lim, 1)}${lims[1] ? barRow(lims[1], 2) : ''}</div>` : '';
     parts.claude = {
@@ -1262,7 +1262,7 @@ function renderMain() {
     const featured = !d.dev && lims.length === 1 && p != null;
     row1.push(`<section class="w claude${featured ? ' featured' : ''}">
       ${featured ? wh(W_ICON.spark, 'Claude', parts.claude.plan) : claudeHead}
-      ${featured ? claudeDial(lim, p, fmtP(p)) : parts.claude.body}
+      ${featured ? claudeDial(lim, p, lim.reset && c.stale ? '—' : fmtP(p), c.stale) : parts.claude.body}
       ${featured ? cup.replace('FEAT', '<span>Son Güncelleme</span> · ') : ''}
       ${featured ? parts.claude.sess : ''}
       </section>`);
