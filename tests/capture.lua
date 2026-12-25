@@ -30,6 +30,8 @@ local function current() return screen end
 local w = {hswindow=noop,show=function() shown=shown+1 end}
 for _,k in ipairs({"windowStyle","allowTextEntry","transparent","shadow","closeOnEscape","deleteOnClose","level",
     "behavior","url","frame","bringToFront","hide","delete","evaluateJavaScript"}) do w[k]=function(self) return self end end
+local scripts = {}
+w.evaluateJavaScript = function(self,s) scripts[#scripts+1]=s; return self end
 local menu = true
 local ucb, pasted, sipsArgs = nil, nil, nil
 hs = {
@@ -114,8 +116,32 @@ local f = assert(io.open(out,"wb")); f:write("PNGDATA"); f:close()
 sipsArgs.cb(0)
 assert(not shot.isExporting() and pasted=="PNGDATA" and alerts[#alerts]:match("panoda"))
 io.open(out):close()
+-- the folder cannot be written: ⌘S still hands the picture over on the clipboard, plain and with drawings
+local function reopen() now=now+10; shot.start({captured=true,snap={},screen=screen}); assert(shot.visible) end
+local function crop(body) sipsArgs=nil; ucb({body={action="hideNow"}}); body.action="needCrop"; body.x,body.y,body.w,body.h=0,0,30,40; ucb({body=body}) end
+local attributes=hs.fs.attributes
+shot.close(false); reopen(); pasted=nil
+crop({plain=true,copy=false})
+hs.fs.attributes=function() return nil end; sipsArgs.cb(1)
+local tmp=sipsArgs.args[#sipsArgs.args]
+os.execute("mkdir -p '"..tmp:match("^(.*)/").."'")
+local g=assert(io.open(tmp,"wb")); g:write("AGAIN"); g:close(); sipsArgs.cb(0)
+hs.fs.attributes=attributes
+assert(pasted=="AGAIN" and alerts[#alerts]:match("Panoda"), "plain save falls back to the clipboard")
+reopen(); pasted=nil
+hs.base64={decode=function(s) return s end,encode=function(s) return s end}
+ucb({body={action="hideNow"}})
+local open=io.open
+io.open=function(p,m) if m=="wb" then return nil end return open(p,m) end
+ucb({body={action="export",copy=false,data="DRAWN"}})
+io.open=open
+assert(pasted=="DRAWN" and alerts[#alerts]:match("Panoda"), "an annotated picture is not lost")
+-- the crop fails: the overlay comes back with everything drawn on it instead of being thrown away
+reopen(); local before=shown; scripts={}
+crop({plain=false,copy=true}); sipsArgs.cb(1)
+assert(shot.visible and not shot.isExporting() and shown==before+1 and table.concat(scripts):find("Shot.resume",1,true), "drawings survive a failed crop")
 shot.close(false)
-run(0)
+for _,t in ipairs(timers) do if t.delay==0 then t:stop() end end
 local stops=0
 Rec={active=true,stop=function() stops=stops+1 end}
 now=now+1

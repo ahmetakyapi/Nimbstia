@@ -57,12 +57,16 @@ local function readFile(p)
   return d
 end
 
+-- All or nothing: on a full disk no half-written file is left under the real name.
 local function writeFile(p, d)
-  local f = io.open(p, "wb")
+  local part = p .. ".part"
+  local f = io.open(part, "wb")
   if not f then return false end
   local wrote = f:write(d)
   local closed = f:close()
-  return wrote and closed and hs.fs.attributes(p, "size") == #d or false
+  if wrote and closed and hs.fs.attributes(part, "size") == #d and os.rename(part, p) then return true end
+  os.remove(part)
+  return false
 end
 
 local function shellQuote(s) return "'" .. (s:gsub("'", "'\\''")) .. "'" end
@@ -232,13 +236,13 @@ local function scanShots()
   shots = keep
 end
 
--- Move a file to the Trash under a free name. Returns true on success.
+-- Move a file to the Trash under a free name. Returns its new path (for undo) or nil.
 local function toTrash(path)
   local name = path:match("[^/]+$")
   local base, ext = name:match("^(.*)(%.[^.]+)$")
   local dest, n = HOME .. "/.Trash/" .. name, 2
   while hs.fs.symlinkAttributes(dest) do dest = HOME .. "/.Trash/" .. (base or name) .. " " .. n .. (ext or ""); n = n + 1 end
-  return os.rename(path, dest) and true or false
+  return os.rename(path, dest) and dest or nil
 end
 
 -- Unpinned screenshots older than SHOT_KEEP_DAYS go to the Trash. Pins of files that no longer exist
@@ -391,7 +395,7 @@ local function pumpVideos()
     vBusy = false
     local m = parseMeta(out)
     local old = vmeta[job.key] or {}
-    vmeta[job.key] = { dur = m.dur or old.dur, w = m.w or old.w, h = m.h or old.h, frames = m.frames, done = true }
+    vmeta[job.key] = { dur = m.dur or old.dur, w = m.w or old.w, h = m.h or old.h, frames = m.frames, mask = old.mask, done = true }
     saveVmetaSoon()
     local cbs = vWaiting[job.key] or {}
     vWaiting[job.key] = nil
@@ -447,7 +451,14 @@ local function buildVideos()
   local out = {}
   for _, v in ipairs(videos) do
     local m = v.key and vmeta[v.key] or {}
-    if v.mask == nil then v.mask = maskOf(v.path) or false end
+    -- the events file holds every pointer sample of the recording: read once per movie, not on every open
+    if v.mask == nil then
+      v.mask = m.mask
+      if v.mask == nil then
+        v.mask = maskOf(v.path) or false
+        if v.key and os.time() - v.t > 60 then m.mask = v.mask; vmeta[v.key] = m; saveVmetaSoon() end
+      end
+    end
     table.insert(out, { id = v.id, name = v.name, ext = v.ext, t = v.t, size = v.size, dir = shortDir(v.path), dl = v.dl or nil,
       dur = m.dur, w = m.w, h = m.h, mask = v.mask or nil, frames = m.frames })
   end
@@ -467,15 +478,6 @@ end
 
 local function urlPath(p)
   return (p:gsub("[^%w%-%._~/]", function(c) return string.format("%%%02X", c:byte()) end))
-end
-
--- Move a file to the Trash under a free name; returns its new path (for undo) or nil.
-local function trashTo(path)
-  local name = path:match("[^/]+$")
-  local base, ext = name:match("^(.*)(%.[^.]+)$")
-  local dest, n = HOME .. "/.Trash/" .. name, 2
-  while hs.fs.symlinkAttributes(dest) do dest = HOME .. "/.Trash/" .. (base or name) .. " " .. n .. (ext or ""); n = n + 1 end
-  return os.rename(path, dest) and dest or nil
 end
 
 -- ---------------------------------------------------------------- items sent to the page
@@ -516,7 +518,9 @@ local function buildItems()
     table.insert(list, { id = s.id, kind = "shot", t = s.t, name = s.name, size = s.size,
       src = s.path, thumb = thumbPathFor(s.path), pinned = shotPins[s.name] == true })
   end
-  for _, it in ipairs(list) do
+  local rank = {} -- the history is newest first already: it decides between copies of the same second
+  for i, it in ipairs(list) do
+    rank[it] = i
     local d = it.thumb and dims[it.thumb]
     if d then it.w, it.h = d[1], d[2] end
   end
@@ -524,7 +528,7 @@ local function buildItems()
   -- never reached the time check and mixed the two lists.) Pinned items live under their own filter.
   table.sort(list, function(a, b)
     if a.t ~= b.t then return a.t > b.t end
-    return a.id < b.id
+    return rank[a] < rank[b]
   end)
   currentItems = list
   return list
@@ -662,6 +666,9 @@ local function bump(e, i)
   save()
 end
 
+-- The player's hard link to a recording (see vplay)
+local function linkOf(v) return VLINK_DIR .. "/" .. (v.key or hs.hash.MD5(v.path)) .. "." .. v.ext end
+
 -- Videolar actions (ids from videoId)
 local lastTrash = nil -- { from = original path, to = path in the Trash, side = sidecar pair } for Geri Al
 local function videoAction(p, msg)
@@ -699,7 +706,7 @@ local function videoAction(p, msg)
   if not v or not hs.fs.attributes(v.path) then p:js("Clip.toast('Dosya bulunamadı')"); scanVideos(); pushItems(false); return end
   if a == "vplay" then
     -- the page plays file:// URLs below ~/.hammerspoon (its base URL): a hard link there, else the file itself
-    local link = VLINK_DIR .. "/" .. (v.key or hs.hash.MD5(v.path)) .. "." .. v.ext
+    local link = linkOf(v)
     local function send(path) p:js("Clip.vplay(" .. hs.json.encode({ id = v.id, src = "file://" .. urlPath(path) }) .. ")") end
     if hs.fs.attributes(link) then return send(link) end
     Keep.task("/bin/ln", function(code) send(code == 0 and link or v.path) end, { v.path, link })
@@ -736,13 +743,57 @@ local function videoAction(p, msg)
     p:js("Clip.toast('Yeniden adlandırıldı')")
   elseif a == "vdelete" then
     local side = sidecarOf(v.path)
-    local to = trashTo(v.path)
+    local to = toTrash(v.path)
     if not to then p:js("Clip.toast('Silinemedi')"); return end
-    local sideTo = side and hs.fs.attributes(side) and trashTo(side) or nil
+    local sideTo = side and hs.fs.attributes(side) and toTrash(side) or nil
     lastTrash = { from = v.path, to = to, sideFrom = side, sideTo = sideTo }
+    os.remove(linkOf(v)) -- a second link would keep the movie on disk after the Trash is emptied
     scanVideos(); pushItems(false)
     p:js("Clip.vdeleted(" .. hs.json.encode({ name = v.name }) .. ")")
   end
+end
+
+-- Geri Al for the last deleted text, image or screenshot
+local lastDelete
+local function undoDelete(p)
+  local d = lastDelete
+  lastDelete = nil
+  if not d then return end
+  if d.to and (fileExists(d.from) or not os.rename(d.to, d.from)) then p:js("Clip.toast('Geri alınamadı')"); return end
+  if d.shot then
+    if d.pinned then shotPins[d.shot] = true; saveShotPins() end
+    scanShots()
+  else
+    for i, x in ipairs(history) do -- copied again meanwhile: one entry, with the pin
+      if (d.entry.kind == "text" and x.text == d.entry.text) or (d.entry.kind == "image" and x.path == d.entry.path) then
+        d.entry.pinned = d.entry.pinned or x.pinned
+        table.remove(history, i)
+        break
+      end
+    end
+    table.insert(history, math.min(d.idx, #history + 1), d.entry)
+    save()
+  end
+  pushItems(false, d.shot and "shot:" .. d.shot or d.entry.id)
+  p:js("Clip.toast('Geri alındı')")
+end
+
+-- The page has the first 6000 bytes of a long text; a search looks through the rest here. Same folding as NB.fold.
+local FOLD = { ["İ"] = "i", ["I"] = "i", ["ı"] = "i", ["Ş"] = "s", ["ş"] = "s", ["Ğ"] = "g", ["ğ"] = "g", ["Ü"] = "u", ["ü"] = "u",
+  ["Ö"] = "o", ["ö"] = "o", ["Ç"] = "c", ["ç"] = "c", ["Â"] = "a", ["â"] = "a", ["Î"] = "i", ["î"] = "i", ["Û"] = "u", ["û"] = "u" }
+local function fold(s) return (s:gsub("[\195-\197][\128-\191]", FOLD):lower()) end
+local function searchLong(p, q)
+  local words, ids = {}, {}
+  for w in fold(q):gmatch("%S+") do words[#words + 1] = w end
+  if #words == 0 then return end
+  for _, e in ipairs(history) do
+    if e.kind == "text" and metaFor(e).truncated then
+      local text, all = fold(e.text), true
+      for _, w in ipairs(words) do if not text:find(w, 1, true) then all = false; break end end
+      if all then ids[#ids + 1] = e.id end
+    end
+  end
+  p:js("Clip.found(" .. hs.json.encode({ q = q, ids = ids }) .. ")")
 end
 
 local downloadAction -- below: the İndir sheet and the download list
@@ -761,6 +812,8 @@ local function handle(p, msg)
   if type(a) == "string" and a:sub(1, 1) == "v" and (a == "vrecord" or a == "vundo" or a == "vfolder" or (type(id) == "string" and id:sub(1, 4) == "vid:")) then
     return videoAction(p, msg)
   end
+  if a == "undo" then return undoDelete(p) end
+  if a == "search" and type(msg.q) == "string" then return searchLong(p, msg.q) end
   local e, idx = findEntry(id)
   if not e then e = findShot(id) end
   if not e then return end
@@ -792,19 +845,27 @@ local function handle(p, msg)
     if Shot and Shot.editFile then Keep.after(0.2, function() Shot.editFile(e.path) end) end
   elseif a == "delete" and e.kind == "shot" then
     -- Screenshot files go to the Trash (recoverable), never straight to deletion.
-    if toTrash(e.path) then
+    local to = toTrash(e.path)
+    if to then
+      lastDelete = { shot = e.name, from = e.path, to = to, pinned = shotPins[e.name] }
       if shotPins[e.name] then shotPins[e.name] = nil; saveShotPins() end
       scanShots()
       pushItems(false)
-      p:js("Clip.toast('Çöp Sepeti\\'ne taşındı')")
+      p:js("Clip.deleted(true)")
     else
       p:js("Clip.toast('Silinemedi')")
     end
   elseif a == "delete" and idx then
+    local to
+    if e.kind == "image" and fileExists(e.path) then
+      to = toTrash(e.path)
+      if not to then p:js("Clip.toast('Silinemedi')"); return end
+    end
     table.remove(history, idx)
-    if e.kind == "image" and e.path then os.remove(e.path) end
+    lastDelete = { entry = e, idx = idx, from = to and e.path, to = to }
     save()
     pushItems(false)
+    p:js("Clip.deleted(" .. (to and "true" or "false") .. ")")
   elseif a == "pin" and e.kind == "shot" then
     -- a pinned screenshot is never cleaned up after SHOT_KEEP_DAYS
     shotPins[e.name] = (not shotPins[e.name]) or nil
@@ -873,19 +934,21 @@ end
 local imageQuietUntil, pauseUntil = 0, 0
 -- Ignore every pasteboard change for a moment (used by helpers that borrow the pasteboard).
 function M.pause(sec) pauseUntil = hs.timer.secondsSinceEpoch() + (sec or 0.5) end
+function M.own(count) ownChange = count end -- this one change is ours (a snippet being pasted): never record it
 -- Lightshot hands its capture over through the pasteboard; it is already saved to the screenshots folder.
 function M.quietImages(sec) imageQuietUntil = hs.timer.secondsSinceEpoch() + (sec or 2) end
 
 local function addEntry(e)
   for i, old in ipairs(history) do
     if (e.kind == "text" and old.text == e.text) or (e.kind == "image" and old.path == e.path) then
-      e.pinned = old.pinned
+      -- the same entry moves up: an open editor or download sheet is still on it
+      e.pinned, e.id, e.edited = old.pinned, old.id, old.edited
       table.remove(history, i)
       break
     end
   end
   local app = hs.application.frontmostApplication()
-  e.id, e.t, e.app = newId(), os.time(), app and app:name() or nil
+  e.id, e.t, e.app = e.id or newId(), os.time(), app and app:name() or nil
   e.bid = app and app:bundleID() or nil
   table.insert(history, 1, e)
   trim()
@@ -952,8 +1015,10 @@ if DL then
       else
         local name = #job.files > 1 and string.format("%d video", #job.files) or (job.files[1] or ""):match("([^/]+)$") or ""
         pcall(function()
-          hs.notify.new(function() M.openVideos(job.files[1]) end, { title = "İndirildi", informativeText = name,
-            hasActionButton = true, actionButtonTitle = "Videolar'da Aç", withdrawAfter = 10 }):send()
+          hs.notify.new(function()
+            if job.audio then hs.execute("open -R " .. shellQuote(job.files[1])) else M.openVideos(job.files[1]) end
+          end, { title = "İndirildi", informativeText = name,
+            hasActionButton = true, actionButtonTitle = job.audio and "Finder'da Göster" or "Videolar'da Aç", withdrawAfter = 10 }):send()
         end)
       end
     elseif job.state == "failed" and not job.announced and not (panel and panel.visible) then
@@ -983,7 +1048,7 @@ downloadAction = function(p, msg)
   if a == "dlStart" then
     local e = findEntry(msg.id)
     local url = e and e.kind == "text" and e.text:match("^%s*(https?://%S+)%s*$")
-    if not url or type(msg.opts) ~= "table" then return end
+    if not url or type(msg.opts) ~= "table" then p:js("Clip.toast('Bağlantı listede yok, yeniden yapıştır')"); return end
     local o = msg.opts
     local job, err = DL.start({ url = url, title = type(o.title) == "string" and o.title or nil,
       thumb = type(o.thumb) == "string" and o.thumb:match("^https://") and o.thumb or nil,
@@ -1016,7 +1081,8 @@ downloadAction = function(p, msg)
   if a == "dlCancel" then DL.cancel(job.id)
   elseif a == "dlRetry" then DL.retry(job.id, { cookies = msg.cookies and job.browser or nil })
   elseif a == "dlShow" and job.files[1] then
-    if #job.files == 1 then M.openVideos(job.files[1]) else p:hide(false); hs.execute("open " .. shellQuote(job.subdir or job.dir)) end
+    if job.audio and #job.files == 1 then p:hide(false); hs.execute("open -R " .. shellQuote(job.files[1])) -- not a video
+    elseif #job.files == 1 then M.openVideos(job.files[1]) else p:hide(false); hs.execute("open " .. shellQuote(job.subdir or job.dir)) end
   elseif a == "dlReveal" and job.files[1] then p:hide(false); hs.execute("open -R " .. shellQuote(job.files[1]))
   end
   pushDownloads()

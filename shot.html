@@ -116,12 +116,12 @@
   #sizes .sz:nth-child(3) i { width: 8px; height: 8px; }
 
   /* first-run hint */
-  #hint { position: absolute; left: 50%; top: 64px; transform: translateX(-50%); display: none; align-items: center; gap: 10px;
+  #hint, #note { position: absolute; left: 50%; top: 64px; transform: translateX(-50%); display: none; align-items: center; gap: 10px;
     height: 36px; padding: 0 8px 0 14px; border-radius: 999px; font: 500 13px/1 var(--font-ui); letter-spacing: -.01em; color: var(--fg);
     background: var(--bar-bg); box-shadow: 0 0 0 .5px var(--bar-border), var(--bar-shadow);
     -webkit-backdrop-filter: blur(24px) saturate(1.6); backdrop-filter: blur(24px) saturate(1.6);
     pointer-events: none; white-space: nowrap; opacity: 1; transition: opacity .3s ease, transform .3s var(--ease-out); }
-  #hint.on { display: flex; animation: hint-in .36s var(--ease-out); }
+  #hint.on, #note.on { display: flex; animation: hint-in .36s var(--ease-out); }
   #hint.fade { opacity: 0; transform: translateX(-50%) translateY(-4px); }
   @keyframes hint-in { from { opacity: 0; transform: translateX(-50%) translateY(-6px); } to { opacity: 1; transform: translateX(-50%); } }
   #hint img { border-radius: 7px; box-shadow: 0 2px 6px #13251e30; }
@@ -297,6 +297,7 @@
   <div id="cm"></div>
   <canvas id="ann"></canvas>
   <div id="pill"></div>
+  <div id="note" role="status"></div>
   <div id="hint"><img width="24" height="24" src="assets/ui/clipstia.svg" alt="">Alan seçmek için sürükle<span class="hs"></span><span class="hk"><span class="k">Esc</span>Kapat</span></div>
   <div id="tools" class="bar"></div>
   <div id="actions" class="bar"></div>
@@ -569,7 +570,11 @@
         break;
       }
       case 'blur': {
-        var b = norm(o.a, o.b);
+        // Only inside the selection, on whole points: the export has no pixels beyond it, and a block that reached
+        // over the edge came out see-through there, with the sharp picture under it.
+        var q = norm(o.a, o.b), z = S.sel;
+        var bx0 = Math.max(Math.floor(q.x), z.x), by0 = Math.max(Math.floor(q.y), z.y);
+        var b = { x: bx0, y: by0, w: Math.min(Math.ceil(q.x + q.w), z.x + z.w) - bx0, h: Math.min(Math.ceil(q.y + q.h), z.y + z.h) - by0 };
         if (b.w < 1 || b.h < 1 || !si.img.complete || !si.img.naturalWidth) break; // live preview: pixels arrive on demand (needSrc)
         var sw = Math.max(1, Math.round(b.w / BLOCK)), sh = Math.max(1, Math.round(b.h / BLOCK));
         var tmp = si.img._tmp || (si.img._tmp = document.createElement('canvas')); // one scratch canvas per source: a canvas that touched the tainted file image must never be reused for the clean crop
@@ -740,6 +745,15 @@
     if (overlap({ x: ax, y: ay, w: aw, h: ah }, trect)) {
       if (tside === 'left') ax = clamp(tx + tw + gap, M, S.w - aw - M);
       else ax = clamp(tx - gap - aw, M, S.w - aw - M);
+      // a small selection near an edge: no room beside the tools, so the bar goes past them, below or above
+      if (overlap({ x: ax, y: ay, w: aw, h: ah }, trect)) {
+        var past = tx + tw + gap;
+        if (tside !== 'left' && past + aw <= S.w - M) ax = past;
+        else {
+          ax = clamp(s.x + s.w - aw, M, Math.max(M, S.w - aw - M));
+          ay = ty + th + gap + ah <= S.h - M ? ty + th + gap : Math.max(M, ty - gap - ah);
+        }
+      }
     }
     actionsEl.style.left = ax + 'px'; actionsEl.style.top = ay + 'px';
     actionsEl.dataset.side = aside === 'above' ? 'above' : 'below';
@@ -752,7 +766,7 @@
     Array.prototype.forEach.call(toolsEl.querySelectorAll('.sz'), function (b) { b.classList.toggle('active', +b.dataset.size === S.size); });
     if (window.NB) NB.glide(toolsEl, toolsEl.querySelector('.btn.active'), { radius: '9px' });
     syncVideo();
-    actionsEl.querySelector('[data-id=undo]').classList.toggle('disabled', !S.objs.length);
+    actionsEl.querySelector('[data-id=undo]').classList.toggle('disabled', !S.objs.length && !S.wiped);
     actionsEl.querySelector('[data-id=redo]').classList.toggle('disabled', !S.redo.length);
     stage.style.cursor = cursorFor(null);
   }
@@ -872,6 +886,13 @@
     hintTimer = setTimeout(function () { hint.classList.remove('on', 'fade'); }, 300);
   }
 
+  // a short message in the same place (drawings about to go, a save that failed)
+  var noteEl = $('#note'), noteTimer = 0;
+  function note(html) {
+    hideHint(true); noteEl.innerHTML = html; noteEl.classList.add('on');
+    clearTimeout(noteTimer); noteTimer = setTimeout(function () { noteEl.classList.remove('on'); }, 2500);
+  }
+
   // ---------- mouse ----------
   document.addEventListener('mousedown', function (e) {
     if (!S || e.button !== 0 || S.busy) return;
@@ -888,7 +909,7 @@
       beginDraw(p, e); return;
     }
     if (S.tool && S.sel) return; // tool active: ignore clicks outside the selection
-    S.objs = []; S.redo = []; S.cur = null; S.tool = null;
+    wipe(S.sel, S.shape); S.cur = null; S.tool = null;
     S.sel = null;
     S.drag = { mode: 'new', p0: p, moved: false };
     hideHint(true);
@@ -1017,7 +1038,27 @@
   }
 
   // ---------- history ----------
-  function undo() { if (S.editing) commitText(); var o = S.objs.pop(); if (o) S.redo.push(o); syncButtons(); schedule(); }
+  function undo() {
+    if (S.editing) commitText();
+    if (!S.objs.length && S.wiped) { // the drawings a new selection or another capture mode cleared
+      var w = S.wiped; S.wiped = null;
+      S.sel = w.sel; S.objs = w.objs; S.redo = []; S.shape = w.shape; S.hov = null;
+      syncButtons(); layout(); schedule(); return;
+    }
+    var o = S.objs.pop(); if (o) S.redo.push(o); syncButtons(); schedule();
+  }
+  // a new start: what was drawn can still be brought back with ⌘Z
+  function wipe(sel, shape) {
+    if (S.objs.length) S.wiped = { sel: sel, objs: S.objs, shape: shape };
+    S.objs = []; S.redo = [];
+  }
+  // Esc asks once before it throws drawings away
+  function askClose() {
+    if (S.objs.length && !(S.asked && Date.now() - S.asked < 2500)) {
+      S.asked = Date.now(); note('Çizimler silinecek · Kapatmak için bir daha <span class="k">Esc</span>'); return;
+    }
+    post({ action: 'close' });
+  }
   function redo() { var o = S.redo.pop(); if (o) S.objs.push(o); syncButtons(); schedule(); }
 
   // ---------- buttons ----------
@@ -1052,10 +1093,10 @@
     if (S.editing) commitText();
     var was = S.shape;
     S.shape = id; tip.style.display = 'none';
-    if (id === 'full') { if (!isFull()) { S.prevSel = S.sel; S.sel = { x: 0, y: 0, w: S.w, h: S.h }; S.objs = []; S.redo = []; } }
+    if (id === 'full') { if (!isFull()) { S.prevSel = S.sel; wipe(S.sel, was); S.sel = { x: 0, y: 0, w: S.w, h: S.h }; } }
     else {
       if (was === 'full' && isFull()) S.sel = S.prevSel || null;
-      if (id === 'window') { needWins(); S.sel = null; S.objs = []; S.redo = []; S.tool = null; S.hov = S.mouse ? winAt(S.mouse) : null; }
+      if (id === 'window') { needWins(); wipe(S.sel, was); S.sel = null; S.tool = null; S.hov = S.mouse ? winAt(S.mouse) : null; }
       if ((id === 'square' || id === 'circle') && S.sel) {
         var m = Math.min(S.sel.w, S.sel.h);
         S.sel = { x: Math.round(S.sel.x + (S.sel.w - m) / 2), y: Math.round(S.sel.y + (S.sel.h - m) / 2), w: m, h: m };
@@ -1091,7 +1132,7 @@
     var id = b.dataset.id;
     if (id === 'undo') undo(); else if (id === 'redo') redo();
     else if (id === 'copy') finish(true); else if (id === 'save') finish(false);
-    else if (id === 'close') post({ action: 'close' });
+    else if (id === 'close') askClose();
   });
 
   // ---------- export ----------
@@ -1147,7 +1188,7 @@
       else if (meta && !e.shiftKey && key.toLowerCase() === 'z') { /* native text undo */ }
       return;
     }
-    if (key === 'Escape') { e.preventDefault(); post({ action: 'close' }); return; }
+    if (key === 'Escape') { e.preventDefault(); askClose(); return; }
     var plain = !meta && !e.ctrlKey && !e.altKey, lk = key.toLowerCase();
     if (plain && S.video && lk === 'v') { e.preventDefault(); setMode(S.mode === 'video' ? 'photo' : 'video'); return; }
     if (plain && S.video && lk === 'f') { e.preventDefault(); setMode('photo'); return; }
@@ -1211,7 +1252,7 @@
     bg.src = src;
   };
   Shot.reset = function () {
-    S = null; stage.classList.remove('on'); editor.style.display = 'none'; hideBars(); dockEl.classList.remove('on');
+    S = null; noteEl.classList.remove('on'); stage.classList.remove('on'); editor.style.display = 'none'; hideBars(); dockEl.classList.remove('on');
     selEl.classList.remove('on'); pill.style.display = 'none'; tip.style.display = 'none';
     hideHint(true); dim.classList.remove('in');
     Array.prototype.forEach.call(document.querySelectorAll('.dm'), function (d) { d.classList.remove('on'); });
@@ -1219,6 +1260,12 @@
     bg.removeAttribute('src');
   };
   Shot.setCrop = onCrop;
+  // the export failed: the overlay is up again with everything on it
+  Shot.resume = function () {
+    if (!S) return;
+    S.busy = false; dim.classList.add('in'); layout(); syncButtons(); redraw();
+    note('Kaydedilemedi · Boş alanı kontrol edip yeniden dene');
+  };
   // window mode: visible windows, front to back, in screen points ({ x, y, w, h, app, title })
   Shot.setWins = function (list) {
     if (!S) return;

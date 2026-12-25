@@ -69,7 +69,9 @@
     'Çekildi': 'Captured', 'Güncellendi': 'Updated', 'Kopyalandı': 'Copied', 'Öğe': 'Items', 'Finder': 'Finder',
     'Bu metin düzenlemek için çok uzun': 'This text is too long to edit', 'Boş metin kaydedilmez': 'Empty text is not saved',
     'Öğe okunamadı': 'Could not read the item', 'Panoya kopyalandı': 'Copied to clipboard',
-    "Çöp Sepeti'ne taşındı": 'Moved to Trash', 'Silinemedi': 'Could not delete', 'Seçili öğe yok': 'Nothing selected',
+    'Çöp Kutusu’na taşındı': 'Moved to Trash', 'Silindi': 'Deleted', 'Çizimler silinecek · Kapatmak için bir daha': 'Drawings will be lost · To close, press again', 'Kaydedilemedi · Boş alanı kontrol edip yeniden dene': 'Could not save · Check the free space and try again', 'Taslak saklandı': 'Draft kept', 'Taslağa Dön': 'Resume Draft',
+    'Bağlantı listede yok, yeniden yapıştır': 'The link is no longer in the list, paste it again',
+    'Silinemedi': 'Could not delete', 'Seçili öğe yok': 'Nothing selected',
 
     // Repostia (projects.html, projects.lua)
     'Projelerde ara: ad, dal, son commit…': 'Search projects: name, branch, last commit…',

@@ -221,14 +221,23 @@ end
 
 local expanding = false
 -- Paste `text` through the pasteboard, then put the previous contents back. The restore waits
--- long enough for slow apps to have read the pasteboard.
+-- long enough for slow apps to have read the pasteboard. Something copied meanwhile is newer than what was saved:
+-- it stays, and joins the history.
 local function insertText(text)
   local saved = PB.save()
-  pausedClip(2)
+  pausedClip(0.5)
   hs.pasteboard.setContents(text)
+  local mine = hs.pasteboard.changeCount()
+  if Clip and Clip.own then Clip.own(mine) end
   hs.eventtap.keyStroke({ "cmd" }, "v", 0)
-  Keep.after(0.8, function() pausedClip(0.5); PB.restore(saved); expanding = false end)
+  Keep.after(0.8, function()
+    expanding = false
+    if hs.pasteboard.changeCount() ~= mine then return end
+    pausedClip(0.5)
+    PB.restore(saved)
+  end)
 end
+M._insertText = insertText
 
 local buffer = ""
 local RESET_KEYS = { ["return"] = true, tab = true, escape = true, left = true, right = true, up = true, down = true,

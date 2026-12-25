@@ -6,7 +6,7 @@ Kurulum, panel açılışları, bağlantı göstergeleri ve dosya işlemlerinde 
 
 [Gece görünümü](assets/screens/popover-dark.webp) · [Gündüz görünümü](assets/screens/popover-light.webp) · [Pano](assets/screens/clipboard-dark.webp) · [Pencereler](assets/screens/layouts-light.webp) · [Projeler](assets/screens/projects-dark.webp)
 
-Merkezin üst bölümünde yerel saate göre üç farklı Boğaz panoraması gösteriliyor. Menü çubuğunda 16 puntoluk vektör N, Dock ve panelde renkli sürüm kullanılıyor. Simgenin bilgi balonunda mikrofon durumu, yapılandırılmışsa bağlantı bilgisi ve süreli uyanıklığın bitiş saati bulunuyor. Bu bilgiler mevcut denetimlerden alınıyor. Beş aracın simgeleri aynı 64 birimlik ızgarada çizildi. Hızlı işlemlerin her birinde ayrı bir görsel var. Mikrofon sessizdeyken simgenin üstüne bir çizgi ekleniyor. Araçları şekil ve renkleriyle ayırt edebilirsin. Arama odağı, seçili satır ve ana işlem için tüm paneller turkuaz kullanıyor. [Görseller ve ImageGen istemleri](assets/saver/ARTWORK.md) projede yer alıyor. Giriş hareketleri kısa tutuldu. Beş araç bağlantı, Claude ve geliştirme sunucularının altında, hızlı işlemlerin üstünde duruyor. Kartın tamamı tıklanabiliyor. Başlık ve eylemlerde Title Case kullanılıyor. Dar ekranlarda içerik kaydırılabiliyor. Bağlantının durumu, kayıt ve mikrofon gibi önemli bilgiler renk yanında metinle de gösteriliyor.
+Merkezin üst bölümünde yerel saate göre üç farklı Boğaz panoraması gösteriliyor. Menü çubuğunda 16 puntoluk vektör N, Dock ve panelde renkli sürüm kullanılıyor. Simgenin bilgi balonunda mikrofon durumu, yapılandırılmışsa bağlantı bilgisi ve süreli uyanıklığın bitiş saati bulunuyor. Bu bilgiler mevcut denetimlerden alınıyor. Beş aracın simgeleri aynı 64 birimlik ızgarada çizildi. Hızlı işlemlerin her birinde ayrı bir görsel var. Mikrofon sessizdeyken simgenin üstüne bir çizgi ekleniyor. Araçları şekil ve renkleriyle ayırt edebilirsin. Arama odağı, seçili satır ve ana işlem için tüm paneller aynı maviyi kullanıyor (koyu temada `#9fbbff`, açık temada `#2453d6`). [Görseller ve ImageGen istemleri](assets/saver/ARTWORK.md) projede yer alıyor. Giriş hareketleri kısa tutuldu. Üstte bağlantı ve Claude kartları, altında beş araç, hızlı işlemler, geliştirme sunucuları ve sistem ölçümleri duruyor. Kartın tamamı tıklanabiliyor. Başlık ve eylemlerde Title Case kullanılıyor. Dar ekranlarda içerik kaydırılabiliyor. Bağlantının durumu, kayıt ve mikrofon gibi önemli bilgiler renk yanında metinle de gösteriliyor.
 
 Pastia, Repostia ve Panestia aynı konumda arama, belirgin klavye odağı, seçili öğe vurgusu ve kısa önizleme geçişleri kullanıyor. Panel metinlerinde Geist, kod ve adreslerde Geist Mono kullanılıyor. F6 ile aramadan araç çubuğuna, Esc ile aramaya geçilebiliyor. Araç çubuğunda Kapat düğmesinden sonra Tab, Pastia’da kodun satır kaydırma düğmesine, Repostia’da seçili projenin yolunu kopyalama düğmesine geçiyor. Satır kaydırma panodaki metni değiştirmiyor. Türkçe arama için örneğin `kod agirlikli` yazmak yeterli. Hareketi azaltma tercihi korunuyor.
 
@@ -86,23 +86,19 @@ Test JavaScript çalışmasını ve eşzamanlı yerleşim hesabını kapsıyor. 
 Proje kökünde Python 3, Lua 5.4 ve Playwright kurulu bir geliştirme ortamından çalıştırılabilir. WebKit kontrolü macOS ve Swift gerektirir.
 
 ```bash
-python3 -B tests/test_setup.py -v
-lua tests/runtime.lua
-lua tests/power.lua
-lua tests/connection.lua
-lua tests/capture.lua
+scripts/check.sh                 # hepsi birden: Lua, Python ve paneller (yaklaşık 12 sn)
+scripts/check.sh --fast          # paneller hariç
 node scripts/preview/bench.js
 node scripts/preview/showcase.js
-node scripts/preview/check.js
 node scripts/preview/demo.js | swift scripts/preview/webkit.swift
 node scripts/preview/shoot.js scripts/preview/out
 ```
 
 `showcase.js`, `scripts/preview/out/Nimbstia.html` dosyasını oluşturur. Bu dosya çevrimdışı çalışır. Sistem eylemleri taklit edilir. Paneldeki kişisel ve geliştirici örnekleri arasında geçiş yapılabilir.
 
-- Sekiz Python testi geçti. Kurucu geçici bir ev dizininde ve taklit sistem komutlarıyla denendi. Yerel Git taraması gerçek bir geçici depoda çalıştı. Claude köprüsü örnek girişle sınandı.
+- Python testleri geçti. Kurucu geçici bir ev dizininde ve taklit sistem komutlarıyla denendi. Yerel Git taraması gerçek bir geçici depoda çalıştı. Claude köprüsü örnek girişle sınandı.
 - Lua kontrolleri Hammerspoon’un LuaSkin çalışma zamanında, taklit sistem çağrılarıyla geçti. Zaman aşımı, güncelleme engelleri, bağlantı durumları, sunucu değişimi, ekran görüntüsü temizliği ve panel yaşam döngüsü kapsandı. Ek güç testlerinde zaman aşımı, pil eşiği, yeniden başlatma, iki kullanıcı özelliği arasında uyku yönetimi, kilitli ekran ve gecikmiş otomatik başlama yanıtı sınandı.
-- Chromium’da 35 durumun açık ve koyu tema çıktıları üretildi. Ayrı etkileşim testlerinde arama, filtreler, onaylar, kısayollar, taslak, video seçenekleri, görünür kapaklar ve PNG şeffaflığı doğrulandı. On küçük önizleme ve on 5K dosya çözümlendi. Klavye seçimi, saat görünümü ve başlık eşleşmesi sınandı. Çevrimdışı demoda 2560 × 1440 boyutlu, 2× ölçekli bir görünümde tam ekran arka planının 5120 × 2880 olduğu doğrulandı.
+- Chromium’da panellerin bütün durumlarının açık ve koyu tema çıktıları üretildi. Ayrı etkileşim testlerinde arama, filtreler, onaylar, kısayollar, taslak, video seçenekleri, görünür kapaklar ve PNG şeffaflığı doğrulandı. On küçük önizleme ve on 5K dosya çözümlendi. Klavye seçimi, saat görünümü ve başlık eşleşmesi sınandı. Çevrimdışı demoda 2560 × 1440 boyutlu, 2× ölçekli bir görünümde tam ekran arka planının 5120 × 2880 olduğu doğrulandı.
 - Chromium testleri tema başına 34 metin ve zemin renk çiftinde en az 4,5:1 kontrast arıyor. Bunlar düz renkler ve geçişlerin uç değerleri. Fotoğraf üstündeki metinler ve devre dışı düğmeler bu ölçümün dışında.
 - macOS WebKit’te yedi sayfanın hazır sinyali, yerel yazı tipleri, simgelerin yüklenmesi ve temel arayüz kontrolleri geçti. Nimbstia.app geçici hedefte derlendi, Info.plist ve başlatıcı betiği kontrol edildi.
 

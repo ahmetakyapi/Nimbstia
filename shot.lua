@@ -194,9 +194,9 @@ local function deliver(path, png, copy)
   end
 end
 
--- The folder is gone or full, but the picture is there: ⌘C still delivers it.
-local function copyOnly(png, copy)
-  if not copy or not png or #png == 0 then return false end
+-- The folder is gone or full, but the picture is there: it goes to the clipboard, after ⌘S as well, rather than away.
+local function copyOnly(png)
+  if not png or #png == 0 then return false end
   if Clip and Clip.quietImages then Clip.quietImages(3) end
   if not hs.pasteboard.writeAllData({ ["public.png"] = png }) then return false end
   hs.alert.show("Panoda · dosya kaydedilemedi, klasörü ve boş alanı kontrol et", 2.5)
@@ -213,14 +213,14 @@ local function finishExport(body)
   local path = uniquePath()
   local f = io.open(path, "wb")
   if not f then
-    if not copyOnly(png, body.copy) then hs.alert.show("Kaydedilemedi: " .. path, 2) end
+    if not copyOnly(png) then hs.alert.show("Kaydedilemedi: " .. path, 2) end
     return
   end
   local wrote = f:write(png)
   local closed = f:close()
   if not wrote or not closed or hs.fs.attributes(path, "size") ~= #png then
     os.remove(path)
-    if not copyOnly(png, body.copy) then hs.alert.show("Kaydedilemedi · boş disk alanını kontrol et", 2) end
+    if not copyOnly(png) then hs.alert.show("Kaydedilemedi · boş disk alanını kontrol et", 2) end
     return
   end
   deliver(path, png, body.copy)
@@ -234,6 +234,22 @@ local function endExport()
   js("window.Shot && Shot.reset()")
   os.remove(TMP_IMG)
   Keep.after(1.5, function() if not M.visible then collectgarbage("collect") end end)
+end
+
+-- The selection could not be cut out (no room for the temporary file): nothing is lost yet, so the overlay comes
+-- back with the drawings and the user can try again. The native freeze canvas is gone; the page shows the capture.
+local function reopen()
+  if not cur or not wv or not hs.fs.attributes(TMP_IMG) then return false end
+  Keep.cancel(exportGuard); exportGuard = nil
+  exporting = false
+  M.visible = true
+  if cur.loadSrc then cur.loadSrc() end
+  wv:show()
+  wv:bringToFront(true)
+  local win = wv:hswindow()
+  if win then win:focus() end
+  js("Shot.resume()")
+  return true
 end
 
 local function onMessage(msg)
@@ -299,17 +315,13 @@ local function onMessage(msg)
         hideNow(true)
         if code == 0 and (hs.fs.attributes(path, "size") or 0) > 0 then deliver(path, nil, body.copy); return endExport() end
         os.remove(path)
-        if not body.copy then
-          hs.alert.show("Ekran görüntüsü kaydedilemedi", 1.5)
-          return endExport()
-        end
         -- once more next to the app itself, for the clipboard alone
         cropArgs[#cropArgs] = TMP_CROP
         Keep.timedTask(9, "/usr/bin/sips", function(again)
           if session ~= s or not exporting then os.remove(TMP_CROP); return end
           local png = again == 0 and readFile(TMP_CROP) or nil
           os.remove(TMP_CROP)
-          if not copyOnly(png, true) then hs.alert.show("Ekran görüntüsü kaydedilemedi", 1.5) end
+          if not copyOnly(png) then hs.alert.show("Ekran görüntüsü kaydedilemedi", 1.5) end
           endExport()
         end, cropArgs)
       end, cropArgs)
@@ -322,6 +334,7 @@ local function onMessage(msg)
       local data = code == 0 and readFile(TMP_CROP) or nil
       os.remove(TMP_CROP)
       if not data then
+        if reopen() then return end
         M.close(false)
         hs.alert.show("Ekran görüntüsü kaydedilemedi", 1.5)
         return

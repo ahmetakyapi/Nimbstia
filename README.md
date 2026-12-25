@@ -222,7 +222,7 @@ The panels share [theme.css](theme.css), Geist and Geist Mono. In Pastia, Panest
 
 ```sh
 npm i -D playwright && npx playwright install chromium
-node scripts/preview/check.js
+scripts/check.sh                        # every check: Lua, Python and the panels
 node scripts/preview/shoot.js --readme
 node scripts/preview/shoot.js --readme --lang tr
 node scripts/preview/showcase.js        # the hub as one offline page

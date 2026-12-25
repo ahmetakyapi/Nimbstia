@@ -23,8 +23,9 @@ the code.
 | A panel or a shared web file | `node scripts/preview/check.js` |
 | Lua | the matching file in `tests/`, e.g. `lua5.4 tests/download.lua` |
 | `bin/setup.py` | `python3 tests/test_setup.py` |
+| Everything, at the end | `scripts/check.sh` (`--fast` leaves the panels out) |
 
-- Run the tests for what you changed, once. Run the full suite once at the end.
+- Run the tests for what you changed, once. Run the full suite (`scripts/check.sh`) once at the end.
 - Don't benchmark (`scripts/preview/bench.js`), compare old and new, or re-run passing tests unless asked.
 - For a bug that is hard to reproduce, or a risky change such as moving stored data, check as much as you need to.
 - Hammerspoon runs only on a Mac. Elsewhere, say what was not tried on a real one.

@@ -30,6 +30,26 @@ const OBJS = [
   { t: 'num', at: rel(823, 354), n: 2, color: RED, r: 14 },
 ];
 
+const LONG = lang === 'en' ? 'A very long project and file name example ' : 'Çok uzun bir proje ve dosya adı örneği ';
+const find = q => `(e=>{e.value=${JSON.stringify(q)};e.dispatchEvent(new Event('input',{bubbles:true}))})(document.getElementById('q'))`;
+const clipH = (o, more) => ({ readme: false, page: 'clipboard', w: 1060, h: 660, run: `Clip.open(${JSON.stringify({ ...D.CLIP, ...o })});${more || ''}` });
+const projH = (o, more) => ({ readme: false, page: 'projects', w: 1180, h: 700, run: `Projects.open(${JSON.stringify({ ...D.PROJECTS, ...o })});${more || ''}` });
+const hubH = (o, h = 1080) => ({ readme: false, page: 'pulstia', w: D.HUB_WIDTH, h, fit: h > 700, run: `Pulse.open(${JSON.stringify({ ...D.POP, ...o })})` });
+const HARD = {
+  'clipboard-empty': clipH({ items: [], videos: [] }),
+  'clipboard-one': clipH({ items: [{ ...D.CLIP.items[3], text: 'ok', len: 2, lines: 1, words: 1 }] }),
+  'clipboard-long': clipH({ items: D.CLIP.items.map((x, i) => i % 2 ? x : { ...x, text: (LONG.repeat(3) + '\n').repeat(i ? 1 : 60), lines: i ? 1 : 60, app: LONG }) }),
+  'clipboard-none': clipH({}, find('zzqx')),
+  'projects-empty': projH({ items: [], busy: {} }),
+  'projects-scan': projH({ items: [], busy: {}, scanning: true }),
+  'projects-long': projH({ items: D.PROJECTS.items.map(p => ({ ...p, name: p.name + '-with-a-very-long-repository-name-indeed', branch: 'feature/TICKET-12345-a-really-long-branch-name', subject: LONG.repeat(3) })) }),
+  'projects-none': projH({}, find('zzqx')),
+  'layouts-none': { readme: false, page: 'layouts', w: 980, h: 680, run: `Layouts.open(${JSON.stringify(D.LAYOUTS)});${find('zzqx')}` },
+  'pulstia-min': hubH({ dev: null, vpn: null, claude: null, ports: [] }),
+  'pulstia-noclaude': hubH({ claude: { limits: [], sessions: [] } }),
+  'pulstia-long': hubH({ dev: { ...D.POP.dev, title: LONG, host: 'build-server-01.internal.example.com' }, claude: { ...D.POP.claude, plan: 'Enterprise' } }),
+  'pulstia-short': hubH({}, 640),
+};
 const PANELS = {
   clipboard: { w: 1060, h: 660, run: `Clip.open(${JSON.stringify(D.CLIP)});` },
   projects: { w: 1180, h: 700, run: `Projects.setGitHub(${JSON.stringify(D.GH)});Projects.open(${JSON.stringify(D.PROJECTS)});Projects.log('/Users/demo/Projects/Nimbstia','4f2c9e1',${JSON.stringify(D.LOG)});Projects.worktree('/Users/demo/Projects/Nimbstia',${JSON.stringify(D.WT)});` },
@@ -145,6 +165,8 @@ const PANELS = {
     run: `(()=>{const c=${JSON.stringify(D.CLIP)};c.downloads={ready:true,ffmpeg:true,jobs:[]};Clip.open(c);Clip.openDownloads();dlInput().value='https://example.com/page';openSheet('yt');Clip.dlInfo({id:'yt',error:'Unsupported URL: https://example.com/page'});})()` },
   'clipboard-download-setup': { readme: false, page: 'clipboard', w: 1060, h: 660,
     run: `(()=>{const c=${JSON.stringify(D.CLIP)};c.downloads={ready:false,ffmpeg:false,jobs:[]};Clip.open(c);Clip.openDownloads();})()` },
+  // the states a demo never shows: nothing yet, one short item, long names, no match, a hub with little or too much in it
+  ...HARD,
   'clipboard-videos-empty': { readme: false, page: 'clipboard', w: 1060, h: 660,
     run: `Clip.setItems(Object.assign(${JSON.stringify(D.CLIP)},{videos:[],recDir:'~/Movies/Nimbstia'}));Clip.open();Clip.openVideos();` },
   'clipboard-videos-lightbox': { readme: false, page: 'clipboard', w: 1060, h: 660, desktop: true,
@@ -168,7 +190,7 @@ async function saveWebp(b, png, file) {
 (async () => {
   fs.mkdirSync(out, { recursive: true });
   const b = await chromium.launch();
-  const desks = {};
+  const desks = {}, jobs = [];
   for (const [name, P] of Object.entries(PANELS)) {
     if (only.length && !only.includes(name)) continue;
     const detail = P.page === 'pulstia';
@@ -184,7 +206,7 @@ async function saveWebp(b, png, file) {
       desks[at] = 'data:image/png;base64,' + (await pg.screenshot()).toString('base64');
       await pg.close();
     }
-    for (const theme of ['light', 'dark']) {
+    for (const theme of ['light', 'dark']) jobs.push(Object.assign(async () => {
       const pg = await b.newPage({ viewport: { width: P.w, height: P.h }, deviceScaleFactor: density, colorScheme: theme });
       const errs = [];
       pg.on('pageerror', e => errs.push(e.message));
@@ -221,8 +243,12 @@ async function saveWebp(b, png, file) {
       if (errs.length) process.exitCode = 1;
       if (errs.length) console.log(`${name} (${theme}):\n  ` + errs.join('\n  '));
       await pg.close();
-    }
+    }, { slow: !!P.wait }));
   }
+  // four pages at a time; the ones that play a movie need the machine to themselves and come last, one by one
+  const queue = jobs.filter(j => !j.slow), worker = async () => { while (queue.length) await queue.shift()(); };
+  await Promise.all([worker(), worker(), worker(), worker()]);
+  for (const j of jobs) if (j.slow) await j();
   if (readme) { // compose the README hero from the fresh screenshots
     for (const theme of ['light', 'dark']) {
       const pg = await b.newPage({ viewport: { width: 1600, height: 980 }, deviceScaleFactor: 1 });
