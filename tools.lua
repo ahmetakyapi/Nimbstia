@@ -30,7 +30,10 @@ local function pausedClip(sec) if Clip and Clip.pause then Clip.pause(sec) end e
 -- temporary copy stays out of the clipboard history. Slow apps (Teams, Outlook, Electron) answer
 -- ⌘C late, so the change is polled instead of checked once. cb(selectionOrNil, clipboardTextOrNil);
 -- the clipboard text is nil when it holds a password-manager secret.
+local written = 0 -- our own writes to the pasteboard, so a late answer is told apart from them
 local function withSelection(cb)
+  written = written + 1
+  local mine = written
   local before = hs.pasteboard.changeCount()
   local saved = PB.save()
   pausedClip(1.5)
@@ -45,6 +48,11 @@ local function withSelection(cb)
     if sel == "" then sel = nil end
     local clip = (not saved.secret) and hs.pasteboard.getContents() or nil
     cb(sel, clip)
+    if changed then return end
+    -- An app this slow may still answer; its copy would replace the clipboard for good.
+    PB.waitChange(before, 0.9, function(late)
+      if late and written == mine then pausedClip(0.5); PB.restore(saved) end
+    end)
   end)
 end
 
@@ -155,6 +163,7 @@ end
 local function applyTransform(choice)
   if not choice then return end
   local result = choice.result
+  written = written + 1
   local cmdHeld = hs.eventtap.checkKeyboardModifiers().cmd
   if transformCtx.fromSelection and not cmdHeld then
     hs.pasteboard.setContents(result)
@@ -225,6 +234,7 @@ local expanding = false
 -- it stays, and joins the history.
 local function insertText(text)
   local saved = PB.save()
+  written = written + 1
   pausedClip(0.5)
   hs.pasteboard.setContents(text)
   local mine = hs.pasteboard.changeCount()
@@ -340,5 +350,6 @@ end
 
 M.reloadSnippets = loadSnippets
 M.ocr = ocr
+M._withSelection = withSelection -- tests
 M._findIssueKey = findIssueKey -- exposed for tests
 return M

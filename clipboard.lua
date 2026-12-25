@@ -69,7 +69,7 @@ local function writeFile(p, d)
   return false
 end
 
-local function shellQuote(s) return "'" .. (s:gsub("'", "'\\''")) .. "'" end
+local function open(...) Keep.task("/usr/bin/open", nil, { ... }) end -- never waits for the app
 
 -- Cut a UTF-8 string to at most n bytes without splitting a character.
 local function utf8Cut(s, n)
@@ -118,9 +118,13 @@ local function flush()
   if saveTimer then saveTimer:stop(); saveTimer = nil end
   hs.settings.set(SETTINGS_KEY, history)
 end
+-- A big history takes long enough to convert to be felt: past 1 MB of text it is written after a longer pause.
+-- At worst a crash inside that pause costs the copies made in it.
 local function save()
+  local size = 0
+  for _, e in ipairs(history) do size = size + #(e.text or "") end
   if saveTimer then saveTimer:stop() end
-  saveTimer = hs.timer.doAfter(1.5, function() saveTimer = nil; hs.settings.set(SETTINGS_KEY, history) end)
+  saveTimer = hs.timer.doAfter(size > 1024 * 1024 and 12 or 1.5, flush)
 end
 M.flush = function() if saveTimer then flush() end end
 
@@ -690,7 +694,7 @@ local function videoAction(p, msg)
     end
     return
   elseif a == "vfolder" then
-    hs.fs.mkdir(M.recDir); p:hide(false); hs.execute("open " .. shellQuote(M.recDir)); return
+    hs.fs.mkdir(M.recDir); p:hide(false); open(M.recDir); return
   elseif a == "vmeta" then
     -- the player read the duration / size the background job could not (no ffprobe, Spotlight not ready)
     local v = findVideo(msg.id)
@@ -711,7 +715,7 @@ local function videoAction(p, msg)
     if hs.fs.attributes(link) then return send(link) end
     Keep.task("/bin/ln", function(code) send(code == 0 and link or v.path) end, { v.path, link })
   elseif a == "vopen" then
-    p:hide(false); hs.execute("open " .. shellQuote(v.path))
+    p:hide(false); open(v.path)
   elseif a == "vedit" then
     if v.ext == "gif" then p:js("Clip.toast('GIF düzenlenemez: önce kaydı aç')"); return end
     p:hide(false)
@@ -725,7 +729,7 @@ local function videoAction(p, msg)
     ownChange = hs.pasteboard.changeCount()
     p:js(ok and "Clip.toast('Video panoya kopyalandı')" or "Clip.toast('Kopyalanamadı')")
   elseif a == "vreveal" then
-    p:hide(false); hs.execute("open -R " .. shellQuote(v.path))
+    p:hide(false); open("-R", v.path)
   elseif a == "vrename" then
     local name = type(msg.name) == "string" and msg.name or ""
     name = name:gsub("[/:%c]", " "):gsub("^[%s%.]+", ""):gsub("%s+$", "")
@@ -883,7 +887,7 @@ local function handle(p, msg)
       hs.urlevent.openURL(url)
     else
       p:hide(false)
-      hs.execute("open -R " .. shellQuote(e.path))
+      open("-R", e.path)
     end
   end
 end
@@ -1016,7 +1020,7 @@ if DL then
         local name = #job.files > 1 and string.format("%d video", #job.files) or (job.files[1] or ""):match("([^/]+)$") or ""
         pcall(function()
           hs.notify.new(function()
-            if job.audio then hs.execute("open -R " .. shellQuote(job.files[1])) else M.openVideos(job.files[1]) end
+            if job.audio then open("-R", job.files[1]) else M.openVideos(job.files[1]) end
           end, { title = "İndirildi", informativeText = name,
             hasActionButton = true, actionButtonTitle = job.audio and "Finder'da Göster" or "Videolar'da Aç", withdrawAfter = 10 }):send()
         end)
@@ -1064,7 +1068,7 @@ downloadAction = function(p, msg)
     return
   end
   if a == "dlClear" then DL.clear(); pushDownloads(); return end
-  if a == "dlFolder" then p:hide(false); hs.fs.mkdir(DL.dir()); hs.execute("open " .. shellQuote(DL.dir())); return end
+  if a == "dlFolder" then p:hide(false); hs.fs.mkdir(DL.dir()); open(DL.dir()); return end
   -- a link typed or pasted on the İndir tab: it joins the history like a copy, then the sheet opens on it
   if a == "dlUrl" then
     local url = type(msg.url) == "string" and msg.url:match("^%s*(https?://%S+)%s*$")
@@ -1081,40 +1085,46 @@ downloadAction = function(p, msg)
   if a == "dlCancel" then DL.cancel(job.id)
   elseif a == "dlRetry" then DL.retry(job.id, { cookies = msg.cookies and job.browser or nil })
   elseif a == "dlShow" and job.files[1] then
-    if job.audio and #job.files == 1 then p:hide(false); hs.execute("open -R " .. shellQuote(job.files[1])) -- not a video
-    elseif #job.files == 1 then M.openVideos(job.files[1]) else p:hide(false); hs.execute("open " .. shellQuote(job.subdir or job.dir)) end
-  elseif a == "dlReveal" and job.files[1] then p:hide(false); hs.execute("open -R " .. shellQuote(job.files[1]))
+    if job.audio and #job.files == 1 then p:hide(false); open("-R", job.files[1]) -- not a video
+    elseif #job.files == 1 then M.openVideos(job.files[1]) else p:hide(false); open(job.subdir or job.dir) end
+  elseif a == "dlReveal" and job.files[1] then p:hide(false); open("-R", job.files[1])
   end
   pushDownloads()
 end
 
 -- ⌃⌥D: the address of the browser tab in front (else a link on the clipboard) goes into Pastia's history,
 -- Pastia opens on it and shows the İndir sheet.
+local asking
 function M.downloadFront()
+  if asking then return end
   local app = hs.application.frontmostApplication()
   local bid = app and app:bundleID() or ""
-  local url
-  if TAB_SCRIPT[bid] then
-    local ok, res = hs.osascript.applescript(TAB_SCRIPT[bid])
-    if ok and type(res) == "string" and res:match("^https?://%S+$") then url = res end
+  local function go(url)
+    asking = nil
+    if not url and not PB.currentIsSecret() then
+      local c = hs.pasteboard.getContents()
+      url = c and c:match("^%s*(https?://%S+)%s*$")
+    end
+    if not url then
+      hs.alert.show("Video bağlantısı yok · tarayıcıda videonun sayfasını aç ya da bağlantıyı kopyala", 2.4)
+      return
+    end
+    addEntry({ kind = "text", text = url })
+    local e = history[1]
+    if COOKIE_BROWSER[bid] then e.bid = bid end
+    local function sheet() panel:js("Clip.dlOpen(" .. hs.json.encode({ id = e.id, tab = true }) .. ")") end
+    if panel.visible then pushItems(false, e.id); sheet()
+    else
+      pendingSheet = sheet
+      panel:show()
+    end
   end
-  if not url then
-    local c = hs.pasteboard.getContents()
-    url = c and c:match("^%s*(https?://%S+)%s*$")
-  end
-  if not url then
-    hs.alert.show("Video bağlantısı yok · tarayıcıda videonun sayfasını aç ya da bağlantıyı kopyala", 2.4)
-    return
-  end
-  addEntry({ kind = "text", text = url })
-  local e = history[1]
-  if COOKIE_BROWSER[bid] then e.bid = bid end
-  local function sheet() panel:js("Clip.dlOpen(" .. hs.json.encode({ id = e.id, tab = true }) .. ")") end
-  if panel.visible then pushItems(false, e.id); sheet()
-  else
-    pendingSheet = sheet
-    panel:show()
-  end
+  if not TAB_SCRIPT[bid] then return go() end
+  -- a busy browser, or the permission question of the first use, must not hold Hammerspoon
+  asking = true
+  Keep.timedTask(30, "/usr/bin/osascript", function(code, out)
+    go(code == 0 and (out or ""):match("^%s*(https?://%S+)%s*$") or nil)
+  end, { "-e", TAB_SCRIPT[bid] })
 end
 
 -- Hub tile / İndir: Pastia opens on its İndir tab.

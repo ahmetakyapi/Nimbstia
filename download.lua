@@ -544,7 +544,7 @@ function M.busy() return running > 0 end
 
 -- Terminal install: yt-dlp, ffmpeg (merging, trimming, subtitles) and Deno (YouTube's JavaScript checks).
 function M.install()
-  hs.osascript.applescript('tell application "Terminal"\n  activate\n  do script "brew install yt-dlp ffmpeg deno"\nend tell')
+  Keep.task("/usr/bin/osascript", nil, { "-e", 'tell application "Terminal"\n  activate\n  do script "brew install yt-dlp ffmpeg deno"\nend tell' })
 end
 
 return M

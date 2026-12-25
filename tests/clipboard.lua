@@ -121,3 +121,23 @@ assert(not read(HOME .. "/Movies/A.mov") and read(HOME .. "/.Trash/A.mov") and n
 
 os.execute("rm -rf '" .. HOME .. "'")
 print("Pastia: order, same text, delete and undo, full disk, long search and played recordings OK")
+
+-- "Download the video in front" asks the browser without waiting for it, asks once, and never sends a secret on
+do
+  local front, asked = hs.application.frontmostApplication, 0
+  hs.application.frontmostApplication = function() return { name = function() return "Chrome" end, bundleID = function() return "com.google.Chrome" end } end
+  hs.osascript = { applescript = function() error("blocks Hammerspoon until the browser answers") end }
+  local Keep = require("keep")
+  local timed, answer = Keep.timedTask, nil
+  Keep.timedTask = function(_, path, cb) asked = asked + 1; answer = cb end
+  local n = #items()
+  Clip.downloadFront(); Clip.downloadFront()
+  assert(asked == 1)
+  answer(0, "https://example.com/watch\n")
+  assert(#items() == n + 1 and items()[1].text == "https://example.com/watch")
+  board = { text = "https://secret.example/token", types = { "org.nspasteboard.ConcealedType" } }
+  Clip.downloadFront(); answer(1, "")
+  assert(items()[1].text == "https://example.com/watch", "a password manager's link is not taken")
+  Keep.timedTask = timed; hs.application.frontmostApplication = front
+end
+print("Download the front tab without blocking OK")

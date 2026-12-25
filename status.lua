@@ -143,13 +143,15 @@ local function invalidateCheck()
 end
 -- The VPN service as macOS knows it (FortiClient and most VPN apps register a NetworkExtension
 -- service). config devCheck.vpnService names it explicitly; otherwise use only a single unambiguous match.
+local ncRetryAt = 0 -- a list that failed is not asked for again at every check: the call holds the run loop
 local vpnName, vpnGuess -- vpnGuess: the name only serves to read the state, it does not say which connection is meant
 local function vpnService()
   if Vpn.kind(DEV) ~= "nc" and Vpn.kind(DEV) ~= "forti" then return nil end
   if vpnName ~= nil then return vpnName or nil end
   local named, client = Vpn.service(DEV), Vpn.client(DEV)
+  if os.time() < ncRetryAt then return named end
   local out, success = hs.execute("/usr/sbin/scutil --nc list")
-  if not out or success == false then return named end
+  if not out or success == false then ncRetryAt = os.time() + 60; return named end
   vpnName, vpnGuess = false, false
   local provider = ({ forticlient = "fortinet", wireguard = "com.wireguard", openvpn = "org.openvpn" })[client]
   local names, live, known, forti = {}, nil, false, true
@@ -308,7 +310,7 @@ function M.vpn(connect)
   if kind == "none" then return end
   invalidateCheck()
   if kind == "app" or kind == "cli" or kind == "script" then return vpnViaClient(connect) end
-  vpnName = nil -- look again: the profile may have been added or renamed since
+  vpnName, ncRetryAt = nil, 0 -- look again: the profile may have been added or renamed since
   local svc = vpnService()
   if not svc and kind == "forti" and not connect then
     hs.application.launchOrFocusByBundleID("com.fortinet.FortiClient")

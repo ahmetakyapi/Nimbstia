@@ -774,7 +774,7 @@ local function handle(p, msg)
     recordOpen(path)
     p:hide(false)
     local cmd = "cd " .. shellQuote(path) .. " && claude"
-    hs.osascript.applescript('tell application "Terminal"\n  activate\n  do script ' .. asString(cmd) .. '\nend tell')
+    Keep.task("/usr/bin/osascript", nil, { "-e", 'tell application "Terminal"\n  activate\n  do script ' .. asString(cmd) .. '\nend tell' })
   elseif a == "terminal" then
     launch(p, path, { "-a", "Terminal", path })
   elseif a == "github" then

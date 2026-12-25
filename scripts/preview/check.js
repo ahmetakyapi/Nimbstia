@@ -502,7 +502,26 @@ const D = require('./demo');
     await r.click('.copy-path');
     assert.equal(await r.locator('.pv-path').textContent(), '/Users/demo/Projects/Nimbstia');
     assert.deepEqual((await sent(r,'copy')).map(m => m.path), ['/Users/demo/Projects/Nimbstia']);
-    await r.focus('#q');
+    await r.waitForFunction(() => document.activeElement.id === 'q'); // a click hands the focus back to the search
+    // everything the pointer can do is within reach of the keyboard: toolbar, GitHub strip, details, history
+    await r.keyboard.press('F6');
+    for (let i = 0; i < 30 && !(await r.evaluate(() => document.activeElement.dataset.gh === 'commits')); i++) await r.keyboard.press('Tab');
+    await r.keyboard.press('Enter');
+    assert.equal(await r.locator('.gpop').count(), 1);
+    assert.equal(await r.evaluate(() => document.activeElement.dataset.gh), 'commits');
+    await r.keyboard.press('Escape');
+    assert.equal(await r.locator('.gpop').count(), 0);
+    for (let i = 0; i < 30 && !(await r.evaluate(() => 'hist' in document.activeElement.dataset)); i++) await r.keyboard.press('Shift+Tab');
+    await r.keyboard.press('Enter');
+    assert.equal(await r.evaluate(() => document.activeElement.id), 'hq');
+    await r.keyboard.press('Escape');
+    assert.equal(await r.evaluate(() => document.activeElement.id), 'q');
+    await r.keyboard.press('F6');
+    for (let i = 0; i < 40 && !(await r.evaluate(() => document.activeElement.dataset.act === 'terminal')); i++) await r.keyboard.press('Tab');
+    await r.keyboard.press('Enter');
+    assert.equal((await sent(r, 'terminal')).length, 1);
+    await r.keyboard.press('Escape');
+    assert.equal(await r.evaluate(() => document.activeElement.id), 'q');
     await r.keyboard.press('Meta+9');
     assert.equal((await sent(r, 'vscode')).length, 0);
     await r.keyboard.press('Enter');

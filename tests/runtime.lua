@@ -357,6 +357,19 @@ do
   tools.ocr()
   pending(0,"another")
   assert(message:find("Could Not Copy"))
+  -- an app that answers the copy too late: the clipboard comes back, unless something of ours was written meanwhile
+  local waits, restored = {}, 0
+  hs.pasteboard = {changeCount=function() return 1 end,getContents=function() return "mine" end,setContents=function() end}
+  hs.eventtap.keyStroke = function() end
+  local pb = package.loaded.pb
+  pb.save, pb.restore = function() return {data={}} end, function() restored = restored + 1 end
+  pb.waitChange = function(_, _, cb) waits[#waits+1] = cb end
+  tools._withSelection(function(sel, clip) assert(sel == nil and clip == "mine") end)
+  waits[1](false); waits[2](true)
+  assert(restored == 1)
+  tools._withSelection(function() end)
+  waits[3](false); tools._insertText("snippet"); waits[4](true)
+  assert(restored == 1, "a snippet pasted meanwhile is left alone")
   os.remove = oldRemove
   print("Lexstia notices, UTF-8 preview, clipboard failure and icon reuse OK")
 end

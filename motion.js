@@ -39,21 +39,26 @@
         e.stopPropagation();
         var next = items[items.indexOf(button) + step];
         if (!next && e.key === 'Tab' && !e.shiftKey) {
-          var preview = D.querySelector('[data-preview-control]');
-          if (preview && preview.offsetWidth) next = preview;
+          next = stops()[0];
         }
         (next || field()).focus();
       } else if (button && (e.key === 'Enter' || e.key === ' ')) {
         e.stopPropagation(); // native click, no panel-level shortcut
       }
     });
-    // Reach the current preview action after the toolbar. Tab still filters from search.
+    // Tab goes on from the toolbar through the panel's other actions: single [data-preview-control] buttons and every
+    // button in a [data-zone]. Esc or F6 returns to the search, where Tab still filters.
+    var stops = function () {
+      return Array.from(D.querySelectorAll('[data-preview-control],[data-zone] button:enabled')).filter(function (b) { return b.offsetWidth; });
+    };
     bar.closest('.app').addEventListener('keydown', function (e) {
-      if (!e.target.closest('[data-preview-control]') || e.isComposing) return;
+      if (!e.target.closest('[data-preview-control],[data-zone] button') || e.isComposing) return;
       if (e.key === 'Tab' || e.key === 'Escape' || e.key === 'F6') {
         e.preventDefault();
         e.stopPropagation();
-        (e.key === 'Tab' && e.shiftKey ? bar.querySelector('#closeBtn') : field()).focus();
+        var all = stops(), i = all.indexOf(e.target.closest('button'));
+        var to = e.key !== 'Tab' ? null : e.shiftKey ? all[i - 1] || bar.querySelector('#closeBtn') : all[i + 1];
+        (to || field()).focus();
       }
     });
     bar.addEventListener('mousedown', function (e) {
@@ -63,6 +68,19 @@
       input.value = '';
       input.dispatchEvent(new Event('input', { bubbles:true }));
       input.focus();
+    });
+  };
+  // Act on press with the pointer and on Enter or Space with the keyboard (a click without a pointer, detail 0).
+  // The action may redraw the button: the keyboard stays on its replacement.
+  NB.onPress = function (el, fn) {
+    el.addEventListener('mousedown', fn);
+    el.addEventListener('click', function (e) {
+      if (e.detail) return;
+      var b = e.target.closest('button'), id = b && JSON.stringify(b.dataset);
+      fn(e);
+      if (!b || b.isConnected || D.activeElement !== D.body) return;
+      var same = Array.from(el.querySelectorAll('button')).find(function (x) { return JSON.stringify(x.dataset) === id; });
+      if (same) same.focus();
     });
   };
   NB.bindSegment = function (group, apply) {
