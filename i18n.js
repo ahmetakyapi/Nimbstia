@@ -220,7 +220,7 @@
     'İşlemci': 'CPU', 'İşlemci Kullanımı': 'CPU Usage', 'Neyin ne kadar işlemci kullandığını gör': 'See what uses the CPU',
     // hub: VPN card
     'Durum Belirsiz': 'Unverified', 'Doğrulanıyor…': 'Verifying…',
-    'Sunucu': 'Server', 'Rota Farklı': 'Other Route', 'Rota Belirsiz': 'Route Unknown',
+    'Sunucu': 'Server', 'Son Kontrol': 'Last Check', 'Rota Farklı': 'Other Route', 'Rota Belirsiz': 'Route Unknown',
     'Gecikme': 'Latency', 'Çok İyi': 'Excellent', 'İyi': 'Good', 'Yavaş': 'Slow',
     "Etkinlik İzleyicisi'nde Aç": 'Open in Activity Monitor', 'Çalışıyor': 'Running', 'Boşta': 'Idle',
     "claude.ai'de aç": 'Open on claude.ai', 'Claude Oturumları': 'Claude Sessions', 'Açık oturum yok.': 'No open sessions.',

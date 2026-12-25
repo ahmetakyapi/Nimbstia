@@ -789,6 +789,17 @@ button.ss:hover .go{color:var(--text);transform:translate(2px,-2px)}
 .w.vpn .vbtn:not(.solid):enabled:hover{color:var(--danger);background:var(--danger-soft)}
 .w.vpn .vbtn[data-v=open]:enabled:hover{color:var(--accent-ink);background:var(--accent-soft)}
 .w.vpn .vbtn{white-space:nowrap;overflow:hidden}
+/* The two cards side by side: every value ends on the same edge, both close with a 32px bar on the same line. */
+.vlat .mono{font:450 11.5px/1.4 var(--font-mono);color:var(--text);overflow:hidden;text-overflow:ellipsis;min-width:0}
+.vlat .ago{color:var(--text);font-weight:600;white-space:nowrap}
+.w.vpn .vlat .ib{margin:-6px -7px -6px -4px}
+.w.vpn .vfoot .ib{margin-right:-7px}
+.w.vpn.bad .vbody{gap:14px}
+.w.vpn .vpick b{font-size:13px;line-height:1.2}
+.cbt .cup{margin:0 auto 0 0;font-size:11px;align-self:center}
+.wrow .w.claude:not(.featured) .cbars{flex:1;justify-content:space-evenly}
+.wrow:not(.one) .w.claude .slink{height:32px;margin:10px 0 0!important;padding:0 11px;border-radius:12px;background:var(--btn);box-shadow:var(--btn-line)}
+.wrow:not(.one) .w.claude .slink:hover{background:var(--hover)}
 .w .vlat i,.w.vpn .vchip{color:color-mix(in srgb,var(--vc) 47%,var(--text))}
 .sys .sc{--s:var(--g);position:relative;padding:14px;gap:8px;border-radius:0;box-shadow:none;
   background:linear-gradient(165deg,color-mix(in srgb,var(--g) 7%,transparent),transparent 65%)}
@@ -1187,16 +1198,21 @@ function renderMain() {
     // Same rhythm as the Claude card next to it: a labelled value with its meter, then a small meta row.
     const quality = tone !== 'ok' ? '' : ms == null ? '' : ms < 60 ? 'Çok İyi' : ms < 150 ? 'İyi' : 'Yavaş';
     const latVal = tone === 'ok' && ms != null ? `${ms}<em>ms</em>` : '–';
+    // Down there is no latency to show: where it would connect and when it last looked, one labelled row each.
+    const down = tone === 'bad' && !(v && v.connected);
     row1.push(`<section class="w vpn ${tone}">
       <div class="vtr"><span class="vic">${ICONS.shield}</span><div class="vt">${esc(dev.title || 'VPN Bağlantısı')}</div>${vChip}</div>
       <div class="vbody">
         ${v && v.several && !v.connected && !v.busy ? `<div class="vlat"><span>Bağlantı</span><span class="sp"></span><button class="vpick" data-act="vpn" data-v="profile" type="button" title="Başka Bağlantı Seç"><b>${esc(v.profile || 'Seç')}</b><span class="chev">${CHEV}</span></button></div>` : ''}
         ${upVal ? `<div class="vlat"><span>Bağlantı Süresi</span><span class="sp"></span><b>${upVal}</b></div>` : ''}
-        ${tone === 'warn' && connected
+        ${down
+          ? (dev.host ? `<div class="vlat"><span>Sunucu</span><span class="sp"></span><span class="mono" title="${esc(dev.host)}">${esc(dev.host)}</span></div>` : '')
+            + `<div class="vlat"><span>Son Kontrol</span><span class="sp"></span><span class="ago">${esc(dev.checkedAgo || '–')}</span>${vRefresh}</div>`
+          : tone === 'warn' && connected
           ? `<div class="vlat"><span>Sunucu</span><span class="sp"></span><b>${esc(dev.note || 'Yanıt Yok')}</b></div>`
           : `<div class="vlat"><span>Gecikme${quality ? ` · <i>${quality}</i>` : ''}</span><span class="sp"></span>${sig}<b>${latVal}</b></div>`}
         ${tone === 'ok' && claudeTwo ? latencyGraph(dev.samples) : ''}
-        <div class="vfoot">${dev.host ? `<span class="mono" title="${esc(dev.host)}">${esc(dev.host)}</span>` : ''}${dev.checkedAgo ? `<span class="ago">${esc(dev.checkedAgo)}</span>` : ''}<span class="sp"></span>${vRefresh}</div>
+        ${down ? '' : `<div class="vfoot">${dev.host ? `<span class="mono" title="${esc(dev.host)}">${esc(dev.host)}</span>` : ''}${dev.checkedAgo ? `<span class="ago">${esc(dev.checkedAgo)}</span>` : ''}<span class="sp"></span>${vRefresh}</div>`}
       </div>
       ${action}</section>`);
   }
@@ -1207,12 +1223,14 @@ function renderMain() {
     const short = l => String(l.label || '').replace(/ Limiti?$/, '');
     const pct = l => l && typeof l.percent === 'number' ? Math.max(0, Math.min(100, Math.round(l.percent))) : null;
     // One meter per limit, each with its own reset time; today's share is a lighter tail at the end.
+    const cup = c.updatedAgo && lim ? `<div class="cup${c.stale ? ' stale' : ''}" title="Birkaç dakikada bir Claude’dan ve her Claude Code yanıtından sonra güncellenir"><i></i>FEAT<span>${esc(c.updatedAgo)}</span></div>` : '';
+    const last = Math.min(lims.length, 2); // the last meter's title row also says how fresh the numbers are
     const barRow = (l, k) => {
       const v = pct(l), t = typeof l.today === 'number' ? Math.min(v, Math.max(0, Math.round(l.today))) : 0;
       // what the number means right now: a window that reset, or when it would fill at this pace
       const sub = (l.reset ? `<span class="td ok">Sıfırlandı</span>` : '') + (l.resets ? `<span>↻ ${esc(l.resets)}</span>` : '') + (Number.isFinite(l.today) && l.today > 0 ? `<span class="td">Bugün +%${l.today}</span>` : '') +
         (l.fullAt ? `<span class="td hot" title="Son 45 dakikanın hızıyla"><span>Bu Hızla</span> ${esc(l.fullAt)}<span>’de Dolar</span></span>` : typeof l.perHour === 'number' && l.perHour > 0 ? `<span class="td">+%${l.perHour}<span>/sa</span></span>` : '');
-      return `<div class="cbr ${limTone(v)}"><div class="cbt"><span>${esc(short(l))}</span><b data-roll="b${k}">${fmtP(v)}</b></div><div class="cbm b${k}"><i style="width:${Math.max(0, v - t)}%"></i>${t ? `<i class="tday" style="width:${t}%"></i>` : ''}</div>${sub ? `<div class="cbx">${sub}</div>` : ''}</div>`;
+      return `<div class="cbr ${limTone(v)}"><div class="cbt"><span>${esc(short(l))}</span>${k === last ? cup.replace('FEAT', '') : ''}<b data-roll="b${k}">${fmtP(v)}</b></div><div class="cbm b${k}"><i style="width:${Math.max(0, v - t)}%"></i>${t ? `<i class="tday" style="width:${t}%"></i>` : ''}</div>${sub ? `<div class="cbx">${sub}</div>` : ''}</div>`;
     };
     const barBody = lim ? `<div class="cbars">${barRow(lim, 1)}${lims[1] ? barRow(lims[1], 2) : ''}</div>` : '';
     parts.claude = {
@@ -1224,7 +1242,7 @@ function renderMain() {
     row1.push(`<section class="w claude${featured ? ' featured' : ''}">
       ${wh(W_ICON.spark, 'Claude', parts.claude.plan)}
       ${featured ? claudeDial(lim, p, fmtP(p)) : parts.claude.body}
-      ${c.updatedAgo && lim ? `<div class="cup${c.stale ? ' stale' : ''}" title="Birkaç dakikada bir Claude’dan ve her Claude Code yanıtından sonra güncellenir"><i></i>${featured ? '<span>Son Güncelleme</span> · ' : ''}<span>${esc(c.updatedAgo)}</span></div>` : ''}
+      ${featured ? cup.replace('FEAT', '<span>Son Güncelleme</span> · ') : ''}
       ${parts.claude.sess}
       </section>`);
   }
