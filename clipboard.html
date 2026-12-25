@@ -201,6 +201,15 @@ button.btn,.ds-q button,.ds-opt,.dk button{border:0;font-family:inherit;text-ali
 .ds-go .btn.primary{padding:0 8px 0 16px}
 .sk{border-radius:13px;background:linear-gradient(100deg,var(--chip) 35%,var(--line2) 50%,var(--chip) 65%) 0 0/240% 100%;animation:nb-shimmer 1.3s linear infinite}
 .sk.q{height:66px}.sk.l{height:14px;border-radius:7px;width:88%}.sk.l+.sk.l{width:52%;margin-top:10px}
+/* in the details pane the video stays in view above the choices, however far they are scrolled */
+@container (max-width:799px){
+  .ds-scroll{padding-top:0}
+  .ds-head{position:sticky;top:0;z-index:2;grid-template-columns:112px minmax(0,1fr);gap:14px;margin:0 -18px;padding:14px 18px 12px;background:var(--card);box-shadow:0 1px 0 var(--line)}
+  .ds-head .dl-title{font-size:15px;-webkit-line-clamp:2}
+  .ds-head .dl-sub{margin-top:4px}
+  .ds-head .dl-poster{border-radius:9px}
+  .ds-head .len{right:4px;bottom:4px;padding:3px 5px}
+}
 @container (min-width:800px){
   .ds-scroll{grid-template-columns:minmax(0,.78fr) minmax(0,1fr);gap:30px;padding:26px 30px;align-items:center;align-content:safe center}
   .ds-head{grid-template-columns:minmax(0,1fr);gap:18px}
@@ -438,7 +447,7 @@ textarea{width:100%;height:100%;resize:none;border:0;outline:0;border-radius:16p
 .empty .fan .ico:nth-child(1){left:6px;transform:rotate(-12deg)}
 .empty .fan .ico:nth-child(2){right:6px;transform:rotate(12deg)}
 .empty .fan .ico:nth-child(3){left:34px;top:4px;width:52px;height:52px;border-radius:15px;z-index:1;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--k) var(--tile-ring),transparent),0 8px 16px -8px rgba(12,12,16,.22)}
-.empty .fan .ico:nth-child(3){background:url("assets/ui/pastia.svg") center/cover}
+#app #list .fan .ico.k-clip{background:url("assets/ui/pastia.svg") center/cover}
 .empty .fan .ico:nth-child(3) svg{display:none}
 .empty .fan+div{font:650 16px/1.35 var(--font-display);letter-spacing:var(--track-title);color:var(--text);max-width:300px;margin:0 auto}
 
@@ -657,6 +666,7 @@ main.vmode #vids{display:grid}
 .vtoast{position:absolute;left:50%;bottom:58px;z-index:41;display:flex;align-items:center;gap:10px;height:38px;padding:0 6px 0 16px;border-radius:var(--r-pill);background:var(--tt-bg);color:var(--tt-fg);box-shadow:var(--tt-shadow);
   font:550 var(--fs-ui)/1 var(--font-ui);white-space:nowrap;transform:translate(-50%,10px);opacity:0;pointer-events:none;transition:opacity var(--dur-exit) var(--ease-in),transform var(--dur-exit) var(--ease-in)}
 .vtoast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto;transition:opacity var(--dur-1) ease-out,transform var(--dur-2) var(--ease-spring)}
+.vtoast button kbd{margin-left:6px;opacity:.7;font:inherit;font-weight:550}
 .vtoast button{height:28px;padding:0 12px;border:0;border-radius:var(--r-pill);font:650 var(--fs-ui)/1 var(--font-ui);color:var(--tt-bg);background:var(--tt-fg)}
 /* One line at the native panel width, with an independently scrollable strip on compact displays. */
 .app .bar{padding-inline:14px;gap:8px}
@@ -761,7 +771,7 @@ main.vmode #vids{display:grid}
   </main>
   <footer id="foot"></footer>
   <div class="toast" id="toast" role="status"></div>
-  <div class="vtoast" id="vtoast"><span></span><button type="button" data-vact="vundo">Geri Al</button></div>
+  <div class="vtoast" id="vtoast" role="status"><span></span><button type="button" data-vact="vundo">Geri Al<kbd>⌘Z</kbd></button></div>
   <div id="vlb"></div>
 </div>
 <script>
@@ -975,9 +985,16 @@ function subOf(it) {
 }
 
 // Newest first, always. Legacy entries without a real timestamp sink to the bottom.
-function byNewest(a, b) { return (b.t - a.t) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0); }
+// Within one second the order Lua sent (the later copy first) stays.
+function byNewest(a, b) { return b.t - a.t; }
 
-function matchQ(it, toks) { return toks.every(tk => hay(it).includes(tk)); }
+// The page holds the start of a long text; Lua looks through the rest and answers with Clip.found.
+let foundIds = new Set(), askTimer;
+function askLong() {
+  clearTimeout(askTimer); foundIds = new Set();
+  if (q.trim().length > 1 && items.some(it => it.truncated)) askTimer = setTimeout(() => post({ action: 'search', q }), 120);
+}
+function matchQ(it, toks) { return toks.every(tk => hay(it).includes(tk)) || (!!toks.length && foundIds.has(it.id)); }
 
 function groupOf(it) { return grouping === 'kind' ? SECTIONS[sectionOf(it)][0] : dayOf(it); }
 
@@ -988,7 +1005,7 @@ function refresh(keepId) {
   if (keepId) { const i = view.findIndex(it => it.id === keepId); sel = i >= 0 ? i : Math.min(sel, view.length - 1); }
   else sel = 0;
   sel = Math.max(0, Math.min(sel, view.length - 1));
-  if (editing && view[sel]?.id !== editing) editing = null;
+  if (editing && view[sel]?.id !== editing) { keepDraft(); editing = null; }
   const vm = kind === 'video', dm = kind === 'dl';
   mainEl.classList.toggle('vmode', vm);
   mainEl.classList.toggle('dmode', dm);
@@ -1144,12 +1161,13 @@ function renderPreview() {
   if (editing === it.id) {
     acts = btn('save', 'save', 'Kaydet', '⌘S', 'primary') + btn('cancel', 'x', 'Vazgeç', 'Esc');
     pvEl.innerHTML = `<div class="pv-actions">${acts}<span class="sp"></span></div><div class="pv-body"><textarea id="ed" class="${c === 'multi' || c === 'path' ? 'mono' : ''}" spellcheck="false"></textarea></div>`;
-    const ed = $('#ed'); ed.value = it.text; ed.focus(); ed.setSelectionRange(ed.value.length, ed.value.length);
+    const ed = $('#ed'); ed.value = drafts[it.id] ?? it.text; ed.focus(); ed.setSelectionRange(ed.value.length, ed.value.length);
     return;
   }
-  acts = btn('paste', 'paste', 'Yapıştır', '↩', 'primary') + btn('copy', 'copy', 'Kopyala', '⌘C');
-  if (isText) acts += btn('edit', 'edit', 'Düzenle', '⌘E');
-  if (c === 'link') acts += btn('download', 'download', 'İndir', '⌘D', 'primary-soft') + btn('reveal', 'open', 'Aç', '⌘O');
+  const asks = c === 'link' && dl.sheet?.id === it.id && dl.sheet.state === 'info'; // Return downloads now: one main action
+  acts = btn('paste', 'paste', 'Yapıştır', asks ? '' : '↩', asks ? '' : 'primary') + btn('copy', 'copy', 'Kopyala', '⌘C');
+  if (isText) acts += btn('edit', 'edit', drafts[it.id] != null ? 'Taslağa Dön' : 'Düzenle', '⌘E');
+  if (c === 'link') acts += (asks ? '' : btn('download', 'download', 'İndir', '⌘D', 'primary-soft')) + btn('reveal', 'open', 'Aç', '⌘O');
   if (c === 'image' || c === 'shot') acts += btn('editImage', 'edit', 'Düzenle', '⌘E', 'primary-soft');
   if (c === 'image' || c === 'shot') acts += btn('reveal', 'open', 'Finder', '⌘O');
   acts += '<span class="sp"></span>';
@@ -1196,11 +1214,12 @@ function renderFooter() {
   if (kind === 'video') {
     const vh = !vview.length ? [] : vrenaming ? ['<span><kbd>↩</kbd>Kaydet</span>', '<span><kbd>Esc</kbd>Vazgeç</span>']
       : ['<span><kbd>←→↑↓</kbd>Seç</span>', '<span><kbd>Space</kbd>Oynat</span>', '<span><kbd>⌘E</kbd>Düzenle</span>', '<span><kbd>⌘C</kbd>Kopyala</span>', '<span><kbd>⌘R</kbd>Yeniden Adlandır</span>', '<span><kbd>⇥</kbd>Filtre</span>'];
-    footEl.innerHTML = vh.join('') + `<span class="sp"></span>${dlPillHTML()}<span class="cnt"><b>${num(vview.length)}</b>Video</span>`;
+    footEl.innerHTML = vh.join('') + `<span class="sp"></span>${dlPillHTML()}<span class="cnt"><b>${num(vview.length)}</b>${window.NB_LANG === 'en' && vview.length !== 1 ? 'Videos' : 'Video'}</span>`;
     return;
   }
   const h = !view.length ? (q ? ['<span><kbd>Esc</kbd>Aramayı Temizle</span>'] : ['<span><kbd>⇥</kbd>Filtre</span>']) : editing
     ? ['<span><kbd>⌘S</kbd>Kaydet</span>', '<span><kbd>Esc</kbd>Vazgeç</span>']
+    : dl.sheet?.state === 'info' && view[sel]?.id === dl.sheet.id ? ['<span><kbd>↑↓</kbd>Kalite</span>', '<span><kbd>↩</kbd>İndir</span>', '<span><kbd>Esc</kbd>Vazgeç</span>']
     : ['<span><kbd>↑↓</kbd>Seç</span>', '<span><kbd>↩</kbd>Yapıştır</span>', '<span><kbd>⌘C</kbd>Kopyala</span>', '<span><kbd>⌘P</kbd>Sabitle</span>', '<span><kbd>⌘D</kbd>Video İndir</span>'];
   footEl.innerHTML = h.join('') + `<span class="sp"></span>${dlPillHTML()}<span class="cnt"><b>${num(view.length)}</b>Öğe</span>`;
 }
@@ -1208,7 +1227,7 @@ function renderFooter() {
 function select(i, scroll = true) {
   if (!view.length) return;
   const prev = editing ? -1 : sel;
-  editing = null;
+  keepDraft(); editing = null;
   sel = Math.max(0, Math.min(i, view.length - 1));
   if (prev === sel && scroll) {
     listEl.querySelector('.row.sel')?.scrollIntoView({block:'nearest'});
@@ -1221,6 +1240,14 @@ function select(i, scroll = true) {
   renderPreview(); NB.preview(pvEl, sel - prev); renderFooter();
 }
 
+// An edit that is left without saving (another row, another app) waits as a draft; ⌘E goes on with it, Esc drops it.
+const drafts = {};
+function keepDraft() {
+  const ed = editing && $('#ed'), it = ed && items.find(x => x.id === editing);
+  if (!it) return;
+  if (ed.value !== it.text && ed.value.trim()) { if (drafts[it.id] !== ed.value) toast('Taslak saklandı'); drafts[it.id] = ed.value; }
+  else delete drafts[it.id];
+}
 let toastTimer, introTimer;
 function toast(msg) {
   toastEl.innerHTML = ICONS.check + esc(msg);
@@ -1235,10 +1262,10 @@ function act(a, it = view[sel]) {
   if (a === 'download') { if (classify(it) === 'link') openSheet(it.id); else goDl(); return; }
   if (a === 'reveal' && it.kind === 'text' && classify(it) !== 'link') return;
   if (a === 'edit') { if (it.kind !== 'text') return; if (it.truncated) { toast('Bu metin düzenlemek için çok uzun'); return; } editing = it.id; renderPreview(); renderFooter(); return; }
-  if (a === 'cancel') { editing = null; renderPreview(); renderFooter(); input.focus(); return; }
+  if (a === 'cancel') { delete drafts[editing]; editing = null; renderPreview(); renderFooter(); input.focus(); return; }
   if (a === 'save') {
     const v = $('#ed')?.value ?? '';
-    editing = null;
+    delete drafts[editing]; editing = null;
     if (!v.trim()) { toast('Boş metin kaydedilmez'); renderPreview(); renderFooter(); return; }
     post({ action: 'edit', id: it.id, text: v });
     input.focus();
@@ -1257,7 +1284,7 @@ function setSpan(s) { span = (s === span && s !== 'any') ? 'any' : s; refresh();
 function clearAll() { kind = kind === 'video' || kind === 'dl' ? kind : 'all'; span = 'any'; input.value = q = ''; refresh(); listEl.scrollTop = 0; input.focus(); }
 
 NB.commandBar(input);
-input.addEventListener('input', () => { q = input.value; refresh(); listEl.scrollTop = 0; });
+input.addEventListener('input', () => { q = input.value; askLong(); refresh(); listEl.scrollTop = 0; });
 NB.bindSegment(kindsEl, setKind);
 NB.bindSegment(timesEl, setSpan);
 resetEl.addEventListener('mousedown', e => { e.preventDefault(); clearAll(); });
@@ -1279,6 +1306,7 @@ document.addEventListener('mousedown', e => { if (!e.target.closest('.command-ba
 
 function hasTextSelection() { const s = window.getSelection(); return s && !s.isCollapsed && !input.contains(s.anchorNode); }
 
+let clearedAt = -1e9;
 document.addEventListener('keydown', e => {
   if (e.isComposing || (e.key === 'Enter' && e.target.closest('button'))) return;
   const k = e.key, m = e.metaKey;
@@ -1294,6 +1322,8 @@ document.addEventListener('keydown', e => {
   if (kind === 'dl' && dlvKey(e)) return;
   if (vlbId) return;
   if (kind === 'video' && vrenaming) return;
+  // a field of its own (trim times, the link): its keys edit that field, never the list behind it
+  if (k !== 'Escape' && e.target !== input && e.target.matches?.('input,textarea')) return;
   if (m && lower(k) === 'f') { input.focus(); input.select(); }
   else if (k === 'ArrowDown') select(m ? view.length - 1 : sel + 1);
   else if (k === 'ArrowUp') select(m ? 0 : sel - 1);
@@ -1309,7 +1339,11 @@ document.addEventListener('keydown', e => {
   else if (m && lower(k) === 't') { const i = SPANS.findIndex(s => s.key === span); span = SPANS[(i + 1) % SPANS.length].key; refresh(); listEl.scrollTop = 0; }
   else if (m && lower(k) === 'c') { if (hasTextSelection() || (input.selectionStart !== input.selectionEnd)) return; act('copy'); }
   else if (m && lower(k) === 'e') act(view[sel] && view[sel].kind !== 'text' ? 'editImage' : 'edit');
-  else if (m && k === 'Backspace') { if (input.value) return; act('delete'); }
+  else if (m && k === 'Backspace') { // the press that clears the field, held or repeated in haste, must not reach the list
+    if (input.value) { clearedAt = e.timeStamp; return; }
+    if (!e.repeat && e.timeStamp - clearedAt > 400) act('delete');
+  }
+  else if (m && !e.shiftKey && lower(k) === 'z' && undoAct && !input.value && vtoastEl.classList.contains('on')) vact('vundo');
   else if (m && lower(k) === 'p') act('pin');
   else if (m && lower(k) === 'd') act('download');
   else if (m && lower(k) === 'o') act('reveal');
@@ -1417,7 +1451,8 @@ function vcols() {
   const top = cards[0].offsetTop; let n = 0; for (const c of cards) { if (c.offsetTop !== top) break; n++; } return Math.max(1, n);
 }
 function vact(a, v = vview[vsel]) {
-  if (a === 'vrecord' || a === 'vfolder' || a === 'vundo') { post({ action: a }); if (a === 'vundo') vtoastEl.classList.remove('on'); return; }
+  if (a === 'vundo') { if (undoAct) post({ action: undoAct }); undoAct = ''; vtoastEl.classList.remove('on'); return; }
+  if (a === 'vrecord' || a === 'vfolder') { post({ action: a }); return; }
   if (!v) return;
   if (a === 'rename') { vrenaming = true; vrail(); renderFooter(); return; }
   if (a === 'vplay') { openLightbox(v); post({ action: 'vplay', id: v.id }); return; }
@@ -1479,7 +1514,13 @@ vlbEl.addEventListener('mousedown', e => {
   if (e.target === vlbEl || e.target.classList.contains('lb-stage')) closeLightbox();
 });
 vtoastEl.addEventListener('mousedown', e => { if (e.target.closest('[data-vact]')) { e.preventDefault(); vact('vundo'); } });
-let vtoastT;
+let vtoastT, undoAct = '';
+// the bar with Geri Al after a deletion: act is what undoing sends to Lua
+function undoBar(text, act) {
+  undoAct = act;
+  vtoastEl.querySelector('span').textContent = text;
+  vtoastEl.classList.add('on'); clearTimeout(vtoastT); vtoastT = setTimeout(() => vtoastEl.classList.remove('on'), 6000);
+}
 // keys of the Videolar view; true when handled
 function vkey(e) {
   const k = e.key, m = e.metaKey;
@@ -1513,7 +1554,7 @@ const hLabel = h => h >= 2160 ? '4K' : h >= 1440 ? '1440p' : h + 'p';
 const secs = v => { v = String(v || '').trim(); if (!v) return null; const p = v.split(':').map(Number); if (p.some(n => !isFinite(n) || n < 0)) return NaN; return p.reduce((a, n) => a * 60 + n, 0); };
 const clockOf = s => vdur(s);
 // The sheet lives in the link's preview, or on the İndir page when that is open.
-const sheetRender = () => { if (kind === 'dl') renderDlBody(); else renderPreview(); };
+const sheetRender = () => { if (kind === 'dl') renderDlBody(); else { renderPreview(); renderFooter(); } };
 function openSheet(id) {
   dl.sheet = { id, state: 'loading', src: kind === 'dl' ? dlInput().value.trim() : '', pick: { q: DL_BEST, subs: false, trim: false, from: '', to: '', playlist: false } };
   sheetRender();
@@ -1547,6 +1588,8 @@ function sheetOpts(S) {
 }
 const trimEnds = S => { const n = S.info.duration, a = secs(S.pick.from), b = secs(S.pick.to); return [Math.min(n, a || 0), b ? Math.min(n, b) : n]; };
 const trimVars = S => { const [a, b] = trimEnds(S), n = S.info.duration; return `--a:${(a / n).toFixed(4)};--b:${(Math.max(a, b) / n).toFixed(4)}`; };
+// the share of the video that is kept: sizes on the tiles and below follow it
+const sheetPart = S => { const n = S.info.duration; if (!S.pick.trim || !n) return 1; const [a, b] = trimEnds(S); return b > a ? (b - a) / n : 1; };
 function sheetGo(S) {
   const I = S.info, P = S.pick, qs = sheetQualities(I), [, label, bytesOf, hint] = qs.find(x => x[0] === P.q) || qs[0];
   const many = I.playlist || P.playlist, h = (I.heights || []).find(x => P.q === DL_BEST || hLabel(x.height) === label);
@@ -1560,12 +1603,12 @@ function sheetHTML() {
   const S = dl.sheet;
   if (S.state === 'loading') return `<div class="dl-sheet" role="status" aria-label="Video aranıyor…"><div class="ds-scroll"><div class="ds-head"><div class="dl-poster sk"></div><div><div class="dl-title">Video aranıyor…</div><div class="dl-sub">Sayfa okunuyor, kalite seçenekleri geliyor</div></div></div><div class="ds-main"><div class="ds-q">${'<div class="sk q"></div>'.repeat(6)}</div></div></div></div>`;
   if (S.state === 'missing') return needHTML();
-  if (S.state === 'error') return `<div class="dl-msg"><span class="ring">${ICONS.x}</span><h3>Bu bağlantıda indirilecek video bulunamadı</h3><div>${esc(S.error || '')}</div><button type="button" class="btn" data-dl="again">${ICONS.retry}<span class="bl">Tekrar Dene</span></button></div>`;
+  if (S.state === 'error') return `<div class="dl-msg"><span class="ring">${ICONS.x}</span><h3>Bu bağlantıda indirilecek video bulunamadı</h3><div>${esc(S.error || '')}</div><div>Videonun kendi sayfasının bağlantısını yapıştır.</div><button type="button" class="btn" data-dl="again">${ICONS.retry}<span class="bl">Tekrar Dene</span></button></div>`;
   const I = S.info, P = S.pick;
   const meta = [I.uploader, I.site, I.playlist ? (I.count ? num(I.count) + ' video' : 'Oynatma listesi') : null].filter(Boolean).map(esc).join(' · ');
   const img = I.thumb ? `<img src="${esc(I.thumb)}" alt="" onerror="this.remove()">` : '';
-  const qs = sheetQualities(I), top = Math.max(1, ...qs.map(x => x[2] || 0));
-  const tiles = qs.map(([id, label, n, hint, tag]) => `<button type="button" role="radio" aria-checked="${P.q === id}" class="${P.q === id ? 'on' : ''}" data-dl="q" data-q="${id}"><b><span style="all:unset">${label}</span>${tag ? `<i>${tag}</i>` : ''}</b><span>${[hint, n ? '~' + size(n) : ''].filter(Boolean).map(x => `<span>${x}</span>`).join(' · ') || ' '}</span><u style="--w:${n ? Math.max(.03, n / top).toFixed(3) : 0}"></u></button>`).join('');
+  const qs = sheetQualities(I).map(x => [x[0], x[1], (x[2] || 0) * sheetPart(S), x[3], x[4]]), top = Math.max(1, ...qs.map(x => x[2] || 0));
+  const tiles = qs.map(([id, label, n, hint, tag]) => `<button type="button" role="radio" aria-checked="${P.q === id}" class="${P.q === id ? 'on' : ''}" data-dl="q" data-q="${id}"><b><span style="all:unset">${label}</span>${tag ? `<i>${tag}</i>` : ''}</b><span>${[hint, n ? '~' + size(n) : ''].filter(Boolean).map(x => `<span${x[0] === '~' ? ' class="sz"' : ''}>${x}</span>`).join(' · ') || ' '}</span><u style="--w:${n ? Math.max(.03, n / top).toFixed(3) : 0}"></u></button>`).join('');
   return `<div class="dl-sheet">${img.replace('<img', '<img class="ds-amb" aria-hidden="true"')}<div class="ds-scroll"><div class="ds-head"><div class="dl-poster">${img}${I.duration ? `<span class="len">${clockOf(I.duration)}</span>` : ''}</div><div><div class="dl-title">${esc(I.title || '')}</div><div class="dl-sub">${meta}</div></div></div>` +
     `<div class="ds-main"><div class="ds-q" role="radiogroup" aria-label="Kalite">${tiles}</div><div class="ds-opts">${sheetOpts(S)}</div></div></div><div class="ds-go">${sheetGo(S)}</div></div>`;
 }
@@ -1575,6 +1618,8 @@ const sheetRoot = () => (kind === 'dl' ? dlvEl : pvEl).querySelector('.dl-sheet'
 function sheetSync(what) {
   const S = dl.sheet, root = sheetRoot(); if (!S || !root || S.state !== 'info') return;
   root.querySelectorAll('.ds-q button').forEach(b => { const on = b.dataset.q === S.pick.q; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
+  const part = sheetPart(S);
+  for (const [id, , n] of sheetQualities(S.info)) { const e = n && root.querySelector(`.ds-q [data-q="${id}"] .sz`); if (e) e.textContent = '~' + size(n * part); }
   if (what !== 'trim') {
     const focus = document.activeElement?.dataset?.k;
     root.querySelector('.ds-opts').innerHTML = sheetOpts(S);
@@ -1680,11 +1725,12 @@ function dockRow(j) {
     if (j.partial) acts += ib('dlRetry', 'Kalanları Tekrar Dene', ICONS.retry);
     st = `<span class="l"><span>${j.files > 1 ? `${num(j.files)} dosya indirildi` : 'İndirildi'}</span>${j.partial ? ' · <span>Bazıları indirilemedi</span>' : ''}</span>`;
     show = ' data-dk="dlShow"';
-    acts = ib('dlShow', j.audio || j.files > 1 ? 'Göster' : 'Oynat', j.audio || j.files > 1 ? ICONS.path : VI.play) + ib('dlReveal', 'Finder’da Göster', ICONS.open);
+    acts += ib('dlShow', j.audio || j.files > 1 ? 'Göster' : 'Oynat', j.audio || j.files > 1 ? ICONS.path : VI.play) + ib('dlReveal', 'Finder’da Göster', ICONS.open);
   } else if (j.state === 'failed') {
     st = `<span class="er">${esc(j.error || 'İndirilemedi')}</span>`;
     if (j.hint === 'cookies' && j.browser && !j.cookies) acts += `<button type="button" class="ib" data-dk="dlRetry" data-cookies="1" title="Tarayıcıda açık oturumunla tekrar dener; macOS izin isteyebilir">${esc((j.browser || '').replace(/^./, c => c.toUpperCase()))} oturumuyla dene</button>`;
     acts += ib('dlRetry', 'Tekrar Dene', ICONS.retry);
+    if (j.hint === 'move') acts += ib('dlReveal', 'Finder’da Göster', ICONS.open);
   } else st = 'İptal edildi';
   return `<div class="dk ${j.state}" data-job="${esc(j.id)}"><div class="th"${show}>${th}</div><div style="min-width:0"><div class="nm" title="${esc(j.name || j.title || j.url || '')}">${esc(j.title || j.url || '')}</div><div class="st">${st}</div>${bar}</div><div class="acts">${acts}</div></div>`;
 }
@@ -1866,7 +1912,7 @@ window.Clip = {
     else if (o.error || !o.title) { S.state = 'error'; S.error = o.error; }
     else { S.state = 'info'; S.info = o; }
     if (kind === 'dl') renderDlBody();
-    else if (view[sel]?.id === S.id && !editing) renderPreview();
+    else if (view[sel]?.id === S.id && !editing) { renderPreview(); renderFooter(); }
   },
   // tab: open on the İndir page (⌃⌥D, a link typed there); else in the link's own preview
   dlOpen(o) {
@@ -1896,7 +1942,7 @@ window.Clip = {
   },
   openVideos(o) {
     kind = 'video'; vrenaming = false;
-    refresh(o && o.id); if (o && o.id) vselect(vview.findIndex(v => v.id === o.id));
+    refresh(o && o.id); const at = o && o.id ? vview.findIndex(v => v.id === o.id) : -1; if (at >= 0) vselect(at);
     vgridEl.scrollTop = 0; if (o && o.id) vgridEl.querySelector('.vcard.sel')?.scrollIntoView({ block: 'nearest' });
   },
   vplay(o) {
@@ -1914,11 +1960,13 @@ window.Clip = {
     st.appendChild(vd);
   },
   vdeleted(o) {
-    vtoastEl.querySelector('span').textContent = `“${o.name}” Çöp Kutusu’na taşındı`;
-    vtoastEl.classList.add('on'); clearTimeout(vtoastT); vtoastT = setTimeout(() => vtoastEl.classList.remove('on'), 6000);
+    undoBar(`“${o.name}” Çöp Kutusu’na taşındı`, 'vundo');
   },
+  deleted(file) { undoBar(file ? 'Çöp Kutusu’na taşındı' : 'Silindi', 'undo'); },
+  // long texts that match beyond the part the page has
+  found(o) { if (o.q !== q) return; foundIds = new Set(o.ids); refresh(keepSel()); },
   open(payload) {
-    input.value = q = ''; dl.sheet = null; dlInput().value = ''; kind = 'all'; span = 'any'; editing = null; vrenaming = false; if (vlbId) closeLightbox();
+    input.value = q = ''; foundIds = new Set(); undoAct = ''; vtoastEl.classList.remove('on'); dl.sheet = null; dlInput().value = ''; kind = 'all'; span = 'any'; editing = null; vrenaming = false; if (vlbId) closeLightbox();
     if (payload) { view = []; this.setItems(payload); } else refresh();
     listEl.scrollTop = 0;
     app.classList.remove('show');
@@ -1935,7 +1983,7 @@ window.Clip = {
     cancelAnimationFrame(posterFrame);
     lastRange = '';
     app.classList.remove('show');
-    editing = null;
+    keepDraft(); editing = null;
     if (vlbId) closeLightbox();
   },
 };

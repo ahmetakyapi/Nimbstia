@@ -21,6 +21,7 @@
 -- API: M.ytdlp(), M.info(url, cb(info|nil, err)), M.start(opts) -> job, M.cancel(id), M.retry(id, { cookies })
 --      M.jobs (newest first), M.onChange = function(job) end, M.parse(line), M._args(job) (tests)
 local Keep = require("keep")
+local Media = require("media")
 local M = { jobs = {}, PARALLEL = 2, INFO_TIMEOUT = 60 }
 
 local HOME = os.getenv("HOME")
@@ -333,34 +334,62 @@ local function freeName(dir, file)
   while exists(cand) do n = n + 1; cand = dir .. "/" .. base .. " (" .. n .. ")" .. ext end
   return cand
 end
--- Sound-only files are made in the job's stage folder; move them into the download folder.
-local function moveStaged(job)
-  if not job.audio then return end
-  for i, f in ipairs(job.files) do
+-- Sound-only files are made in the job's stage folder; move them into the download folder. done(ok) comes once
+-- every file was tried. A file that cannot be moved stays where it is: it is the only copy. Another volume needs a
+-- real copy, which runs on its own (mv) so a slow disk cannot freeze Hammerspoon.
+local function moveStaged(job, done)
+  local ok, i = true, 0
+  local function step()
+    i = i + 1
+    local f = job.files[i]
+    if not f then return done(ok) end
     local rel = f:sub(1, #job.stage + 1) == job.stage .. "/" and f:sub(#job.stage + 2)
-    if rel then
-      local sub, name = rel:match("^(.*)/([^/]+)$")
-      local dir = sub and (job.dir .. "/" .. sub) or job.dir
-      name = name or rel
-      if sub then hs.fs.mkdir(dir) end
-      local dst = freeName(dir, name)
-      if os.rename(f, dst) or os.execute("/bin/mv -f " .. sh(f) .. " " .. sh(dst)) then
-        job.files[i] = dst
-        if sub then job.subdir = dir end
-      end
+    if not rel then return step() end
+    local sub, name = rel:match("^(.*)/([^/]+)$")
+    local dir = sub and (job.dir .. "/" .. sub) or job.dir
+    Media.ensureDir(dir)
+    local dst = freeName(dir, name or rel)
+    local function moved()
+      job.files[i] = dst
+      if sub then job.subdir = dir end
+      step()
     end
+    if os.rename(f, dst) then return moved() end
+    -- copied under a hidden name first: a copy that is cut short never looks like the finished file
+    local part = dir .. "/.nimbstia-" .. job.id .. ".part"
+    local t = newTask("/bin/mv", { "-f", f, part }, function(code)
+      if code == 0 and os.rename(part, dst) then return moved() end
+      if exists(f) then os.remove(part) elseif exists(part) then job.files[i] = part end
+      ok = false
+      step()
+    end)
+    if not t or not t:start() then ok = false; step() else job.mover, job.moverAt = t, os.time() end
   end
+  step()
 end
 
+local conclude
 local function finish(job, code)
-  running = math.max(0, running - 1)
   job.task = nil
-  -- A playlist with one private or removed video ends with an error code although the rest is there.
+  -- A playlist with one private or removed video ends with an error code although the rest is there; one that was
+  -- cancelled keeps the tracks it had finished.
   local got = #job.files > 0 and (code == 0 or job.playlist)
-  if got and job.state ~= "canceled" then moveStaged(job) end
-  os.execute("/bin/rm -rf " .. sh(job.stage))
+  if not (got and job.audio) then return conclude(job, code, got, true) end
+  job.moving = true
+  moveStaged(job, function(ok) job.moving = nil; conclude(job, code, got, ok) end)
+end
+
+conclude = function(job, code, got, moved)
+  running = math.max(0, running - 1)
+  if moved then os.execute("/bin/rm -rf " .. sh(job.stage)) end
   if job.state == "canceled" then
     removePartials(job)
+  elseif got and not moved then
+    job.stuck = true
+    job.state, job.hint, job.p = "failed", "move", nil
+    job.error = T("Ses indi ama klasöre taşınamadı. Klasörü ve boş alanı kontrol et; dosya duruyor.",
+      "Downloaded, but it could not be moved to the folder. Check the folder and free space; the file is kept.")
+    print("download: could not move " .. table.concat(job.files, ", ") .. " to " .. job.dir)
   elseif got then
     job.state = "done"
     job.partial = code ~= 0 or nil
@@ -420,6 +449,11 @@ local function run(job)
   local last = 0
   local t = newTask(job.bin, args(job), function(code, out, err)
     feed(out); feed(err); feed("\n")
+    -- the last lines (the file's name) can arrive after the end: wait for them once
+    if code == 0 and #job.files == 0 and job.state == "running" then
+      job.late = hs.timer.doAfter(0.3, function() job.late = nil; feed("\n"); finish(job, code) end)
+      return
+    end
     finish(job, code)
   end, function(_, out, err)
     feed(out); feed(err)
@@ -455,12 +489,12 @@ function M.start(opts)
     from = tonumber(opts.from), to = tonumber(opts.to), playlist = opts.playlist == true, anyCodec = opts.anyCodec == true,
     cookies = opts.cookies, bin = bin, dir = opts.dir or M.dir(), state = "queued", files = {}, ids = {}, started = os.time() }
   job.stage = M.CACHE .. "/" .. job.id
-  hs.fs.mkdir(job.dir)
+  Media.ensureDir(job.dir)
   table.insert(M.jobs, 1, job)
   for i = #M.jobs, 1, -1 do -- keep at most 30 rows; finished ones go first
     if #M.jobs <= 30 then break end
     local s = M.jobs[i].state
-    if s == "done" or s == "failed" or s == "canceled" then table.remove(M.jobs, i) end
+    if (s == "done" or s == "failed" or s == "canceled") and not M.jobs[i].stuck then table.remove(M.jobs, i) end
   end
   changed(job)
   pump()
@@ -476,7 +510,12 @@ function M.cancel(id)
     job.state = "canceled"; changed(job); return pump() -- an upgrade held a place in the queue
   end
   if job.state ~= "running" then return end
+  if job.moving then -- downloaded: let it land. A move that hangs for a minute is ended; the file stays and can be tried again
+    if job.mover and job.mover:isRunning() and os.time() - job.moverAt > 60 then job.mover:terminate() end
+    return
+  end
   job.state = "canceled"
+  if job.late then job.late:stop(); job.late = nil end
   if job.task and job.task:isRunning() then job.task:terminate() else finish(job, -1) end
 end
 
@@ -486,24 +525,56 @@ function M.retry(id, o)
   if not job or job.state == "running" or job.state == "queued" or job.state == "updating" then return end
   job.state, job.error, job.hint, job.p, job.part = "queued", nil, nil, nil, nil
   job.announced, job.partial = nil, nil
+  if job.stuck then -- it is all here: only the move is tried again
+    job.stuck, job.state, job.moving = nil, "running", true
+    running = running + 1
+    changed(job)
+    return moveStaged(job, function(ok) job.moving = nil; conclude(job, 0, true, ok) end)
+  end
   if o and type(o.cookies) == "string" and o.cookies:match("^%a+$") then job.cookies = o.cookies end
   changed(job)
   pump()
 end
 
--- Drop finished / failed / canceled rows.
+-- Drop finished / failed / canceled rows. One whose file still waits to be moved stays: it is the way to the file.
 function M.clear()
   for i = #M.jobs, 1, -1 do
     local s = M.jobs[i].state
-    if s == "done" or s == "failed" or s == "canceled" then table.remove(M.jobs, i) end
+    if (s == "done" or s == "failed" or s == "canceled") and not M.jobs[i].stuck then table.remove(M.jobs, i) end
   end
+end
+
+local AUDIO = { m4a = true, mp3 = true, opus = true, ogg = true, aac = true, flac = true, wav = true }
+-- Finished sound files a reload left in the stage folders: put them where they were going.
+function M.recover()
+  Keep.task("/usr/bin/find", function(_, out)
+    local byStage = {}
+    for f in (out or ""):gmatch("[^\n]+") do
+      local id = f:sub(#M.CACHE + 2):match("^([^/]+)/")
+      if id and not M.find(id) and AUDIO[(f:match("%.(%w+)$") or ""):lower()] then
+        byStage[id] = byStage[id] or {}
+        table.insert(byStage[id], f)
+      end
+    end
+    for id, files in pairs(byStage) do
+      local job = { id = id, stage = M.CACHE .. "/" .. id, dir = M.dir(), files = files }
+      moveStaged(job, function(ok) print("download: recovered " .. #files .. " file(s) from " .. id .. (ok and "" or ", some still wait")) end)
+    end
+  end, { M.CACHE, "-type", "f", "-not", "-path", "*/parts/*" }, true)
+end
+
+-- Half-loaded pieces of downloads that a quit or a crash cut off: nobody goes on with them. Only a job's parts
+-- folder, a week old; a finished sound file that could not be moved waits beside it and stays.
+function M.sweep()
+  Keep.task("/bin/sh", nil, { "-c", 'cd "$1" 2>/dev/null || exit 0\n/usr/bin/find . -type f -path "./*/parts/*" -mtime +7 -delete\n' ..
+    '/usr/bin/find . -mindepth 1 -type d -empty -mtime +7 -delete', "sh", M.CACHE })
 end
 
 function M.busy() return running > 0 end
 
 -- Terminal install: yt-dlp, ffmpeg (merging, trimming, subtitles) and Deno (YouTube's JavaScript checks).
 function M.install()
-  hs.osascript.applescript('tell application "Terminal"\n  activate\n  do script "brew install yt-dlp ffmpeg deno"\nend tell')
+  Keep.task("/usr/bin/osascript", nil, { "-e", 'tell application "Terminal"\n  activate\n  do script "brew install yt-dlp ffmpeg deno"\nend tell' })
 end
 
 return M

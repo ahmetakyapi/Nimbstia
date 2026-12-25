@@ -45,6 +45,9 @@ local scanGen, scanStarted = 0, 0 -- generation of the running scan (late callba
 local pendingRescan = false -- a pull / fetch finished while a scan was running: scan again afterwards
 
 -- Git sync state shown by the page (buttons spin / read "Çekiliyor…").
+local K_UNREACHED = "projects.unreached.v1"
+local unreached = hs.settings.get(K_UNREACHED) -- repositories that check could not reach: their numbers are older
+unreached = type(unreached) == "table" and unreached or {}
 local lastFetch = tonumber(hs.settings.get(K_FETCHED)) or 0 -- epoch of the last "Uzaktan Kontrol Et"
 local fetching, pullAllBusy = false, false
 local fetchProgress = nil -- { done, total } while "Uzaktan Kontrol Et" runs
@@ -56,7 +59,7 @@ local function busyState()
   for path in pairs(pullBusy) do table.insert(pulling, path) end
   local rm = {}
   for path in pairs(removing) do table.insert(rm, path) end
-  return { removing = rm, fetching = fetching, pullAll = pullAllBusy, pulling = pulling, fetched = lastFetch, progress = fetchProgress or scanProgress }
+  return { removing = rm, fetching = fetching, pullAll = pullAllBusy, pulling = pulling, fetched = lastFetch, unreached = unreached, progress = fetchProgress or scanProgress }
 end
 
 do
@@ -345,6 +348,10 @@ local function pullRepo(path, cb)
   local started = gitTask(path, { "pull", "--ff-only", "--no-rebase" }, PULL_TIMEOUT, function(code, out, err, timedOut)
     if timedOut then return cb(false, "zaman aşımı") end
     if code ~= 0 then return cb(false, gitError(err ~= "" and err or out, code)) end
+    local repo = (current[path] or {}).common or path
+    for i = #unreached, 1, -1 do
+      if unreached[i] == repo then table.remove(unreached, i); hs.settings.set(K_UNREACHED, unreached) end
+    end
     cb(true, nil, out:find("Already up to date", 1, true) ~= nil or out:find("Already up-to-date", 1, true) ~= nil)
   end)
   if not started then cb(false, "git başlatılamadı") end
@@ -405,20 +412,25 @@ local function fetchAll()
   fetching = true
   fetchProgress = { 0, #paths }
   pushBusy()
-  local failed = 0
+  local failed, missed = 0, {}
+  local function miss(path) failed = failed + 1; missed[failed] = (current[path] or {}).common or path end
   runPool(paths, FETCH_PARALLEL, function(path, release)
     local started = gitTask(path, { "fetch", "--quiet", "--prune" }, FETCH_TIMEOUT, function(code, _, _, timedOut)
-      if code ~= 0 or timedOut then failed = failed + 1 end
+      if code ~= 0 or timedOut then miss(path) end
       fetchProgress[1] = fetchProgress[1] + 1
       pushBusy()
       release()
     end)
-    if not started then failed = failed + 1; release() end
+    if not started then miss(path); release() end
   end, function()
     fetching = false
     fetchProgress = nil
-    lastFetch = os.time()
-    hs.settings.set(K_FETCHED, lastFetch)
+    if failed < #paths then -- offline is not a check; one repository that is gone must not hide a check of the rest
+      unreached = missed
+      hs.settings.set(K_UNREACHED, unreached)
+      lastFetch = os.time()
+      hs.settings.set(K_FETCHED, lastFetch)
+    end
     pushBusy()
     if failed > 0 then
       toast("Kontrol tamamlandı, " .. failed .. " repo kontrol edilemedi", "err")
@@ -527,7 +539,10 @@ local function removeWorktree(path, cb)
     gitTask(path, { "rev-list", "-n1", "HEAD", "--not", "--remotes" }, 30, function(c2, o2, _, t2)
       if c2 ~= 0 or t2 then return cb(false, "GitHub ile karşılaştırılamadı") end
       if o2:match("%S") then return cb(false, "push edilmemiş commit var") end
-      local branch, gone = p.branch, p.gone
+     -- the branch it is on now, not the one of the last scan: only its commits were checked above
+     gitTask(path, { "symbolic-ref", "--short", "-q", "HEAD" }, 20, function(_, live)
+      live = live:match("%S+")
+      local branch, gone = p.branch, p.gone and live == p.branch
       gitTask(main, { "worktree", "remove", path }, 120, function(c3, o3, e3, t3)
         if t3 then return cb(false, "zaman aşımı") end
         if c3 ~= 0 then return cb(false, gitError(e3 ~= "" and e3 or o3, c3)) end
@@ -541,6 +556,7 @@ local function removeWorktree(path, cb)
         end
         if branch and gone then gitTask(main, { "branch", "-D", branch }, 20, function() done() end) else done() end
       end)
+     end)
     end)
   end)
 end
@@ -768,7 +784,7 @@ local function handle(p, msg)
     recordOpen(path)
     p:hide(false)
     local cmd = "cd " .. shellQuote(path) .. " && claude"
-    hs.osascript.applescript('tell application "Terminal"\n  activate\n  do script ' .. asString(cmd) .. '\nend tell')
+    Keep.task("/usr/bin/osascript", nil, { "-e", 'tell application "Terminal"\n  activate\n  do script ' .. asString(cmd) .. '\nend tell' })
   elseif a == "terminal" then
     launch(p, path, { "-a", "Terminal", path })
   elseif a == "github" then

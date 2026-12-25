@@ -21,7 +21,8 @@ local cases = {
 }
 for tr, en in pairs(cases) do assert(N.t(tr) == en, tr .. " → " .. N.t(tr)) end
 
-local CARD = { ["Kayıt Kaydedilemedi"] = true, ["Kayıt Birleştirilemedi"] = true, ["Bölümler Ayrı Kaydedildi"] = true } -- rec.hud.html, i18n.js
+local CARD = { ["Kayıt Yarım Kalmış Olabilir"] = true, ["Ses Kaydedilmemiş Olabilir"] = true, ["Kayıt Kaydedilemedi"] = true, ["Kayıt Birleştirilemedi"] = true, ["Bölümler Ayrı Kaydedildi"] = true,
+  ["Kayıt Kendiliğinden Bitti"] = true, ["Yarım Kalan Kayıt Açılamadı"] = true } -- rec.hud.html, i18n.js
 local missing = {}
 for _, f in ipairs({ "init", "status", "update", "clamshell", "diskcare", "saver", "layouts", "shot", "rec", "clipboard", "tools", "panel" }) do
   for line in io.lines(f .. ".lua") do

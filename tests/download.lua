@@ -9,11 +9,17 @@ package.loaded.config = { language = "tr", downloadDir = HOME .. "/Downloads" }
 
 local files = { ["/opt/homebrew/bin/yt-dlp"] = true, ["/opt/homebrew/bin/ffmpeg"] = true, ["/opt/homebrew/bin/brew"] = true }
 local tasks, timers = {}, {}
+-- the disk counts only below the temporary home: a real ffmpeg on this machine must not leak into "no ffmpeg"
+local function onDisk(p) local f = p:sub(1, #HOME) == HOME and io.open(p); if f then f:close() end return f and true end
 local function decode(s) return assert(load("return " .. s))() end -- fixtures below are Lua tables
 hs = {
   fs = {
-    attributes = function(p, k) if files[p] or io.open(p) then return k == "mode" and "file" or {} end end,
-    mkdir = function() end,
+    attributes = function(p, k)
+      if not (files[p] or onDisk(p)) then return nil end
+      local d = not files[p] and io.open(p .. "/."); if d then d:close() end
+      return k == "mode" and (d and "directory" or "file") or {}
+    end,
+    mkdir = function(d) return os.execute("mkdir '" .. d .. "' 2>/dev/null") end,
     dir = function(d) local p = io.popen("ls -1 '" .. d .. "' 2>/dev/null"); local list = {}; for l in p:lines() do list[#list + 1] = l end; p:close()
       local i = 0; return function() i = i + 1; return list[i] end, nil end,
   },
@@ -181,5 +187,80 @@ late.stream(late, '{ title = "Late" }', "")
 timers[#timers].fn()
 assert(got.title == "Late")
 
+-- sound-only files are made in the cache. One that cannot be moved to the download folder is kept there and said so;
+-- "Tekrar Dene" moves it, without downloading again
+local function staged(job, rel, text)
+  local f = job.stage .. "/" .. rel
+  os.execute("mkdir -p '" .. f:match("^(.*)/") .. "'")
+  local h = assert(io.open(f, "w")); h:write(text or "x"); h:close()
+  return f
+end
+for _, j in ipairs(D.jobs) do D.cancel(j.id) end
+local blocked = HOME .. "/blocked"
+io.open(blocked, "w"):close() -- a file where the folder should be: neither rename nor mv can put anything in it
+local s1 = D.start({ url = "https://example.com/s1", audio = true, dir = blocked })
+local kept, before = staged(s1, "Song [s1].m4a"), #tasks
+s1.task:finish(0, "NIMBF|" .. kept .. "\n")
+if tasks[#tasks].bin == "/bin/mv" then tasks[#tasks]:finish(1, "", "mv: No space left on device") end
+assert(s1.state == "failed" and s1.error:find("taşınamadı"), "a failed move is not a finished download")
+assert(io.open(kept) and s1.files[1] == kept, "the only copy stays")
+os.remove(blocked); os.execute("mkdir '" .. blocked .. "'")
+local n = #tasks
+D.retry(s1.id)
+assert(s1.state == "done" and #tasks == n and io.open(blocked .. "/Song [s1].m4a") and not io.open(kept), "retry only moves it")
+-- another volume: rename fails, mv runs on its own and the job ends when it does
+local rename = os.rename
+os.rename = function() return nil, "Invalid cross-device link" end
+local s2 = D.start({ url = "https://example.com/s2", audio = true })
+kept = staged(s2, "Song [s2].m4a")
+s2.task:finish(0, "NIMBF|" .. kept .. "\n")
+local mv = tasks[#tasks]
+assert(mv.bin == "/bin/mv" and s2.state == "running", "the copy to another disk does not block")
+D.cancel(s2.id) -- too late to cancel
+os.rename = rename
+rename(mv.args[#mv.args - 1], mv.args[#mv.args]); mv:finish(0)
+assert(s2.state == "done" and s2.files[1] == HOME .. "/Downloads/Song [s2].m4a" and io.open(s2.files[1]))
+-- a cancelled sound playlist keeps the tracks that were finished
+local s3 = D.start({ url = "https://example.com/list", audio = true, playlist = true })
+s3.task.stream(s3.task, "NIMBF|" .. staged(s3, "Mix/001 A [a].m4a") .. "\n", "")
+D.cancel(s3.id)
+assert(s3.state == "canceled" and io.open(HOME .. "/Downloads/Mix/001 A [a].m4a"), "finished tracks stay")
+-- the line with the file name arrives after the end
+local s4 = D.start({ url = "https://example.com/late2" })
+local lt = s4.task
+lt:finish(0)
+assert(s4.state == "running")
+lt.stream(lt, "NIMBF|" .. HOME .. "/Downloads/late.mp4\n", "")
+timers[#timers].fn()
+assert(s4.state == "done" and #s4.files == 1)
+
 os.execute("rm -rf '" .. HOME .. "'")
-print("Downloads: details, arguments, progress, two at a time, cancel cleanup, auto update, cookie retry and no ffmpeg OK")
+print("Downloads: details, arguments, progress, two at a time, cancel cleanup, auto update, cookie retry, moves and no ffmpeg OK")
+
+-- pieces of downloads that a crash cut off go after a week; finished files and fresh pieces stay
+do
+  local cache = os.tmpname(); os.remove(cache)
+  os.execute("mkdir -p " .. cache .. "/old/parts " .. cache .. "/new/parts && touch " .. cache .. "/old/song.mp3 " .. cache .. "/old/parts/a.part " ..
+    cache .. "/new/parts/b.part && touch -t 202001010000 " .. cache .. "/old/song.mp3 " .. cache .. "/old/parts/a.part")
+  local keep, D2 = D.CACHE, D; D2.CACHE = cache
+  local n = #tasks; D2.sweep(); local t = tasks[n + 1]
+  local f = assert(io.open(cache .. ".sh", "w")); f:write((t.args or t.stream)[2]); f:close()
+  assert(os.execute("sh " .. cache .. ".sh " .. cache) == true)
+  local left = io.popen("cd " .. cache .. " && find . -type f | sort"):read("a")
+  assert(left == "./new/parts/b.part\n./old/song.mp3\n", left)
+  os.execute("rm -rf " .. cache .. " " .. cache .. ".sh"); D2.CACHE = keep
+end
+-- a file that could not be moved keeps its row, a hanging move can be ended, and a reload brings the file home
+do
+  local stage = D.CACHE .. "/dl9"
+  local job = { id = "dl9", state = "failed", stuck = true, stage = stage, files = {} }
+  table.insert(D.jobs, 1, job); D.clear()
+  assert(D.find("dl9"), "still the way to the file"); for _, j in ipairs(D.jobs) do j.stuck = nil end; D.clear(); assert(not D.find("dl9"))
+  local ended
+  table.insert(D.jobs, { id = "m", state = "running", moving = true, files = {}, moverAt = 0, mover = { isRunning = function() return true end, terminate = function() ended = true end } })
+  D.cancel("m"); assert(ended); table.remove(D.jobs)
+  os.execute("mkdir -p '" .. stage .. "/parts' '" .. D.dir() .. "' && echo sound >'" .. stage .. "/Lost song.m4a'")
+  D.recover(); tasks[#tasks]:finish(0, stage .. "/Lost song.m4a\n" .. stage .. "/cover.webp\n")
+  local f = io.open(D.dir() .. "/Lost song.m4a"); assert(f, "the file waits in the cache for ever"); f:close(); os.remove(D.dir() .. "/Lost song.m4a")
+end
+print("Leftover pieces swept, stuck and lost files brought home OK")

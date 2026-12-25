@@ -167,7 +167,7 @@ local function withToken(cb)
       if f then tok, why = accessToken(f:read("a")); f:close() end
     end
     cb(tok, why)
-  end, { "find-generic-password", "-s", "Claude Code-credentials", "-w" })
+  end, { "find-generic-password", "-s", "Claude Code-credentials", "-w" }, true) -- through a pipe: the sign-in never touches a file
 end
 
 -- Ask Claude for the current limits; onChange() runs when a new reading arrived.

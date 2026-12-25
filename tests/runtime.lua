@@ -49,7 +49,7 @@ Shot = { isExporting = function() return true end }
 assert(not update.canReload())
 Shot = nil
 local function gitResult(cmd, out)
-  assert(task.path == "/usr/bin/env" and task.stream[5] == cmd, cmd)
+  assert(task.path == "/usr/bin/env" and task.stream[6] == cmd, cmd)
   task.done(0, out, "")
 end
 hs.fs.attributes = function(path) if path:match("/%.git$") then return "directory" end end
@@ -78,9 +78,29 @@ gitResult("status", "")
 gitResult("rev-parse", "abc123")
 gitResult("pull", "")
 gitResult("diff", "assets/logo.png\n")
-assert(task.path == "/bin/bash" and task.stream[1]:match("/scripts/build%-app%.sh$") and not reloaded)
+assert(task.path == "/bin/bash" and task.args[1]:match("/scripts/build%-app%.sh$") and not reloaded)
 task.done(0, "", "")
 assert(reloaded and not next(Keep.live))
+-- a version with a file that does not load is taken back, and the old one keeps running
+reloaded = false
+local dir = os.tmpname(); os.remove(dir); os.execute("mkdir " .. dir)
+local bad = assert(io.open(dir .. "/x.lua", "w")); bad:write("local = 1"); bad:close()
+local real = loadfile
+loadfile = function(p) return real(p:match("/panel%.lua$") and dir .. "/x.lua" or p) end
+hs.fs.attributes = function(path) if path:match("/%.git$") then return "directory" end return path:match("%.lua$") and "file" or nil end
+package.loaded.update = nil
+update = require("update")
+update.apply()
+gitResult("rev-parse", "main")
+gitResult("status", "")
+gitResult("rev-parse", "abc123")
+gitResult("pull", "")
+gitResult("diff", "panel.lua\n")
+assert(task.stream[8] == "--keep" and task.stream[9] == "abc123" and not reloaded)
+gitResult("reset", "")
+assert(not reloaded and not update.updating() and update.data().error:find("Eski Sürümde"))
+loadfile = real; os.execute("rm -r " .. dir)
+timer.fire()
 hs.reload, hs.settings.set = nil, nil
 package.loaded.update = nil
 print("Tasks, timeouts, reload, update guards and Dock icon rebuild OK")
@@ -119,7 +139,11 @@ task.done(0, "", "")
 assert(status._health() == "ok" and status.state.devMs >= 24)
 status.check(false)
 task.done(1, "", "")
-assert(status._health() == "warn")
+assert(status.state.dev and status.state.unverified, "asked again before it counts as unreachable")
+now = now + 4
+timer.fire()
+task.done(1, "", "")
+assert(status._health() == "warn" and not status.state.dev)
 cfg.devCheck.vpn.client = "tailscale"
 local tunneled = dofile("status.lua")
 tunneled.check(false)
@@ -333,6 +357,24 @@ do
   tools.ocr()
   pending(0,"another")
   assert(message:find("Could Not Copy"))
+  -- an app that answers the copy too late: the clipboard comes back, unless something of ours was written meanwhile
+  local waits, restored = {}, 0
+  hs.pasteboard = {changeCount=function() return 1 end,getContents=function() return "mine" end,setContents=function() end}
+  hs.eventtap.keyStroke = function() end
+  local cmd = false
+  hs.eventtap.checkKeyboardModifiers = function() return {cmd=cmd} end
+  local pb = package.loaded.pb
+  pb.save, pb.restore = function() return {data={}} end, function() restored = restored + 1 end
+  pb.waitChange = function(_, _, cb) waits[#waits+1] = cb end
+  tools._withSelection(function(sel, clip) assert(sel == nil and clip == "mine") end)
+  waits[1](false); waits[2](true)
+  assert(restored == 1)
+  tools._withSelection(function() end)
+  waits[3](false); tools._insertText("snippet"); waits[4](true)
+  tools._withSelection(function() end)
+  waits[5](false); cmd = true; waits[6](true)
+  assert(restored == 1, "the user's own copy stays")
+  assert(restored == 1, "a snippet pasted meanwhile is left alone")
   os.remove = oldRemove
   print("Lexstia notices, UTF-8 preview, clipboard failure and icon reuse OK")
 end

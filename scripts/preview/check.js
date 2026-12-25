@@ -349,8 +349,54 @@ const D = require('./demo');
       Clip.videoThumbs({'vid:0':{p:'',w:1920,h:1080,dur:43}});
       return other.isConnected && !!document.querySelector('.vcard.sel .vpo.nopo');
     }));
+    // an edit left for another row or by losing focus waits as a draft; Esc drops it
+    const three = {...D.CLIP, items: ['aaa', 'bbb', 'ccc'].map((text, i) => ({id:'t' + i, kind:'text', text, len:3, words:1, lines:1, t:1000 - i}))};
+    await c.evaluate(d => Clip.open(d), three);
+    await c.keyboard.press('Meta+e');
+    await c.fill('#ed', 'aaa taslak');
+    await c.locator('#list .row').nth(1).click();
+    assert.equal(await c.locator('#ed').count(), 0);
+    await c.locator('#list .row').nth(0).click();
+    await c.keyboard.press('Meta+e');
+    assert.equal(await c.inputValue('#ed'), 'aaa taslak');
+    await c.evaluate(() => Clip.close());
+    await c.evaluate(d => Clip.open(d), three);
+    await c.keyboard.press('Meta+e');
+    assert.equal(await c.inputValue('#ed'), 'aaa taslak');
+    await c.keyboard.press('Escape');
+    await c.keyboard.press('Meta+e');
+    assert.equal(await c.inputValue('#ed'), 'aaa');
+    await c.keyboard.press('Escape');
+    // deleting: once per press, never from the press that clears the search, and ⌘Z brings it back
+    const deletes = async () => (await sent(c, 'delete')).length;
+    const before = await deletes();
+    await c.keyboard.down('Meta');
+    await c.keyboard.down('Backspace'); await c.keyboard.down('Backspace'); await c.keyboard.down('Backspace');
+    await c.keyboard.up('Backspace'); await c.keyboard.up('Meta');
+    assert.equal(await deletes(), before + 1);
+    await c.evaluate(() => Clip.deleted(false));
+    assert.ok(await c.locator('#vtoast.on').isVisible());
+    await c.keyboard.press('Meta+z');
+    assert.equal((await sent(c, 'undo')).length, 1);
+    await c.fill('#q', 'a');
+    await c.keyboard.press('Meta+Backspace');
+    assert.equal(await deletes(), before + 1);
+    // two copies of one second stay in the order they were sent; a long text is looked up beyond its start
+    await c.evaluate(d => Clip.open(d), {...three, items: [
+      {id:'z9', kind:'text', text:'new', len:3, words:1, lines:1, t:5}, {id:'a1', kind:'text', text:'old', len:9000, words:1, lines:1, t:5, truncated:true}]});
+    assert.match(await c.locator('#list .row').nth(0).textContent(), /new/);
+    await c.fill('#q', 'uzakta');
+    await c.waitForFunction(() => __msgs.some(m => m.action === 'search' && m.q === 'uzakta'));
+    await c.evaluate(() => Clip.found({q:'uzakta', ids:['a1']}));
+    assert.equal(await c.locator('#list .row').count(), 1);
+    await c.fill('#q', '');
     // İndir page: the top-bar button opens it, a typed link is looked up, Esc goes back to the clipboard
     await c.evaluate(d => Clip.setItems(d), D.CLIP);
+    // in a link's own preview Return downloads while the choices are open: one main action, and the strip says so
+    await c.evaluate(() => {const id = view.find(x => classify(x) === 'link').id; Clip.dlOpen({id}); Clip.dlInfo({id,title:'Talk',duration:100,heights:[{height:1080,size:1e8,h264:true},{height:720,size:5e7,h264:true}],audioSize:1e7});});
+    assert.deepEqual(await c.locator('#preview .btn.primary').allInnerTexts().then(a => a.map(x => x.replace(/\s*↩\s*/, ''))), ['İndir']);
+    assert.match(await c.locator('#foot').innerText(), /İndir/); assert.doesNotMatch(await c.locator('#foot').innerText(), /Yapıştır/);
+    await c.evaluate(() => { dl.sheet = null; refresh(); });
     await c.click('#dlBtn');
     assert.ok(await c.locator('#dlv .dl-idle').isVisible());
     assert.equal(await c.locator('.query, #kinds').evaluateAll(els => els.filter(e => e.offsetWidth).length), 0);
@@ -371,6 +417,14 @@ const D = require('./demo');
     await c.mouse.move(track.x + 1, track.y + 10); await c.mouse.down();
     await c.mouse.move(track.x + track.width / 2, track.y + 10); await c.mouse.up();
     await c.waitForFunction(() => document.querySelector('.dl-trim input').value === '5:00');
+    const kept = (await sent(c, 'delete')).length;
+    await c.locator('.dl-trim input').first().focus();
+    await c.keyboard.press('Meta+Backspace');
+    assert.equal((await sent(c, 'delete')).length, kept);
+    await sheet(info);
+    await c.keyboard.press('ArrowDown');
+    if (!await c.locator('.dl-trim input').count()) await c.click('.ds-opt[data-k=trim]');
+    await c.locator('.dl-trim input').first().fill('5:00'); await c.keyboard.press('Tab');
     assert.match(await c.locator('.ds-go .sum').innerText(), /720p.*5:00.*150 MB/);
     await c.locator('#dlu').focus();
     await c.keyboard.press('Enter');
@@ -453,7 +507,33 @@ const D = require('./demo');
     await r.click('.copy-path');
     assert.equal(await r.locator('.pv-path').textContent(), '/Users/demo/Projects/Nimbstia');
     assert.deepEqual((await sent(r,'copy')).map(m => m.path), ['/Users/demo/Projects/Nimbstia']);
-    await r.focus('#q');
+    await r.waitForFunction(() => document.activeElement.id === 'q'); // a click hands the focus back to the search
+    // everything the pointer can do is within reach of the keyboard: toolbar, GitHub strip, details, history
+    await r.keyboard.press('F6');
+    for (let i = 0; i < 30 && !(await r.evaluate(() => document.activeElement.dataset.gh === 'commits')); i++) await r.keyboard.press('Tab');
+    await r.keyboard.press('Enter');
+    assert.equal(await r.locator('.gpop').count(), 1);
+    assert.equal(await r.evaluate(() => document.activeElement.dataset.gh), 'commits');
+    await r.keyboard.press('Escape');
+    assert.equal(await r.locator('.gpop').count(), 0);
+    for (let i = 0; i < 30 && !(await r.evaluate(() => 'hist' in document.activeElement.dataset)); i++) await r.keyboard.press('Shift+Tab');
+    await r.keyboard.press('Enter');
+    assert.equal(await r.evaluate(() => document.activeElement.id), 'hq');
+    await r.keyboard.press('Escape');
+    assert.equal(await r.evaluate(() => document.activeElement.id), 'q');
+    await r.keyboard.press('F6');
+    for (let i = 0; i < 40 && !(await r.evaluate(() => document.activeElement.dataset.act === 'terminal')); i++) await r.keyboard.press('Tab');
+    await r.keyboard.press('Enter');
+    assert.equal((await sent(r, 'terminal')).length, 1);
+    await r.keyboard.press('Escape');
+    assert.equal(await r.evaluate(() => document.activeElement.id), 'q');
+    // a sheet opened by keyboard owns Enter and Esc: Esc cancels it for good
+    await r.evaluate(() => { document.querySelector('[data-act=terminal]').focus(); __msgs.length = 0; openSheet({title:'t',lead:'',items:[],checks:[],ok:'Sil',onOk(){ post({action:'removed'}); }}); });
+    await r.keyboard.press('Escape');
+    assert.equal(await r.evaluate(() => sheet), null);
+    await r.evaluate(() => { document.querySelector('[data-act=terminal]').focus(); openSheet({title:'t',lead:'',items:[],checks:[],ok:'Sil',onOk(){ post({action:'removed'}); }}); });
+    await r.keyboard.press('Enter');
+    assert.deepEqual(await r.evaluate(() => __msgs.map(m => m.action).filter(a => a !== 'log')), ['removed']);
     await r.keyboard.press('Meta+9');
     assert.equal((await sent(r, 'vscode')).length, 0);
     await r.keyboard.press('Enter');
@@ -487,6 +567,54 @@ const D = require('./demo');
       ctx.drawImage(img,0,0);
       return [img.width, img.height, ctx.getImageData(0,0,1,1).data[3],ctx.getImageData(80,80,1,1).data[3]];
     }), [160,160,0,255]);
+    await s.evaluate(init => {
+      Shot.begin(init); Shot.setSrc(demo);
+      Shot.test({x:200,y:160,w:680,h:460},{objs:[]});
+    }, D.SHOT_INIT);
+    // blur over the edge of the selection: every pixel in the exported PNG is opaque and none is the original stripe
+    await s.evaluate(init => {
+      const c = document.createElement('canvas'); c.width = 1440; c.height = 900;
+      const g = c.getContext('2d'); for (let x = 0; x < 1440; x += 2) { g.fillStyle = x % 4 ? '#fff' : '#000'; g.fillRect(x, 0, 2, 900); }
+      window.stripes = c.toDataURL();
+      const k = document.createElement('canvas'); k.width = 160; k.height = 160;
+      k.getContext('2d').drawImage(c, 100, 100, 160, 160, 0, 0, 160, 160); window.cropped = k.toDataURL();
+      __msgs.length = 0;
+      Shot.begin(init); Shot.setSrc(stripes);
+    }, D.SHOT_INIT);
+    await s.waitForTimeout(200);
+    await s.evaluate(() => Shot.test({x:100,y:100,w:160,h:160},{objs:[{t:'blur',a:[-.1225,-.1225],b:[.503,.503],w:3}]}));
+    await s.keyboard.press('Meta+s');
+    await s.evaluate(() => Shot.setCrop(cropped));
+    await s.waitForFunction(() => __msgs.some(m => m.action === 'export'));
+    assert.deepEqual(await s.evaluate(async () => {
+      const img = new Image(); img.src = 'data:image/png;base64,' + __msgs.find(m => m.action === 'export').data; await img.decode();
+      const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+      const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+      const d = g.getImageData(0, 0, 76, 76).data; let sharp = 0, clear = 0;
+      for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 255) clear++; if (d[i] < 8 || d[i] > 247) sharp++; }
+      return {sharp, clear};
+    }), {sharp:0, clear:0});
+    // drawings: another capture mode or a click outside clears them, ⌘Z brings them back; Esc asks once
+    const mark = {t:'rect',a:[.1,.1],b:[.4,.4],w:3,color:'#f00'};
+    await s.evaluate(({init, mark}) => {
+      __msgs.length = 0; Shot.begin(init); Shot.setSrc(stripes);
+      Shot.test({x:200,y:160,w:300,h:260},{objs:[mark]});
+    }, {init: {...D.SHOT_INIT, mode: 'photo'}, mark});
+    // the two bars never cover each other, wherever a small selection sits
+    for (const [x, y] of [[200,160],[4,4],[1200,4],[4,780],[1200,780],[600,400]]) {
+      await s.evaluate(([x, y]) => Shot.test({x, y, w:200, h:110},{objs:[]}), [x, y]);
+      const [a, b] = await Promise.all(['#tools', '#actions'].map(q => s.locator(q).boundingBox()));
+      assert.ok(a.x >= b.x + b.width || b.x >= a.x + a.width || a.y >= b.y + b.height || b.y >= a.y + a.height, `bars overlap at ${x},${y}`);
+      assert.ok(b.x >= 0 && b.y >= 0 && b.x + b.width <= 1440 && b.y + b.height <= 900);
+    }
+    await s.evaluate(mark => Shot.test({x:200,y:160,w:300,h:260},{objs:[mark]}), mark);
+    await s.keyboard.press('2');
+    await s.keyboard.press('Meta+z');
+    await s.keyboard.press('Escape');
+    assert.equal((await sent(s, 'close')).length, 0);
+    assert.ok(await s.locator('#note').isVisible());
+    await s.keyboard.press('Escape');
+    assert.equal((await sent(s, 'close')).length, 1);
     await s.evaluate(init => {
       Shot.begin(init); Shot.setSrc(demo);
       Shot.test({x:200,y:160,w:680,h:460},{objs:[]});

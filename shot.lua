@@ -56,10 +56,16 @@ end
 
 local function uniquePath()
   Media.ensureDir(OUT_DIR)
-  local base = OUT_DIR .. "/Ekran Resmi " .. os.date("%Y-%m-%d %H.%M.%S")
+  local base = OUT_DIR .. "/" .. require("native").t("Ekran Resmi") .. " " .. os.date("%Y-%m-%d %H.%M.%S")
   local path, n = base .. ".png", 2
   while hs.fs.symlinkAttributes(path) do path = base .. " (" .. n .. ").png"; n = n + 1 end
   return path
+end
+
+-- Without the permission macOS hands over a picture with the wallpaper only, or none.
+local function denied()
+  local ok, allowed = pcall(function() return hs.screenRecordingState() end)
+  return ok and allowed == false
 end
 
 local SHAPES = { area = true, full = true, window = true, square = true, circle = true }
@@ -192,11 +198,12 @@ local function deliver(path, png, copy)
   else
     hs.alert.show("Kaydedildi: " .. name, 1.5)
   end
+  if denied() then hs.alert.show("Ekran Kaydı izni kapalı: görüntüde pencereler eksik olabilir", 4) end
 end
 
--- The folder is gone or full, but the picture is there: ⌘C still delivers it.
-local function copyOnly(png, copy)
-  if not copy or not png or #png == 0 then return false end
+-- The folder is gone or full, but the picture is there: it goes to the clipboard, after ⌘S as well, rather than away.
+local function copyOnly(png)
+  if not png or #png == 0 then return false end
   if Clip and Clip.quietImages then Clip.quietImages(3) end
   if not hs.pasteboard.writeAllData({ ["public.png"] = png }) then return false end
   hs.alert.show("Panoda · dosya kaydedilemedi, klasörü ve boş alanı kontrol et", 2.5)
@@ -213,14 +220,14 @@ local function finishExport(body)
   local path = uniquePath()
   local f = io.open(path, "wb")
   if not f then
-    if not copyOnly(png, body.copy) then hs.alert.show("Kaydedilemedi: " .. path, 2) end
+    if not copyOnly(png) then hs.alert.show("Kaydedilemedi: " .. path, 2) end
     return
   end
   local wrote = f:write(png)
   local closed = f:close()
   if not wrote or not closed or hs.fs.attributes(path, "size") ~= #png then
     os.remove(path)
-    if not copyOnly(png, body.copy) then hs.alert.show("Kaydedilemedi · boş disk alanını kontrol et", 2) end
+    if not copyOnly(png) then hs.alert.show("Kaydedilemedi · boş disk alanını kontrol et", 2) end
     return
   end
   deliver(path, png, body.copy)
@@ -234,6 +241,22 @@ local function endExport()
   js("window.Shot && Shot.reset()")
   os.remove(TMP_IMG)
   Keep.after(1.5, function() if not M.visible then collectgarbage("collect") end end)
+end
+
+-- The selection could not be cut out (no room for the temporary file): nothing is lost yet, so the overlay comes
+-- back with the drawings and the user can try again. The native freeze canvas is gone; the page shows the capture.
+local function reopen()
+  if not cur or not wv or not hs.fs.attributes(TMP_IMG) then return false end
+  Keep.cancel(exportGuard); exportGuard = nil
+  exporting = false
+  M.visible = true
+  if cur.loadSrc then cur.loadSrc() end
+  wv:show()
+  wv:bringToFront(true)
+  local win = wv:hswindow()
+  if win then win:focus() end
+  js("Shot.resume()")
+  return true
 end
 
 local function onMessage(msg)
@@ -299,17 +322,13 @@ local function onMessage(msg)
         hideNow(true)
         if code == 0 and (hs.fs.attributes(path, "size") or 0) > 0 then deliver(path, nil, body.copy); return endExport() end
         os.remove(path)
-        if not body.copy then
-          hs.alert.show("Ekran görüntüsü kaydedilemedi", 1.5)
-          return endExport()
-        end
         -- once more next to the app itself, for the clipboard alone
         cropArgs[#cropArgs] = TMP_CROP
         Keep.timedTask(9, "/usr/bin/sips", function(again)
           if session ~= s or not exporting then os.remove(TMP_CROP); return end
           local png = again == 0 and readFile(TMP_CROP) or nil
           os.remove(TMP_CROP)
-          if not copyOnly(png, true) then hs.alert.show("Ekran görüntüsü kaydedilemedi", 1.5) end
+          if not copyOnly(png) then hs.alert.show("Ekran görüntüsü kaydedilemedi", 1.5) end
           endExport()
         end, cropArgs)
       end, cropArgs)
@@ -322,6 +341,7 @@ local function onMessage(msg)
       local data = code == 0 and readFile(TMP_CROP) or nil
       os.remove(TMP_CROP)
       if not data then
+        if reopen() then return end
         M.close(false)
         hs.alert.show("Ekran görüntüsü kaydedilemedi", 1.5)
         return
@@ -402,14 +422,14 @@ end
 local function freeze(opts, screen)
   local snap = screen:snapshot() -- first: the frozen moment is the key press, not after the window scan
   local menu = opts.checkMenu and M.menuOpen()
-  if not snap then hs.alert.show("Ekran görüntüsü alınamadı", 1.5); return end
+  if not snap then hs.alert.show(denied() and "Ekran Kaydı izni kapalı · Sistem Ayarları › Gizlilik ve Güvenlik" or "Ekran görüntüsü alınamadı", denied() and 4 or 1.5); return end
   pendingCapture = opts
   captureToFile(screen, function(ok)
     if pendingCapture ~= opts then return end
     if not ok then
       pendingCapture = nil
       os.remove(TMP_IMG)
-      hs.alert.show("Ekran görüntüsü alınamadı", 1.5)
+      hs.alert.show(denied() and "Ekran Kaydı izni kapalı · Sistem Ayarları › Gizlilik ve Güvenlik" or "Ekran görüntüsü alınamadı", denied() and 4 or 1.5)
       return
     end
     opts.captured, opts.snap, opts.screen = true, snap, screen

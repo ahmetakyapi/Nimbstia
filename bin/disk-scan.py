@@ -70,22 +70,34 @@ def shipit():
     return [os.path.join(base, n) for n in names]
 
 
-def newest_mtime(path, depth=2):
-    """Latest change time of a project, looking only at its top levels (fast, skips node_modules)."""
-    best = 0.0
-    try:
-        for e in os.scandir(path):
-            if e.name in ("node_modules", ".next", ".git"):
-                continue
-            try:
-                best = max(best, e.stat(follow_symlinks=False).st_mtime)
-                if depth > 1 and e.is_dir(follow_symlinks=False):
-                    best = max(best, newest_mtime(e.path, depth - 1))
-            except OSError:
-                pass
-    except OSError:
-        pass
-    return best
+GENERATED = {"node_modules", ".next", ".git", ".turbo", "dist", "build"}
+
+
+def touched_since(path, cutoff, limit=50000):
+    """Was anything of this project changed after cutoff? Its files at any depth, and git (a commit, a checkout).
+    Stops at the first answer. A project too big to read to the end counts as touched: never offer what we do not know."""
+    for g in ("logs/HEAD", "HEAD", "index"):
+        try:
+            if os.stat(os.path.join(path, ".git", g)).st_mtime >= cutoff:
+                return True
+        except OSError:
+            pass
+    stack, seen = [path], 0
+    while stack:
+        try:
+            for e in os.scandir(stack.pop()):
+                seen += 1
+                if seen > limit:
+                    return True
+                if e.name in GENERATED:
+                    continue
+                if e.stat(follow_symlinks=False).st_mtime >= cutoff:
+                    return True
+                if e.is_dir(follow_symlinks=False):
+                    stack.append(e.path)
+        except OSError:
+            return True
+    return False
 
 
 def project_roots():
@@ -110,7 +122,7 @@ def stale_deps():
             except OSError:
                 continue
             if any(e.name == "node_modules" and e.is_dir(follow_symlinks=False) for e in entries):
-                if newest_mtime(d) < cutoff:
+                if not touched_since(d, cutoff):
                     out.append(os.path.join(d, "node_modules"))
                 continue  # a project's own subfolders are not separate projects
             if lvl < 3:
@@ -195,7 +207,8 @@ def allowed(item, path):
         return path in CACHE_PATHS or (os.path.dirname(path) == H("Library/Caches") and path.endswith(".ShipIt"))
     if k == "deps":
         roots = project_roots()
-        return os.path.basename(real) == "node_modules" and any(real.startswith(r + os.sep) for r in roots)
+        return (os.path.basename(real) == "node_modules" and any(real.startswith(r + os.sep) for r in roots)
+                and not touched_since(os.path.dirname(real), time.time() - STALE_DAYS * 86400))
     if k == "trash":
         return os.path.dirname(real) == os.path.realpath(H("Downloads"))
     return False
@@ -224,7 +237,21 @@ def to_trash(path):
     os.rename(path, dest)
 
 
+def remove(item, path):
+    """Delete or move one path. False when most of it is still there (no permission, files in use)."""
+    if item["kind"] == "trash":
+        to_trash(path)
+        return not os.path.lexists(path)
+    before = du(path)
+    if item["kind"] == "cache" and path in CACHE_PATHS:
+        clear_contents(path)
+    else:
+        shutil.rmtree(path, ignore_errors=True)
+    return not os.path.exists(path) or du(path) <= before / 2
+
+
 def clean(ids):
+    ids = sorted(ids, key=lambda c: c != "bin")  # the Trash first: what is moved there now must stay recoverable
     try:
         with open(CACHE_FILE) as f:
             last = json.load(f)
@@ -242,16 +269,9 @@ def clean(ids):
             if item["kind"] == "bin":
                 subprocess.run(["/usr/bin/osascript", "-e", 'tell application "Finder" to empty trash'],
                                check=True, timeout=600, capture_output=True)
-            else:
-                for p in item["paths"]:
-                    if not os.path.exists(p) or not allowed(item, p):
-                        continue
-                    if item["kind"] == "cache":
-                        clear_contents(p) if p in CACHE_PATHS else shutil.rmtree(p, ignore_errors=True)
-                    elif item["kind"] == "deps":
-                        shutil.rmtree(p, ignore_errors=True)
-                    elif item["kind"] == "trash":
-                        to_trash(p)
+            elif not all([allowed(item, p) and remove(item, p) for p in item["paths"] if os.path.exists(p)]):
+                failed.append(cid)
+                continue
             done.append(cid)
         except (subprocess.SubprocessError, OSError):
             failed.append(cid)
