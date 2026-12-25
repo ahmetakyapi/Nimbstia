@@ -1590,7 +1590,7 @@ function renderAwake() {
       ${powerChoices('duration', choices, choice)}
       <p>${active ? 'Yeni süre şu andan itibaren geçerli olur.' : 'Mac ve ekran seçtiğin süre boyunca uyumaz.'}</p>${cap}
       <div class="power-actions">${active ? '<button data-act="toggle" data-id="awake">Şimdi Kapat</button>' : ''}
-      <button class="main" data-act="awakeFor"${choice == null ? ' disabled' : ''}>${ICONS.cup}<span>${active ? 'Süreyi Uygula' : 'Başlat'}</span></button></div>
+      <button class="main" data-act="awakeFor"${choice == null ? ' disabled' : ''}>${ICONS.cup}<span>${choice == null ? 'Süre Seç' : active ? 'Süreyi Uygula' : 'Başlat'}</span></button></div>
     </section>
     <section class="card info-row">${ICONS.bat}<div><h3><span>Pil Koruması</span> · ${fmtP(opt.floor ?? 20)}</h3>
       <p>Pil sınıra indiğinde normal uyku düzenine dönülür.</p></div></section>

@@ -1021,7 +1021,7 @@ function renderFilters(toks) {
   if (!kindsEl.querySelector('.f')) kindsEl.innerHTML = KINDS.filter(f => f.chip !== false).map(f => `<button type="button" class="f" data-k="${f.key}" title="${esc(f.tip)}">${ICONS[f.icon]}<span class="lb">${f.label}</span><b></b></button>`).join('');
   if (!sortsEl.querySelector('.t')) sortsEl.innerHTML = SORTS.map(s => `<button type="button" class="t" data-s="${s.key}">${s.label}</button>`).join('');
   KINDS.filter(f => f.chip !== false).forEach(f => {
-    const el = kindsEl.querySelector(`[data-k="${f.key}"]`), n = items.filter(p => f.test(p) && (!toks.length || score(p, toks))).length, tx = num(n);
+    const el = kindsEl.querySelector(`[data-k="${f.key}"]`), n = items.filter(p => f.test(p) && (!toks.length || score(p, toks))).length, tx = !items.length && scanning ? '…' : num(n); // not counted yet is not none
     NB.markSegment(el, f.key === kind); el.classList.toggle('zero', !n);
     const b = el.querySelector('b'); if (b.textContent !== tx) b.textContent = tx;
   });
@@ -1032,7 +1032,7 @@ function renderFilters(toks) {
 function emptyHTML(toks) {
   // the first scan is real loading: skeleton rows; nothing found: three repo tiles fan out once
   if (!items.length && scanning) return `<span class="sklabel">Projeler Taranıyor…</span>` + [62, 44, 70, 52, 58].map(w => `<div class="skrow" style="--w:${w}%"><i class="nb-skel"></i><span><b class="nb-skel"></b><b class="nb-skel"></b></span></div>`).join('');
-  if (!items.length) return `<div class="empty"><div><div class="fan">${[160, 310, 235].map(h => `<div class="rid" style="--h:${h}">${ICONS.main}</div>`).join('')}</div><div>Proje Bulunamadı</div><div class="hint">~/Projects altındaki git kopyaları burada listelenir.</div></div></div>`;
+  if (!items.length) return `<div class="empty"><div><div class="fan">${[160, 310, 235].map(h => `<div class="rid" style="--h:${h}">${ICONS.main}</div>`).join('')}</div><div>Proje Bulunamadı</div><div class="hint">~/Projects altındaki git kopyaları burada listelenir.</div><button type="button" class="btn" data-act="rescan">${ICONS.sync || ''}Yeniden Tara</button></div></div>`;
   const all = items.filter(p => !toks.length || score(p, toks)).length;
   if (!isDefault() && all) {
     const K = KINDS.find(x => x.key === kind);
@@ -1279,7 +1279,7 @@ function renderFooter() {
     K('⌘↩', 'Terminal', 'Cmd + Enter: projede Terminal açar'),
     K('⌘C', 'Yolu Kopyala', 'Cmd + C: klasör yolunu panoya kopyalar')];
   if (view[sel] && canPull(view[sel])) h.push(K('⌘U', 'Pull', 'Cmd + U: GitHub’daki yeni commit’leri indirir'));
-  footEl.innerHTML = h.join('') + `<span class="sp"></span><span class="cnt"><b>${num(view.length)}</b>Proje</span>`;
+  footEl.innerHTML = h.join('') + `<span class="sp"></span><span class="cnt"><b>${!items.length && scanning ? '…' : num(view.length)}</b>Proje</span>`;
 }
 
 function select(i, scroll = true) {
@@ -1375,6 +1375,7 @@ NB.onPress(pullAllEl, e => { e.preventDefault(); if (!busy.pullAll) post({ actio
 NB.onPress(listEl, e => {
   const b = e.target.closest('[data-act]');
   if (b && b.dataset.act === 'clear') { e.preventDefault(); return clearAll(); }
+  if (b && b.dataset.act === 'rescan') { e.preventDefault(); return post({ action: 'refresh' }); }
   if (b && b.dataset.act === 'cleanAll') {
     e.preventDefault();
     const list = view.filter(p => staleWhy(p) && !busy.removing.has(p.path));
@@ -1733,7 +1734,7 @@ window.Projects = {
     refresh(selPath);
   },
   setBusy(b) { applyBusy(b); renderPreview(); },
-  setScanning(on) { scanning = !!on; updateSync(); if (!items.length) renderList(tokens(q)); },
+  setScanning(on) { scanning = !!on; updateSync(); if (!items.length) { renderFilters(tokens(q)); renderList(tokens(q)); renderFooter(); } },
   log(path, sha, commits, incoming) {
     logs[path] = { path, sha, commits: Array.isArray(commits) ? commits : [], incoming: Array.isArray(incoming) ? incoming : [] };
     if (view[sel]?.path === path) renderPreview();

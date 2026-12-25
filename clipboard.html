@@ -201,6 +201,15 @@ button.btn,.ds-q button,.ds-opt,.dk button{border:0;font-family:inherit;text-ali
 .ds-go .btn.primary{padding:0 8px 0 16px}
 .sk{border-radius:13px;background:linear-gradient(100deg,var(--chip) 35%,var(--line2) 50%,var(--chip) 65%) 0 0/240% 100%;animation:nb-shimmer 1.3s linear infinite}
 .sk.q{height:66px}.sk.l{height:14px;border-radius:7px;width:88%}.sk.l+.sk.l{width:52%;margin-top:10px}
+/* in the details pane the video stays in view above the choices, however far they are scrolled */
+@container (max-width:799px){
+  .ds-scroll{padding-top:0}
+  .ds-head{position:sticky;top:0;z-index:2;grid-template-columns:112px minmax(0,1fr);gap:14px;margin:0 -18px;padding:14px 18px 12px;background:var(--card);box-shadow:0 1px 0 var(--line)}
+  .ds-head .dl-title{font-size:15px;-webkit-line-clamp:2}
+  .ds-head .dl-sub{margin-top:4px}
+  .ds-head .dl-poster{border-radius:9px}
+  .ds-head .len{right:4px;bottom:4px;padding:3px 5px}
+}
 @container (min-width:800px){
   .ds-scroll{grid-template-columns:minmax(0,.78fr) minmax(0,1fr);gap:30px;padding:26px 30px;align-items:center;align-content:safe center}
   .ds-head{grid-template-columns:minmax(0,1fr);gap:18px}
@@ -1155,9 +1164,10 @@ function renderPreview() {
     const ed = $('#ed'); ed.value = drafts[it.id] ?? it.text; ed.focus(); ed.setSelectionRange(ed.value.length, ed.value.length);
     return;
   }
-  acts = btn('paste', 'paste', 'Yapıştır', '↩', 'primary') + btn('copy', 'copy', 'Kopyala', '⌘C');
+  const asks = c === 'link' && dl.sheet?.id === it.id && dl.sheet.state === 'info'; // Return downloads now: one main action
+  acts = btn('paste', 'paste', 'Yapıştır', asks ? '' : '↩', asks ? '' : 'primary') + btn('copy', 'copy', 'Kopyala', '⌘C');
   if (isText) acts += btn('edit', 'edit', drafts[it.id] != null ? 'Taslağa Dön' : 'Düzenle', '⌘E');
-  if (c === 'link') acts += btn('download', 'download', 'İndir', '⌘D', 'primary-soft') + btn('reveal', 'open', 'Aç', '⌘O');
+  if (c === 'link') acts += (asks ? '' : btn('download', 'download', 'İndir', '⌘D', 'primary-soft')) + btn('reveal', 'open', 'Aç', '⌘O');
   if (c === 'image' || c === 'shot') acts += btn('editImage', 'edit', 'Düzenle', '⌘E', 'primary-soft');
   if (c === 'image' || c === 'shot') acts += btn('reveal', 'open', 'Finder', '⌘O');
   acts += '<span class="sp"></span>';
@@ -1209,6 +1219,7 @@ function renderFooter() {
   }
   const h = !view.length ? (q ? ['<span><kbd>Esc</kbd>Aramayı Temizle</span>'] : ['<span><kbd>⇥</kbd>Filtre</span>']) : editing
     ? ['<span><kbd>⌘S</kbd>Kaydet</span>', '<span><kbd>Esc</kbd>Vazgeç</span>']
+    : dl.sheet?.state === 'info' && view[sel]?.id === dl.sheet.id ? ['<span><kbd>↑↓</kbd>Kalite</span>', '<span><kbd>↩</kbd>İndir</span>', '<span><kbd>Esc</kbd>Vazgeç</span>']
     : ['<span><kbd>↑↓</kbd>Seç</span>', '<span><kbd>↩</kbd>Yapıştır</span>', '<span><kbd>⌘C</kbd>Kopyala</span>', '<span><kbd>⌘P</kbd>Sabitle</span>', '<span><kbd>⌘D</kbd>Video İndir</span>'];
   footEl.innerHTML = h.join('') + `<span class="sp"></span>${dlPillHTML()}<span class="cnt"><b>${num(view.length)}</b>Öğe</span>`;
 }
@@ -1543,7 +1554,7 @@ const hLabel = h => h >= 2160 ? '4K' : h >= 1440 ? '1440p' : h + 'p';
 const secs = v => { v = String(v || '').trim(); if (!v) return null; const p = v.split(':').map(Number); if (p.some(n => !isFinite(n) || n < 0)) return NaN; return p.reduce((a, n) => a * 60 + n, 0); };
 const clockOf = s => vdur(s);
 // The sheet lives in the link's preview, or on the İndir page when that is open.
-const sheetRender = () => { if (kind === 'dl') renderDlBody(); else renderPreview(); };
+const sheetRender = () => { if (kind === 'dl') renderDlBody(); else { renderPreview(); renderFooter(); } };
 function openSheet(id) {
   dl.sheet = { id, state: 'loading', src: kind === 'dl' ? dlInput().value.trim() : '', pick: { q: DL_BEST, subs: false, trim: false, from: '', to: '', playlist: false } };
   sheetRender();
@@ -1577,6 +1588,8 @@ function sheetOpts(S) {
 }
 const trimEnds = S => { const n = S.info.duration, a = secs(S.pick.from), b = secs(S.pick.to); return [Math.min(n, a || 0), b ? Math.min(n, b) : n]; };
 const trimVars = S => { const [a, b] = trimEnds(S), n = S.info.duration; return `--a:${(a / n).toFixed(4)};--b:${(Math.max(a, b) / n).toFixed(4)}`; };
+// the share of the video that is kept: sizes on the tiles and below follow it
+const sheetPart = S => { const n = S.info.duration; if (!S.pick.trim || !n) return 1; const [a, b] = trimEnds(S); return b > a ? (b - a) / n : 1; };
 function sheetGo(S) {
   const I = S.info, P = S.pick, qs = sheetQualities(I), [, label, bytesOf, hint] = qs.find(x => x[0] === P.q) || qs[0];
   const many = I.playlist || P.playlist, h = (I.heights || []).find(x => P.q === DL_BEST || hLabel(x.height) === label);
@@ -1594,8 +1607,8 @@ function sheetHTML() {
   const I = S.info, P = S.pick;
   const meta = [I.uploader, I.site, I.playlist ? (I.count ? num(I.count) + ' video' : 'Oynatma listesi') : null].filter(Boolean).map(esc).join(' · ');
   const img = I.thumb ? `<img src="${esc(I.thumb)}" alt="" onerror="this.remove()">` : '';
-  const qs = sheetQualities(I), top = Math.max(1, ...qs.map(x => x[2] || 0));
-  const tiles = qs.map(([id, label, n, hint, tag]) => `<button type="button" role="radio" aria-checked="${P.q === id}" class="${P.q === id ? 'on' : ''}" data-dl="q" data-q="${id}"><b><span style="all:unset">${label}</span>${tag ? `<i>${tag}</i>` : ''}</b><span>${[hint, n ? '~' + size(n) : ''].filter(Boolean).map(x => `<span>${x}</span>`).join(' · ') || ' '}</span><u style="--w:${n ? Math.max(.03, n / top).toFixed(3) : 0}"></u></button>`).join('');
+  const qs = sheetQualities(I).map(x => [x[0], x[1], (x[2] || 0) * sheetPart(S), x[3], x[4]]), top = Math.max(1, ...qs.map(x => x[2] || 0));
+  const tiles = qs.map(([id, label, n, hint, tag]) => `<button type="button" role="radio" aria-checked="${P.q === id}" class="${P.q === id ? 'on' : ''}" data-dl="q" data-q="${id}"><b><span style="all:unset">${label}</span>${tag ? `<i>${tag}</i>` : ''}</b><span>${[hint, n ? '~' + size(n) : ''].filter(Boolean).map(x => `<span${x[0] === '~' ? ' class="sz"' : ''}>${x}</span>`).join(' · ') || ' '}</span><u style="--w:${n ? Math.max(.03, n / top).toFixed(3) : 0}"></u></button>`).join('');
   return `<div class="dl-sheet">${img.replace('<img', '<img class="ds-amb" aria-hidden="true"')}<div class="ds-scroll"><div class="ds-head"><div class="dl-poster">${img}${I.duration ? `<span class="len">${clockOf(I.duration)}</span>` : ''}</div><div><div class="dl-title">${esc(I.title || '')}</div><div class="dl-sub">${meta}</div></div></div>` +
     `<div class="ds-main"><div class="ds-q" role="radiogroup" aria-label="Kalite">${tiles}</div><div class="ds-opts">${sheetOpts(S)}</div></div></div><div class="ds-go">${sheetGo(S)}</div></div>`;
 }
@@ -1605,6 +1618,8 @@ const sheetRoot = () => (kind === 'dl' ? dlvEl : pvEl).querySelector('.dl-sheet'
 function sheetSync(what) {
   const S = dl.sheet, root = sheetRoot(); if (!S || !root || S.state !== 'info') return;
   root.querySelectorAll('.ds-q button').forEach(b => { const on = b.dataset.q === S.pick.q; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
+  const part = sheetPart(S);
+  for (const [id, , n] of sheetQualities(S.info)) { const e = n && root.querySelector(`.ds-q [data-q="${id}"] .sz`); if (e) e.textContent = '~' + size(n * part); }
   if (what !== 'trim') {
     const focus = document.activeElement?.dataset?.k;
     root.querySelector('.ds-opts').innerHTML = sheetOpts(S);
@@ -1897,7 +1912,7 @@ window.Clip = {
     else if (o.error || !o.title) { S.state = 'error'; S.error = o.error; }
     else { S.state = 'info'; S.info = o; }
     if (kind === 'dl') renderDlBody();
-    else if (view[sel]?.id === S.id && !editing) renderPreview();
+    else if (view[sel]?.id === S.id && !editing) { renderPreview(); renderFooter(); }
   },
   // tab: open on the İndir page (⌃⌥D, a link typed there); else in the link's own preview
   dlOpen(o) {

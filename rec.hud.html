@@ -64,6 +64,10 @@ body[data-view="fail"] #fail{display:flex}
 .pb.stop:hover{filter:brightness(1.07)}
 .pb.stop i{width:10px;height:10px;border-radius:2.5px;background:currentColor}
 .pb.stop svg{fill:currentColor;stroke:none;width:13px;height:13px;margin-left:1px}
+/* red always ends the recording, running or paused */
+.pb.go{color:var(--text);background:var(--chip);box-shadow:inset 0 0 0 1px var(--line2)}
+.pb.go:hover{background:var(--hover)}
+.pb.go svg{fill:currentColor;stroke:none;width:13px;height:13px;margin-left:1px}
 .pb.ic{width:34px;padding:0;justify-content:center}
 .pb.ic svg{width:14px;height:14px;fill:currentColor;stroke:none}
 /* which buttons a state shows; saving keeps the last set, disabled */
@@ -168,8 +172,8 @@ body.compact .time{min-width:58px}
   <span class="vs"></span>
   <button class="pb ghost ic" id="pause" data-in="recording" data-act="pause" data-tip="Duraklat" data-key="Space" aria-label="Duraklat"><svg viewBox="0 0 24 24"><rect x="6.5" y="5" width="3.6" height="14" rx="1.2"/><rect x="13.9" y="5" width="3.6" height="14" rx="1.2"/></svg></button>
   <button class="pb stop" id="stop" data-in="recording" data-act="stop" data-tip="Bitir ve Kaydet" data-key="stop"><i></i><span class="lf">Bitir ve Kaydet</span><span class="ls">Bitir</span><kbd class="sk"></kbd></button>
-  <button class="pb stop" id="resume" data-in="paused" data-act="resume" data-tip="Devam Et" data-key="Space"><svg viewBox="0 0 24 24"><path d="M7.5 4.8v14.4a1 1 0 001.5.86l11.5-7.2a1 1 0 000-1.72L9 3.94a1 1 0 00-1.5.86z"/></svg>Devam Et</button>
-  <button class="pb ghost" id="save" data-in="paused" data-act="stop" data-tip="Kaydet" data-key="stop">Kaydet<kbd class="sk"></kbd></button>
+  <button class="pb go" id="resume" data-in="paused" data-act="resume" data-tip="Devam Et" data-key="Space"><svg viewBox="0 0 24 24"><path d="M7.5 4.8v14.4a1 1 0 001.5.86l11.5-7.2a1 1 0 000-1.72L9 3.94a1 1 0 00-1.5.86z"/></svg>Devam Et</button>
+  <button class="pb stop" id="save" data-in="paused" data-act="stop" data-tip="Bitir ve Kaydet" data-key="stop"><i></i>Bitir<kbd class="sk"></kbd></button>
   <button class="pb ghost" id="discard" data-in="recording paused" data-act="discard" data-tip="Kaydı Sil" data-key="Esc">Vazgeç</button>
 </div>
 <div class="tip" id="tip"></div>

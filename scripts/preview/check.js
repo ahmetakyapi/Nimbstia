@@ -392,6 +392,11 @@ const D = require('./demo');
     await c.fill('#q', '');
     // İndir page: the top-bar button opens it, a typed link is looked up, Esc goes back to the clipboard
     await c.evaluate(d => Clip.setItems(d), D.CLIP);
+    // in a link's own preview Return downloads while the choices are open: one main action, and the strip says so
+    await c.evaluate(() => {const id = view.find(x => classify(x) === 'link').id; Clip.dlOpen({id}); Clip.dlInfo({id,title:'Talk',duration:100,heights:[{height:1080,size:1e8,h264:true},{height:720,size:5e7,h264:true}],audioSize:1e7});});
+    assert.deepEqual(await c.locator('#preview .btn.primary').allInnerTexts().then(a => a.map(x => x.replace(/\s*↩\s*/, ''))), ['İndir']);
+    assert.match(await c.locator('#foot').innerText(), /İndir/); assert.doesNotMatch(await c.locator('#foot').innerText(), /Yapıştır/);
+    await c.evaluate(() => { dl.sheet = null; refresh(); });
     await c.click('#dlBtn');
     assert.ok(await c.locator('#dlv .dl-idle').isVisible());
     assert.equal(await c.locator('.query, #kinds').evaluateAll(els => els.filter(e => e.offsetWidth).length), 0);

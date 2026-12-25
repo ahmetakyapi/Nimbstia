@@ -194,7 +194,7 @@
     'Pil': 'Battery', 'Şarj': 'Charging', 'Şarjda': 'Charging', 'Bellek': 'Memory', 'Boş Disk': 'Free Disk', 'Disk': 'Disk', 'Kullanılan': 'Used', 'Kalan': 'Left',
     'Pil Ayarları': 'Battery Settings', 'Depolama Ayarları': 'Storage Settings',
     'Disk Temizliği': 'Disk Cleanup', 'Güvenle Silinebilir · Yeniden Oluşur': 'Safe to Remove · Rebuilt When Needed', 'Gözden Geçir': 'Review', 'Çöp Kutusu': 'Trash',
-    'Yeniden Tara': 'Scan Again', 'Taranıyor…': 'Scanning…', 'Temizleniyor…': 'Cleaning…', 'Bir Şey Seçilmedi': 'Nothing Selected', 'Çöp Kutusu Kalıcı Silinecek · Onayla': 'Trash Is Emptied for Good · Confirm',
+    'Yeniden Tara': 'Scan Again', 'Süre Seç': 'Choose a Duration', 'Taranıyor…': 'Scanning…', 'Temizleniyor…': 'Cleaning…', 'Bir Şey Seçilmedi': 'Nothing Selected', 'Çöp Kutusu Kalıcı Silinecek · Onayla': 'Trash Is Emptied for Good · Confirm',
     'Disk taranıyor…': 'Scanning the disk…', 'Henüz tarama yapılmadı.': 'No scan yet.', 'Temizlenecek bir şey yok. Disk derli toplu.': 'Nothing to clean. The disk is tidy.', 'Temizlendi.': 'Cleaned.',
     'Neyin ne kadar kullandığını gör': 'See what uses how much', 'Uygulamalar okunuyor…': 'Reading apps…',
     'Okunamadı.': 'Could not read.', 'Uygulama': 'Application',

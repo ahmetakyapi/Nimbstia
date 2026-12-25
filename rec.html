@@ -899,7 +899,7 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
       var len = (c.b - c.a) / c.s, el = document.createElement('div');
       el.className = 'clip' + (i === S.selClip ? ' sel' : ''); el.dataset.i = i;
       el.style.left = xOf(acc) + 'px'; el.style.width = Math.max(4, xOf(len) - 2) + 'px';
-      if (xOf(len) > 70) el.innerHTML = '<span class="dur">' + fmt(len) + '</span>';
+      if (S.clips.length > 1 && xOf(len) > 70) el.innerHTML = '<span class="dur">' + fmt(len) + '</span>';
       if (c.s !== 1 && xOf(len) > 40) el.innerHTML += '<span class="spd">' + (c.s % 1 ? dec(c.s) : c.s) + '×</span>';
       clipLane.appendChild(el);
       acc += len;
