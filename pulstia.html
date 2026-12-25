@@ -136,9 +136,6 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent-rin
 .w.vpn .ib svg{width:13px;height:13px}
 .w.vpn .ib[data-tip]:hover::after{right:-4px}
 .vt{font:560 17px/1.2 var(--font-display);letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.vtr{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
-.vtr .vt{min-width:0}
-.vtr .vchip{flex:none}
 .vh{display:flex;flex-wrap:wrap;gap:2px 0;margin-top:6px;font-size:12px;color:var(--faint);min-width:0}
 .vh span{white-space:nowrap}
 .vh span + span::before{content:"·";margin:0 6px;opacity:.6}
@@ -361,10 +358,8 @@ button.ss:hover .go{color:var(--text);transform:translate(2px,-2px)}
 /* compact top row */
 .w.vpn,.w.claude{padding:15px 16px}
 .w.claude .wh{margin-bottom:8px}
-.vtr{gap:8px!important}
 .vic{flex:none;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;color:var(--vc);background:color-mix(in srgb,var(--vc) 14%,transparent)}
 .vic svg{width:14px;height:14px}
-.vtr .vt{flex:1;font-family:inherit;font-size:13px;font-weight:650;letter-spacing:-.01em}
 .vbody{flex:1;display:flex;flex-direction:column;justify-content:center;gap:9px;margin-top:12px;min-width:0}
 .vlat{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:550;color:var(--faint);min-width:0}
 .vlat i{font-style:normal;color:color-mix(in srgb,var(--vc) 75%,var(--text))}
@@ -411,7 +406,6 @@ button.ss:hover .go{color:var(--text);transform:translate(2px,-2px)}
 .vline3 .vlink svg{width:12px;height:12px}
 .cwide .wh .wi{color:#d97757;background:rgba(217,119,87,.16)}
 .cwide .plan{font-size:11px;font-weight:650;color:var(--muted);padding:3px 8px;border-radius:999px;background:var(--chip)}
-.vtr .vchip{height:22px;gap:6px;padding:0 8px 0 7px;font-size:11px}
 /* Claude bar view */
 .cbars{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:12px}
 .cbt{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:12px;color:var(--faint);font-weight:550}
@@ -507,7 +501,7 @@ button.ss:hover .go{color:var(--text);transform:translate(2px,-2px)}
    Hierarchy from type weight and tone instead of outlined pills: status chips keep their dot and lose
    the fill, small labels (plan, pace, port) become plain text, header glyphs drop their lit badges and
    the tool tiles wear their identity colour as a quiet tint. */
-.vtr .vchip,.vchip{height:auto;padding:0;gap:6px;background:none;font-size:12px;font-weight:600;color:color-mix(in srgb,var(--vc) 62%,var(--text))}
+.vchip{height:auto;padding:0;gap:6px;background:none;font-size:12px;font-weight:600;color:color-mix(in srgb,var(--vc) 62%,var(--text))}
 .w.claude .plan,.cwide .plan{padding:0;background:none;font-size:12px;font-weight:600;color:var(--faint)}
 .cbx .td,.cbx .td.hot,.cbx .td.ok{padding:0;background:none;font-size:11.5px;font-weight:600}
 .cbx .td.hot{color:var(--warn)}
@@ -698,7 +692,7 @@ button.ss:hover .go{color:var(--text);transform:translate(2px,-2px)}
 .dial strong{font:610 28px/1 var(--font-display);letter-spacing:-.045em;font-variant-numeric:tabular-nums}
 .scroll:not(.still) .dial .arc{animation:quota-sweep .76s var(--ease-out) .12s backwards}
 @keyframes quota-sweep{from{stroke-dasharray:0 100}}
-.w.tools{padding:16px 8px 14px;background:linear-gradient(168deg,color-mix(in srgb,#65c4df 6%,var(--card)),var(--card) 53%)}
+.w.tools{padding:14px 8px 11px;background:linear-gradient(168deg,color-mix(in srgb,#65c4df 6%,var(--card)),var(--card) 53%)}
 .w.tools .tw{margin:0}
 .w.tools .ti{padding:2px 0 0;gap:0}
 .w.tools .ti .ico{height:50px;width:50px;margin:0 0 9px;transition:transform .25s var(--ease-spring);background:var(--art) center/contain no-repeat;border-radius:30%;box-shadow:none;filter:drop-shadow(0 3px 4px color-mix(in srgb,var(--tint) 18%,transparent))}
@@ -772,7 +766,7 @@ button.ss:hover .go{color:var(--text);transform:translate(2px,-2px)}
 .quick .rt:disabled{pointer-events:none;opacity:.66}
 .quick .rt.just small{animation:state-shift .24s var(--ease-out)}
 @keyframes state-shift{from{opacity:.25;transform:translateY(3px)}}
-.w.ports{padding:14px 16px}
+.w.ports{padding:12px 16px 9px}
 .ports .pr{padding-block:2px}
 .ports .pr .ib{opacity:1;color:var(--faint)}
 .ports .pr .ib.stop:hover{color:#fff}
@@ -789,19 +783,43 @@ button.ss:hover .go{color:var(--text);transform:translate(2px,-2px)}
 .w.vpn .vbtn:not(.solid):enabled:hover{color:var(--danger);background:var(--danger-soft)}
 .w.vpn .vbtn[data-v=open]:enabled:hover{color:var(--accent-ink);background:var(--accent-soft)}
 .w.vpn .vbtn{white-space:nowrap;overflow:hidden}
-/* The two cards side by side: every value ends on the same edge, both close with a 32px bar on the same line. */
+/* The two cards side by side share one head: icon, name, and a line below it for the state. */
+.wrow .w.vpn,.wrow .w.claude:not(.featured){padding:13px 15px 14px}
+.chd{display:flex;align-items:center;gap:10px;min-height:34px;min-width:0;text-align:left}
+.chd .vic,.chd .ci{flex:none;width:32px;height:32px;border-radius:10px;display:grid;place-items:center}
+.chd .vic svg{width:17px;height:17px}
+.chd .ci{color:#e8835e;background:color-mix(in srgb,#e8835e 13%,transparent)}
+.chd .ci svg{width:20px;height:20px}
+.cht{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.cht .vt,.cht b{font:650 14px/17px var(--font-ui,inherit);font-family:inherit;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chs{display:flex;align-items:center;gap:6px;min-width:0;font-size:12px;line-height:15px;font-weight:550;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.chs .vchip{min-width:0;overflow:hidden;text-overflow:ellipsis;padding-left:3px;margin-left:-3px}
+.chs .up em{font-style:normal;margin-left:2px}
+.chs .up::before,.chs small::before{content:"·";margin-right:6px;opacity:.6;color:var(--faint)}
+.chs small{font-size:12px;font-weight:600;color:var(--ok)}
+.chs .sdot{flex:none;width:7px;height:7px}
+.chn{display:flex;align-items:center;gap:7px;min-width:0}
+.w.claude .chn .plan{flex:none;padding:0 6px;font-size:11px;line-height:16px;border-radius:6px;background:var(--chip);color:var(--muted)}
+.chd>svg{flex:none;width:12px;height:12px;color:var(--faint);transition:transform var(--dur-2) var(--ease-out)}
+button.chd{width:calc(100% + 14px);margin:-5px -7px;padding:5px 7px;border-radius:12px;transition:background var(--dur-1)}
+button.chd:hover{background:var(--hover)}
+button.chd:hover>svg{transform:translateX(3px)}
+.wrow .vbody{margin-top:11px;gap:7px;justify-content:space-between}
+.wrow .w.vpn:not(.ok) .vbody{justify-content:space-evenly}
 .vlat .mono{font:450 11.5px/1.4 var(--font-mono);color:var(--text);overflow:hidden;text-overflow:ellipsis;min-width:0}
 .vlat .ago{color:var(--text);font-weight:600;white-space:nowrap}
-.w.vpn .vlat .ib{margin:-6px -7px -6px -4px}
-.w.vpn .vfoot .ib{margin-right:-7px}
-.w.vpn.bad .vbody{gap:14px}
+.vfoot .ago::before{content:none}
+.wrow .vspark{height:32px}
+.vact{display:flex;gap:8px;margin-top:11px}
+.w.vpn .vact .vbtn{flex:1;min-width:0;height:32px!important;margin:0!important}
+.w.vpn .vact .ib{flex:none;width:32px;height:32px;border-radius:12px;color:var(--muted);background:var(--btn);box-shadow:var(--btn-line)}
+.w.vpn .vact .ib:hover{background:var(--btn-hover);color:var(--text)}
 .w.vpn .vpick b{font-size:13px;line-height:1.2}
 .cbt .cup{margin:0 auto 0 0;font-size:11px;align-self:center}
-.wrow .w.claude:not(.featured) .cbars{flex:1;justify-content:space-evenly}
-.wrow:not(.one) .w.claude .slink{height:32px;margin:10px 0 0!important;padding:0 11px;border-radius:12px;background:var(--btn);box-shadow:var(--btn-line)}
-.wrow:not(.one) .w.claude .slink:hover{background:var(--hover)}
+.wrow .w.claude:not(.featured) .cbars{flex:1;margin-top:11px;gap:11px;justify-content:space-between}
+.wrow .w.claude:not(.featured) .cbars:has(>:only-child){justify-content:center}
 .w .vlat i,.w.vpn .vchip{color:color-mix(in srgb,var(--vc) 47%,var(--text))}
-.sys .sc{--s:var(--g);position:relative;padding:14px;gap:8px;border-radius:0;box-shadow:none;
+.sys .sc{--s:var(--g);position:relative;padding:12px 14px 11px;gap:7px;border-radius:0;box-shadow:none;
   background:linear-gradient(165deg,color-mix(in srgb,var(--g) 7%,transparent),transparent 65%)}
 /* One continuous strip with four separate focus targets. */
 .scroll .sys{padding:0}
@@ -1107,8 +1125,9 @@ let updAuto = false; // folded by render() because the full card would not fit t
 let updFolded = false; // "Sonra": the update card folds to one row until the hub reloads
 
 function latencyGraph(values) {
-  if (!Array.isArray(values) || values.length < 2 || !values.every(Number.isFinite)) return '';
-  const max = Math.max(12, ...values);
+  if (!Array.isArray(values) || !values.length || !values.every(Number.isFinite)) return '';
+  const max = Math.max(12, ...values) * (values.length === 1 ? 2 : 1);
+  if (values.length === 1) values = [values[0], values[0]]; // the first reading: a level line until the next one
   const points = values.map((n, i) => [2 + i * 186 / (values.length - 1), 34 - 29 * n / max]);
   const line = 'M' + points.map(([x,y]) => x.toFixed(1) + ' ' + y.toFixed(1)).join('L');
   const hint = (document.documentElement.lang === 'en' ? 'Last Readings' : 'Son Ölçümler') + ' · ' + values.join(' / ') + ' ms';
@@ -1201,20 +1220,19 @@ function renderMain() {
     // Down there is no latency to show: where it would connect and when it last looked, one labelled row each.
     const down = tone === 'bad' && !(v && v.connected);
     row1.push(`<section class="w vpn ${tone}">
-      <div class="vtr"><span class="vic">${ICONS.shield}</span><div class="vt">${esc(dev.title || 'VPN Bağlantısı')}</div>${vChip}</div>
+      <div class="chd"><span class="vic">${ICONS.shield}</span><div class="cht"><div class="vt">${vTitle}</div><div class="chs">${vChip}${upVal ? `<span class="up" title="Bağlantı Süresi">${upVal}</span>` : ''}</div></div></div>
       <div class="vbody">
         ${v && v.several && !v.connected && !v.busy ? `<div class="vlat"><span>Bağlantı</span><span class="sp"></span><button class="vpick" data-act="vpn" data-v="profile" type="button" title="Başka Bağlantı Seç"><b>${esc(v.profile || 'Seç')}</b><span class="chev">${CHEV}</span></button></div>` : ''}
-        ${upVal ? `<div class="vlat"><span>Bağlantı Süresi</span><span class="sp"></span><b>${upVal}</b></div>` : ''}
         ${down
           ? (dev.host ? `<div class="vlat"><span>Sunucu</span><span class="sp"></span><span class="mono" title="${esc(dev.host)}">${esc(dev.host)}</span></div>` : '')
-            + `<div class="vlat"><span>Son Kontrol</span><span class="sp"></span><span class="ago">${esc(dev.checkedAgo || '–')}</span>${vRefresh}</div>`
+            + `<div class="vlat"><span>Son Kontrol</span><span class="sp"></span><span class="ago">${esc(dev.checkedAgo || '–')}</span></div>`
           : tone === 'warn' && connected
           ? `<div class="vlat"><span>Sunucu</span><span class="sp"></span><b>${esc(dev.note || 'Yanıt Yok')}</b></div>`
           : `<div class="vlat"><span>Gecikme${quality ? ` · <i>${quality}</i>` : ''}</span><span class="sp"></span>${sig}<b>${latVal}</b></div>`}
-        ${tone === 'ok' && claudeTwo ? latencyGraph(dev.samples) : ''}
-        ${down ? '' : `<div class="vfoot">${dev.host ? `<span class="mono" title="${esc(dev.host)}">${esc(dev.host)}</span>` : ''}${dev.checkedAgo ? `<span class="ago">${esc(dev.checkedAgo)}</span>` : ''}<span class="sp"></span>${vRefresh}</div>`}
+        ${tone === 'ok' && claudeTwo ? latencyGraph(dev.samples?.length ? dev.samples : [ms]) : ''}
+        ${down ? '' : `<div class="vfoot">${dev.host ? `<span class="mono" title="${esc(dev.host)}">${esc(dev.host)}</span>` : ''}<span class="sp"></span>${dev.checkedAgo ? `<span class="ago">${esc(dev.checkedAgo)}</span>` : ''}</div>`}
       </div>
-      ${action}</section>`);
+      <div class="vact">${!action ? `<button class="vbtn" data-act="check" type="button">${ICONS.refresh}<span>Yeniden Kontrol Et</span></button>` : action + (v.uncertain && v.connected && !v.busy && !v.openOnly ? '' : vRefresh)}</div></section>`);
   }
   if (d.claude) {
     const c = d.claude, lims = Array.isArray(c.limits) ? c.limits : [], lim = lims[0], sess = Array.isArray(c.sessions) ? c.sessions : [];
@@ -1238,12 +1256,15 @@ function renderMain() {
       body: lim ? barBody : `<div class="cnone"><b>Kullanım Verisi Yok</b><small>Claude Code’da oturum açınca gelir</small></div>`,
       sess: sess.length ? `<button class="slink" data-act="sessions" type="button"><span class="sdot${busy ? ' b' : ''}"></span><span>${sess.length} Oturum</span>${busy ? `<small>${busy} Aktif</small>` : ''}<span class="sp"></span>${CHEV}</button>` : '',
     };
+    // Same two-line head as the VPN card: the sessions are its second line, and the whole head opens them.
+    const chead = `<span class="ci">${W_ICON.spark}</span><span class="cht"><span class="chn"><b>Claude</b>${parts.claude.plan}</span>${sess.length ? `<span class="chs"><span class="sdot${busy ? ' b' : ''}"></span><span>${sess.length} Oturum</span>${busy ? `<small>${busy} Aktif</small>` : ''}</span>` : ''}</span>`;
+    const claudeHead = sess.length ? `<button class="chd" data-act="sessions" type="button">${chead}${CHEV}</button>` : `<div class="chd">${chead}</div>`;
     const featured = !d.dev && lims.length === 1 && p != null;
     row1.push(`<section class="w claude${featured ? ' featured' : ''}">
-      ${wh(W_ICON.spark, 'Claude', parts.claude.plan)}
+      ${featured ? wh(W_ICON.spark, 'Claude', parts.claude.plan) : claudeHead}
       ${featured ? claudeDial(lim, p, fmtP(p)) : parts.claude.body}
       ${featured ? cup.replace('FEAT', '<span>Son Güncelleme</span> · ') : ''}
-      ${parts.claude.sess}
+      ${featured ? parts.claude.sess : ''}
       </section>`);
   }
   // Top row layout (owner picks one): side = two cards, stack = VPN strip + wide Claude,
