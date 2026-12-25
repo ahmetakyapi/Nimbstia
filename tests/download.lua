@@ -236,3 +236,18 @@ assert(s4.state == "done" and #s4.files == 1)
 
 os.execute("rm -rf '" .. HOME .. "'")
 print("Downloads: details, arguments, progress, two at a time, cancel cleanup, auto update, cookie retry, moves and no ffmpeg OK")
+
+-- pieces of downloads that a crash cut off go after a week; finished files and fresh pieces stay
+do
+  local cache = os.tmpname(); os.remove(cache)
+  os.execute("mkdir -p " .. cache .. "/old/parts " .. cache .. "/new/parts && touch " .. cache .. "/old/song.mp3 " .. cache .. "/old/parts/a.part " ..
+    cache .. "/new/parts/b.part && touch -t 202001010000 " .. cache .. "/old/song.mp3 " .. cache .. "/old/parts/a.part")
+  local keep, D2 = D.CACHE, D; D2.CACHE = cache
+  local n = #tasks; D2.sweep(); local t = tasks[n + 1]
+  local f = assert(io.open(cache .. ".sh", "w")); f:write((t.args or t.stream)[2]); f:close()
+  assert(os.execute("sh " .. cache .. ".sh " .. cache) == true)
+  local left = io.popen("cd " .. cache .. " && find . -type f | sort"):read("a")
+  assert(left == "./new/parts/b.part\n./old/song.mp3\n", left)
+  os.execute("rm -rf " .. cache .. " " .. cache .. ".sh"); D2.CACHE = keep
+end
+print("Leftover pieces swept OK")

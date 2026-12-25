@@ -540,6 +540,13 @@ function M.clear()
   end
 end
 
+-- Half-loaded pieces of downloads that a quit or a crash cut off: nobody goes on with them. Only a job's parts
+-- folder, a week old; a finished sound file that could not be moved waits beside it and stays.
+function M.sweep()
+  Keep.task("/bin/sh", nil, { "-c", 'cd "$1" 2>/dev/null || exit 0\n/usr/bin/find . -type f -path "./*/parts/*" -mtime +7 -delete\n' ..
+    '/usr/bin/find . -mindepth 1 -type d -empty -mtime +7 -delete', "sh", M.CACHE })
+end
+
 function M.busy() return running > 0 end
 
 -- Terminal install: yt-dlp, ffmpeg (merging, trimming, subtitles) and Deno (YouTube's JavaScript checks).

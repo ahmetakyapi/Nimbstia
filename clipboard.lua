@@ -735,10 +735,16 @@ local function videoAction(p, msg)
     name = name:gsub("[/:%c]", " "):gsub("^[%s%.]+", ""):gsub("%s+$", "")
     name = name:gsub("%." .. v.ext .. "$", "")
     if name == "" then p:js("Clip.toast('Ad boş olamaz')"); return end
-    if #name > 160 then name = name:sub(1, 160) end
+    if #name > 160 then -- never in the middle of a letter
+      local n = 160
+      while n > 0 and (name:byte(n + 1) or 0) & 0xC0 == 0x80 do n = n - 1 end
+      name = name:sub(1, n)
+    end
     local dest = (v.path:match("^(.*)/[^/]+$") or M.recDir) .. "/" .. name .. "." .. v.ext
     if dest == v.path then return end
-    if hs.fs.attributes(dest) then p:js("Clip.toast('Bu adda bir video var')"); return end
+    -- a change of case only finds the video itself there
+    local there = hs.fs.attributes(dest, "ino")
+    if there and there ~= hs.fs.attributes(v.path, "ino") then p:js("Clip.toast('Bu adda bir video var')"); return end
     local oldSide = sidecarOf(v.path)
     if not os.rename(v.path, dest) then p:js("Clip.toast('Yeniden adlandırılamadı')"); return end
     if v.dl then trackDownload(dest, v.path) end
@@ -1229,5 +1235,6 @@ Keep.after(1, function()
   saveVmetaSoon()
 end)
 
+if DL and DL.sweep then Keep.after(90, DL.sweep) end
 save()
 return M
