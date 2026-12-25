@@ -257,6 +257,7 @@
     'Bir Bölümünü Al': 'Only a Part', 'Başlangıç': 'Start', 'Bitiş': 'End', 'Tüm Oynatma Listesi': 'Whole Playlist', 'Listeyi İndir': 'Download Playlist',
     'Video aranıyor…': 'Looking for the video…', 'Sayfa okunuyor, kalite seçenekleri geliyor': 'Reading the page, qualities are on the way',
     'İndirmek için yt-dlp gerekiyor': 'Downloading needs yt-dlp', 'Terminal’de Kur': 'Install in Terminal', 'Tekrar Dene': 'Try Again',
+    'Videonun kendi sayfasının bağlantısını yapıştır.': 'Paste the link of the video’s own page.',
     'Bu bağlantıda indirilecek video bulunamadı': 'No video to download at this link', 'İndirmeler': 'Downloads', 'İndirilemedi': 'Download Failed',
     'Sırada': 'Queued', 'Başlıyor…': 'Starting…', 'Birleştiriliyor…': 'Merging…', 'İptal edildi': 'Canceled', 'Göster': 'Show', 'İptal': 'Cancel',
     'Finder’da Göster': 'Show in Finder', 'yt-dlp güncelleniyor…': 'Updating yt-dlp…', 'Ses M4A olarak kaydedilir': 'Sound is saved as M4A',
@@ -324,7 +325,7 @@
     'Yanıt Yok': 'No Reply',
     // ---- Clipstia capture + recorder + Videolar (capture round: shot.html, rec.hud.html, rec.html, clipboard.html Videolar)
     'Alan': 'Area', 'Pencere': 'Window', 'Kare': 'Square', 'Daire': 'Circle', 'Yakalama Biçimi': 'Capture Mode',
-    'Doğrudan Al': 'Take Directly', 'Doğrudan Al Açık': 'Take Directly On', 'Doğrudan Al Kapalı': 'Take Directly Off',
+    'Doğrudan Al': 'Skip Editor', 'Doğrudan Al Açık': 'Skip Editor On', 'Doğrudan Al Kapalı': 'Skip Editor Off',
     'Mikrofon': 'Microphone', 'Mikrofon Açık': 'Microphone On', 'Mikrofon Kapalı': 'Microphone Off',
     'İmleç': 'Pointer', 'İmleç Kayıtta': 'Pointer Recorded', 'İmleç Gizli': 'Pointer Hidden',
     'Geri Sayım': 'Countdown', 'Geri Sayım 3 sn': 'Countdown 3 s', 'Geri Sayım Yok': 'No Countdown',

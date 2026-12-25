@@ -56,7 +56,7 @@ end
 
 local function uniquePath()
   Media.ensureDir(OUT_DIR)
-  local base = OUT_DIR .. "/Ekran Resmi " .. os.date("%Y-%m-%d %H.%M.%S")
+  local base = OUT_DIR .. "/" .. require("native").t("Ekran Resmi") .. " " .. os.date("%Y-%m-%d %H.%M.%S")
   local path, n = base .. ".png", 2
   while hs.fs.symlinkAttributes(path) do path = base .. " (" .. n .. ").png"; n = n + 1 end
   return path

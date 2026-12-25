@@ -53,6 +53,7 @@ local EN = {
   ["Kayıt klasöre taşınamadı · dosya Finder'da gösteriliyor"] = "Could not move the recording to its folder · showing the file in Finder",
   ["Ham kayıt saklanamadı · Boş alanı kontrol et"] = "Could not keep the raw recording · check the free space",
   ["Önce ekran kaydını bitir"] = "Finish the screen recording first",
+  ["Ekran Kaydı"] = "Screen Recording", ["Ekran Resmi"] = "Screenshot", ["Bölüm"] = "Part", -- file names
   ["Ekran Kaydı Kaydedildi"] = "Screen Recording Saved", ["Finder'da Göster"] = "Show in Finder", ["Kopyalanamadı"] = "Could not copy",
   ["Günlük bulunamadı"] = "Log not found", ["En uzun kayıt süresine ulaşıldı: kaydediliyor"] = "Longest recording reached: saving",
   ["En uzun kayıt süresine ulaşıldı"] = "Longest recording reached", ["Kayıt alanı çok küçük"] = "The recording area is too small",

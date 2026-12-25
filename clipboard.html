@@ -1214,7 +1214,7 @@ function renderFooter() {
   if (kind === 'video') {
     const vh = !vview.length ? [] : vrenaming ? ['<span><kbd>↩</kbd>Kaydet</span>', '<span><kbd>Esc</kbd>Vazgeç</span>']
       : ['<span><kbd>←→↑↓</kbd>Seç</span>', '<span><kbd>Space</kbd>Oynat</span>', '<span><kbd>⌘E</kbd>Düzenle</span>', '<span><kbd>⌘C</kbd>Kopyala</span>', '<span><kbd>⌘R</kbd>Yeniden Adlandır</span>', '<span><kbd>⇥</kbd>Filtre</span>'];
-    footEl.innerHTML = vh.join('') + `<span class="sp"></span>${dlPillHTML()}<span class="cnt"><b>${num(vview.length)}</b>Video</span>`;
+    footEl.innerHTML = vh.join('') + `<span class="sp"></span>${dlPillHTML()}<span class="cnt"><b>${num(vview.length)}</b>${window.NB_LANG === 'en' && vview.length !== 1 ? 'Videos' : 'Video'}</span>`;
     return;
   }
   const h = !view.length ? (q ? ['<span><kbd>Esc</kbd>Aramayı Temizle</span>'] : ['<span><kbd>⇥</kbd>Filtre</span>']) : editing
@@ -1603,7 +1603,7 @@ function sheetHTML() {
   const S = dl.sheet;
   if (S.state === 'loading') return `<div class="dl-sheet" role="status" aria-label="Video aranıyor…"><div class="ds-scroll"><div class="ds-head"><div class="dl-poster sk"></div><div><div class="dl-title">Video aranıyor…</div><div class="dl-sub">Sayfa okunuyor, kalite seçenekleri geliyor</div></div></div><div class="ds-main"><div class="ds-q">${'<div class="sk q"></div>'.repeat(6)}</div></div></div></div>`;
   if (S.state === 'missing') return needHTML();
-  if (S.state === 'error') return `<div class="dl-msg"><span class="ring">${ICONS.x}</span><h3>Bu bağlantıda indirilecek video bulunamadı</h3><div>${esc(S.error || '')}</div><button type="button" class="btn" data-dl="again">${ICONS.retry}<span class="bl">Tekrar Dene</span></button></div>`;
+  if (S.state === 'error') return `<div class="dl-msg"><span class="ring">${ICONS.x}</span><h3>Bu bağlantıda indirilecek video bulunamadı</h3><div>${esc(S.error || '')}</div><div>Videonun kendi sayfasının bağlantısını yapıştır.</div><button type="button" class="btn" data-dl="again">${ICONS.retry}<span class="bl">Tekrar Dene</span></button></div>`;
   const I = S.info, P = S.pick;
   const meta = [I.uploader, I.site, I.playlist ? (I.count ? num(I.count) + ' video' : 'Oynatma listesi') : null].filter(Boolean).map(esc).join(' · ');
   const img = I.thumb ? `<img src="${esc(I.thumb)}" alt="" onerror="this.remove()">` : '';

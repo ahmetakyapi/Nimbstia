@@ -129,7 +129,7 @@ end
 local function uniqueOut(stamp, ext, orig)
   local dir = outDir()
   Media.ensureDir(dir)
-  local base = orig and orig:gsub("%.[^./]+$", "") or (dir .. "/Ekran Kaydı " .. os.date("%Y-%m-%d %H.%M.%S", stamp))
+  local base = orig and orig:gsub("%.[^./]+$", "") or (dir .. "/" .. T("Ekran Kaydı") .. " " .. os.date("%Y-%m-%d %H.%M.%S", stamp))
   local path, n = base .. "." .. ext, 2
   while hs.fs.symlinkAttributes(path) do path = base .. " (" .. n .. ")." .. ext; n = n + 1 end
   return path
@@ -1102,7 +1102,7 @@ local function keepParts(rec, good)
   local base = uniqueOut(rec.stamp or os.time(), "mov"):gsub("%.mov$", "")
   local moved, left = {}, 0
   for i, s in ipairs(good) do
-    local dst = base .. " (Bölüm " .. i .. ").mov"
+    local dst = base .. " (" .. T("Bölüm") .. " " .. i .. ").mov"
     if os.rename(s.path, dst) then table.insert(moved, dst) else left = left + 1 end
     logw(string.format("kept segment %d as %s", s.n, moved[#moved] == dst and dst or (s.path .. " (could not move)")))
   end
