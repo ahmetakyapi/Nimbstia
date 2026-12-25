@@ -373,39 +373,8 @@ button.ss:hover .go{color:var(--text);transform:translate(2px,-2px)}
 .vfoot .ago::before{content:"·";margin-right:6px;opacity:.6}
 .vfoot .sp{flex:1}
 .vfoot .ib{margin:-4px 0}
-.vmeta{display:flex;align-items:center;gap:6px;margin:8px 0 0;min-width:0}
-.vmeta .vh{flex-wrap:nowrap;overflow:hidden}
-.vmeta .vh span:last-child{overflow:hidden;text-overflow:ellipsis}
-.vmeta .vh{flex:1;margin:0}
-.vmeta .ib{margin-right:-6px}
 .vbtn{height:32px!important;margin-top:10px!important}
 .w.claude .slink{margin-top:8px!important}
-/* top-row variants */
-.vstrip{display:flex;align-items:center;gap:10px;min-width:0;--vc:var(--faint)}
-.vstrip.ok,.w.ok .vstrip{--vc:var(--ok-bar)} .vstrip.warn{--vc:var(--warn-bar)} .vstrip.bad{--vc:var(--bad-bar)}
-.vst{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
-.vst .vt{font-size:14.5px}
-.vst .vh{margin:0;flex-wrap:nowrap;overflow:hidden}
-.vstrip .vchip{flex:none}
-.vbtn.sm{width:auto!important;height:30px!important;margin:0!important;padding:0 12px;flex:none;font-size:12px}
-.w.slim{padding:10px 12px}
-.cwide .cwh .wh{margin-bottom:8px}
-.cwb{display:flex;align-items:center;gap:14px}
-.cws{flex:none}
-.cws .slink{margin:0!important;padding:8px 10px;border-radius:12px;background:var(--chip);flex-direction:row}
-.w.status{padding:12px 14px;display:flex;flex-direction:column;gap:10px}
-.w.status hr{border:0;border-top:1px solid var(--line);margin:0 -14px}
-.vline3{display:flex;align-items:center;gap:8px;padding:6px 6px 2px;font-size:12.5px;color:var(--faint);min-width:0;--vc:var(--faint)}
-.vline3.ok{--vc:var(--ok-bar)} .vline3.warn{--vc:var(--warn-bar)} .vline3.bad{--vc:var(--bad-bar)}
-.vline3 > i{width:8px;height:8px;border-radius:50%;background:var(--vc);flex:none}
-.vline3 b{color:var(--text);font-weight:600;white-space:nowrap}
-.vline3 > span:not(.sp):not(.vh){color:color-mix(in srgb,var(--vc) 75%,var(--text));font-weight:600;white-space:nowrap}
-.vline3 .vh{margin:0;flex-wrap:nowrap;overflow:hidden;min-width:0}
-.vline3 .vlink{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:600;color:var(--text);background:var(--chip);flex:none}
-.vline3 .vlink.solid{color:var(--on-primary);background:var(--primary)}
-.vline3 .vlink svg{width:12px;height:12px}
-.cwide .wh .wi{color:#d97757;background:rgba(217,119,87,.16)}
-.cwide .plan{font-size:12px;font-weight:650;color:var(--muted);padding:3px 8px;border-radius:999px;background:var(--chip)}
 /* Claude bar view */
 .cbars{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:12px}
 .cbt{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:12px;color:var(--faint);font-weight:550}
@@ -502,12 +471,12 @@ button.ss:hover .go{color:var(--text);transform:translate(2px,-2px)}
    the fill, small labels (plan, pace, port) become plain text, header glyphs drop their lit badges and
    the tool tiles wear their identity colour as a quiet tint. */
 .vchip{height:auto;padding:0;gap:6px;background:none;font-size:12px;font-weight:600;color:color-mix(in srgb,var(--vc) 62%,var(--text))}
-.w.claude .plan,.cwide .plan{padding:0;background:none;font-size:12px;font-weight:600;color:var(--faint)}
+.w.claude .plan{padding:0;background:none;font-size:12px;font-weight:600;color:var(--faint)}
 .cbx .td,.cbx .td.hot,.cbx .td.ok{padding:0;background:none;font-size:12px;font-weight:600}
 .cbx .td.hot{color:var(--warn)}
 .pp .ppt{padding:0 2px;background:none;color:var(--faint);font-weight:500}
 .wh .wi{background:var(--chip);box-shadow:none;color:var(--muted)}
-.w.claude .wh .wi,.cwide .wh .wi{background:color-mix(in srgb,#d97757 14%,transparent);color:#d97757}
+.w.claude .wh .wi{background:color-mix(in srgb,#d97757 14%,transparent);color:#d97757}
 /* App icons: a soft gradient in the tool's hue (light top, deeper base), white glyph, a hair of inner
    light and a quiet tinted shadow. Rich enough to read as an app, calm enough for the rest of the hub. */
 .ti .ico{color:#fff;background:linear-gradient(165deg,color-mix(in srgb,var(--k) 62%,#fff) 0%,color-mix(in srgb,var(--k) 92%,#fff) 46%,color-mix(in srgb,var(--k) 88%,#000) 100%);
@@ -1212,8 +1181,6 @@ function renderMain() {
     const chipWord = connected ? 'Bağlı' : label;
     const vTitle = esc(dev.title || 'VPN Bağlantısı'), vChip = `<span class="vchip" title="${esc(label)}"><i></i>${esc(chipWord)}</span>`;
     const vRefresh = `<button class="ib sm" data-act="check" type="button" data-tip="${esc(tip)}" aria-label="Yeniden Kontrol Et">${ICONS.refresh}</button>`;
-    const vMetaShort = `${dev.host ? `<span class="mono">${esc(dev.host)}</span>` : ''}${tone === 'ok' && ms != null ? `<span>${ms} ms</span>` : (dev.checkedAgo ? `<span>${esc(dev.checkedAgo)}</span>` : '')}`;
-    parts.vpn = { tone, title: vTitle, chip: vChip, meta: vMetaShort, refresh: vRefresh, action, connected: !!(v && v.connected), label };
     // Same rhythm as the Claude card next to it: a labelled value with its meter, then a small meta row.
     const quality = tone !== 'ok' ? '' : ms == null ? '' : ms < 60 ? 'Çok İyi' : ms < 150 ? 'İyi' : 'Yavaş';
     const latVal = tone === 'ok' && ms != null ? `${ms}<em>ms</em>` : '–';
@@ -1267,21 +1234,7 @@ function renderMain() {
       ${featured ? parts.claude.sess : ''}
       </section>`);
   }
-  // Top row layout (owner picks one): side = two cards, stack = VPN strip + wide Claude,
-  // one = both in one card, line = a frameless VPN line under the header + wide Claude.
-  const TOP = d.topLayout || window.NB_TOP || 'side';
-  const PV = parts.vpn, PC = parts.claude;
-  const vStrip = PV ? `<div class="vstrip ${PV.tone}"><span class="vic">${ICONS.shield}</span><div class="vst"><div class="vt">${PV.title}</div><div class="vh">${PV.meta}</div></div>${PV.chip}${PV.refresh}${PV.action.replace('class="vbtn', 'class="vbtn sm')}</div>` : '';
-  const cWide = PC ? `<div class="cwide"><div class="cwh">${wh(W_ICON.spark, 'Claude', PC.plan)}</div><div class="cwb">${PC.body}${PC.sess ? `<div class="cws">${PC.sess}</div>` : ''}</div></div>` : '';
-  if (TOP === 'stack') {
-    if (PV) out.push(`<section class="w vpn ${PV.tone} slim">${vStrip}</section>`);
-    if (PC) out.push(`<section class="w claude wide">${cWide}</section>`);
-  } else if (TOP === 'one') {
-    if (PV || PC) out.push(`<section class="w status${PV ? ' ' + PV.tone : ''}">${vStrip}${PV && PC ? '<hr>' : ''}${cWide}</section>`);
-  } else if (TOP === 'line') {
-    if (PV) out.push(`<div class="vline3 ${PV.tone}"><i></i><b>${PV.title}</b><span>${esc(PV.label)}</span><span class="vh">${PV.meta}</span><span class="sp"></span>${PV.refresh}${PV.action.replace('class="vbtn', 'class="vlink')}</div>`);
-    if (PC) out.push(`<section class="w claude wide">${cWide}</section>`);
-  } else if (row1.length) out.push(`<div class="wrow${row1.length === 1 ? ' one' : ''}">${row1.join('')}</div>`);
+  if (row1.length) out.push(`<div class="wrow${row1.length === 1 ? ' one' : ''}">${row1.join('')}</div>`);
 
   // ---- tools: the dock, under the VPN and Claude cards
   const tools = Array.isArray(d.tools) ? d.tools : [];
