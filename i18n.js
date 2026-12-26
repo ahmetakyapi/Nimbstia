@@ -185,7 +185,7 @@
     'Yanıt Vermiyor': 'Not Responding', 'Kontrol Ediliyor…': 'Checking…', 'Bağlantıyı Kes': 'Disconnect', 'Başka Bağlantı Seç': 'Pick Another Connection', 'Bağlantı Süresi': 'Connected For', 'sa': 'h', 'dk': 'min',
     'Bağlan': 'Connect', 'Bağlanıyor…': 'Connecting…', 'Bağlantı Kesiliyor…': 'Disconnecting…',
     'Yeniden Kontrol Et': 'Check Again', 'VPN Bağlantısı': 'VPN Connection', 'VPN Kapalı': 'VPN Off',
-    'Mikrofon Kapalı': 'Microphone Off', 'Kullanım': 'Usage', 'Haftalık': 'Weekly', 'Oturum': 'Session',
+    'Mikrofon Kapalı': 'Microphone Off', 'Kullanım': 'Usage', 'Günlük': 'Daily', 'Haftalık': 'Weekly', 'Oturum': 'Session',
     'Haftalık Kullanım': 'Weekly Usage', 'Oturum Kullanımı': 'Session Usage', 'Haftalık Limit': 'Weekly Limit', 'Oturum Limiti': 'Session Limit', '5 Saatlik': '5-Hour', '5 Saatlik Limit': '5-Hour Limit',
     'aktif': 'active', 'oturum': 'session', 'boşta': 'idle', 'Başlat': 'Start', 'Başlatıcıyı Çalıştır': 'Run Launcher',
     'Yakalama': 'Capture', 'Kullanılamıyor': 'Unavailable', 'Hemen Kilitle': 'Lock Now', 'Çalışıyor': 'Running', 'Araçlar': 'Tools', 'Pano': 'Clipboard', 'Ekran Al': 'Screenshot', 'Düzen': 'Layouts', 'Projeler': 'Projects',

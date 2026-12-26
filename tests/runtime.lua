@@ -117,10 +117,10 @@ hs.json.read = function()
     seven_day = { used_percentage="35" }} }
 end
 local usage = claude.usage()
-assert(usage.fetchedAt == 140 and usage.limits[2].percent == 0 and usage.limits[2].resetsAt == future)
-assert(claude.usage().limits[1].weekly and reads == 1)
+assert(usage.fetchedAt == 140 and usage.limits[1].percent == 0 and usage.limits[1].resetsAt == future)
+assert(claude.usage().limits[2].weekly and reads == 1)
 ino, percent = 2, 140
-assert(claude.usage().limits[2].percent == 100 and reads == 2)
+assert(claude.usage().limits[1].percent == 100 and reads == 2)
 ino, percent = 3, "invalid"
 assert(#claude.usage().limits == 1)
 print("Claude rate-limit cache without legacy state OK")

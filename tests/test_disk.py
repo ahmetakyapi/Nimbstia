@@ -47,6 +47,9 @@ class Disk(unittest.TestCase):
         order, run = [], self.d.subprocess.run
 
         def fake(cmd, **kw):
+            # /usr/bin/trash ignores $HOME: on a Mac the real one would fill the Trash of whoever runs the tests
+            if cmd[0] == "/usr/bin/trash":
+                return shutil.move(cmd[1], self.home / ".Trash")
             if cmd[0] != "/usr/bin/osascript":
                 return run(cmd, **kw)
             order.append("bin")
@@ -89,7 +92,7 @@ class Disk(unittest.TestCase):
             self.d.os.remove = remove
         self.assertTrue(f.exists())
         self.assertEqual((res["ok"], res["failed"]), (False, ["npm"]))
-        self.assertIn("npm", [i["id"] for i in json.load(open(self.d.CACHE_FILE))["items"]])
+        self.assertIn("npm", [i["id"] for i in json.loads(Path(self.d.CACHE_FILE).read_text())["items"]])
         self.assertTrue(self.d.clean(["npm"])["ok"])
         self.assertFalse(f.exists())
 

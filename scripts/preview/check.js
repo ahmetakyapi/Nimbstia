@@ -1,4 +1,11 @@
 // Interactive regressions against demo data only. No native calls or test runner required.
+//   node scripts/preview/check.js [part...]     without a part: all of them, one after the other
+// The parts do not depend on each other; scripts/check.sh runs them side by side on a machine with enough cores.
+const PARTS = ['hub-tr', 'hub-en', 'themes', 'clipboard', 'windows', 'clipstia', 'offline'];
+const asked = process.argv.slice(2);
+if (asked[0] === '--list') { console.log(PARTS.join(' ')); process.exit(); }
+if (asked.some(a => !PARTS.includes(a))) { console.error('parts: ' + PARTS.join(' ')); process.exit(2); }
+const part = name => !asked.length || asked.includes(name);
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 const { pathToFileURL } = require('node:url');
@@ -89,7 +96,26 @@ const D = require('./demo');
   }
   const sent = (p, action) => p.evaluate(a => __msgs.filter(m => m.action === a), action);
   try {
-    for (const lang of ['tr', 'en']) {
+    async function checkSearch(page) {
+      await checkTheme(page);
+      await page.fill('#q','example');
+      await page.click('.clear-query');
+      assert.equal(await page.inputValue('#q'),'');
+      assert.equal(await page.locator('#q:focus').count(),1);
+      await page.keyboard.press('F6');
+      assert.equal(await page.locator('.command-bar .tb:focus').count(),1);
+      for (let i = 0; i < 4 && !await page.locator('#theme:focus').count(); i++) await page.keyboard.press('ArrowRight'); // Pastia: İndir, list mode, theme
+      assert.equal(await page.locator('#theme:focus').count(),1);
+      await page.keyboard.press('Enter');
+      assert.equal((await sent(page,'toggleTheme')).length,1);
+      await page.keyboard.press('Tab');
+      assert.equal(await page.locator('#closeBtn:focus').count(),1);
+      await page.keyboard.press('Escape');
+      assert.equal(await page.locator('#q:focus').count(),1);
+      await page.click('#theme');
+      assert.equal((await sent(page,'toggleTheme')).length,2);
+    }
+    for (const lang of ['tr', 'en'].filter(l => part('hub-' + l))) {
       const p = await panel('pulstia', D.HUB_WIDTH, 800, lang);
       await p.clock.setFixedTime(new Date(2026, 11, 12, lang === 'tr' ? 1 : 13, 0));
       await p.evaluate(d => Pulse.open(d), D.SOLO);
@@ -212,6 +238,17 @@ const D = require('./demo');
       assert.equal(await p.locator('.vpn [data-act=vpn][data-v=connect]').count(),1);
       await p.evaluate(d => Pulse.set({...d,health:'down',vpn:{...d.vpn,connected:false,several:true,profile:'Home'}}),D.POP);
       assert.equal(await p.locator('.vpn .vpick b').innerText(),'Home');
+      // two limits: the day over the week, each row with its own number, bar and reset time
+      const rows = await p.evaluate(() => [...document.querySelectorAll('.claude .cbr')].map(r => ({ name: r.querySelector('.cbt > span').innerText,
+        value: r.querySelector('.cbt b').innerText, resets: r.querySelector('.cbx').innerText,
+        bar: Math.round([...r.querySelectorAll('.cbm i')].reduce((n, i) => n + parseFloat(i.style.width), 0)) })));
+      assert.deepEqual(rows.map(r => [r.name, r.value, r.bar]), lang === 'tr' ? [['Günlük','%71',71],['Haftalık','%33',33]] : [['Daily','71%',71],['Weekly','33%',33]]);
+      assert.ok(rows[0].resets.includes('14:20') && rows[1].resets.includes('12:00'), 'each limit shows its own reset time');
+      // one limit keeps its name and stays a single row
+      await p.evaluate(d => Pulse.set({...d,claude:{...d.claude,limits:[{label:'Oturum Limiti',percent:12,resets:'14:20'}]}}),D.POP);
+      assert.equal(await p.locator('.claude .cbr').count(),1);
+      assert.equal(await p.locator('.claude .cbt > span').first().innerText(), lang === 'tr' ? 'Oturum' : 'Session');
+      await p.evaluate(d => Pulse.set({...d,health:'down',vpn:{...d.vpn,connected:false,several:true,profile:'Home'}}),D.POP);
       assert.equal(await p.locator('.claude .cup').count(),1);
       assert.equal(await p.locator('.claude .cbr:last-child .cbt .cup').count(),1,'freshness sits in the last meter row');
       const cards = await p.evaluate(() => ['.vpn','.claude'].map(q => Math.round(document.querySelector(q).getBoundingClientRect().height)));
@@ -260,8 +297,9 @@ const D = require('./demo');
       assert.equal(await p.evaluate(() => NB.reduced()), true);
       await p.close();
     }
-    console.log('Hub (TR/EN), stop confirmation, VPN, shortcuts, battery and disk OK');
+    if (part('hub-tr') || part('hub-en')) console.log('Hub, stop confirmation, VPN, shortcuts, battery and disk OK');
 
+    if (part('themes')) {
     const native = await panel('pulstia',D.HUB_WIDTH,790);
     await native.evaluate(d => { window.NB_NATIVE=true; Pulse.open(d); },D.SOLO);
     assert.equal((await sent(native,'saverGallery')).length,0);
@@ -276,25 +314,9 @@ const D = require('./demo');
     await native.close();
     console.log('Gallery assets, lazy loading, keyboard navigation and header OK');
 
-    async function checkSearch(page) {
-      await checkTheme(page);
-      await page.fill('#q','example');
-      await page.click('.clear-query');
-      assert.equal(await page.inputValue('#q'),'');
-      assert.equal(await page.locator('#q:focus').count(),1);
-      await page.keyboard.press('F6');
-      assert.equal(await page.locator('.command-bar .tb:focus').count(),1);
-      for (let i = 0; i < 4 && !await page.locator('#theme:focus').count(); i++) await page.keyboard.press('ArrowRight'); // Pastia: İndir, list mode, theme
-      assert.equal(await page.locator('#theme:focus').count(),1);
-      await page.keyboard.press('Enter');
-      assert.equal((await sent(page,'toggleTheme')).length,1);
-      await page.keyboard.press('Tab');
-      assert.equal(await page.locator('#closeBtn:focus').count(),1);
-      await page.keyboard.press('Escape');
-      assert.equal(await page.locator('#q:focus').count(),1);
-      await page.click('#theme');
-      assert.equal((await sent(page,'toggleTheme')).length,2);
     }
+
+    if (part('clipboard')) {
     const c = await panel('clipboard', 1060, 660);
     const longCode = 'const value = "' + 'x'.repeat(1800) + '";\nKaydet\nSil';
     const codeData = {...D.CLIP, items:[{...D.CLIP.items[0], text:longCode, len:longCode.length, lines:3}]};
@@ -450,7 +472,9 @@ const D = require('./demo');
     await c.evaluate(() => Clip.close());
     await c.close();
     console.log('Clipboard drafts, empty search and video list, İndir page OK');
+    }
 
+    if (part('windows')) {
     const l = await panel('layouts', 980, 680);
     await l.evaluate(d => Layouts.open(d), D.LAYOUTS);
     for (const [width,height] of [[800,550],[980,680]]) {
@@ -540,7 +564,9 @@ const D = require('./demo');
     assert.equal((await sent(r, 'vscode'))[0].path, '/Users/demo/Projects/Nimbstia');
     await r.close();
     console.log('Layout ratios, Turkish search, project and layout shortcuts OK');
+    }
 
+    if (part('clipstia')) {
     const s = await panel('shot', 1440, 900);
     await s.evaluate(init => {
       const c = document.createElement('canvas');
@@ -641,7 +667,9 @@ const D = require('./demo');
     assert.equal((await sent(h, 'discard')).length, 1);
     await h.close();
     console.log('PNG transparency, capture preferences, video handoff and discard OK');
+    }
 
+    if (part('offline')) {
     // A 5K data URL may decode fine as an Image but exceed the CSS variable size limit.
     // Exercise the actual offline build and the background painted by the full-screen control.
     require('node:child_process').execFileSync(process.execPath, [resolve(__dirname, 'showcase.js')]);
@@ -672,6 +700,7 @@ const D = require('./demo');
     ]), ['Sessiz','false',true]);
     await demo.close();
     console.log('Offline 5K background, exit and muted mic OK');
+    }
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();

@@ -82,7 +82,7 @@ local function readRateLimits()
   return nil
 end
 
--- { plan, fetchedAt, limits = { { label, percent, resetsAt, severity, weekly } } } or nil
+-- { plan, fetchedAt, limits = { { label, percent, resetsAt, severity, session, weekly } } } or nil
 function M.usage()
   local d, rl = readState(), readRateLimits()
   if not d and not rl and not live then return nil end
@@ -106,11 +106,17 @@ function M.usage()
   if type(util) ~= "table" then util = {} end
   -- the rolling session window first, then the weekly limits
   local fh = util.five_hour or util.fiveHour
-  if pct(fh) then table.insert(out.limits, { label = "Oturum Limiti", percent = pct(fh), resetsAt = resets(fh) }) end
+  local list = type(util.limits) == "table" and util.limits or {}
+  -- `limits` repeats the session window next to the weekly ones: it only stands in when five_hour is missing
+  local function isSession(l) return type(l) == "table" and (l.kind == "session" or l.kind == "five_hour" or l.group == "session") end
+  if not pct(fh) then
+    for _, l in ipairs(list) do if isSession(l) then fh = l; break end end
+  end
+  if pct(fh) then table.insert(out.limits, { label = "Oturum Limiti", percent = pct(fh), resetsAt = resets(fh), session = true }) end
   local weeklySeen = false
-  for _, l in ipairs(type(util.limits) == "table" and util.limits or {}) do
+  for _, l in ipairs(list) do
     local p = pct(l)
-    if p and (l.is_active ~= false or p > 0) then
+    if p and not isSession(l) and (l.is_active ~= false or p > 0) then
       local all = l.kind == nil or l.kind == "weekly_all" or l.kind == "seven_day"
       local model = type(l.scope) == "table" and type(l.scope.model) == "table" and l.scope.model.display_name
       local label = all and "Haftalık Limit" or (type(model) == "string" and ("Haftalık · " .. model) or "Haftalık")
@@ -122,21 +128,30 @@ function M.usage()
     local sd = util.seven_day or util.sevenDay
     table.insert(out.limits, { label = "Haftalık Limit", percent = pct(sd), resetsAt = resets(sd), weekly = true })
   end
-  for key, name in pairs({ seven_day_opus = "Opus", seven_day_sonnet = "Sonnet" }) do
-    if pct(util[key]) then table.insert(out.limits, { label = "Haftalık · " .. name, percent = pct(util[key]), resetsAt = resets(util[key]) }) end
+  for _, name in ipairs({ "Opus", "Sonnet" }) do
+    local m = util["seven_day_" .. name:lower()]
+    if pct(m) then table.insert(out.limits, { label = "Haftalık · " .. name, percent = pct(m), resetsAt = resets(m) }) end
   end
   -- A reading whose window has already reset is history, not usage: Claude Code only rewrites the
   -- number after the next response, so until then the truth is "0, a new window".
   local now = os.time()
   for _, l in ipairs(out.limits) do
     if l.resetsAt and l.resetsAt <= now then l.percent, l.resetsAt, l.reset, l.severity = 0, nil, true, nil end
-    l.session = l.label == "Oturum Limiti"
   end
-  -- Weekly first in the hub (outer ring), the session window second (inner ring).
+  -- The daily (session) window first, the week second, single models after them.
+  local function rank(l) return l.session and 0 or l.weekly and 1 or 2 end
+  local at = {}
+  for i, l in ipairs(out.limits) do at[l] = i end
   table.sort(out.limits, function(x, y)
-    local rx, ry = x.weekly and 0 or (x.label == "Oturum Limiti" and 1 or 2), y.weekly and 0 or (y.label == "Oturum Limiti" and 1 or 2)
-    return rx < ry
+    if rank(x) ~= rank(y) then return rank(x) < rank(y) end
+    return at[x] < at[y]
   end)
+  -- Side by side they are the day and the week; a limit on its own keeps its full name.
+  if #out.limits > 1 then
+    for _, l in ipairs(out.limits) do
+      if l.session then l.label = "Günlük" elseif l.weekly then l.label = "Haftalık" end
+    end
+  end
   return out
 end
 
