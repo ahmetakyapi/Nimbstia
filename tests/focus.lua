@@ -33,7 +33,7 @@ hs = {
   webview = { usercontent = { new = function() local b = {}; function b:setCallback(cb) b.cb = cb end; bridges[#bridges + 1] = b; return b end },
     new = function()
       views = views + 1
-      local w = {}
+      local w = setmetatable({}, { __eq = function() error("hs.webview expected, got userdata") end }) -- what a deleted view does
       for _, n in ipairs({ "windowStyle", "allowTextEntry", "transparent", "shadow", "closeOnEscape", "deleteOnClose", "level",
         "windowCallback", "frame", "html", "bringToFront", "hide" }) do w[n] = function(s) return s end end
       function w:show() front, focused = HS, window(HS, false) end
@@ -61,8 +61,11 @@ assert(views == 2 and deleted == 1 and clip.visible, "a dead page is replaced")
 alive = true; bridges[#bridges].cb({ body = { action = "ready" } }); run(5)
 assert(views == 2 and clip.visible and clip.ready)
 clip:hide(true); run(1)
+-- opened, closed and opened again on a dead page: the first question is still open when the page is replaced
+alive = false; clip:show(); run(1); clip:hide(true); run(0.2); clip:show(); run(6); assert(views == 3 and clip.visible)
+alive = true; bridges[#bridges].cb({ body = { action = "ready" } }); run(5); clip:hide(true); run(1)
 -- closed before the answer was due: nothing to rebuild
-alive = false; clip:show(); run(0.2); clip:hide(true); run(5); assert(views == 2); alive = true
+alive = false; clip:show(); run(0.2); clip:hide(true); run(5); assert(views == 3); alive = true
 
 -- opened from the hub: the panel belongs to the app under the hub, not to Hammerspoon
 reset(EDITOR); local under = focused

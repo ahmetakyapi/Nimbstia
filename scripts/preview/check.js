@@ -661,6 +661,25 @@ const D = require('./demo');
 
     const editor = await panel('rec', 1212, 792);
     await checkTheme(editor);
+    // WebKit counts the last piece twice when a paused MediaRecorder is stopped: the movie would end with a still
+    // picture as long as that piece. Pieces are joined by pausing; the last one is stopped while recording.
+    await editor.evaluate(() => {
+      window.recorder = [];
+      for (const k of ['pause', 'resume', 'stop']) {
+        const f = MediaRecorder.prototype[k];
+        MediaRecorder.prototype[k] = function () { recorder.push(k + ':' + this.state); return f.call(this); };
+      }
+      const rate = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'playbackRate'); // no need to wait for all of it
+      Object.defineProperty(HTMLMediaElement.prototype, 'playbackRate', { get: rate.get, set(v) { rate.set.call(this, v * 6); } });
+    });
+    await editor.evaluate(() => { const c = document.createElement('canvas'); c.width = 1440; c.height = 900; c.getContext('2d').fillRect(0, 0, 1440, 900); window.rec_desk = c.toDataURL(); });
+    await editor.evaluate(`(${D.REC_DEMO})(rec_desk).then(o => Rec.load(o))`);
+    await editor.waitForFunction('window.__recReady === true');
+    await editor.evaluate(() => { recorder.length = 0; Rec.split(4); Rec.exportNow({ fmt: 'mp4', res: 720, fps: 30 }); });
+    await editor.waitForFunction(() => __msgs.some(m => m.action === 'done'), null, { timeout: 20000 });
+    assert.deepEqual(await editor.evaluate(() => recorder), ['pause:recording', 'resume:paused', 'pause:recording', 'resume:paused', 'stop:recording']);
+    await editor.evaluate(() => Rec.saved({ name: 'Ekran Kaydı 2026-12-26 12.38.40.mp4', path: '/x.mp4' }));
+    assert.ok(await editor.evaluate(() => { const r = document.querySelector('.sheet').getBoundingClientRect(); return [...document.querySelectorAll('.sheet .btn')].every(b => { const q = b.getBoundingClientRect(); return q.left >= r.left + 16 && q.right <= r.right - 16; }); }), 'the buttons stay inside the sheet');
     await editor.close();
     console.log('Theme overrides, SVG and PNG icons, offline fonts, text contrast and command bar OK');
     const h = await panel('rec.hud?view=pill', 520, 100);

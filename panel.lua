@@ -141,7 +141,7 @@ function Panel:_load()
     local ok, err = pcall(opts.onMessage, self, body)
     if not ok then print(opts.name .. ": " .. tostring(err)) end
   end)
-  self.uc = uc
+  self.uc, self.page = uc, (self.page or 0) + 1
   self.wv = hs.webview.new({ x = 0, y = 0, w = opts.w, h = opts.h }, { developerExtrasEnabled = false }, uc)
     :windowStyle({ "borderless" })
     :allowTextEntry(true)
@@ -180,11 +180,12 @@ end
 -- answered with an error, or not at all, and gets a new page.
 local ANSWER_WITHIN = 3
 function Panel:_checkAlive()
-  local seq, wv, timer = self.hideSeq, self.wv, nil
+  -- counted, not compared: hs.webview raises an error when a deleted view is compared with ==
+  local seq, page, wv, timer = self.hideSeq, self.page, self.wv, nil
   local function verdict(alive)
     if not timer then return end
     Keep.cancel(timer); timer = nil
-    if alive or self.wv ~= wv or self.hideSeq ~= seq or not self.visible then return end
+    if alive or self.page ~= page or self.hideSeq ~= seq or not self.visible then return end
     print(self.opts.name .. ": the page did not answer, making a new one")
     self.visible = false -- so that the old window's loss of focus is not taken for the user leaving
     wv:delete()

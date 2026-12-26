@@ -1141,7 +1141,10 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
               me.done = accOut + (Math.min(t, c.b) - c.a) / c.s;
               updateProgress();
               if (t >= c.b - .5 / fps || ev.ended) {
-                over = true; ev.pause(); if (canPause) rec.pause();
+                over = true; ev.pause();
+                // Not after the last piece: WebKit counts that piece again when a paused recorder is stopped, and the
+                // movie ends with a still picture of the same length.
+                if (canPause && ci < S.clips.length - 1) rec.pause();
                 accOut += (c.b - c.a) / c.s; ci++; nextClip();
               } else requestAnimationFrame(step);
             })();
@@ -1437,7 +1440,7 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
     EX = null;
     openSheet('done', '<div class="done-ic nb-pop"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>' +
       '<h2>' + (gifDone ? 'GIF Kaydedildi' : 'Video Kaydedildi') + '</h2><div class="fname"></div><p class="sub">Dosya panoya da kopyalandı; istediğin yere yapıştırabilirsin.</p>' +
-      '<div class="acts"><button class="btn quiet" data-act="cancel">Düzenlemeye Dön</button><div class="grow"></div><button class="btn" data-act="reveal">Finder’da Göster</button><button class="btn" data-act="videos">Videolar’da Aç</button><button class="btn primary" data-act="finish" data-focus>Bitti</button></div>');
+      '<div class="acts"><button class="btn quiet" data-act="cancel">Düzenlemeye Dön</button><div class="grow"></div><button class="btn" data-act="reveal">Finder’da Göster</button><button class="btn" data-act="videos">Videolar’da Aç</button><button class="btn primary" data-act="finish" data-focus>Bitti</button></div>', true);
     scrim.querySelector('.fname').textContent = o.name;
   };
   Rec.rawSaved = function (o) { S.rawSaved = o.path; if (window.NB) NB.confirm($('#raw')); toast('Ham kayıt saklandı · ' + o.name); };

@@ -179,10 +179,11 @@ local function stopKeys()
   return (ok and k and k ~= "") and k or ""
 end
 
-local function announce(path)
+-- quiet: the editor's own sheet already says it
+local function announce(path, quiet)
   local name = path:match("([^/]+)$")
   local copied = copyFile(path)
-  toast((copied and "Kaydedildi + panoda: " or "Kaydedildi: ") .. name, 1.8)
+  if not quiet then toast((copied and "Kaydedildi + panoda: " or "Kaydedildi: ") .. name, 1.8) end
   pcall(function()
     hs.notify.new(function() reveal(path) end, {
       title = "Ekran Kaydı Kaydedildi", informativeText = name,
@@ -1438,7 +1439,7 @@ local function finishExport(body)
     if E.out ~= o then os.remove(path); return end -- cancelled at the last moment
     ed.saved = path
     E.out = nil
-    announce(path)
+    announce(path, true)
     ejs("Rec.saved(" .. hs.json.encode({ name = path:match("([^/]+)$"), path = path }) .. ")")
   end
   if o.gif then
