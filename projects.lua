@@ -134,12 +134,7 @@ local startScan
 
 -- SIGTERM to the scan and to everything it spawned (a git child that hangs would keep the pipe open and the
 -- task callback would never fire, leaving "Yenileniyor…" on screen for good).
-local function killScan(task)
-  if not task then return end
-  local pid = task:pid()
-  pcall(function() task:terminate() end)
-  if pid then Keep.task("/usr/bin/pkill", nil, { "-TERM", "-P", tostring(pid) }) end
-end
+local function killScan(task) Keep.stop(task) end
 
 local function finishScan(ok)
   scanning = false
@@ -308,11 +303,7 @@ local function gitTask(path, args, timeout, cb)
   Keep.after(timeout, function()
     if done then return end
     timedOut = true
-    if t:isRunning() then
-      local pid = t:pid()
-      t:terminate()
-      if pid then Keep.task("/usr/bin/pkill", nil, { "-TERM", "-P", tostring(pid) }) end
-    end
+    Keep.stop(t)
     -- A child that keeps the pipes open can delay the exit callback: do not wait for it forever.
     Keep.after(4, function() finish(-1, "", "") end)
   end)

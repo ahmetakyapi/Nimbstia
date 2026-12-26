@@ -344,7 +344,12 @@ end
 -- real copy, which runs on its own (mv) so a slow disk cannot freeze Hammerspoon.
 local moveStaged
 moveStaged = function(job, done)
-  if not Media.answers(job.dir, function() moveStaged(job, done) end) then return end
+  local waiting = true
+  if not Media.answers(job.dir, function() if waiting then waiting = false; moveStaged(job, done) end end) then
+    -- a drive that never answers: the file stays, the row says so and offers to try again
+    Keep.after(60, function() if waiting then waiting = false; done(false) end end)
+    return
+  end
   local ok, i = true, 0
   local function step()
     i = i + 1

@@ -53,6 +53,8 @@
 --      "Kayıt kaydedilemedi" bug. After the exit the movie is polled (≤ 3 s, longer while it still grows)
 --      until its size is > 0 and stable; if it stays empty, a .mov written next to it under another name is
 --      adopted.
+--      macOS 26 does not read stdin at all: 2.5 s more were recorded after every stop. There SIGINT comes first; it
+--      closes the movie properly, in a few hundredths of a second.
 --   4. Save: one segment is moved to recordingDir; several are joined first (bin/rec-join.js, AVFoundation
 --      through JXA; ffmpeg concat as a fallback) and the event times are mapped onto the joined movie with
 --      the real segment durations. A join that fails keeps every segment, moved to recordingDir as
@@ -844,6 +846,12 @@ local function segExited(rec, seg, code, err)
   settle(rec, seg, function(ok, size) segSettled(rec, seg, ok, size) end)
 end
 
+-- macOS 26: screencapture ignores its stdin and finalises the movie on SIGINT.
+local function signalFirst()
+  local ok, v = pcall(function() return hs.host.operatingSystemVersion().major end)
+  return ok and type(v) == "number" and v >= 26
+end
+
 -- End a segment the documented way: one character on stdin. SIGINT after 2.5 s without writing, SIGTERM once it is stuck.
 local function stopSeg(rec, seg, hard)
   if not seg or seg.stopReq then return end
@@ -855,9 +863,10 @@ local function stopSeg(rec, seg, hard)
     pcall(function() task:terminate() end)
     return
   end
-  seg.method = "stdin"
-  local wrote = pcall(function() task:setInput("\n") end)
-  if not wrote then seg.method = "stdin (write failed)" end
+  local signal = signalFirst()
+  seg.method = signal and "SIGINT" or "stdin"
+  local wrote = pcall(function() if signal then task:interrupt() else task:setInput("\n") end end)
+  if not wrote then seg.method = seg.method .. " (failed)" end
   logw(string.format("segment %d: stop requested (%s)", seg.n, seg.method))
   local before = fileSize(seg.path)
   seg.nudge = hs.timer.doEvery(2.5, function()
@@ -866,7 +875,7 @@ local function stopSeg(rec, seg, hard)
     stopTimer(seg, "nudge")
     if task:isRunning() then
       seg.method = seg.method .. " > SIGINT"
-      logw("segment " .. seg.n .. ": still running after stdin, SIGINT")
+      logw("segment " .. seg.n .. ": still running, SIGINT")
       pcall(function() task:interrupt() end)
     end
   end)

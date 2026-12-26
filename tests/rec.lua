@@ -8,6 +8,10 @@ hs = setmetatable({
 }, { __index = function() return {} end })
 package.loaded.keep, package.loaded.media, package.loaded.config = {}, {}, {}
 package.loaded.panel = { lang = function() return "tr" end }
+-- the log of the last real recording is in the home folder of whoever runs this
+local REAL, SANDBOX = os.getenv, os.tmpname()
+os.remove(SANDBOX); os.execute("mkdir -p " .. SANDBOX .. "/.hammerspoon/clipdata/rec")
+os.getenv = function(k) return k == "HOME" and SANDBOX or REAL(k) end
 local Rec = require("rec")
 local function scr(id, x, y, w, h) -- frame = visible area under a 25 pt menu bar
   return { id = function() return id end, frame = function() return { x = x, y = y + 25, w = w, h = h - 25 } end,
@@ -140,7 +144,7 @@ do
   local LV = { overlay = 1, floating = 1, canJoinAllSpaces = 1, stationary = 2, moveToActiveSpace = 4 }
   local scr = { id = function() return 1 end, frame = function() return { x = 0, y = 25, w = 1512, h = 957 } end, name = function() return "x" end,
     fullFrame = function() return { x = 0, y = 0, w = 1512, h = 982 } end, currentMode = function() return { scale = 2 } end }
-  local scr2, micOK = nil, true
+  local scr2, micOK, macOS = nil, true, 15
   local magic; magic = setmetatable({}, { __index = function() return function() return magic end end, __call = function() return magic end })
   hs = setmetatable({
     screen = { allScreens = function() return { scr2 or scr } end, mainScreen = function() return scr end },
@@ -149,7 +153,7 @@ do
     settings = { get = function() end, set = function() end }, json = { encode = function(v) return type(v) == "table" and v.warn and "WARN" or type(v) == "table" and v.title or "{}" end },
     fs = { mkdir = function() end, symlinkAttributes = function() end, dir = function() return function() end end,
       attributes = function(p, k) local s = size[p]; if not s then return nil end local a = { mode = "file", size = s, modification = clock }; return k and a[k] or a end },
-    host = { operatingSystemVersionString = function() return "15" end },
+    host = { operatingSystemVersionString = function() return "15" end, operatingSystemVersion = function() return { major = macOS } end },
     canvas = { new = function() return chain() end, windowLevels = LV, windowBehaviors = LV }, drawing = { windowLevels = LV, windowBehaviors = LV },
     hotkey = { new = function() return chain() end }, eventtap = { new = function() return chain() end, event = { types = {} } },
     timer = { doAfter = function(d, cb) return timer(d, cb) end, doEvery = function(d, cb) return timer(d, cb, true) end, secondsSinceEpoch = function() return clock end },
@@ -209,6 +213,12 @@ do
   for i = 1, 40 do size[file] = i * 1000; pass(1) end
   assert(sc.got[2] == "INT", "a recording that cannot be stopped")
   sc.cb(0, "", ""); pass(1); assert(not R3.active and saved()); size = {}
+  -- macOS 26 does not read stdin: the signal comes at once, or the movie runs on after the stop
+  macOS = 26
+  sc, file = begin(); pass(5); size[file] = 4000; R3.stop()
+  assert(sc.got[1] == "INT" and #sc.got == 1, "stopped at once on macOS 26")
+  sc.cb(0, "", ""); pass(1); assert(not R3.active and saved()); size = {}
+  macOS = 15
   -- one that really hangs is ended
   sc = begin(); pass(5); R3.stop(); pass(40)
   assert(sc.got[#sc.got] == "TERM"); sc.cb(15, "", ""); pass(5); assert(not R3.active)
@@ -256,3 +266,4 @@ do
   os.execute("rm -rf " .. HOMEDIR)
   print("Recording: late stop, long movie, hang, sleep, unsaved edits and full disk OK")
 end
+os.execute("rm -rf " .. SANDBOX)

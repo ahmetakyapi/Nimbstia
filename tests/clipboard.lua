@@ -93,8 +93,11 @@ io.open = function(p, m)
   return f
 end
 board, count = { ["public.png"] = "PNG-two", types = { "public.png" } }, count + 1
+local said
+hs.alert.show = function(s) said = s end
 watch(nil)
 io.open = open
+assert(said and said:find("eklenemedi"), "an image that is not kept is not kept silently")
 assert(#items() == 3)
 assert(io.popen("ls '" .. HOME .. "/.hammerspoon/clipdata/images' | wc -l"):read("n") == 1, "no truncated image is left")
 watch(nil)

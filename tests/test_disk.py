@@ -22,6 +22,7 @@ class Disk(unittest.TestCase):
         spec = importlib.util.spec_from_file_location("disk_scan", SCRIPT)
         self.d = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(self.d)
+        self.d.changed = lambda st: st.st_mtime  # utime() can set every date but ctime
         self.d.MIN_BYTES = self.d.DOWNLOAD_MIN = 1
         (self.home / ".Trash").mkdir()
 
@@ -93,6 +94,12 @@ class Disk(unittest.TestCase):
         os.utime(self.home / "Downloads/idle/dist/deep/a.bin", (now, now))
         self.assertFalse(self.d.clean([i["id"] for i in self.scan_file() if i["kind"] == "trash"])["ok"])
         self.assertTrue((self.home / "Downloads/idle/dist/deep/a.bin").exists())
+
+    def test_archive_unpacked_today_is_not_an_old_download(self):
+        self.put("Downloads/old-dates/a.bin")
+        self.age("Downloads/old-dates")
+        self.d.changed = lambda st: max(st.st_mtime, st.st_ctime)
+        self.assertEqual(self.d.old_downloads(), [])
 
     def scan_file(self):
         return json.loads(Path(self.d.CACHE_FILE).read_text())["items"]

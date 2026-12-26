@@ -406,7 +406,7 @@
     R('^dün (\\d\\d:\\d\\d)$', function (m) { return 'yesterday ' + m[1]; }),
     R('^(\\d{1,2}) (\\S+)( \\d{4})?$', function (m) { return MONTHS[m[2]] ? m[1] + ' ' + MONTHS[m[2]] + (m[3] || '') : null; }),
     R('^Sıfırlanma:? ([^·]+)$', function (m) { return 'Resets ' + tr(m[1]); }),
-    R('^↻ ([^·]+)$', function (m) { return '↻ ' + tr(m[1]); }),
+    R('^\\+%(\\d+)$', function (m) { return '+' + m[1] + '%'; }), // the pace: "+%6" next to "/sa"
     R('^' + NUM + ' [Öö]ğe$', function (m) { return pl(m[1], 'Item', 'Items'); }),
     R('^' + NUM + ' Proje$', function (m) { return pl(m[1], 'Project', 'Projects'); }),
     R('^' + NUM + ' çekirdeğin toplamı$', function (m) { return 'across all ' + m[1] + ' cores'; }),

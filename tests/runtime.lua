@@ -375,6 +375,24 @@ do
   waits[5](false); cmd = true; waits[6](true)
   assert(restored == 1, "the user's own copy stays")
   assert(restored == 1, "a snippet pasted meanwhile is left alone")
+  -- a snippet pasted into an app that hangs: the old clipboard waits until the app has read it
+  local hung, later, after = true, nil, Keep and Keep.after or require("keep").after
+  require("keep").after = function(_, fn) later = fn end
+  hs.application.frontmostApplication = function() return { isUnresponsive = function() return hung end } end
+  tools._insertText("snippet"); later()
+  assert(restored == 1, "still hanging")
+  hung = false; later()
+  assert(restored == 2, "given back once it answers")
+  -- a second snippet while the first still waits: the user's own contents come back, not the first snippet
+  local saves, back, waiting = 0, nil, {}
+  pb.save = function() saves = saves + 1; return "original " .. saves end
+  pb.restore = function(s) back = s end
+  require("keep").after = function(_, fn) waiting[#waiting + 1] = fn end
+  hung = true
+  tools._insertText("one"); waiting[1](); tools._insertText("two")
+  hung = false; waiting[3]()
+  assert(saves == 1 and back == "original 1")
+  require("keep").after = after
   os.remove = oldRemove
   print("Lexstia notices, UTF-8 preview, clipboard failure and icon reuse OK")
 end

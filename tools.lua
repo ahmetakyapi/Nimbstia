@@ -231,23 +231,34 @@ local function snippetText(s)
 end
 
 local expanding = false
+local owed -- { saved, mine }: contents that still have to go back
 -- Paste `text` through the pasteboard, then put the previous contents back. The restore waits
 -- long enough for slow apps to have read the pasteboard. Something copied meanwhile is newer than what was saved:
 -- it stays, and joins the history.
 local function insertText(text)
-  local saved = PB.save()
+  -- the last snippet may still be there, waiting for an app that hangs: what it replaced is what has to come back
+  local saved = owed and hs.pasteboard.changeCount() == owed.mine and owed.saved or PB.save()
   written = written + 1
   pausedClip(0.5)
   hs.pasteboard.setContents(text)
   local mine = hs.pasteboard.changeCount()
+  owed = { saved = saved, mine = mine }
   if Clip and Clip.own then Clip.own(mine) end
+  local app = hs.application.frontmostApplication()
   hs.eventtap.keyStroke({ "cmd" }, "v", 0)
-  Keep.after(0.8, function()
+  local tries = 0
+  local function giveBack()
     expanding = false
     if hs.pasteboard.changeCount() ~= mine then return end
+    -- An app that hangs reads the pasteboard when it comes back; by then it must not find the old contents.
+    tries = tries + 1
+    local ok, hung = pcall(function() return app and app:isUnresponsive() end)
+    if ok and hung and tries < 60 then return Keep.after(0.5, giveBack) end
+    owed = nil
     pausedClip(0.5)
     PB.restore(saved)
-  end)
+  end
+  Keep.after(0.8, giveBack)
 end
 M._insertText = insertText
 

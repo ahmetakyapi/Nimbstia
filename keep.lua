@@ -46,6 +46,15 @@ function K.task(path, cb, args, stream)
   return t
 end
 
+-- Ends a task and what it started. The children go first: once their parent is gone they belong to launchd and
+-- cannot be found by it any more.
+function K.stop(task)
+  if not task or not task:isRunning() then return end
+  local function stop() if task:isRunning() then task:terminate() end end
+  local pid = task:pid()
+  if not pid or not K.task("/usr/bin/pkill", stop, { "-TERM", "-P", tostring(pid) }) then stop() end
+end
+
 -- The whole output of a command, through files instead of pipes: nothing is cut off, however long it is, a last
 -- piece cannot arrive after the end, and a letter cannot be split between two reads. For answers that a decision
 -- hangs on ("nothing to lose here"). cb(code, out, err); code is -1 when the output could not be read.

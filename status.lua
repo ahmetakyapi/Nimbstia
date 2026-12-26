@@ -1020,11 +1020,7 @@ function M.fetchDevStats(force)
   local watchdog = Keep.after(300, function()
     if devStatsBusy and M._devGen == gen then
       devStatsBusy = false; M._devGen = gen + 1
-      if devTask and devTask:isRunning() then
-        local pid = devTask:pid()
-        devTask:terminate()
-        if pid then Keep.task("/usr/bin/pkill", nil, { "-TERM", "-P", tostring(pid) }) end
-      end
+      Keep.stop(devTask)
       print("status: dev-stats did not finish in 300 s; stopped")
     end
   end)

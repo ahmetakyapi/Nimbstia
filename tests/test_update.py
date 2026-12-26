@@ -61,6 +61,34 @@ class Follow(unittest.TestCase):
         self.assertEqual(self.follow(), 3)
         self.assertEqual((self.mac / "b.lua").read_text(), "my edit")
 
+    def test_own_commit_under_a_published_one_stays(self):
+        self.commit(self.mac, "mine.lua", "x", "mine")
+        self.commit(self.work, "c.lua", "three", "third")
+        self.git(self.work, "push", "-q", "origin", "main")
+        self.git(self.mac, "fetch", "-q")
+        self.git(self.mac, "cherry-pick", "origin/main")
+        self.assertEqual(self.follow(), 3)
+        self.assertTrue((self.mac / "mine.lua").exists())
+
+    def test_own_commit_under_a_merge_stays_without_a_log(self):
+        self.commit(self.mac, "mine.lua", "x", "mine")
+        self.commit(self.work, "c.lua", "three", "third")
+        self.git(self.work, "push", "-q", "origin", "main")
+        self.git(self.mac, "pull", "-q", "--no-rebase", "--no-edit")
+        self.git(self.mac, "reflog", "expire", "--expire=all", "--all")
+        self.assertEqual(self.follow(), 3)
+        self.assertTrue((self.mac / "mine.lua").exists())
+
+    def test_published_commits_that_were_squashed_are_followed(self):
+        self.commit(self.work, "c.lua", "three", "third")
+        self.git(self.work, "push", "-q", "origin", "main")
+        self.git(self.mac, "pull", "-q", "--ff-only")
+        self.git(self.work, "reset", "-q", "--soft", "HEAD~2")
+        self.git(self.work, "commit", "-qm", "all in one")
+        self.git(self.work, "push", "-qf", "origin", "main")
+        self.assertEqual(self.follow(), 0)
+        self.assertEqual((self.mac / "c.lua").read_text(), "three")
+
     def test_uncommitted_edit_stays(self):
         self.rewrite()
         self.commit(self.work, "b.lua", "newer", "fourth")

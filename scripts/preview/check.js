@@ -249,6 +249,8 @@ const D = require('./demo');
         await p.evaluate(([d,at]) => Pulse.set({...d,claude:{...d.claude,limits:[{...d.claude.limits[0],fullAt:at},d.claude.limits[1]]}}),[D.POP,at]);
         assert.equal((await p.locator('.claude .td.hot').innerText()).replace(/\s+/g,' '), lang === 'tr' ? `Bu Hızla ${at}${tr} Dolar` : `Full by ${at} at This Pace`);
       }
+      await p.evaluate(d => Pulse.set({...d,claude:{...d.claude,limits:[{label:'Günlük',percent:28,resets:'Bugün 14:20',perHour:6},d.claude.limits[1]]}}),D.POP);
+      assert.equal(await p.locator('.claude .cbr').first().locator('.td').innerText(), lang === 'tr' ? '+%6/sa' : '+6%/h');
       // one limit keeps its name and stays a single row
       await p.evaluate(d => Pulse.set({...d,claude:{...d.claude,limits:[{label:'Oturum Limiti',percent:12,resets:'14:20'}]}}),D.POP);
       assert.equal(await p.locator('.claude .cbr').count(),1);

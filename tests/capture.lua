@@ -1,5 +1,9 @@
 -- No real screenshots, timers, hotkeys or file operations.
 assert(not hs, "run in standalone Lua")
+-- everything the capture writes goes below a temporary home, not into the folder of whoever runs this
+local realEnv, SANDBOX = os.getenv, os.tmpname()
+os.remove(SANDBOX); os.execute("mkdir -p " .. SANDBOX .. "/.hammerspoon/clipdata")
+os.getenv = function(k) return k == "HOME" and SANDBOX or realEnv(k) end
 local now, timers, commands, alerts = 100, {}, {}, {}
 local scanned, snaps, escape, shown = 0,0,0,0
 local function noop() end
@@ -162,3 +166,4 @@ answer=nil; now=now+10; shot.start({captured=true,snap={},screen=screen})
 assert(not shot.visible and deletes>=1 and alerts[#alerts]:match("açılamadı"), "a dead page must not cover the screen")
 answer=1; reopen(); shot.close(false)
 print("Clipstia plain export, deferred hotkey, native fallback, held key, rebind, async freeze, timeout and video stop OK")
+os.execute("rm -rf " .. SANDBOX)

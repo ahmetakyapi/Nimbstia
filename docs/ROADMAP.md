@@ -24,13 +24,9 @@ Zor olanlar, fırsat olursa: temiz bir Mac'te ilk kurulum, süresi geçmiş Clau
 
 - Çekim çubuğunda mikrofon kapalı simgesi sessiz, geri sayım saniyesi yazmıyor.
 - "En İyi" kalitenin QuickTime uyarısı yalnız altta; kartın üstünde işaret yok.
-- Claude kartındaki sıfırlanma simgesi "yenile" simgesiyle aynı.
 - Repostia'da "Güncelleme Var 2" ile "Tümünü Çek 1" farkı açıklanmıyor.
 - Ayrı kaydedilen bölümler kartında düğmelerin hangi dosyaya ait olduğu yazmıyor.
 - Videolar görünümünde Yeniden Adlandır düğmesi yazısız.
 - Araç kısayolundan hemen sonra hızlı bırakılan ⌘C eski panoya dönebiliyor.
-- Donmuş bir uygulamada kısaltma açılırsa 0,8 s sonra pano geri döndüğü için eski içerik yapışabiliyor.
-- Tur filmi (assets/tour-*.mp4) tek sınırlı Claude kartını gösteriyor.
 - Kayıt ve ekran görüntüsü klasörü ağ diskindeyse ve disk asılırsa kaydetme anı bekletebiliyor.
 - Pano biçimini çok yavaş üreten bir uygulamada seçim araçları o okuma kadar bekliyor.
-- Pano görseli dolu diskte atlanırsa söylenmiyor.

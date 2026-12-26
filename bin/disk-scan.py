@@ -133,13 +133,19 @@ def stale_deps():
     return out
 
 
+def changed(st):
+    """When the content or the entry itself changed. An archive unpacked today brings its old dates along; only
+    ctime tells that it is new here."""
+    return max(st.st_mtime, st.st_ctime)
+
+
 def unused_download(path):
     """Not opened or changed for DOWNLOAD_DAYS. A folder's own dates say nothing about the files deep inside it."""
     cutoff = time.time() - DOWNLOAD_DAYS * 86400
     st = os.stat(path, follow_symlinks=False)
     if stat.S_ISDIR(st.st_mode):  # its access date changes when it is only listed, by this scan too
-        return st.st_mtime < cutoff and not touched_since(path, cutoff, skip=())
-    return max(st.st_mtime, st.st_atime) < cutoff
+        return changed(st) < cutoff and not touched_since(path, cutoff, skip=())
+    return max(changed(st), st.st_atime) < cutoff
 
 
 def old_downloads():

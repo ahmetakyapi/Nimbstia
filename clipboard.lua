@@ -340,12 +340,13 @@ local function scanVideos()
       end
     end
   end
-  local seen = {}
+  local seen, whole = {}, true
   for _, v in ipairs(list) do seen[v.path] = true end
   for _, p in ipairs(downloaded) do
     local name = p:match("[^/]+$")
     local ext = name and name:match("%.(%w+)$")
     local up = answers(p, videosAnswered)
+    whole = whole and up
     local a = up and not seen[p] and ext and VIDEO_EXT[ext:lower()] and hs.fs.attributes(p)
     if not up and before[p] and not seen[p] then
       seen[p] = true
@@ -358,7 +359,7 @@ local function scanVideos()
   table.sort(list, function(a, b) if a.t ~= b.t then return a.t > b.t end return a.name < b.name end)
   while #list > VIDEO_MAX do table.remove(list) end
   videos = list
-  return true
+  return whole -- false: some were not looked at
 end
 
 -- One background job per movie: duration and size, a poster and (with ffmpeg) a 10-frame strip.
@@ -946,7 +947,7 @@ panel = Panel.new({
 })
 M.panel = panel
 shotsAnswered = function() if scanShots() and panel.visible then pushItems(false) end end
-videosAnswered = function() if scanVideos() and panel.visible then pushItems(false) end end
+videosAnswered = function() scanVideos(); if panel.visible then pushItems(false) end end
 function M.toggle() panel:toggle() end
 
 -- path (optional): select that recording in the Videolar view
@@ -1183,7 +1184,9 @@ local function captureImage()
     if not data or #data == 0 then return end
   end
   local path = IMG_DIR .. "/" .. hs.hash.MD5(data) .. ".png"
-  if not fileExists(path) and not writeFile(path, data) then return end
+  if not fileExists(path) and not writeFile(path, data) then
+    return hs.alert.show("Görsel geçmişe eklenemedi · Boş alanı kontrol et", 2)
+  end
   addEntry({ kind = "image", path = path })
   queueThumb(path, thumbPathFor(path))
 end
