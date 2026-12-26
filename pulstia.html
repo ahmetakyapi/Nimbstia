@@ -634,33 +634,34 @@ button.ss:hover .go{color:var(--text);transform:translate(2px,-2px)}
 .w.claude .cbt{color:var(--muted);font-size:12.5px}
 .w.claude .cbm{height:7px}
 .w.claude .cbx{font-size:12px}
-.w.claude.featured{position:relative;isolation:isolate;--brand:#e88157;padding:22px 23px;min-height:172px;
+.w.claude.featured{position:relative;isolation:isolate;--brand:#e88157;padding:14px 18px;
   background:linear-gradient(117deg,var(--card) 10%,color-mix(in srgb,var(--brand) 9%,var(--card)) 62%,color-mix(in srgb,var(--brand) 17%,var(--card)))}
-.dial::before{content:"";position:absolute;inset:11px;border-radius:50%;z-index:-1;
+.dial::before{content:"";position:absolute;inset:8px;border-radius:50%;z-index:-1;
   background:linear-gradient(150deg,color-mix(in srgb,var(--card) 88%,#f19772),var(--card) 85%);
   box-shadow:0 6px 16px -4px #32110c30,inset 0 1px 1px var(--hub-glint)}
 .featured:hover .dial svg{transform:scale(1.035)}
 .dial svg{transition:transform .32s var(--ease-spring)}
 .dial .arc{filter:drop-shadow(0 2px 4px #e5845033)}
-.featured .wh{gap:9px;justify-content:flex-start;margin-right:128px}
-.w.claude.featured .wh b{font-size:18px}
-.w.claude.featured .wh .wi{width:29px;height:29px}
-.w.claude.featured .wh .plan{color:color-mix(in srgb,var(--brand) 55%,var(--text));background:color-mix(in srgb,var(--brand) 12%,transparent);letter-spacing:.012em;padding:3px 9px}
+.featured .wh{gap:9px;justify-content:flex-start;margin:0 104px 0 0}
+.w.claude.featured .wh b{font-size:15.5px}
+.w.claude.featured .wh .wi{width:22px;height:22px}
+.w.claude.featured .wh .plan{color:color-mix(in srgb,var(--brand) 55%,var(--text));background:color-mix(in srgb,var(--brand) 12%,transparent);letter-spacing:.012em;padding:2px 8px}
 .featured .wh .sp{display:none}
-.featured .quota{position:static;--end:#e16043;margin:9px 134px 0 0}
+.featured .quota{position:static;--end:#e16043;margin:9px 104px 0 0}
 .quota.bad{--end:#ec4766}
-.quota-title{font-size:16px;font-weight:590;letter-spacing:-.023em}
-.quota-line{display:flex;align-items:center;flex-wrap:wrap;gap:5px 12px;font-size:12.5px;color:var(--muted);margin-top:7px}
+.quota-title{font-size:14.5px;font-weight:590;letter-spacing:-.023em}
+.quota-line{display:flex;align-items:center;flex-wrap:wrap;gap:5px 12px;font-size:12.5px;color:var(--muted);margin-top:3px}
 .quota-line>span{display:inline-flex;align-items:center;gap:5px}
 .quota-line svg{width:13px;height:13px}
 .quota-line .delta{font-weight:600;color:var(--accent-ink)}
 .quota-line .forecast{color:var(--warn)}
-.featured .cup{margin-top:14px;font-size:12px;gap:5px}
+.featured .ffoot{display:flex;align-items:center;flex-wrap:wrap;gap:2px 14px;margin:9px 104px 0 0}
+.featured .cup{margin:0;font-size:12px;gap:5px}
 .featured .cup i{margin-right:2px}
-.featured .slink{padding-top:12px;margin-right:132px}.featured .quota{min-height:52px}
-.dial{isolation:isolate;position:absolute;top:20px;right:22px;width:132px;aspect-ratio:1;display:grid;place-items:center}
+.w.claude.featured .slink{margin:-4px -6px!important;padding:4px 6px;gap:6px}
+.dial{isolation:isolate;position:absolute;top:50%;right:18px;translate:0 -50%;width:94px;aspect-ratio:1;display:grid;place-items:center}
 .dial svg{position:absolute;inset:0;width:100%;height:100%}
-.dial strong{font:610 28px/1 var(--font-display);letter-spacing:-.045em;font-variant-numeric:tabular-nums}
+.dial strong{font:610 21px/1 var(--font-display);letter-spacing:-.045em;font-variant-numeric:tabular-nums}
 .scroll:not(.still) .dial .arc{animation:quota-sweep .76s var(--ease-out) .12s backwards}
 @keyframes quota-sweep{from{stroke-dasharray:0 100}}
 .w.tools{padding:14px 8px 11px;background:linear-gradient(168deg,color-mix(in srgb,#65c4df 6%,var(--card)),var(--card) 53%)}
@@ -1244,8 +1245,7 @@ function renderMain() {
     row1.push(`<section class="w claude${featured ? ' featured' : ''}">
       ${featured ? wh(W_ICON.spark, 'Claude', parts.claude.plan) : claudeHead}
       ${featured ? claudeDial(lim, p, lim.reset && c.stale ? '—' : fmtP(p), c.stale) : parts.claude.body}
-      ${featured ? cup.replace('FEAT', '<span>Son Güncelleme</span> · ') : ''}
-      ${featured ? parts.claude.sess : ''}
+      ${featured && (cup || parts.claude.sess) ? `<div class="ffoot">${parts.claude.sess}${cup.replace('FEAT', '<span>Son Güncelleme</span> · ')}</div>` : ''}
       </section>`);
   }
   if (row1.length) out.push(`<div class="wrow${row1.length === 1 ? ' one' : ''}">${row1.join('')}</div>`);
