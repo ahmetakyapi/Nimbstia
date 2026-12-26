@@ -18,24 +18,24 @@
   --glass:rgba(255,255,255,.82);
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --screen:radial-gradient(90% 120% at 0% 0%,#34406a 0%,transparent 62%),radial-gradient(80% 110% at 100% 100%,#4a3540 0%,transparent 60%),radial-gradient(70% 90% at 85% 0%,#403462 0%,transparent 70%),linear-gradient(140deg,#2a2f4a 0%,#322c46 50%,#382c34 100%);
+  --screen:radial-gradient(90% 120% at 0% 0%,#28324e 0%,transparent 62%),radial-gradient(80% 110% at 100% 100%,#232a3a 0%,transparent 60%),linear-gradient(140deg,#1c1d22 0%,#1a1a1e 50%,#18181b 100%);
   --screen-line:rgba(255,255,255,.08); --menubar:rgba(10,10,16,.32); --menubar-ink:rgba(255,255,255,.4);
-  --win:rgba(48,50,60,.86); --win-bar:rgba(62,64,76,.92); --win-line:rgba(255,255,255,.07);
+  --win:rgba(36,36,40,.9); --win-bar:rgba(50,50,56,.94); --win-line:rgba(255,255,255,.07);
   --win-shadow:0 0 0 .5px rgba(255,255,255,.12),0 1px 2px rgba(0,0,0,.3),0 8px 16px -6px rgba(0,0,0,.55);
   --tint:16%;
   --lift:0 0 0 1px var(--line2),inset 0 1px 0 rgba(255,255,255,.04),0 16px 34px -16px rgba(0,0,0,.7);
   --sel-ring:0 0 0 2px var(--accent);
-  --glass:rgba(28,28,32,.82);
+  --glass:rgba(22,22,24,.84);
 }}
 :root[data-theme="dark"]{
-  --screen:radial-gradient(90% 120% at 0% 0%,#34406a 0%,transparent 62%),radial-gradient(80% 110% at 100% 100%,#4a3540 0%,transparent 60%),radial-gradient(70% 90% at 85% 0%,#403462 0%,transparent 70%),linear-gradient(140deg,#2a2f4a 0%,#322c46 50%,#382c34 100%);
+  --screen:radial-gradient(90% 120% at 0% 0%,#28324e 0%,transparent 62%),radial-gradient(80% 110% at 100% 100%,#232a3a 0%,transparent 60%),linear-gradient(140deg,#1c1d22 0%,#1a1a1e 50%,#18181b 100%);
   --screen-line:rgba(255,255,255,.08); --menubar:rgba(10,10,16,.32); --menubar-ink:rgba(255,255,255,.4);
-  --win:rgba(48,50,60,.86); --win-bar:rgba(62,64,76,.92); --win-line:rgba(255,255,255,.07);
+  --win:rgba(36,36,40,.9); --win-bar:rgba(50,50,56,.94); --win-line:rgba(255,255,255,.07);
   --win-shadow:0 0 0 .5px rgba(255,255,255,.12),0 1px 2px rgba(0,0,0,.3),0 8px 16px -6px rgba(0,0,0,.55);
   --tint:16%;
   --lift:0 0 0 1px var(--line2),inset 0 1px 0 rgba(255,255,255,.04),0 16px 34px -16px rgba(0,0,0,.7);
   --sel-ring:0 0 0 2px var(--accent);
-  --glass:rgba(28,28,32,.82);
+  --glass:rgba(22,22,24,.84);
 }
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:transparent;overflow:hidden}
@@ -78,8 +78,8 @@ h2 em{font-style:normal;color:var(--faint);text-transform:none;letter-spacing:0;
 /* Ribbon: exactly one focused window per thumbnail, the app that is in front right now. */
 .card.sel .cell.focus .win{box-shadow:0 0 0 2px var(--accent),var(--win-shadow)}
 /* entrance: the first six cards arrive in reading order, 28 ms apart; the ring fades in with them */
-#content.enter .card{animation:nb-rise var(--dur-2) var(--ease-out) both;animation-delay:calc(min(var(--i,0),6) * var(--stagger))}
-#content.enter h2,#content.enter .nb-glide{animation:nb-fade var(--dur-2) ease-out both}
+.panes.enter .card{animation:nb-rise var(--dur-2) var(--ease-out) both;animation-delay:calc(min(var(--i,0),6) * var(--stagger))}
+.panes.enter h2,.panes.enter .nb-glide{animation:nb-fade var(--dur-2) ease-out both}
 
 .meta{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:8px;row-gap:4px;align-items:baseline;margin:12px 6px 0}
 .meta .idx{font-size:12px;font-weight:650;min-width:12px}
@@ -88,7 +88,6 @@ h2 em{font-style:normal;color:var(--faint);text-transform:none;letter-spacing:0;
 .desc{grid-column:2;font:450 12px/1.35 var(--font-ui);letter-spacing:-.003em;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
 .desc .tag{color:var(--accent-ink);font-weight:550}
 .card.sel .name{color:var(--text)}
-.card.has-last .name{padding-right:112px}
 
 /* the miniature screen */
 .screen{position:relative;width:100%;border-radius:12px;background:var(--screen);box-shadow:inset 0 0 0 1px var(--screen-line);overflow:hidden}
@@ -116,7 +115,6 @@ h2 em{font-style:normal;color:var(--faint);text-transform:none;letter-spacing:0;
   background:linear-gradient(180deg,color-mix(in srgb,var(--c) 82%,#fff),var(--c));box-shadow:inset 0 0 0 .5px rgba(0,0,0,.12),inset 0 1px 0 rgba(255,255,255,.25),0 1px 1px rgba(0,0,0,.1)}
 img.app-ic{background:none;box-shadow:none;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.2))}
 .win b{font:600 11.5px/1.1 var(--font-ui);letter-spacing:-.01em;color:var(--text);white-space:nowrap;max-width:92%;overflow:hidden;text-overflow:ellipsis}
-.win em{font:550 11px/1 var(--font-ui);font-style:normal;color:var(--faint);font-variant-numeric:tabular-nums;letter-spacing:0}
 .card:hover .win,.card.sel .win{box-shadow:var(--win-shadow),0 0 0 .5px color-mix(in srgb,var(--c) 30%,transparent)}
 
 /* quick placement glyphs */
@@ -141,15 +139,6 @@ img.app-ic{background:none;box-shadow:none;filter:drop-shadow(0 1px 1.5px rgba(0
 .arrow{position:absolute;inset:0;display:grid;place-items:center;color:var(--accent-ink);font:600 15px/1 var(--font-ui)}
 
 /* badges + ratio pill */
-.last{position:absolute;right:14px;bottom:34px;z-index:2;display:flex;align-items:center;height:20px;padding:0 8px;border-radius:var(--r-pill);font:600 11.5px/1 var(--font-ui);letter-spacing:-.003em;color:var(--accent-ink);background:var(--accent-soft);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 35%,transparent)}
-.adj{position:absolute;left:50%;bottom:10px;transform:translate(-50%,4px);z-index:3;display:flex;align-items:center;gap:1px;opacity:0;pointer-events:none;
-  background:var(--glass);-webkit-backdrop-filter:blur(14px) saturate(1.6);backdrop-filter:blur(14px) saturate(1.6);border-radius:var(--r-pill);padding:3px;
-  box-shadow:0 0 0 .5px var(--line2),0 1px 0 rgba(255,255,255,.08) inset,0 8px 22px -6px rgba(0,0,0,.3);transition:opacity var(--dur-2) var(--ease-out),transform var(--dur-2) var(--ease-out)}
-.card.sel .adj,.card:hover .adj{opacity:1;transform:translate(-50%,0);pointer-events:auto}
-.adj div{width:24px;height:22px;border-radius:var(--r-pill);display:grid;place-items:center;font:550 15px/1 var(--font-ui);color:var(--text);transition:background var(--dur-1)}
-.adj div:hover{background:var(--chip)}
-.adj span{font:600 12px/1 var(--font-ui);font-variant-numeric:tabular-nums;padding:0 6px;color:var(--text);min-width:72px;text-align:center;white-space:nowrap}
-.adj span u{text-decoration:none;color:var(--faint);padding:0 3px}
 
 /* footer */
 footer{display:flex;align-items:center;gap:18px;padding:0 20px;height:44px;flex:none;border-top:1px solid var(--line);background:color-mix(in srgb,var(--bg2) 60%,transparent);font-size:12px;color:var(--muted);white-space:nowrap}
@@ -176,11 +165,11 @@ mark{background:var(--mark);color:inherit;border-radius:3px;padding:0 1px}
 #closeBtn:hover{color:#fff;background:#e5484d}
 /* ---------------------------------------------------------------- Panestia, Aurora round
    A hint of violet behind the header; every card is a small lit stage on a calm slate wallpaper. */
-:root{--screen:radial-gradient(80% 110% at 0% 0%,#d5e3f8 0%,transparent 62%),radial-gradient(70% 100% at 100% 100%,#d9ece8 0%,transparent 60%),linear-gradient(140deg,#e6ebf3 0%,#eaedf3 50%,#edf0f3 100%);
+:root{--screen:radial-gradient(80% 110% at 0% 0%,#d3e2f7 0%,transparent 62%),radial-gradient(70% 100% at 100% 100%,#dde7f6 0%,transparent 60%),linear-gradient(140deg,#e7edf5 0%,#eaeff6 50%,#edf1f7 100%);
   --lift:0 0 0 1px var(--line),0 2px 4px rgba(22,26,45,.05),0 22px 40px -22px rgba(22,26,45,.32);
   --sel-ring:0 0 0 2px var(--accent),0 18px 40px -18px var(--accent)}
-:root[data-theme="dark"]{--screen:radial-gradient(80% 110% at 0% 0%,#2a3b60 0%,transparent 62%),radial-gradient(70% 100% at 100% 100%,#1f3a44 0%,transparent 60%),linear-gradient(140deg,#1b2030 0%,#1a1e2a 50%,#1b212b 100%);--win:rgba(34,36,46,.86);--win-bar:rgba(50,53,66,.92);--lift:0 0 0 1px var(--line2),inset 0 1px 0 rgba(255,255,255,.06),0 24px 44px -22px #000;--sel-ring:0 0 0 2px var(--accent),0 18px 44px -18px var(--accent)}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--screen:radial-gradient(80% 110% at 0% 0%,#2a3b60 0%,transparent 62%),radial-gradient(70% 100% at 100% 100%,#1f3a44 0%,transparent 60%),linear-gradient(140deg,#1b2030 0%,#1a1e2a 50%,#1b212b 100%);--win:rgba(34,36,46,.86);--win-bar:rgba(50,53,66,.92);--lift:0 0 0 1px var(--line2),inset 0 1px 0 rgba(255,255,255,.06),0 24px 44px -22px #000;--sel-ring:0 0 0 2px var(--accent),0 18px 44px -18px var(--accent)}}
+:root[data-theme="dark"]{--screen:radial-gradient(80% 110% at 0% 0%,#252d44 0%,transparent 62%),radial-gradient(70% 100% at 100% 100%,#1f2430 0%,transparent 60%),linear-gradient(140deg,#18181b 0%,#161618 50%,#141416 100%);--win:rgba(34,34,38,.9);--win-bar:rgba(48,48,54,.94);--lift:0 0 0 1px var(--line2),inset 0 1px 0 rgba(255,255,255,.06),0 24px 44px -22px #000;--sel-ring:0 0 0 2px var(--accent),0 18px 44px -18px var(--accent)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--screen:radial-gradient(80% 110% at 0% 0%,#252d44 0%,transparent 62%),radial-gradient(70% 100% at 100% 100%,#1f2430 0%,transparent 60%),linear-gradient(140deg,#18181b 0%,#161618 50%,#141416 100%);--win:rgba(34,34,38,.9);--win-bar:rgba(48,48,54,.94);--lift:0 0 0 1px var(--line2),inset 0 1px 0 rgba(255,255,255,.06),0 24px 44px -22px #000;--sel-ring:0 0 0 2px var(--accent),0 18px 44px -18px var(--accent)}}
 /* the violet stays in the badge; the canvas only hints at it */
 .app{border-radius:20px;isolation:isolate}
 .app::before{content:"";position:absolute;inset:0 0 auto;height:280px;background:var(--wash);pointer-events:none;z-index:-1;-webkit-mask-image:linear-gradient(180deg,#000 30%,transparent);mask-image:linear-gradient(180deg,#000 30%,transparent)}
@@ -206,8 +195,6 @@ h2.eyebrow{font-size:13.5px}
 .small .card{border-radius:14px}
 .small .meta .idx{display:none}
 .small .app-ic{width:14px;height:14px;border-radius:4px;box-shadow:none}
-.last{box-shadow:inset 0 0 0 1px var(--accent-line)}
-.adj{box-shadow:0 0 0 .5px var(--line2),0 1px 0 rgba(255,255,255,.1) inset,0 10px 26px -8px rgba(0,0,0,.4)}
 .app::before{inset:0;height:auto;-webkit-mask-image:none;mask-image:none}
 header{border-bottom:0}
 footer{border-top:1px solid var(--line);background:color-mix(in srgb,var(--bg2) 62%,transparent);-webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5)}
@@ -215,8 +202,6 @@ footer{border-top:1px solid var(--line);background:color-mix(in srgb,var(--bg2) 
 /* ---------------------------------------------------------------- Studio round
    The sky means "selected" only: the last-used badge goes neutral. Section counts are plain digits,
    hover lifts 1px (the gliding ring does the moving), the footer caps get their own spacing. */
-.last{color:var(--muted);background:color-mix(in srgb,var(--card) 80%,transparent);box-shadow:inset 0 0 0 1px var(--line2);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
-.card.sel .last{color:var(--accent-ink);background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent-line)}
 h2.eyebrow{font:620 var(--fs-row)/1.2 var(--font-ui)}
 h2 small{min-width:0;height:auto;padding:0;background:none;color:var(--faint);font-size:var(--fs-cap)}
 h2 em{font-size:var(--fs-sm)}
@@ -226,7 +211,6 @@ h2 em{font-size:var(--fs-sm)}
 #content .nb-glide.ring{box-shadow:0 0 0 2px var(--accent),0 7px 20px -9px color-mix(in srgb,var(--accent) 48%,transparent)}
 .name{font-size:var(--fs-lg)}
 .desc{font-size:var(--fs-sm)}
-.adj span{min-width:76px}
 #closeBtn:hover{background:var(--danger-fill);color:var(--on-danger)}
 .empty{gap:6px}
 .empty svg{width:48px;height:48px;padding:12px;margin-bottom:10px;border-radius:15px;color:var(--muted);background:var(--tile-bg);box-shadow:inset 0 0 0 1px var(--tile-line),0 10px 22px -14px rgba(12,12,16,.3)}
@@ -242,29 +226,98 @@ footer kbd+kbd{margin-left:-2px}
 .app h2.eyebrow{padding:12px 4px 10px;font-size:14px}
 .app h2.eyebrow small{padding:3px 7px;border-radius:7px;background:var(--chip);color:var(--muted);font-variant-numeric:tabular-nums}
 .app .grid:not(.small){gap:14px}
-/* Fit two complete rows at the default window size, keeping the display's real aspect.
-   Shorter windows scroll instead of shrinking the app labels indefinitely. */
 .app .grid:not(.small) .card{border-radius:17px;padding:9px 8px 10px}
 .app .grid:not(.small) .screen{border-radius:11px;margin-inline:auto;max-width:max(93%,calc((50vh - 179px)*var(--aspect)))}
 .app .win .body{background:linear-gradient(152deg,color-mix(in srgb,var(--c) 15%,transparent),transparent 86%)}
-.app .grid:not(.small) .app-ic{width:28px;height:28px;transition:transform .26s var(--ease-spring)}
+.app .grid:not(.small) .app-ic{width:30px;height:30px;transition:transform .26s var(--ease-spring)}
 .app .grid .card:hover .app-ic{transform:translateY(-2px) scale(1.075)}
 .app .grid .card.sel .win .body{background:linear-gradient(152deg,color-mix(in srgb,var(--c) 22%,transparent),transparent 86%)}
 .app .grid .card .meta{margin:10px 6px 0;row-gap:2px}
-.app .grid .last{bottom:31px;right:13px;height:19px;font-size:11px}
-.app .grid .card.has-last .name{padding-right:98px}
 .app #content{mask-image:linear-gradient(#000 calc(100% - 7px),transparent);-webkit-mask-image:linear-gradient(#000 calc(100% - 7px),transparent)}
-.app .grid .adj{bottom:7px;background:var(--card);box-shadow:0 0 0 1px var(--hub-edge),0 4px 14px #07132126}
-.app .adj [data-d]{color:var(--accent-ink);background:var(--accent-soft);cursor:pointer}
-.app .adj [data-d]:hover{background:var(--accent-fill);color:var(--on-accent)}
-.app .grid:not(.small) .card:is(:hover,.sel):has(.adj) .body em{visibility:hidden}
-.app .grid:not(.small) .card:is(:hover,.sel):has(.adj) .body{padding-bottom:10px}
-.app .card.sel .last{background:var(--card)}
 .app .grid .card.sel .idx{background:var(--accent-fill);color:var(--on-accent)}
 .app .grid .card.sel .cell.focus .win{box-shadow:0 0 0 1.5px var(--accent),var(--win-shadow)}
-.app .screen{container-type:inline-size}
-@container (max-width:230px){.win .body{gap:2px}.win .body em{display:none}.app .grid:not(.small) .app-ic{width:21px;height:21px}}
-@media(max-width:800px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.grid.small{grid-template-columns:repeat(5,minmax(0,1fr))}}
+/* ---------------------------------------------------------------- Daylight round (light theme)
+   A sea-green daylight wallpaper, white windows with slate hairlines; dark keeps the night one. */
+:root{--screen-bg:url("assets/ui/daylight.jpg") center/cover;--art:50%;--plate:#fffffff2;
+  --screen-line:#0f172a14;--win:#fff;--win-bar:#f8fafc;--win-tint:5%;
+  --win-shadow:0 0 0 1px #0f172a14,0 1px 2px #0f172a14,0 10px 20px -10px #1e2a5a59}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--screen-bg:linear-gradient(#0d737b26,#100d2b42),url("assets/ui/wall.jpg") center/cover;--win-tint:5%;--art:46%;--plate:#232328f2;}}
+:root[data-theme="dark"]{--screen-bg:linear-gradient(#0d737b26,#100d2b42),url("assets/ui/wall.jpg") center/cover;--win-tint:5%;--art:46%;--plate:#232328f2;}
+.screen{background:var(--screen-bg)}
+.app .win .body{background:linear-gradient(152deg,color-mix(in srgb,var(--c) var(--win-tint),transparent),transparent 86%)}
+.app .grid .card.sel .win .body{background:linear-gradient(152deg,color-mix(in srgb,var(--c) calc(var(--win-tint) + 7%),transparent),transparent 86%)}
+.win .bar{background:var(--win-bar);box-shadow:inset 0 -1px 0 var(--screen-line)}
+/* The sketch of the app, and in front of it a plate with its icon, name and share of the screen. */
+.who{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:52px;max-width:calc(100% - 4px);padding:7px 5px 8px;border-radius:12px;background:var(--plate);
+  box-shadow:0 0 0 1px var(--screen-line),0 8px 18px -8px #0b1a3a66;transition:transform var(--dur-2) var(--ease-out)}
+.who b{max-width:100%}
+.art{position:absolute;inset:0;display:flex;flex-direction:column;gap:5px;padding:8px 9px;overflow:hidden;pointer-events:none}
+.art i{flex:none;height:4px;border-radius:2px;background:color-mix(in srgb,var(--text) calc(var(--art)*.42),transparent)}
+.art i.a{background:color-mix(in srgb,#8b5cf6 var(--art),transparent)}
+.art i.b{background:color-mix(in srgb,#0ea5a4 var(--art),transparent)}
+.art i.c{background:color-mix(in srgb,#f59e0b var(--art),transparent)}
+.art.code{padding-left:30px;gap:6px}
+.art.code::before{content:"";position:absolute;left:0;top:0;bottom:0;width:21px;background:color-mix(in srgb,var(--c) 16%,transparent)}
+.art.web{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:8px minmax(0,1.5fr) minmax(0,1fr) 4px;gap:6px}
+.art.web i{height:auto;border-radius:4px;background:color-mix(in srgb,var(--text) 11%,transparent)}
+.art.web i:first-child{grid-column:1/-1;border-radius:4px;background:color-mix(in srgb,var(--text) 13%,transparent)}
+.art.web i:nth-child(2){grid-column:1/-1;background:linear-gradient(120deg,color-mix(in srgb,#38bdf8 var(--art),transparent),color-mix(in srgb,#818cf8 var(--art),transparent) 60%,color-mix(in srgb,#f472b6 var(--art),transparent))}
+.art.web i:nth-child(n+6){background:color-mix(in srgb,var(--text) calc(var(--art)*.4),transparent)}
+.art.chat{gap:7px;justify-content:space-evenly}
+.art.chat i{height:11px;border-radius:6px 6px 6px 2px;background:color-mix(in srgb,var(--text) 12%,transparent)}
+.art.chat i.me{border-radius:6px 6px 2px 6px;background:color-mix(in srgb,var(--c) var(--art),transparent)}
+.art.term{--text:#fff}
+.art.term i.p{background:linear-gradient(90deg,color-mix(in srgb,#22c55e 75%,transparent) 0 7px,transparent 7px 11px,color-mix(in srgb,var(--text) 34%,transparent) 11px)}
+.art.mail{gap:6px;justify-content:space-evenly}
+.art.mail i{width:auto!important;height:9px;border-radius:3px;background:linear-gradient(90deg,color-mix(in srgb,var(--c) var(--art),transparent) 0 9px,transparent 9px 14px,color-mix(in srgb,var(--text) 14%,transparent) 14px)}
+/* ---------------------------------------------------------------- Side by side
+   Layouts on the left, the placements of the window in front always in view on the right.
+   Names sit directly on the window sketches, and the line between two windows is the ratio control. */
+.panes{flex:1;min-height:0;display:flex}
+.app .panes #content{flex:1;min-width:0;padding:0 14px 20px 16px}
+#side{position:relative;flex:0 0 282px;overflow-y:auto;padding:0 14px 14px 12px;border-left:1px solid var(--line);background:color-mix(in srgb,var(--card) 34%,transparent)}
+.app #side h2.eyebrow{padding:12px 4px 10px;gap:8px;white-space:nowrap}
+#side h2::after{display:none}
+#side h2 em{min-width:0;overflow:hidden;text-overflow:ellipsis;line-height:1.3}
+.app #side .grid.small{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding:2px}
+.app #side .small .card{padding:5px 5px 7px;border-radius:12px;background:var(--card)}
+.app #side .small .name{margin-top:6px;font-size:11px}
+.app #side .small .app-ic{width:16px;height:16px}
+.app #side .small .win .bar{height:5px}
+.app #side .small .cell{padding:2px}
+.app #side .small .half .app-ic{width:11px;height:11px;border-radius:3px}
+.app #side .small .half .body{padding:1px}
+.only-main #side,.only-side #content{display:none}
+.only-side #side{flex:1;border-left:0;background:none;padding-inline:16px}
+.app .only-side #side .grid.small{grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
+#side .nb-glide.ring{box-shadow:0 0 0 2px var(--accent)}
+.app .grid:not(.small){gap:12px;padding:2px}
+.app .grid:not(.small) .card{border-radius:16px;padding:8px 8px 11px}
+.app .grid:not(.small) .screen{max-width:none;border-radius:10px}
+.app .grid .card .meta{grid-template-columns:auto minmax(0,1fr) auto;column-gap:8px;margin:9px 3px 0;row-gap:1px;align-items:center}
+.app .meta .name{font-size:13px}
+.app .meta .desc{grid-column:2/-1;font-size:11.5px}
+.app .grid .last{position:static;width:18px;height:18px;padding:0;justify-content:center;border-radius:6px;background:none;box-shadow:none;color:var(--accent-ink)}
+.last svg{width:13px;height:13px}
+/* the label: no box, the sketch fades out behind it */
+.app .who{gap:4px;min-width:0;max-width:100%;padding:0;background:none;box-shadow:none}
+.app .grid:not(.small) .who .app-ic{width:26px;height:26px;border-radius:8px}
+.app .who b{font-size:11px;line-height:1.2;max-width:100%}
+.art{-webkit-mask-image:radial-gradient(ellipse 46px 34px at 50% 50%,transparent 62%,#000 100%);mask-image:radial-gradient(ellipse 46px 34px at 50% 50%,transparent 62%,#000 100%)}
+.half .art{opacity:.35}
+.app .half .who{flex-direction:row;gap:5px}
+.app .grid:not(.small) .half .who .app-ic{width:18px;height:18px;border-radius:5px}
+.win:has(.art.term) .body{background:#161922!important}
+.win:has(.art.term) .who b{color:#fff}
+.cell{padding:4px}
+.app .grid .win .body{padding:1px}
+.split{position:absolute;top:0;bottom:0;width:18px;margin-left:-9px;z-index:3;cursor:ew-resize;touch-action:none}
+.split i{position:absolute;left:7px;top:50%;width:4px;height:26px;margin-top:-13px;border-radius:2px;background:var(--accent-fill);box-shadow:0 0 0 1.5px var(--card);opacity:0;transform:scaleY(.5);transition:opacity var(--dur-2),transform var(--dur-2) var(--ease-out)}
+.card:is(:hover,.sel) .split i{opacity:1;transform:none}
+.split span{position:absolute;left:50%;bottom:5px;transform:translate(-50%,3px);padding:4px 8px;border-radius:var(--r-pill);background:var(--card);color:var(--text);box-shadow:0 0 0 1px var(--hub-edge),0 4px 14px #07132126;font:600 11px/1 var(--font-ui);font-variant-numeric:tabular-nums;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity var(--dur-1),transform var(--dur-2) var(--ease-out)}
+.split:hover span,.split.on span{opacity:1;transform:translate(-50%,0)}
+.split span u{text-decoration:none;color:var(--faint);padding:0 3px}
+@media(max-width:900px){#side{flex-basis:200px}.app #side .grid.small{grid-template-columns:repeat(2,minmax(0,1fr))}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -274,7 +327,7 @@ footer kbd+kbd{margin-left:-2px}
     <strong class="tool-name">Panestia</strong>
     <div class="query">
       <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="8.5" cy="8.5" r="5.9"/><path d="m13 13 4.6 4.6"/></svg>
-      <input id="q" role="combobox" aria-controls="content" aria-expanded="true" aria-label="Düzen veya uygulama ara…" aria-autocomplete="list" placeholder="Düzen veya uygulama ara…" autocomplete="off" spellcheck="false">
+      <input id="q" role="combobox" aria-controls="content side" aria-expanded="true" aria-label="Düzen veya uygulama ara…" aria-autocomplete="list" placeholder="Düzen veya uygulama ara…" autocomplete="off" spellcheck="false">
       <kbd aria-hidden="true">⌘F</kbd>
       <button type="button" class="clear-query" aria-label="Aramayı Temizle" title="Aramayı Temizle"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m4 4 8 8M4 12l8-8"/></svg></button>
     </div>
@@ -282,12 +335,15 @@ footer kbd+kbd{margin-left:-2px}
     <button class="tb" id="theme" type="button"></button>
     <button class="tb" id="closeBtn" type="button" aria-label="Kapat" data-tip="Kapat · Esc"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg></button>
   </header>
-  <div id="content" role="listbox" aria-label="Panestia"></div>
+  <div class="panes" id="panes">
+    <div id="content" role="listbox" aria-label="Panestia"></div>
+    <aside id="side" role="listbox" aria-label="Bu Pencere"></aside>
+  </div>
   <footer id="foot"></footer>
 </div>
 <script>
 const $ = s => document.querySelector(s);
-const app = $('#app'), input = $('#q'), contentEl = $('#content'), footEl = $('#foot'), targetEl = $('#target');
+const app = $('#app'), input = $('#q'), panesEl = $('#panes'), contentEl = $('#content'), sideEl = $('#side'), footEl = $('#foot'), targetEl = $('#target');
 let data = { apps: {}, layouts: [], actions: [], aspect: 16 / 10 }, view = [], sel = 0, q = '';
 const STEP = 0.05;
 const EMPTY_ICON = '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11.4C4 9 6 7 8.4 7H14v18H8.4C6 25 4 23 4 20.6z" fill="currentColor" fill-opacity=".28" stroke="none"/><rect x="4" y="7" width="24" height="18" rx="4.4"/><path d="M14 7v18M14 16h14"/></svg>';
@@ -311,14 +367,14 @@ $('#closeBtn').addEventListener('click', e => { e.preventDefault(); post({ actio
 syncTheme();
 const pct = v => '%' + Math.round(v * 100);
 
+// The preview already names the apps, so the line below the name is about sizes.
 function descOf(L) {
-  const name = c => data.apps[c.app]?.name || c.app;
   const [a, b, c] = L.cells;
   if (L.id === 'pair') return 'Öndeki solda · önceki sağda';
-  if (L.cells.length === 1) return name(a) + (a.rect[2] === 1 ? ' tam ekran' : ' ortada');
-  if (L.cells.length === 3 && b.rect[0] === c.rect[0] && b.rect[1] === c.rect[1]) return `${name(a)} ${pct(a.rect[2])} · sağda ${name(b)} ve ${name(c)} ${pct(b.rect[2])}`;
-  if (L.cells.length === 3 && b.rect[0] === c.rect[0]) return `${name(a)} ${pct(a.rect[2])} · sağda ${name(b)} / ${name(c)}`;
-  return L.cells.map(x => `${name(x)} ${pct(x.rect[2])}`).join(' · ');
+  if (L.cells.length === 1) return a.rect[2] === 1 ? 'Tam Ekran' : 'Ortada';
+  const sizes = cells => cells.map(x => pct(x.rect[2])).join(' · ');
+  if (c && b.rect[0] === c.rect[0]) return `${sizes([a, b])} · ${b.rect[1] === c.rect[1] ? 'sağda üst üste' : 'sağda alt alta'}`;
+  return sizes(L.cells);
 }
 
 const MENUBAR = '<div class="mb"><i></i><i></i><i></i><i></i><s></s><u></u></div>';
@@ -334,8 +390,22 @@ function cellHTML(rect, inner, color, cls = '') {
 }
 const appIcon = a => a.icon ? `<img class="app-ic" src="${a.icon}">` : `<span class="app-ic">${esc(String(a.name || '?').trim().charAt(0).toLocaleUpperCase('tr'))}</span>`;
 
+// What the window would show, sketched: code, a page, a chat, a prompt or a mailbox. Drawn from the
+// app's name, so it also works for the apps a user adds in config.local.lua.
+const ART = [
+  [/code|studio|xcode|cursor|zed|sublime|idea|storm|vim/i, 'code', [[34, 'a'], [62], [48, 'b', 1], [70, '', 1], [40, 'c', 2], [56, '', 1], [30, 'a'], [66], [44, 'b', 1], [58, 'c', 1], [26]]],
+  [/chrome|safari|firefox|\barc\b|edge|brave|opera|browser/i, 'web', 7],
+  [/claude|chatgpt|teams|slack|whatsapp|telegram|discord|messages|messenger/i, 'chat', [[58], [70], [44, 'me'], [64], [38, 'me'], [52]]],
+  [/terminal|iterm|warp|ghostty|kitty|console/i, 'term', [[46, 'p'], [70], [58], [34, 'p'], [64], [40], [22, 'p']]],
+  [/outlook|mail|spark|thunderbird/i, 'mail', [[70, 'on'], [54], [62], [48], [58], [66]]],
+];
+function artHTML(name) {
+  const [, kind, rows] = ART.find(([re]) => re.test(name)) || [0, 'page', [[42, 'a'], [88], [80], [84], [60], [86], [72]]];
+  const body = typeof rows === 'number' ? '<i></i>'.repeat(rows) : rows.map(([w, c = '', tab = 0]) => `<i class="${c}" style="width:${w}%;margin-left:${c === 'me' ? 100 - w : tab * 9}%"></i>`).join('');
+  return `<div class="art ${kind}" aria-hidden="true">${body}</div>`;
+}
+
 function layoutCard(L, i) {
-  const big = L.cells.length <= 2;
   let focused = false;
   const same = (p, q) => p.rect.every((v, k) => v === q.rect[k]);
   const cells = L.cells.map((c, ci) => {
@@ -343,27 +413,27 @@ function layoutCard(L, i) {
     // The window of the app in front gets the focus ring (once per card).
     const focus = !focused && !!data.win && (data.win.key ? c.app === data.win.key : a.name === data.win.app);
     if (focus) focused = true;
-    const showPct = L.adjustable && c.rect[3] === 1;
-    const roomy = big || c.rect[2] > 0.3;
-    const inner = `${appIcon(a)}${roomy ? `<b>${esc(a.name)}</b>` : ''}${showPct ? `<em>${pct(c.rect[2])}</em>` : ''}`;
+    const inner = `${artHTML(String(a.name || c.app))}<div class="who">${appIcon(a)}<b>${esc(a.name)}</b></div>`;
     // Windows sharing a rect are drawn as a cascade: the earlier one in front, the later peeking out behind.
     const stack = L.cells.some((o, oi) => oi !== ci && same(o, c)) ? (L.cells.findIndex(o => same(o, c)) === ci ? ' front' : ' behind') : '';
-    return cellHTML(c.rect, inner, a.color || '#888', (focus ? 'focus' : '') + stack);
+    return cellHTML(c.rect, inner, a.color || '#888', (focus ? 'focus' : '') + stack + (c.rect[3] < 1 && L.cells.length > 1 ? ' half' : ''));
   });
+  if (L.adjustable) cells.push(`<div class="split" style="left:${L.ratio * 100}%" title="Oranı ayarlamak için sürükle"><i></i><span>${splitText(L.ratio)}</span></div>`);
   const tags = [];
   if (L.hideOthers) tags.push('Diğerlerini Gizler');
   if (L.custom) tags.push('Özel Oran');
-  const last = data.last === L.id ? '<span class="last">Son Kullanılan</span>' : '';
-  const adj = L.adjustable ? `<div class="adj"><div data-d="-1" title="Solu Daralt">−</div><span>${pct(L.ratio)}<u>/</u>${pct(1 - L.ratio)}</span><div data-d="1" title="Solu Genişlet">+</div></div>` : '';
-  return `<div role="option" class="card${last ? ' has-last' : ''}" data-i="${i}" style="--i:${i}">${last}${screenHTML(cells, adj)}
-    <div class="meta"><span class="idx${i < 9 ? '' : ' off'}">${i + 1}</span><div class="name">${hl(L.name)}</div><div class="desc">${esc(descOf(L))}${tags.length ? ` · <span class="tag">${tags.join(' · ')}</span>` : ''}</div></div></div>`;
+  const last = data.last === L.id ? `<span class="last" role="img" title="Son Kullanılan" aria-label="Son Kullanılan">${LAST_ICON}</span>` : '';
+  return `<div role="option" class="card" data-i="${i}" style="--i:${i}">${screenHTML(cells)}
+    <div class="meta"><span class="idx${i < 9 ? '' : ' off'}">${i + 1}</span><div class="name" title="${esc(L.name)}">${hl(L.name)}</div>${last}<div class="desc"><span class="sz">${esc(descOf(L))}</span>${tags.length ? ` · <span class="tag">${tags.join(' · ')}</span>` : ''}</div></div></div>`;
 }
+const LAST_ICON = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.6 8a5.4 5.4 0 1 0 1.7-3.9L2.6 5.6"/><path d="M2.6 2.6v3h3M8 5.2V8l1.9 1.2"/></svg>';
+const splitText = v => `${pct(v)}<u>/</u>${pct(1 - v)}`;
 
 function actionCard(A, i) {
   const icon = data.win?.icon ? `<img class="app-ic" src="${data.win.icon}">` : '';
   let cells;
   if (A.nextScreen) cells = [cellHTML([0, 0, 1, 1], '', 'var(--accent)', 'ghost'), '<div class="arrow">→</div>'];
-  else cells = [cellHTML(A.rect, icon, 'var(--accent)')];
+  else cells = [cellHTML(A.rect, icon, 'var(--accent)', A.rect[3] <= .5 ? 'half' : '')];
   return `<div role="option" class="card" data-i="${i}" style="--i:6">${screenHTML(cells)}<div class="name">${hl(A.name)}</div></div>`;
 }
 
@@ -400,13 +470,12 @@ function render(keepId) {
     html += layoutCard(L, idx++);
   }
   if (open) html += '</div>';
-  if (actions.length) {
-    html += `<h2 class="eyebrow">Bu Pencere<em>${esc(data.win ? data.win.app : 'Seçili Pencere Yok')}</em><small>${actions.length}</small></h2><div class="grid small">`;
-    for (const A of actions) html += actionCard(A, idx++);
-    html += '</div>';
-  }
-  if (!view.length) html = `<div class="empty">${EMPTY_ICON}<b>Eşleşen Düzen Yok</b><span>Farklı bir kelime dene ya da Esc ile aramayı temizle.</span></div>`;
+  if (!layouts.length && !actions.length) html = `<div class="empty">${EMPTY_ICON}<b>Eşleşen Düzen Yok</b><span>Farklı bir kelime dene ya da Esc ile aramayı temizle.</span></div>`;
   contentEl.innerHTML = html;
+  sideEl.innerHTML = actions.length ? `<h2 class="eyebrow">Bu Pencere<em>${esc(data.win ? data.win.app : 'Seçili Pencere Yok')}</em></h2><div class="grid small">${actions.map(A => actionCard(A, idx++)).join('')}</div>` : '';
+  // a search can leave one of the two sides empty: the other one takes the whole width
+  panesEl.classList.toggle('only-side', !layouts.length && actions.length > 0);
+  panesEl.classList.toggle('only-main', !actions.length);
   targetEl.classList.toggle('none', !data.win);
   targetEl.innerHTML = data.win ? `${data.win.icon ? `<img src="${data.win.icon}">` : '<i class="live"></i>'}<span><b>${esc(data.win.app)}</b>${data.win.title ? ' · ' + esc(data.win.title) : ''}</span>` : '<i class="live"></i><span>Seçili Pencere Yok</span>';
   targetEl.style.display = 'flex';
@@ -414,10 +483,13 @@ function render(keepId) {
 }
 
 function mark(scroll = true, animate = true) {
-  contentEl.querySelector('.card.sel')?.classList.remove('sel');
-  const el = contentEl.querySelector(`.card[data-i="${sel}"]`);
+  panesEl.querySelector('.card.sel')?.classList.remove('sel');
+  const el = panesEl.querySelector(`.card[data-i="${sel}"]`), host = el && sideEl.contains(el) ? sideEl : contentEl;
   if (el) { el.classList.add('sel'); if (scroll) el.scrollIntoView({ block: 'nearest' }); }
-  if (window.NB) NB.glide(contentEl, el, { cls: 'ring', animate });
+  if (window.NB) {
+    NB.glide(host === sideEl ? contentEl : sideEl, null);
+    NB.glide(host, el, { cls: 'ring', animate });
+  }
   footer();
 }
 
@@ -433,34 +505,77 @@ function footer() {
   footEl.innerHTML = h.join('') + '<span class="sp"></span>' + right;
 }
 
+// Left and right cross over to the other side of the panel; at an edge they go on in reading order.
 function move(dir) {
-  const cur = contentEl.querySelector(`.card[data-i="${sel}"]`);
+  const cur = panesEl.querySelector(`.card[data-i="${sel}"]`);
   if (!cur) return;
-  if (dir === 'left' || dir === 'right') { sel = Math.max(0, Math.min(view.length - 1, sel + (dir === 'left' ? -1 : 1))); return mark(); }
-  const r = cur.getBoundingClientRect(), cx = r.left + r.width / 2;
+  const r = cur.getBoundingClientRect(), side = dir === 'left' || dir === 'right';
   let best = null, bestScore = Infinity;
-  contentEl.querySelectorAll('.card').forEach(el => {
+  panesEl.querySelectorAll('.card').forEach(el => {
+    if (el === cur) return;
     const b = el.getBoundingClientRect();
-    const dy = dir === 'down' ? b.top - r.bottom : r.top - b.bottom;
-    if (dy < -2) return;
-    const score = dy * 4 + Math.abs(b.left + b.width / 2 - cx);
+    let score;
+    if (side) {
+      const gap = dir === 'right' ? b.left - r.right : r.left - b.right, miss = Math.max(0, b.top - r.bottom, r.top - b.bottom);
+      if (gap < -2 || miss > 0) return;
+      score = gap * 4 + Math.abs(b.top - r.top);
+    } else {
+      if (sideEl.contains(el) !== sideEl.contains(cur)) return;
+      const dy = dir === 'down' ? b.top - r.bottom : r.top - b.bottom;
+      if (dy < -2) return;
+      score = dy * 4 + Math.abs(b.left + b.width / 2 - r.left - r.width / 2);
+    }
     if (score < bestScore) { bestScore = score; best = el; }
   });
-  if (best) { sel = +best.dataset.i; mark(); }
+  if (best) { sel = +best.dataset.i; mark(); } else if (side) step(dir === 'left' ? -1 : 1);
 }
+function step(d) { sel = Math.max(0, Math.min(view.length - 1, sel + d)); mark(); }
 
 function apply(v = view[sel]) { if (v) post({ action: 'apply', id: v.id }); }
 
 NB.commandBar(input);
 input.addEventListener('input', () => { q = input.value; render(); contentEl.scrollTop = 0; });
-contentEl.addEventListener('mousedown', e => {
-  const d = e.target.closest('.adj [data-d]');
-  if (d) { e.preventDefault(); e.stopPropagation(); const c = d.closest('.card'); sel = +c.dataset.i; post({ action: 'ratio', id: view[sel].id, delta: +d.dataset.d * STEP }); return; }
-  if (e.target.closest('.adj')) { e.preventDefault(); return; }
+// Dragging the line between two windows sets the ratio, in the same 5 % steps as ⌥← ⌥→.
+let drag = null, dragged = false;
+const snap = v => Math.round(Math.max(.2, Math.min(.8, v)) / STEP) * STEP;
+function showRatio(d, v) {
+  d.value = v;
+  d.cells.forEach((el, i) => {
+    const [x, , w] = d.L.cells[i].rect, k = (1 - v) / (1 - d.L.ratio);
+    el.style.left = (i ? v + (x - d.L.ratio) * k : 0) * 100 + '%';
+    el.style.width = (i ? w * k : v) * 100 + '%';
+  });
+  d.el.style.left = v * 100 + '%';
+  d.el.querySelector('span').innerHTML = splitText(v);
+}
+contentEl.addEventListener('pointerdown', e => {
+  const el = e.target.closest('.split');
+  if (!el || e.button) return;
+  const card = el.closest('.card'), L = view[+card.dataset.i];
+  drag = { el, L, id: e.pointerId, cells: [...card.querySelectorAll('.cell')], box: el.parentNode.getBoundingClientRect(), value: L.ratio };
+  el.setPointerCapture(e.pointerId); el.classList.add('on');
+});
+contentEl.addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const v = snap((e.clientX - drag.box.left) / drag.box.width);
+  if (Math.abs(v - drag.value) > .001) showRatio(drag, v);
+});
+const endDrag = e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const d = drag; drag = null;
+  d.el.classList.remove('on');
+  if (e.type === 'pointercancel') return showRatio(d, d.L.ratio);
+  if (Math.abs(d.value - d.L.ratio) > .001) post({ action: 'ratio', id: d.L.id, value: Math.round(d.value * 100) / 100 });
+  else render(d.L.id);
+};
+contentEl.addEventListener('pointerup', endDrag);
+contentEl.addEventListener('pointercancel', endDrag);
+panesEl.addEventListener('mousedown', e => {
+  dragged = !!e.target.closest('.split'); // letting go over the card must not apply the layout
   const c = e.target.closest('.card'); if (!c) return;
   e.preventDefault(); sel = +c.dataset.i; mark(false);
 });
-contentEl.addEventListener('click', e => { if (e.target.closest('.adj')) return; if (e.target.closest('.card')) apply(); });
+panesEl.addEventListener('click', e => { if (!dragged && e.target.closest('.card')) apply(); });
 let enterT = 0, enterFrame;
 document.addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('mousedown', e => { if (!e.target.closest('.command-bar')) setTimeout(() => input.focus(), 0); });
@@ -475,7 +590,7 @@ document.addEventListener('keydown', e => {
   else if (k === 'ArrowRight') move('right');
   else if (k === 'ArrowDown') move('down');
   else if (k === 'ArrowUp') move('up');
-  else if (k === 'Tab') move(e.shiftKey ? 'left' : 'right');
+  else if (k === 'Tab') step(e.shiftKey ? -1 : 1);
   else if (k === 'Enter') apply();
   else if (e.metaKey && lower(k) === 'z') post({ action: 'undo' });
   else if (k === 'Escape') { if (q) { input.value = q = ''; render(); } else post({ action: 'close' }); }
@@ -492,6 +607,7 @@ window.Layouts = {
   setData(d) {
     const keep = view[sel]?.id;
     const old = contentEl.querySelector('.card.sel');
+    if (drag) { data = d; return; } // the new data is drawn when the drag ends
     const frames = old && !NB.reduced() ? [...old.querySelectorAll('.cell')].map(el => el.getBoundingClientRect()) : [];
     const previous = view[sel]?.ratio;
     data = d; render(keep);
@@ -508,10 +624,10 @@ window.Layouts = {
     if (payload) data = payload;
     input.value = q = '';
     render(data.last);
-    contentEl.scrollTop = 0;
-    if (sel) contentEl.querySelector('.card.sel')?.scrollIntoView({block:'nearest'});
-    contentEl.classList.remove('enter'); void contentEl.offsetWidth; contentEl.classList.add('enter');
-    clearTimeout(enterT); enterT = setTimeout(() => contentEl.classList.remove('enter'), 700);
+    contentEl.scrollTop = sideEl.scrollTop = 0;
+    if (sel) panesEl.querySelector('.card.sel')?.scrollIntoView({block:'nearest'});
+    panesEl.classList.remove('enter'); void panesEl.offsetWidth; panesEl.classList.add('enter');
+    clearTimeout(enterT); enterT = setTimeout(() => panesEl.classList.remove('enter'), 700);
     app.classList.remove('show');
     cancelAnimationFrame(enterFrame);
     enterFrame = requestAnimationFrame(() => app.classList.add('show'));

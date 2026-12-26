@@ -20,17 +20,20 @@
 --
 -- Chrome while recording (none of it is ever inside the recorded rect):
 --   * a control pill (rec.hud.html?view=pill, a small non-activating webview) next to the region:
---       recording  red breathing dot, elapsed / max (amber in the last minute), Duraklat, Bitir ve Kaydet, Vazgeç
+--       recording  red breathing dot, elapsed / max (amber in the last minute), Duraklat, Bitir ve Kaydet, Sil
 --       paused     amber dot, Duraklatıldı, frozen time, Devam Et, Kaydet, Sil
 --       saving     spinner, Kaydediliyor…, buttons disabled
---     Vazgeç / Sil asks once in place ("Silinsin mi?"). Shortcuts are keycaps in the tooltips: ⌘. (the rec /
+--     Sil asks once in place ("Silinsin mi?"). Shortcuts are keycaps in the tooltips: ⌘. (the rec /
 --     Clipstia key) finishes and saves everywhere; Space (pause / resume) and Esc (discard) work while the
 --     pill has the keyboard, never globally, so typing in the recorded app is never taken.
---     It is placed outside the rect (below, above, right, left; for a full-screen recording on another
---     display) and a drag can never move it onto the rect. With no room anywhere (full screen on a single
---     display) only the menu bar item remains, and the countdown says how to stop.
+--     It is ALWAYS shown, in the first place that works: the full pill outside the rect (below, above,
+--     right, left), the compact pill (time, pause, Bitir) outside it, the full pill on another display,
+--     and last (full screen or nearly, one display) the compact pill inside the rect at the bottom centre,
+--     hidden from screen capture (NSWindowSharingNone, set in-process; logged) and shown before the first
+--     segment starts. Outside the rect a drag can never move it onto the rect. The stop key is on the
+--     Bitir button itself, and the menu bar item may sit behind the notch, so the pill never relies on it.
 --   * the menu bar item (red dot + mm:ss, amber bars while paused; menu: Duraklat / Devam Et, Bitir ve
---     Kaydet, Vazgeç).
+--     Kaydet, Kaydı Sil).
 --   * a thin breathing outline just OUTSIDE the rect (flashes once when a segment starts, dims while paused;
 --     none for full screen).
 --
@@ -45,11 +48,13 @@
 --      pointer samples are logged on the recording clock (paused time left out), normalised to the rect.
 --   3. Ending a segment (pause, finish, discard): ONE character on its stdin ("type any character to stop",
 --      the documented stop; the pipe is opened at launch with an empty write). SIGINT only if it is still
---      running after 2.5 s, SIGTERM after 6 s. SIGINT from a parent without a terminal can end screencapture
+--      running after 2.5 s without writing, SIGTERM once the file has not grown for 15 s. SIGINT from a parent without a terminal can end screencapture
 --      before the movie is finalised: that, and checking the size the instant the task exited, was the
 --      "Kayıt kaydedilemedi" bug. After the exit the movie is polled (≤ 3 s, longer while it still grows)
 --      until its size is > 0 and stable; if it stays empty, a .mov written next to it under another name is
 --      adopted.
+--      macOS 26 does not read stdin at all: 2.5 s more were recorded after every stop. There SIGINT comes first; it
+--      closes the movie properly, in a few hundredths of a second.
 --   4. Save: one segment is moved to recordingDir; several are joined first (bin/rec-join.js, AVFoundation
 --      through JXA; ffmpeg concat as a fallback) and the event times are mapped onto the joined movie with
 --      the real segment durations. A join that fails keeps every segment, moved to recordingDir as
@@ -69,6 +74,7 @@
 --   meter, so the pill shows a mic icon. GIF export needs ffmpeg (/opt/homebrew/bin or /usr/local/bin).
 local Keep = require("keep")
 local Media = require("media")
+local T = require("native").t
 local M = {}
 
 local _preload = { hs.canvas, hs.menubar, hs.eventtap, hs.task, hs.json, hs.base64, hs.settings, hs.styledtext, hs.notify, hs.sharing, hs.pasteboard, hs.sound, hs.host }
@@ -125,7 +131,7 @@ end
 local function uniqueOut(stamp, ext, orig)
   local dir = outDir()
   Media.ensureDir(dir)
-  local base = orig and orig:gsub("%.[^./]+$", "") or (dir .. "/Ekran Kaydı " .. os.date("%Y-%m-%d %H.%M.%S", stamp))
+  local base = orig and orig:gsub("%.[^./]+$", "") or (dir .. "/" .. T("Ekran Kaydı") .. " " .. os.date("%Y-%m-%d %H.%M.%S", stamp))
   local path, n = base .. "." .. ext, 2
   while hs.fs.symlinkAttributes(path) do path = base .. " (" .. n .. ")." .. ext; n = n + 1 end
   return path
@@ -161,7 +167,8 @@ end
 -- Hidden events file next to a saved movie, renamed and trashed together with it (clipboard.lua).
 function M.sidecar(path)
   local dir, name = path:match("^(.*)/([^/]+)$")
-  if not dir then return nil end
+  -- Raw movies only: an exported "X.mp4" beside "X.mov" must not use, move or trash the raw movie's events.
+  if not dir or not name:lower():match("%.mov$") then return nil end
   return dir .. "/." .. (name:gsub("%.[^.]+$", "")) .. ".nimbstia.json"
 end
 
@@ -174,10 +181,11 @@ local function stopKeys()
   return (ok and k and k ~= "") and k or ""
 end
 
-local function announce(path)
+-- quiet: the editor's own sheet already says it
+local function announce(path, quiet)
   local name = path:match("([^/]+)$")
   local copied = copyFile(path)
-  toast((copied and "Kaydedildi + panoda: " or "Kaydedildi: ") .. name, 1.8)
+  if not quiet then toast((copied and "Kaydedildi + panoda: " or "Kaydedildi: ") .. name, 1.8) end
   pcall(function()
     hs.notify.new(function() reveal(path) end, {
       title = "Ekran Kaydı Kaydedildi", informativeText = name,
@@ -186,14 +194,23 @@ local function announce(path)
   end)
 end
 
--- Copy (APFS clone when possible) without blocking; cb(ok)
-local function copyAsync(src, dst, cb)
-  local started = Keep.task("/bin/cp", function(code)
+-- Copy (APFS clone when possible) without blocking; cb(ok). limit: seconds after which a copy to a folder that no
+-- longer answers (a share behind a VPN that dropped) counts as failed.
+local function copyAsync(src, dst, cb, limit)
+  local over, task = false, nil
+  if limit then
+    local whole = cb
+    local timer
+    cb = function(ok) if over then return end; over = true; Keep.cancel(timer); whole(ok) end
+    timer = Keep.after(limit, function() if task and task:isRunning() then task:terminate() end; cb(false) end)
+  end
+  task = Keep.task("/bin/cp", function(code)
     if code == 0 then return cb(true) end
-    local retry = Keep.task("/bin/cp", function(c2) cb(c2 == 0) end, { src, dst })
-    if not retry then cb(false) end
+    if over then return end
+    task = Keep.task("/bin/cp", function(c2) cb(c2 == 0) end, { src, dst })
+    if not task then cb(false) end
   end, { "-c", src, dst })
-  if not started then cb(false) end
+  if not task then cb(false) end
 end
 
 ---------------------------------------------------------------------------------------------------- hud webviews
@@ -204,7 +221,7 @@ local function frameHits(a, b)
   return a.x < b.x + b.w and b.x < a.x + a.w and a.y < b.y + b.h and b.y < a.y + a.h
 end
 
-local function makeHud(frame, view, onMsg, onReady, constrain)
+local function makeHud(frame, view, onMsg, onReady, constrain, query)
   local h = { ready = false }
   local uc = hs.webview.usercontent.new("hud")
   uc:setCallback(function(msg)
@@ -236,7 +253,7 @@ local function makeHud(frame, view, onMsg, onReady, constrain)
     :deleteOnClose(false)
     :level(hs.drawing.windowLevels.overlay)
     :behavior(hs.drawing.windowBehaviors.canJoinAllSpaces + hs.drawing.windowBehaviors.stationary)
-  wv:url("file://" .. HUD .. "?view=" .. view .. "&lang=" .. require("panel").lang())
+  wv:url("file://" .. HUD .. "?view=" .. view .. (query or "") .. "&lang=" .. require("panel").lang())
   wv:show()
   h.wv, h.uc = wv, uc
   function h.js(code) if h.wv and h.ready then h.wv:evaluateJavaScript(code) end end
@@ -248,6 +265,12 @@ local function makeHud(frame, view, onMsg, onReady, constrain)
 end
 
 ---------------------------------------------------------------------------------------------------- result card
+-- The screen as it is connected now, or nil when it was unplugged since.
+local function present(screen)
+  local id = screen and screen:id()
+  for _, s in ipairs(id and hs.screen.allScreens() or {}) do if s:id() == id then return s end end
+end
+
 local CARD = nil -- the card of the last recording (or the failure note)
 local CARD_LIFE = 8 -- seconds a card stays without the pointer on it
 
@@ -265,7 +288,7 @@ end
 -- warn: { title, text } when the movie was saved with problems (segments kept apart)
 local function showCard(path, data, screen, warn)
   closeCard()
-  screen = screen or hs.mouse.getCurrentScreen() or hs.screen.mainScreen()
+  screen = present(screen) or hs.mouse.getCurrentScreen() or hs.screen.mainScreen()
   local f = screen:frame()
   local W, H = 580, 200
   local frame = { x = f.x + f.w - W - 8, y = f.y + f.h - H - 8, w = W, h = H }
@@ -307,7 +330,7 @@ end
 -- A recording that could not be saved: what happened, where the log is, Günlüğü Kopyala / Finder'da Göster.
 local function showFail(o, screen)
   closeCard()
-  screen = screen or hs.mouse.getCurrentScreen() or hs.screen.mainScreen()
+  screen = present(screen) or hs.mouse.getCurrentScreen() or hs.screen.mainScreen()
   local f = screen:frame()
   local W, H = 500, 176
   local frame = { x = f.x + f.w - W - 8, y = f.y + f.h - H - 8, w = W, h = H }
@@ -447,12 +470,13 @@ local function buildMenu()
   local paused = isPaused(rec)
   local head = saving and "Kaydediliyor…" or ((paused and "Duraklatıldı · " or "Kayıt Sürüyor · ") .. fmtTime(elapsed(rec)))
   return {
-    { title = head, disabled = true },
+    { title = T(head), disabled = true },
     { title = "-" },
-    paused and { title = "Devam Et", disabled = saving, fn = function() M.resume() end }
-      or { title = "Duraklat", disabled = saving, fn = function() M.pause() end },
-    { title = "Bitir ve Kaydet", disabled = saving, fn = function() M.stop() end },
-    { title = "Vazgeç", disabled = saving, fn = function() M.discard() end },
+    paused and { title = T("Devam Et"), disabled = saving, fn = function() M.resume() end }
+      or { title = T("Duraklat"), disabled = saving, fn = function() M.pause() end },
+    { title = T("Bitir ve Kaydet"), disabled = saving, fn = function() M.stop() end },
+    -- the pill asks before it deletes; the menu asks with a second item
+    { title = T("Kaydı Sil"), disabled = saving, menu = { { title = T("Silmeyi Onayla"), fn = function() M.discard() end } } },
   }
 end
 
@@ -523,8 +547,9 @@ local function outlinePaused()
 end
 
 -- Control pill. Its whole frame (transparent margin and tooltip band included) stays outside the recorded
--- rect plus the outline, so it can never appear in the movie; pillFrame returns nil when there is no such place.
+-- rect plus the outline whenever there is room for it (see pillPlan for the order).
 local PILL_W, PILL_H, PILL_GAP = 520, 100, 2
+local MINI_W = 360 -- compact pill: time, pause, Bitir (the band above it holds the tooltips)
 local function keepOut(fr, g)
   local pad = OUT_PAD + 2
   local box = { x = g.x - pad, y = g.y - pad, w = g.w + pad * 2, h = g.h + pad * 2 }
@@ -543,39 +568,69 @@ end
 
 local function inside(fr, s) return fr.x >= s.x and fr.y >= s.y and fr.x + fr.w <= s.x + s.w and fr.y + fr.h <= s.y + s.h end
 
-local function pillFrame()
-  local g, sf = R.g, R.screen:frame()
-  local cx, cy = g.x + (g.w - PILL_W) / 2, g.y + (g.h - PILL_H) / 2
-  local clampX = function(x) return math.max(sf.x + 4, math.min(x, sf.x + sf.w - PILL_W - 4)) end
-  local clampY = function(y) return math.max(sf.y + 4, math.min(y, sf.y + sf.h - PILL_H - 4)) end
-  if not R.full then
+-- Where the pill goes: { frame, compact = bool, within = bool (inside the recorded rect) }. Never nil.
+local function pillPlan(rec)
+  rec = rec or R
+  local g, sf = rec.g, rec.screen:frame()
+  local function around(W)
+    if rec.full then return nil end
+    local cx, cy = g.x + (g.w - W) / 2, g.y + (g.h - PILL_H) / 2
+    local clampX = function(x) return math.max(sf.x + 4, math.min(x, sf.x + sf.w - W - 4)) end
+    local clampY = function(y) return math.max(sf.y + 4, math.min(y, sf.y + sf.h - PILL_H - 4)) end
     local tries = {
       { x = clampX(cx), y = g.y + g.h + OUT_PAD + PILL_GAP },
       { x = clampX(cx), y = g.y - OUT_PAD - PILL_GAP - PILL_H },
       { x = g.x + g.w + OUT_PAD + PILL_GAP, y = clampY(cy) },
-      { x = g.x - OUT_PAD - PILL_GAP - PILL_W, y = clampY(cy) },
+      { x = g.x - OUT_PAD - PILL_GAP - W, y = clampY(cy) },
     }
     for _, t in ipairs(tries) do
-      local fr = { x = t.x, y = t.y, w = PILL_W, h = PILL_H }
+      local fr = { x = t.x, y = t.y, w = W, h = PILL_H }
       if inside(fr, sf) and keepOut(fr, g) == fr then return fr end
     end
   end
+  local fr = around(PILL_W)
+  if fr then return { frame = fr } end
+  fr = around(MINI_W)
+  if fr then return { frame = fr, compact = true } end
   -- full screen or no room around the region: another display, bottom centre
-  for _, s in ipairs(hs.screen.allScreens() or {}) do
-    if s:id() ~= R.screen:id() then
-      local f = s:frame()
-      local fr = { x = f.x + (f.w - PILL_W) / 2, y = f.y + f.h - PILL_H - 16, w = PILL_W, h = PILL_H }
-      if not frameHits(fr, R.g) then return fr end
+  for _, sc in ipairs(hs.screen.allScreens() or {}) do
+    if sc:id() ~= rec.screen:id() then
+      local f = sc:frame()
+      fr = { x = f.x + (f.w - PILL_W) / 2, y = f.y + f.h - PILL_H - 16, w = PILL_W, h = PILL_H }
+      if not frameHits(fr, rec.g) then return { frame = fr } end
     end
   end
-  return nil
+  -- one display, (nearly) all of it recorded: the compact pill inside, near the bottom of the rect
+  local bx = math.max(g.x, math.min(g.x + (g.w - MINI_W) / 2, g.x + g.w - MINI_W))
+  local by = math.max(g.y, math.min(g.y + g.h, sf.y + sf.h) - PILL_H - 14)
+  return { frame = { x = bx, y = by, w = MINI_W, h = PILL_H }, compact = true, within = true }
+end
+
+M._pillPlan = pillPlan -- tests
+
+-- Keep a Hammerspoon window out of screenshots and screen recordings. hs.webview has no API for it, so
+-- the window is tagged with a unique title and NSWindow.sharingType is set to None through the JXA
+-- Objective-C bridge, which hs.osascript runs inside Hammerspoon's own process. Returns true when set.
+local function hideFromCapture(wv)
+  local tag = string.format("nimbstia-hud-%d-%d", os.time(), math.random(1, 1e9))
+  if not pcall(function() wv:windowTitle(tag) end) then return false end
+  local okc, success, result = pcall(hs.osascript.javascript, string.format([[
+ObjC.import('AppKit');
+var ws = $.NSApplication.sharedApplication.windows, n = 0;
+for (var i = 0; i < ws.count; i++) {
+  var w = ws.objectAtIndex(i);
+  if (w.title.js === '%s') { w.sharingType = 0; n++; }
+}
+n;]], tag))
+  -- hs.osascript.javascript returns success, result, raw descriptor
+  return okc and success == true and (tonumber(result) or 0) > 0
 end
 
 local function showPill()
-  local fr = pillFrame()
-  if not fr then return end
+  if R.pill then return end
+  local plan = R.pillPlan or pillPlan()
   local rec = R
-  R.pill = makeHud(fr, "pill", function(body)
+  R.pill = makeHud(plan.frame, "pill", function(body)
     if R ~= rec then return end
     local a = body.action
     if a == "stop" then M.stop()
@@ -589,8 +644,18 @@ local function showPill()
     pushPill()
   end, function(f)
     if R ~= rec then return f end
+    if plan.within then -- inside the rect: anywhere on that display
+      local sf = rec.screen:fullFrame()
+      return { x = math.max(sf.x, math.min(f.x, sf.x + sf.w - f.w)), y = math.max(sf.y, math.min(f.y, sf.y + sf.h - f.h)), w = f.w, h = f.h }
+    end
     return keepOut(f, R.g)
-  end)
+  end, plan.compact and "&compact=1" or nil)
+  if plan.within and R.pill.wv then
+    local hidden = hideFromCapture(R.pill.wv)
+    logw("pill inside the recorded area · hidden from capture: " .. tostring(hidden))
+  else
+    logw(string.format("pill %s at %d,%d", plan.compact and "compact" or "full", math.floor(plan.frame.x), math.floor(plan.frame.y)))
+  end
 end
 
 -- Clicks and pointer samples on the recording clock (paused time left out), in rect units (0..1 inside).
@@ -678,8 +743,25 @@ end
 
 local finalize, finishDiscard -- forward
 
+-- Sleep would end up inside the recording: close the running part before it and wait, paused, until the user goes on.
+local sleepWatch, slept
+local function watchSleep()
+  local W = hs.caffeinate.watcher
+  sleepWatch = sleepWatch or W.new(function(ev)
+    if ev == W.systemWillSleep and R and R.state == "recording" and R.cur then
+      slept = R
+      M.pause()
+    elseif ev == W.systemDidWake then
+      if slept and slept == R then toast("Kayıt uykuda duraklatıldı · Sürdür ya da bitir", 4) end
+      slept = nil
+    end
+  end)
+  sleepWatch:start()
+end
+
 -- The recording is over (saved, failed or thrown away): no chrome, nothing active.
 local function endRec(rec)
+  if sleepWatch then sleepWatch:stop() end
   if R == rec then dropChrome(false); R = nil end
   M.active = false
 end
@@ -733,10 +815,11 @@ local function segSettled(rec, seg, ok, size)
   if not ok then os.remove(seg.path) end
   if R ~= rec then return end
   if rec.discard then return finishDiscard(rec) end
+  if seg.selfEnded then rec.selfStop = true end
   if seg.selfEnded and rec.state == "recording" then
     -- screencapture ended on its own (display gone, permission revoked, a crash): save what there is
     logw("segment " .. seg.n .. " ended by itself: saving")
-    rec.selfStop, rec.wantSave = true, true
+    rec.wantSave = true
   end
   if rec.wantSave then return finalize(rec) end
   if rec.state == "pausing" then
@@ -763,7 +846,13 @@ local function segExited(rec, seg, code, err)
   settle(rec, seg, function(ok, size) segSettled(rec, seg, ok, size) end)
 end
 
--- End a segment the documented way: one character on stdin. SIGINT after 2.5 s, SIGTERM after 6 s.
+-- macOS 26: screencapture ignores its stdin and finalises the movie on SIGINT.
+local function signalFirst()
+  local ok, v = pcall(function() return hs.host.operatingSystemVersion().major end)
+  return ok and type(v) == "number" and v >= 26
+end
+
+-- End a segment the documented way: one character on stdin. SIGINT after 2.5 s without writing, SIGTERM once it is stuck.
 local function stopSeg(rec, seg, hard)
   if not seg or seg.stopReq then return end
   seg.stopReq = now()
@@ -774,25 +863,34 @@ local function stopSeg(rec, seg, hard)
     pcall(function() task:terminate() end)
     return
   end
-  seg.method = "stdin"
-  local wrote = pcall(function() task:setInput("\n") end)
-  if not wrote then seg.method = "stdin (write failed)" end
+  local signal = signalFirst()
+  seg.method = signal and "SIGINT" or "stdin"
+  local wrote = pcall(function() if signal then task:interrupt() else task:setInput("\n") end end)
+  if not wrote then seg.method = seg.method .. " (failed)" end
   logw(string.format("segment %d: stop requested (%s)", seg.n, seg.method))
-  seg.nudge = hs.timer.doAfter(2.5, function()
-    seg.nudge = nil
+  local before = fileSize(seg.path)
+  seg.nudge = hs.timer.doEvery(2.5, function()
+    local size = fileSize(seg.path)
+    if task:isRunning() and wrote and size ~= before and now() - seg.stopReq < 30 then before = size; return end -- it is writing the movie: leave it alone
+    stopTimer(seg, "nudge")
     if task:isRunning() then
       seg.method = seg.method .. " > SIGINT"
-      logw("segment " .. seg.n .. ": still running 2.5 s after stdin, SIGINT")
+      logw("segment " .. seg.n .. ": still running, SIGINT")
       pcall(function() task:interrupt() end)
     end
   end)
-  seg.kill = hs.timer.doAfter(6, function()
-    seg.kill = nil
-    if task:isRunning() then
-      seg.method = seg.method .. " > SIGTERM"
-      logw("segment " .. seg.n .. ": still running 6 s after stdin, SIGTERM")
-      pcall(function() task:terminate() end)
-    end
+  -- SIGTERM throws the movie away, so it is the last resort: a long recording may need a while to be closed. Only a
+  -- file that has not grown for 15 s counts as stuck.
+  local last, still = -1, 0
+  seg.kill = hs.timer.doEvery(3, function()
+    if not task:isRunning() then return stopTimer(seg, "kill") end
+    local size = fileSize(seg.path)
+    if size ~= last then last, still = size, 0 else still = still + 3 end
+    if still < 15 then return end
+    stopTimer(seg, "kill")
+    seg.method = seg.method .. " > SIGTERM"
+    logw(string.format("segment %d: stuck %.0f s after the stop, SIGTERM", seg.n, now() - seg.stopReq))
+    pcall(function() task:terminate() end)
   end)
 end
 
@@ -847,57 +945,56 @@ end
 local function launch()
   local rec = R
   if not rec then return end
+  if rec.pillPlan and rec.pillPlan.within then -- before the first frame, so it is hidden from it
+    local ok, err = pcall(showPill)
+    if not ok then logw("pill failed: " .. tostring(err)) end
+  end
   if not launchSeg(rec) then
     endRec(rec)
     toast("Kayıt başlatılamadı · Ayrıntı: " .. shortDir(LOG) .. "/last.log", 2.4)
     return
   end
   rec.stamp = os.time()
-  cue("Tink")
-  showMenubar()
-  showPill()
-  startTap()
-  outlineLive()
-  rec.tick = hs.timer.doEvery(0.5, tick)
+  rec.tick = hs.timer.doEvery(0.5, tick) -- first: the max length and the menu clock never depend on the rest
+  -- One failing piece of chrome must not take the others (or the stop controls) with it.
+  for _, step in ipairs({ { "cue", function() cue("Tink") end }, { "menubar", showMenubar }, { "pill", showPill },
+      { "pushPill", pushPill }, { "tap", startTap }, { "outline", outlineLive } }) do
+    local ok, err = pcall(step[2])
+    if not ok then logw(step[1] .. " failed: " .. tostring(err)); print("rec: " .. step[1] .. ": " .. tostring(err)) end
+  end
 end
 
 local function runCountdown(done)
   local g = R.g
   local S = 132
-  local c = hs.canvas.new({ x = g.x + (g.w - S) / 2, y = g.y + (g.h - S) / 2, w = S, h = S + 34 })
+  -- The hint lines are wider than the ring. Every position is computed here: reading an element's
+  -- attribute back (c[i].center, c[i].frame) returns hs.canvas defaults such as "50%" for keys that were
+  -- never set, and arithmetic on those threw before the countdown appeared, so the recording never began.
+  local within = R.pillPlan and R.pillPlan.within
+  local W = within and 300 or 220
+  local H = S + (within and 58 or 34)
+  local cx, cy = W / 2, S / 2
+  local c = hs.canvas.new({ x = g.x + (g.w - W) / 2, y = g.y + (g.h - S) / 2, w = W, h = H })
   c:level(hs.canvas.windowLevels.overlay)
   c:behavior(hs.canvas.windowBehaviors.canJoinAllSpaces)
   local function txt(s, size, alpha)
     return hs.styledtext.new(s, { font = { name = ".AppleSystemUIFont", size = size },
       color = { white = 1, alpha = alpha }, paragraphStyle = { alignment = "center" } })
   end
-  c[1] = { type = "circle", action = "fill", center = { x = S / 2, y = S / 2 }, radius = S / 2 - 2,
+  c[1] = { type = "circle", action = "fill", center = { x = cx, y = cy }, radius = S / 2 - 2,
     fillColor = { red = 0.09, green = 0.1, blue = 0.13, alpha = 0.78 } }
-  c[2] = { type = "arc", action = "stroke", center = { x = S / 2, y = S / 2 }, radius = S / 2 - 9,
+  c[2] = { type = "arc", action = "stroke", center = { x = cx, y = cy }, radius = S / 2 - 9,
     startAngle = 0, endAngle = 359.9, strokeWidth = 3, strokeColor = { white = 1, alpha = 0.14 }, arcRadii = false }
-  c[3] = { type = "arc", action = "stroke", center = { x = S / 2, y = S / 2 }, radius = S / 2 - 9,
+  c[3] = { type = "arc", action = "stroke", center = { x = cx, y = cy }, radius = S / 2 - 9,
     startAngle = 0, endAngle = 0.1, strokeWidth = 3, strokeColor = { red = 0.22, green = 0.74, blue = 0.97, alpha = 1 },
     arcRadii = false } -- no lines to the centre: a plain ring
-  c[4] = { type = "text", text = txt("3", 58, 1), frame = { x = 0, y = S / 2 - 38, w = S, h = 76 } }
-  local W = 220 -- the hint line is wider than the ring
-  c:frame({ x = g.x + (g.w - W) / 2, y = g.y + (g.h - S) / 2, w = W, h = S + 34 })
-  for i = 1, 4 do
-    local e = c[i]
-    if e.center then e.center = { x = e.center.x + (W - S) / 2, y = e.center.y } end
-    if e.frame then e.frame = { x = 0, y = e.frame.y, w = W, h = e.frame.h } end
-  end
-  c[5] = { type = "text", text = txt("Esc vazgeç · ↩ hemen başla", 12, 0.8), frame = { x = 0, y = S + 12, w = W, h = 20 } }
-  -- no room for the control pill (full screen on one display): say here how the recording stops
-  if R.noPill then
+  c[4] = { type = "text", text = txt("3", 58, 1), frame = { x = 0, y = S / 2 - 38, w = W, h = 76 } }
+  c[5] = { type = "text", text = txt(T("Esc vazgeç · ↩ hemen başla"), 12, 0.8), frame = { x = 0, y = S + 12, w = W, h = 20 } }
+  -- the pill sits inside the recorded area (full screen on one display): say here how the recording stops
+  if within then
     local k = stopKeys()
-    c:frame({ x = g.x + (g.w - 300) / 2, y = g.y + (g.h - S) / 2, w = 300, h = S + 58 })
-    for i = 1, 5 do
-      local e = c[i]
-      if e.center then e.center = { x = e.center.x + (300 - W) / 2, y = e.center.y } end
-      if e.frame then e.frame = { x = 0, y = e.frame.y, w = 300, h = e.frame.h } end
-    end
-    c[6] = { type = "text", text = txt((k ~= "" and (k .. " ya da ") or "") .. "menü çubuğundaki ● ile durdur", 12, 0.8),
-      frame = { x = 0, y = S + 32, w = 300, h = 20 } }
+    c[6] = { type = "text", text = txt(T((k ~= "" and (k .. " ya da ") or "") .. "alttaki Bitir düğmesiyle durdur"), 12, 0.8),
+      frame = { x = 0, y = S + 32, w = W, h = 20 } }
   end
   c:show()
   R.countdown = c
@@ -945,11 +1042,18 @@ local function begin(rect, screen, opts, full)
     id = id,
     rect = { x = x, y = y, w = w, h = h }, g = { x = math.floor(f.x) + x, y = math.floor(f.y) + y, w = w, h = h },
     scale = (mode and mode.scale) or 2, screen = screen, full = full,
+    at = { x = f.x, y = f.y, w = f.w, h = f.h },
     mic = pick("mic", false) == true, cursor = pick("cursor", false) == true,
     mask = opts.mask == "circle" and "circle" or nil,
     clicks = {}, moves = {}, segs = {}, acc = 0, state = "countdown",
   }
   M.active = true
+  local okMic, mic = pcall(function() return hs.microphoneState() end)
+  if R.mic and okMic and mic == false then
+    R.micDenied = true
+    toast("Mikrofon izni kapalı · Ses kaydedilmeyebilir", 3)
+  end
+  watchSleep()
   closeCard()
   local okv, osv = pcall(hs.host.operatingSystemVersionString)
   logw("Nimbstia screen recording " .. id, true)
@@ -958,12 +1062,18 @@ local function begin(rect, screen, opts, full)
     tostring(full), tostring(R.mic), tostring(R.cursor), maxSec()))
   logw(string.format("rect %d,%d %dx%d on screen; global points %d,%d %dx%d (fullFrame %d,%d %dx%d)",
     x, y, w, h, R.g.x, R.g.y, w, h, math.floor(f.x), math.floor(f.y), math.floor(f.w), math.floor(f.h)))
-  R.noPill = pillFrame() == nil
+  R.pillPlan = pillPlan()
   showOutline()
   if pick("countdown", true) then
     R.esc = hs.hotkey.new({}, "escape", function() M.stop() end)
     R.esc:enable()
-    runCountdown(launch)
+    local okc, err = pcall(runCountdown, launch)
+    if not okc then -- never leave only the outline behind: record without the countdown
+      logw("countdown failed: " .. tostring(err))
+      if R and R.countdown then pcall(function() R.countdown:delete() end); R.countdown = nil end
+      dropHotkeys()
+      launch()
+    end
   else
     launch()
   end
@@ -985,31 +1095,65 @@ local function failed(rec)
   }, rec.screen)
 end
 
+-- Whether a movie has its index (moov): without one it was cut off while being written and will not open.
+-- nil: could not be read.
+local function complete(path)
+  local f = io.open(path, "rb")
+  if not f then return nil end
+  local size, at, found = f:seek("end"), 0, false
+  while at + 8 <= size do
+    f:seek("set", at)
+    local head = f:read(16)
+    if not head or #head < 8 then break end
+    local n, kind = string.unpack(">I4c4", head)
+    if n == 1 and #head == 16 then n = string.unpack(">I8", head, 9) elseif n == 0 then n = size - at end
+    if n < 8 or at + n > size then break end
+    if kind == "moov" then found = true; break end
+    at = at + n
+  end
+  f:close()
+  return found
+end
+
 -- Move the finished movie into recordingDir with its events beside it, then show the card.
 -- durs: real segment durations from the join (nil: the clock spans), segs: files to delete once saved.
 local function deliver(rec, src, dst, durs, segs)
   local data = writeEvents(rec, M.sidecar(dst), durs)
+  local cut = complete(src) == false
+  if cut then logw("the movie has no index: it was cut off while being written") end
   local function done(ok)
     if not ok then
-      os.remove(M.sidecar(dst))
+      Keep.task("/bin/rm", nil, { "-f", M.sidecar(dst), dst }) -- half a copy; on its own, the folder may not answer
       logw("could not move " .. src .. " to " .. dst .. ": opening it in the editor from clipdata/rec")
       endRec(rec)
       -- keep the temporary movie and open it in the editor: its Ham Kaydı Sakla button still works
+      if M.openEditor(src, data) == false then -- another edit is open: show where the only copy is
+        reveal(src)
+        return toast("Kayıt klasöre taşınamadı · dosya Finder'da gösteriliyor", 3)
+      end
       toast("Kayıt klasöre taşınamadı: düzenleyicide açılıyor", 2)
-      M.openEditor(src, data)
       return
     end
     if segs then for _, s in ipairs(segs) do os.remove(s.path) end end
     logw(string.format("saved %s (%d bytes, %.2f s)", dst, fileSize(dst), data.span or 0))
     endRec(rec)
     cue("Pop")
-    showCard(dst, data, rec.screen)
+    showCard(dst, data, rec.screen, cut and {
+      title = "Kayıt Yarım Kalmış Olabilir",
+      text = "Film düzgün kapanmadı ve açılmayabilir. Dosya klasörde duruyor.",
+    } or rec.selfStop and {
+      title = "Kayıt Kendiliğinden Bitti",
+      text = "O ana kadarki kısım kaydedildi. Ekran çıkarılmış ya da izin değişmiş olabilir.",
+    } or rec.micDenied and {
+      title = "Ses Kaydedilmemiş Olabilir",
+      text = "Mikrofon izni kapalı. Sistem Ayarları › Gizlilik ve Güvenlik › Mikrofon’da Hammerspoon’u aç.",
+    } or nil)
   end
   if os.rename(src, dst) then return done(true) end
   copyAsync(src, dst, function(ok)
-    if ok and fileSize(dst) > 0 then os.remove(src); return done(true) end
-    done(false)
-  end)
+    if ok and fileSize(dst) > 0 and fileSize(dst) == fileSize(src) then os.remove(src); return done(true) end
+    done(false) -- the disk is full or the folder went away: the whole one is still in clipdata/rec
+  end, 120 + fileSize(src) / 1e6)
 end
 
 -- The join failed: every segment is kept, moved to recordingDir as "… (Bölüm n).mov".
@@ -1017,7 +1161,7 @@ local function keepParts(rec, good)
   local base = uniqueOut(rec.stamp or os.time(), "mov"):gsub("%.mov$", "")
   local moved, left = {}, 0
   for i, s in ipairs(good) do
-    local dst = base .. " (Bölüm " .. i .. ").mov"
+    local dst = base .. " (" .. T("Bölüm") .. " " .. i .. ").mov"
     if os.rename(s.path, dst) then table.insert(moved, dst) else left = left + 1 end
     logw(string.format("kept segment %d as %s", s.n, moved[#moved] == dst and dst or (s.path .. " (could not move)")))
   end
@@ -1143,7 +1287,10 @@ function M.stop()
     if rec.cur and not rec.atMax and now() - rec.cur.t0 < MIN_SEG then return end -- a double press
     rec.wantSave, rec.state = true, "saving"
     pushPill(); paintMenu()
-    if rec.cur then stopSeg(rec, rec.cur) else finalize(rec) end
+    if rec.cur then return stopSeg(rec, rec.cur) end
+    -- screencapture ended by itself a moment ago and its movie is still being looked at: segSettled saves then
+    for _, s in ipairs(rec.segs) do if s.ok == nil then return end end
+    finalize(rec)
   elseif rec.state == "pausing" then -- the last segment is still being finalised: save right after it
     rec.wantSave, rec.state = true, "saving"
     pushPill(); paintMenu()
@@ -1168,6 +1315,13 @@ function M.resume()
   if rec.state == "pausing" then rec.wantResume = true; return end
   if rec.state ~= "paused" then return end
   if elapsed(rec) >= maxSec() - 1 then toast("En uzun kayıt süresine ulaşıldı", 1.6); return end
+  local s = present(rec.screen)
+  local f = s and s:fullFrame()
+  if not f or f.x ~= rec.at.x or f.y ~= rec.at.y or f.w ~= rec.at.w or f.h ~= rec.at.h then
+    -- the same coordinates would now show something else
+    toast("Kaydedilen ekran değişti · Kaydı bitir, yeni kayıt başlat", 4)
+    return
+  end
   if not launchSeg(rec) then
     toast("Kayıt sürdürülemedi · Ayrıntı: " .. shortDir(LOG) .. "/last.log", 2.4)
     return
@@ -1181,7 +1335,7 @@ function M.togglePause()
   if isPaused(R) then M.resume() else M.pause() end
 end
 
--- Vazgeç / Sil: the pill already asked once ("Silinsin mi?").
+-- Sil: the pill already asked once ("Silinsin mi?").
 function M.discard()
   local rec = R
   if not rec then return end
@@ -1210,6 +1364,7 @@ end
 
 local function closeOut(remove)
   if E and E.out then
+    if E.out.task then local t = E.out.task; E.out.task = nil; pcall(function() t:terminate() end) end
     if E.out.fh then pcall(function() E.out.fh:close() end) end
     if remove and E.out.tmp then os.remove(E.out.tmp) end
     E.out = nil
@@ -1228,8 +1383,11 @@ local function destroyEditor(keepRaw)
   if keepRaw and not ed.rawSaved and ed.ownsMov then
     local dst = uniqueOut(ed.stamp, "mov")
     copyAsync(ed.mov, dst, function(ok)
-      if ok then announce(dst) else toast("Ham kayıt saklanamadı", 1.6) end
-      cleanup()
+      if ok then announce(dst); return cleanup() end
+      -- this is the only copy: keep it where it is and show it
+      os.remove(dst)
+      toast("Ham kayıt klasöre yazılamadı · dosya Finder'da gösteriliyor", 3)
+      reveal(ed.mov)
     end)
   elseif ed.ownsMov then
     cleanup()
@@ -1243,7 +1401,7 @@ local function saveRaw()
   local ed = E
   local dst = uniqueOut(ed.stamp, "mov")
   copyAsync(ed.mov, dst, function(ok)
-    if not ok then toast("Ham kayıt saklanamadı", 1.6); return end
+    if not ok then os.remove(dst); toast("Ham kayıt saklanamadı · Boş alanı kontrol et", 2); return end
     if E == ed then ed.rawSaved = dst end
     announce(dst)
     if E == ed then ejs("Rec.rawSaved(" .. hs.json.encode({ name = dst:match("([^/]+)$"), path = dst }) .. ")") end
@@ -1263,7 +1421,12 @@ local function writeChunk(body)
   while o.buf[o.next] do
     local raw = hs.base64.decode(o.buf[o.next]) or ""
     o.buf[o.next] = nil
-    if #raw == 0 or not o.fh:write(raw) then o.failed = true; return end
+    if #raw == 0 then o.failed = true; return end
+    if not o.fh:write(raw) then -- the disk is full: say so now, not after the last frame
+      closeOut(true)
+      ejs("Rec.exportFailed('space')")
+      return
+    end
     o.bytes = o.bytes + #raw
     o.next = o.next + 1
   end
@@ -1283,9 +1446,10 @@ local function finishExport(body)
   end
   local function deliver(path)
     if E ~= ed then announce(path); return end
+    if E.out ~= o then os.remove(path); return end -- cancelled at the last moment
     ed.saved = path
     E.out = nil
-    announce(path)
+    announce(path, true)
     ejs("Rec.saved(" .. hs.json.encode({ name = path:match("([^/]+)$"), path = path }) .. ")")
   end
   if o.gif then
@@ -1295,10 +1459,11 @@ local function finishExport(body)
     local vf = "fps=15,scale='min(960,iw)':-1:flags=lanczos,split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=sierra2_4a:diff_mode=rectangle"
     local t = ff and Keep.task(ff, function(code)
       os.remove(tmp)
+      if E ~= ed or E.out ~= o then os.remove(dst); return end -- cancelled or closed meanwhile
       if code == 0 and fileSize(dst) > 0 then deliver(dst)
-      else os.remove(dst); if E == ed then E.out = nil; ejs("Rec.exportFailed('gif')") end end
+      else os.remove(dst); E.out = nil; ejs("Rec.exportFailed('gif')") end
     end, { "-y", "-loglevel", "error", "-i", tmp, "-vf", vf, "-loop", "0", dst }, true)
-    if not t then os.remove(tmp); E.out = nil; ejs("Rec.exportFailed('gif')") end
+    if not t then os.remove(tmp); E.out = nil; ejs("Rec.exportFailed('gif')") else o.task = t end
     return
   end
   local dst = uniqueOut(ed.stamp, o.ext, ed.orig)
@@ -1306,7 +1471,9 @@ local function finishExport(body)
   if okMove then deliver(dst) return end
   copyAsync(tmp, dst, function(ok)
     os.remove(tmp)
-    if ok then deliver(dst) elseif E == ed then E.out = nil; ejs("Rec.exportFailed('write')") end
+    if ok then return deliver(dst) end
+    os.remove(dst)
+    if E == ed and E.out == o then E.out = nil; ejs("Rec.exportFailed('write')") end
   end)
 end
 
@@ -1347,12 +1514,15 @@ local function onEditorMessage(msg)
     ejs("Rec.load(" .. hs.json.encode(init) .. ")")
   elseif a == "pull" then
     sendPiece(tonumber(body.seq) or 0)
+  elseif a == "dirty" then
+    E.dirty = body.on == true
   elseif a == "style" then
     if type(body.style) == "table" then hs.settings.set("rec.style", body.style) end
   elseif a == "exportBegin" then
     closeOut(true)
     local ext = body.ext == "webm" and "webm" or "mp4"
-    local tmp = TMP .. "/" .. (E.id or "export") .. "-out." .. ext
+    E.outN = (E.outN or 0) + 1 -- a cancelled export may still be letting go of its own file
+    local tmp = TMP .. "/" .. (E.id or "export") .. "-" .. E.outN .. "-out." .. ext
     local fh = io.open(tmp, "wb")
     if not fh then ejs("Rec.exportFailed('write')"); return end
     E.out = { fh = fh, tmp = tmp, ext = ext, gif = body.gif == true and ffmpegPath() ~= nil, next = 0, buf = {}, bytes = 0 }
@@ -1386,12 +1556,21 @@ end
 -- A movie outside ~/.hammerspoon (a saved recording) is opened through a hard link (else an APFS clone)
 -- in clipdata/rec: the page reads file:// URLs below ~/.hammerspoon, the original stays untouched.
 local openNow
+local opening = 0 -- links and copies being made: M.recover must not clear them away
+local openSeq = 0 -- a movie on another disk takes a while to copy: only the last one asked for opens
 function M.openEditor(mov, events)
   if type(mov) ~= "string" or not hs.fs.attributes(mov) then return end
+  if E and (E.out or E.dirty) then -- one editor at a time, and never at the price of the work in it
+    if E.wv then E.wv:show(); E.wv:bringToFront(true) end
+    toast(E.out and "Önce açık dışa aktarma bitsin" or "Önce açık düzenlemeyi bitir ya da kapat", 2)
+    return false
+  end
   closeCard()
   if E then destroyEditor(true) end -- one editor at a time; an older one keeps its raw movie
+  openSeq = openSeq + 1
+  local mine = openSeq
   if not events then
-    for _, j in ipairs({ M.sidecar(mov) or "", (mov:gsub("%.mov$", ".json")) }) do
+    for _, j in ipairs(mov:lower():match("%.mov$") and { M.sidecar(mov), (mov:gsub("%.%w+$", ".json")) } or {}) do
       local raw = readFile(j)
       local ok, d = pcall(hs.json.decode, raw or "")
       if ok and type(d) == "table" then events = d; break end
@@ -1401,14 +1580,21 @@ function M.openEditor(mov, events)
   if mov:find(DIR .. "/", 1, true) == 1 then return openNow(mov, events, nil) end
   hs.fs.mkdir(DIR .. "/clipdata"); hs.fs.mkdir(TMP)
   local ext = mov:match("%.(%w+)$") or "mov"
-  local link = TMP .. "/edit-" .. os.date("%Y%m%d-%H%M%S") .. "." .. ext:lower()
+  local link = TMP .. "/edit-" .. os.date("%Y%m%d-%H%M%S") .. "-" .. mine .. "." .. ext:lower()
   os.remove(link)
-  Keep.task("/bin/ln", function(code)
+  opening = opening + 1
+  local started = Keep.task("/bin/ln", function(code)
+    opening = opening - 1
+    if mine ~= openSeq then os.remove(link); return end
     if code == 0 then return openNow(link, events, mov) end
+    opening = opening + 1
     copyAsync(mov, link, function(ok)
+      opening = opening - 1
+      if mine ~= openSeq then os.remove(link); return end
       if ok then openNow(link, events, mov) else toast("Kayıt açılamadı", 1.4) end
     end)
   end, { mov, link })
+  if not started then opening = opening - 1 end
 end
 
 -- orig: the saved file this editor works on (nil for a fresh temporary movie)
@@ -1458,6 +1644,82 @@ if Keys and Keys.define then
       end })
   end)
 end
+
+-- After a quit, a crash or a reload in the middle of a recording its pieces are still in clipdata/rec, a
+-- hidden folder nobody looks in. Move every complete movie to recordingDir and drop the editor's leftovers.
+-- A movie without its index (moov) was cut off while being written; it stays, a repair tool may still read it.
+M._complete = complete -- tests
+
+function M.recover()
+  if M.active or R or E or opening > 0 then Keep.after(120, M.recover); return end
+  local ok, iter, d = pcall(hs.fs.dir, TMP)
+  if not ok or not iter then return end
+  local movies, cut = {}, nil
+  for f in iter, d do
+    local p = TMP .. "/" .. f
+    if f:match("^edit%-") or f:match("%-out%.%w+$") or f:match("%-list%.txt$") then os.remove(p)
+    elseif f:match("%.mov$") then
+      if complete(p) then movies[#movies + 1] = p
+      else
+        print("rec: " .. p .. " was cut off while recording and cannot be played")
+        cut = cut or p
+      end
+    end
+  end
+  if cut and hs.settings.get("rec.cutTold") ~= cut then -- once per file, not at every start
+    hs.settings.set("rec.cutTold", cut)
+    showFail({ title = "Yarım Kalan Kayıt Açılamadı", text = "Kayıt sürerken Mac ya da Hammerspoon kapandı. Dosya duruyor; onarım araçları deneyebilir.", reveal = cut })
+  end
+  table.sort(movies)
+  local saved = 0
+  local function one(i)
+    local p = movies[i]
+    if not p then
+      if saved > 0 then toast("Yarım kalan ekran kaydı kurtarıldı · Pastia › Videolar", 3) end
+      return
+    end
+    local dst = uniqueOut(hs.fs.attributes(p, "modification"), "mov")
+    local function finish(ok)
+      if ok then
+        saved = saved + 1
+        print("rec: recovered " .. dst)
+        local json = p:gsub("%.mov$", ".json")
+        local d = readFile(json)
+        local f = d and io.open(M.sidecar(dst), "wb")
+        if f then f:write(d); f:close(); os.remove(json) end
+      else print("rec: could not move " .. p .. " to " .. dst) end
+      one(i + 1)
+    end
+    if os.rename(p, dst) then return finish(true) end
+    local size = fileSize(p) -- the folder is on another disk
+    copyAsync(p, dst, function(ok)
+      ok = ok and fileSize(dst) == size
+      os.remove(ok and p or dst)
+      finish(ok)
+    end)
+  end
+  one(1)
+end
+-- Quitting or reloading ends screencapture with SIGTERM, which throws its movie away. Ask it to finish first,
+-- and wait (at most 3 s) until the movie is whole; M.recover picks it up at the next start.
+function M.finishOnExit()
+  local seg = R and not R.discard and R.cur
+  local task = seg and seg.task
+  if not task or not task:isRunning() then return end
+  pcall(function() task:setInput("\n") end)
+  for i = 1, 20 do
+    if complete(seg.path) then return end
+    if i == 12 then pcall(function() task:interrupt() end) end
+    hs.timer.usleep(150000)
+  end
+end
+-- A recording that outlived its Hammerspoon has no pill to stop it with: end it the way it saves its file.
+function M.recoverSoon()
+  Keep.after(8, function()
+  if M.active then return Keep.after(120, M.recover) end
+  Keep.task("/usr/bin/pkill", function(code) Keep.after(code == 0 and 6 or 0, M.recover) end,
+    { "-INT", "-f", "/usr/sbin/screencapture .*clipdata/rec/" })
+end) end
 
 -- Replace a previous instance (re-running dofile): stop its recording and close its editor.
 if _G.Rec and type(_G.Rec) == "table" and _G.Rec ~= M and _G.Rec.shutdown then pcall(_G.Rec.shutdown) end

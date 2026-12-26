@@ -10,7 +10,7 @@
   /* The chrome follows the panel theme. Annotation paint and the exported image
      stay independent, including when the captured screen has the opposite theme. */
   :root {
-    --accent-sel:var(--accent); --dim:rgba(7,14,24,.54);
+    --accent-sel:var(--accent); --dim:rgba(0,0,0,var(--dim-a,.3)); /* light neutral dim, as Loom / the macOS toolbar; config captureDim */
     --bar-bg:color-mix(in srgb,var(--pane) 96%,transparent); --bar-border:var(--line2);
     --bar-shadow:var(--rim),0 8px 20px -5px #07162c38,0 24px 50px -18px #07162c4d;
     --fg:var(--text); --fg-dim:var(--muted); --sep:var(--line2);
@@ -28,6 +28,7 @@
   #stage { position: fixed; inset: 0; cursor: crosshair; visibility: hidden; }
   #stage.on { visibility: visible; }
   #bg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; -webkit-user-drag: none; }
+  #stage.live #bg { display: none; } /* live screen: the native freeze canvas under the page shows it; #bg is only read by the blur tool */
   #dim { position: absolute; inset: 0; background: var(--dim); pointer-events: none; opacity: 0; transition: opacity .16s var(--ease-out); }
   #dim.in { opacity: 1; }
   #dim.off { display: none; }
@@ -35,7 +36,7 @@
 
   /* selection: accent hairline, a faint white inner rule so it reads on dark and light content */
   #sel { position: absolute; display: none; pointer-events: none; outline: 1px solid var(--accent-sel);
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .28); }
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .28), 0 0 0 2px rgba(0, 0, 0, .18); }
   .dm { position: absolute; background: var(--dim); pointer-events: none; display: none; }
   .dm.on { display: block; }
   #sel.on { display: block; }
@@ -115,12 +116,12 @@
   #sizes .sz:nth-child(3) i { width: 8px; height: 8px; }
 
   /* first-run hint */
-  #hint { position: absolute; left: 50%; top: 64px; transform: translateX(-50%); display: none; align-items: center; gap: 10px;
+  #hint, #note { position: absolute; left: 50%; top: 64px; transform: translateX(-50%); display: none; align-items: center; gap: 10px;
     height: 36px; padding: 0 8px 0 14px; border-radius: 999px; font: 500 13px/1 var(--font-ui); letter-spacing: -.01em; color: var(--fg);
     background: var(--bar-bg); box-shadow: 0 0 0 .5px var(--bar-border), var(--bar-shadow);
     -webkit-backdrop-filter: blur(24px) saturate(1.6); backdrop-filter: blur(24px) saturate(1.6);
     pointer-events: none; white-space: nowrap; opacity: 1; transition: opacity .3s ease, transform .3s var(--ease-out); }
-  #hint.on { display: flex; animation: hint-in .36s var(--ease-out); }
+  #hint.on, #note.on { display: flex; animation: hint-in .36s var(--ease-out); }
   #hint.fade { opacity: 0; transform: translateX(-50%) translateY(-4px); }
   @keyframes hint-in { from { opacity: 0; transform: translateX(-50%) translateY(-6px); } to { opacity: 1; transform: translateX(-50%); } }
   #hint img { border-radius: 7px; box-shadow: 0 2px 6px #13251e30; }
@@ -273,6 +274,17 @@
   .bar :is(.mode,.shapes,.fmt) button:enabled,.bar .btn:not(.disabled),.bar .opt:not(.dis){ cursor:pointer }
   #actions .btn.primary,#vbar .btn.primary,#dock .btn.wide { border-radius:var(--r-sm) }
   .bar button:focus-visible{outline-color:var(--accent)}
+  /* ---- Daylight round (light theme): segmented controls on a slate track with a white selected
+     segment and slate hairlines, the bars white with a soft slate shadow; dark keeps its look. */
+  :root { --seg-track:#f1f5f9; --seg-thumb:#fff; --seg-thumb-ring:0 0 0 1px #e2e8f0,0 1px 2px #0f172a14,0 2px 6px -2px #0f172a1f;
+    --seg-on-fg:var(--text); --seg-on-ic:var(--accent); --seg-track-ring:inset 0 0 0 1px #e2e8f0;
+    --bar-bg:#fffffffa; --bar-shadow:0 0 0 1px #0f172a12,0 1px 2px #0f172a0d,0 12px 32px -10px #0f172a3d; }
+  @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--seg-track:var(--btn-hover);--seg-thumb:var(--accent-soft);--seg-thumb-ring:inset 0 0 0 1px var(--accent-line);--seg-on-fg:var(--accent-ink);--seg-on-ic:currentColor;--seg-track-ring:none;--bar-bg:color-mix(in srgb,var(--pane) 96%,transparent);--bar-shadow:var(--rim),0 8px 20px -5px #07162c38,0 24px 50px -18px #07162c4d;}}
+:root[data-theme="dark"]{--seg-track:var(--btn-hover);--seg-thumb:var(--accent-soft);--seg-thumb-ring:inset 0 0 0 1px var(--accent-line);--seg-on-fg:var(--accent-ink);--seg-on-ic:currentColor;--seg-track-ring:none;--bar-bg:color-mix(in srgb,var(--pane) 96%,transparent);--bar-shadow:var(--rim),0 8px 20px -5px #07162c38,0 24px 50px -18px #07162c4d;}
+  .bar :is(.mode,.shapes) { background:var(--seg-track); box-shadow:var(--seg-track-ring) }
+  .bar :is(.mode,.shapes) .seg-thumb { background:var(--seg-thumb); box-shadow:var(--seg-thumb-ring) }
+  .bar :is(.mode,.shapes,.fmt) button.on { color:var(--seg-on-fg) }
+  .bar :is(.mode,.shapes) button.on svg { color:var(--seg-on-ic) }
 </style>
 </head>
 <body data-tool="clipstia">
@@ -285,6 +297,7 @@
   <div id="cm"></div>
   <canvas id="ann"></canvas>
   <div id="pill"></div>
+  <div id="note" role="status"></div>
   <div id="hint"><img width="24" height="24" src="assets/ui/clipstia.svg" alt="">Alan seçmek için sürükle<span class="hs"></span><span class="hk"><span class="k">Esc</span>Kapat</span></div>
   <div id="tools" class="bar"></div>
   <div id="actions" class="bar"></div>
@@ -557,8 +570,12 @@
         break;
       }
       case 'blur': {
-        var b = norm(o.a, o.b);
-        if (b.w < 1 || b.h < 1) break;
+        // Only inside the selection, on whole points: the export has no pixels beyond it, and a block that reached
+        // over the edge came out see-through there, with the sharp picture under it.
+        var q = norm(o.a, o.b), z = S.sel;
+        var bx0 = Math.max(Math.floor(q.x), z.x), by0 = Math.max(Math.floor(q.y), z.y);
+        var b = { x: bx0, y: by0, w: Math.min(Math.ceil(q.x + q.w), z.x + z.w) - bx0, h: Math.min(Math.ceil(q.y + q.h), z.y + z.h) - by0 };
+        if (b.w < 1 || b.h < 1 || !si.img.complete || !si.img.naturalWidth) break; // live preview: pixels arrive on demand (needSrc)
         var sw = Math.max(1, Math.round(b.w / BLOCK)), sh = Math.max(1, Math.round(b.h / BLOCK));
         var tmp = si.img._tmp || (si.img._tmp = document.createElement('canvas')); // one scratch canvas per source: a canvas that touched the tainted file image must never be reused for the clean crop
         tmp.width = sw; tmp.height = sh;
@@ -591,18 +608,32 @@
     return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
   }
 
-  function schedule() {
-    if (!S || S.raf) return;
-    S.raf = requestAnimationFrame(function () { S.raf = 0; redraw(); });
+  // One frame of work per display refresh, however many mouse events arrive (120 Hz trackpads send more):
+  // schedule(true) also lays out the selection, bars and dimming in that frame.
+  function schedule(lay) {
+    if (!S) return;
+    if (lay) S.lay = true;
+    if (S.raf) return;
+    S.raf = requestAnimationFrame(function () {
+      if (!S) return;
+      S.raf = 0;
+      if (S.lay) { S.lay = false; layout(); }
+      redraw();
+    });
   }
+  var annBlank = true; // the annotation canvas holds nothing: skip clearing (and sizing) a 5K backing store every frame
   function redraw() {
     if (!S) return;
+    if (!S.sel || S.mode === 'video' || (!S.objs.length && !S.cur)) {
+      if (!annBlank) { actx.setTransform(1, 0, 0, 1, 0, 0); actx.clearRect(0, 0, ann.width, ann.height); annBlank = true; }
+      return;
+    }
+    annBlank = false;
     var dpr = window.devicePixelRatio || 1;
     var W = Math.round(S.w * dpr), H = Math.round(S.h * dpr);
     if (ann.width !== W || ann.height !== H) { ann.width = W; ann.height = H; }
     actx.setTransform(1, 0, 0, 1, 0, 0);
     actx.clearRect(0, 0, W, H);
-    if (!S.sel || S.mode === 'video') return;
     actx.setTransform(dpr, 0, 0, dpr, 0, 0);
     actx.save();
     actx.beginPath(); actx.rect(S.sel.x, S.sel.y, S.sel.w, S.sel.h); actx.clip();
@@ -714,6 +745,15 @@
     if (overlap({ x: ax, y: ay, w: aw, h: ah }, trect)) {
       if (tside === 'left') ax = clamp(tx + tw + gap, M, S.w - aw - M);
       else ax = clamp(tx - gap - aw, M, S.w - aw - M);
+      // a small selection near an edge: no room beside the tools, so the bar goes past them, below or above
+      if (overlap({ x: ax, y: ay, w: aw, h: ah }, trect)) {
+        var past = tx + tw + gap;
+        if (tside !== 'left' && past + aw <= S.w - M) ax = past;
+        else {
+          ax = clamp(s.x + s.w - aw, M, Math.max(M, S.w - aw - M));
+          ay = ty + th + gap + ah <= S.h - M ? ty + th + gap : Math.max(M, ty - gap - ah);
+        }
+      }
     }
     actionsEl.style.left = ax + 'px'; actionsEl.style.top = ay + 'px';
     actionsEl.dataset.side = aside === 'above' ? 'above' : 'below';
@@ -726,7 +766,7 @@
     Array.prototype.forEach.call(toolsEl.querySelectorAll('.sz'), function (b) { b.classList.toggle('active', +b.dataset.size === S.size); });
     if (window.NB) NB.glide(toolsEl, toolsEl.querySelector('.btn.active'), { radius: '9px' });
     syncVideo();
-    actionsEl.querySelector('[data-id=undo]').classList.toggle('disabled', !S.objs.length);
+    actionsEl.querySelector('[data-id=undo]').classList.toggle('disabled', !S.objs.length && !S.wiped);
     actionsEl.querySelector('[data-id=redo]').classList.toggle('disabled', !S.redo.length);
     stage.style.cursor = cursorFor(null);
   }
@@ -846,6 +886,13 @@
     hintTimer = setTimeout(function () { hint.classList.remove('on', 'fade'); }, 300);
   }
 
+  // a short message in the same place (drawings about to go, a save that failed)
+  var noteEl = $('#note'), noteTimer = 0;
+  function note(html) {
+    hideHint(true); noteEl.innerHTML = html; noteEl.classList.add('on');
+    clearTimeout(noteTimer); noteTimer = setTimeout(function () { noteEl.classList.remove('on'); }, 2500);
+  }
+
   // ---------- mouse ----------
   document.addEventListener('mousedown', function (e) {
     if (!S || e.button !== 0 || S.busy) return;
@@ -862,7 +909,7 @@
       beginDraw(p, e); return;
     }
     if (S.tool && S.sel) return; // tool active: ignore clicks outside the selection
-    S.objs = []; S.redo = []; S.cur = null; S.tool = null;
+    wipe(S.sel, S.shape); S.cur = null; S.tool = null;
     S.sel = null;
     S.drag = { mode: 'new', p0: p, moved: false };
     hideHint(true);
@@ -877,7 +924,7 @@
     if (!S.m0) S.m0 = p;
     if (hint.classList.contains('on') && !hint.classList.contains('fade') && Math.hypot(p.x - S.m0.x, p.y - S.m0.y) > 6) hideHint(false);
     if (!d) {
-      if (!e.target.closest('.bar') && !e.target.closest('.h')) stage.style.cursor = cursorFor(p);
+      if (!e.target.closest('.bar') && !e.target.closest('.h')) { var cu = cursorFor(p); if (stage.style.cursor !== cu) stage.style.cursor = cu; }
       if (S.shape === 'window' && !S.sel) {
         var w = e.target.closest && e.target.closest('.bar') ? S.hov : winAt(p);
         if (w !== S.hov) { S.hov = w; layoutHover(); layoutDock(); }
@@ -888,11 +935,12 @@
       if (!d.moved && Math.hypot(p.x - d.p0.x, p.y - d.p0.y) < 4) return;
       d.moved = true;
       if (S.hov) { S.hov = null; layoutHover(); }
-      S.sel = (S.shape === 'square' || S.shape === 'circle' || (e.shiftKey && S.shape !== 'full')) ? squareFrom(d.p0, p) : norm(d.p0, p); layout();
+      S.sel = (S.shape === 'square' || S.shape === 'circle' || (e.shiftKey && S.shape !== 'full')) ? squareFrom(d.p0, p) : norm(d.p0, p);
+      return schedule(true);
     } else if (d.mode === 'move') {
       var o = d.orig;
       S.sel = { x: clamp(o.x + p.x - d.p0.x, 0, S.w - o.w), y: clamp(o.y + p.y - d.p0.y, 0, S.h - o.h), w: o.w, h: o.h };
-      layout();
+      return schedule(true);
     } else if (d.mode === 'resize') {
       var o2 = d.orig, l = o2.x, t = o2.y, r = o2.x + o2.w, b = o2.y + o2.h;
       if (d.h.indexOf('w') >= 0) l = p.x;
@@ -904,7 +952,7 @@
         var ax = d.h.indexOf('w') >= 0 ? o2.x + o2.w : o2.x, ay = d.h.indexOf('n') >= 0 ? o2.y + o2.h : o2.y;
         S.sel = squareFrom({ x: ax, y: ay }, p);
       } else S.sel = { x: Math.min(l, r), y: Math.min(t, b), w: Math.abs(r - l), h: Math.abs(b - t) };
-      layout();
+      return schedule(true);
     } else if (d.mode === 'draw') {
       updateDraw(p, e);
     }
@@ -933,11 +981,11 @@
   // ---------- drawing tools ----------
   function beginDraw(p, e) {
     var t = S.tool, col = S.color, w = lineWidth();
-    S.redo = [];
     if (t === 'text') { startText(p); return; }
     if (t === 'num') {
       var n = S.objs.filter(function (o) { return o.t === 'num'; }).length + 1;
       S.objs.push({ t: 'num', x: p.x, y: p.y, n: n, color: col, r: NUMR[S.size] });
+      S.redo = [];
       syncButtons(); schedule(); return;
     }
     if (t === 'pen') S.cur = { t: 'pen', pts: [p], color: col, w: w };
@@ -963,7 +1011,7 @@
     var c = S.cur; S.cur = null;
     if (!c) return;
     if (!c.pts && Math.hypot(c.b.x - c.a.x, c.b.y - c.a.y) < 2) return;
-    S.objs.push(c);
+    S.objs.push(c); S.redo = [];
   }
 
   // ---------- text ----------
@@ -990,11 +1038,34 @@
   }
 
   // ---------- history ----------
-  function undo() { if (S.editing) commitText(); var o = S.objs.pop(); if (o) S.redo.push(o); syncButtons(); schedule(); }
+  function undo() {
+    if (S.editing) commitText();
+    if (!S.objs.length && S.wiped) { // the drawings a new selection or another capture mode cleared
+      var w = S.wiped; S.wiped = null;
+      S.sel = w.sel; S.objs = w.objs; S.redo = []; S.shape = w.shape; S.hov = null;
+      syncButtons(); layout(); schedule(); return;
+    }
+    var o = S.objs.pop(); if (o) S.redo.push(o); syncButtons(); schedule();
+  }
+  // a new start: what was drawn can still be brought back with ⌘Z
+  function wipe(sel, shape) {
+    if (S.objs.length) S.wiped = { sel: sel, objs: S.objs, shape: shape };
+    S.objs = []; S.redo = [];
+  }
+  // Esc asks once before it throws drawings away
+  function askClose() {
+    if (S.objs.length && !(S.asked && Date.now() - S.asked < 2500)) {
+      S.asked = Date.now(); note('Çizimler silinecek · Kapatmak için bir daha <span class="k">Esc</span>'); return;
+    }
+    post({ action: 'close' });
+  }
   function redo() { var o = S.redo.pop(); if (o) S.objs.push(o); syncButtons(); schedule(); }
 
   // ---------- buttons ----------
-  function setTool(id) { if (S.editing) commitText(); S.tool = S.tool === id ? null : id; syncButtons(); }
+  function setTool(id) { if (S.editing) commitText(); S.tool = S.tool === id ? null : id; if (S.tool === 'blur') needSrc(); syncButtons(); }
+  // live screen: ask Lua for the full-resolution pixels (blur) and the window frames (window mode) only when used
+  function needSrc() { if (S && S.live && !S.srcAsked) { S.srcAsked = true; post({ action: 'needSrc' }); } }
+  function needWins() { if (S && S.live && !S.winsAsked) { S.winsAsked = true; post({ action: 'needWins' }); } }
   toolsEl.addEventListener('click', function (e) {
     var b = e.target.closest('.btn'), sw = e.target.closest('.sw'), sz = e.target.closest('.sz');
     if (b) setTool(b.dataset.id);
@@ -1022,10 +1093,10 @@
     if (S.editing) commitText();
     var was = S.shape;
     S.shape = id; tip.style.display = 'none';
-    if (id === 'full') { if (!isFull()) S.prevSel = S.sel; S.sel = { x: 0, y: 0, w: S.w, h: S.h }; S.objs = []; S.redo = []; }
+    if (id === 'full') { if (!isFull()) { S.prevSel = S.sel; wipe(S.sel, was); S.sel = { x: 0, y: 0, w: S.w, h: S.h }; } }
     else {
       if (was === 'full' && isFull()) S.sel = S.prevSel || null;
-      if (id === 'window') { S.sel = null; S.objs = []; S.redo = []; S.tool = null; S.hov = S.mouse ? winAt(S.mouse) : null; }
+      if (id === 'window') { needWins(); wipe(S.sel, was); S.sel = null; S.tool = null; S.hov = S.mouse ? winAt(S.mouse) : null; }
       if ((id === 'square' || id === 'circle') && S.sel) {
         var m = Math.min(S.sel.w, S.sel.h);
         S.sel = { x: Math.round(S.sel.x + (S.sel.w - m) / 2), y: Math.round(S.sel.y + (S.sel.h - m) / 2), w: m, h: m };
@@ -1061,7 +1132,7 @@
     var id = b.dataset.id;
     if (id === 'undo') undo(); else if (id === 'redo') redo();
     else if (id === 'copy') finish(true); else if (id === 'save') finish(false);
-    else if (id === 'close') post({ action: 'close' });
+    else if (id === 'close') askClose();
   });
 
   // ---------- export ----------
@@ -1091,7 +1162,8 @@
     S.busy = true;
     S.copy = !!copy;
     post({ action: 'hideNow' }); // hide the overlay instantly; everything below runs while hidden
-    post({ action: 'needCrop', x: S.sel.x, y: S.sel.y, w: S.sel.w, h: S.sel.h });
+    // nothing drawn and no circle mask: Lua saves sips' crop as is, the page never touches the pixels
+    post({ action: 'needCrop', x: S.sel.x, y: S.sel.y, w: S.sel.w, h: S.sel.h, plain: !S.objs.length && S.shape !== 'circle', copy: S.copy });
   }
   function onCrop(url) {
     var img = new Image(), owner = S;
@@ -1116,7 +1188,7 @@
       else if (meta && !e.shiftKey && key.toLowerCase() === 'z') { /* native text undo */ }
       return;
     }
-    if (key === 'Escape') { e.preventDefault(); post({ action: 'close' }); return; }
+    if (key === 'Escape') { e.preventDefault(); askClose(); return; }
     var plain = !meta && !e.ctrlKey && !e.altKey, lk = key.toLowerCase();
     if (plain && S.video && lk === 'v') { e.preventDefault(); setMode(S.mode === 'video' ? 'photo' : 'video'); return; }
     if (plain && S.video && lk === 'f') { e.preventDefault(); setMode('photo'); return; }
@@ -1148,7 +1220,9 @@
 
   // begin(): show the interactive layer immediately (transparent: the native canvas under it shows the frozen screen).
   Shot.begin = function (o) {
-    S = fresh(o); S.session = o.session;
+    S = fresh(o); S.session = o.session; S.live = !!o.live;
+    if (typeof o.dim === 'number') document.documentElement.style.setProperty('--dim-a', String(Math.max(0, Math.min(.8, o.dim))));
+    stage.classList.toggle('live', S.live);
     if (S.shape === 'full') S.sel = { x: 0, y: 0, w: S.w, h: S.h };
     editor.style.display = 'none';
     hideHint(true);
@@ -1157,6 +1231,9 @@
     bg.removeAttribute('src');
     stage.classList.add('on');
     layout(); syncButtons(); redraw();
+    if (S.shape === 'window') needWins();
+    var me = S;
+    if (S.live) requestAnimationFrame(function () { if (S === me) post({ action: 'shown' }); }); // up over the freeze canvas
   };
   // setSrc(): load the full-resolution image; once decoded tell Lua to drop its placeholder.
   Shot.setSrc = function (src) {
@@ -1167,7 +1244,7 @@
       var done = function () {
         if (!S || S !== owner) return;
         S.bgReady = true; schedule();
-        post({ action: 'shown' });
+        if (!S.live) post({ action: 'shown' });
       };
       if (bg.decode) bg.decode().then(done, done); else done();
     };
@@ -1175,14 +1252,20 @@
     bg.src = src;
   };
   Shot.reset = function () {
-    S = null; stage.classList.remove('on'); editor.style.display = 'none'; hideBars(); dockEl.classList.remove('on');
+    S = null; noteEl.classList.remove('on'); stage.classList.remove('on'); editor.style.display = 'none'; hideBars(); dockEl.classList.remove('on');
     selEl.classList.remove('on'); pill.style.display = 'none'; tip.style.display = 'none';
     hideHint(true); dim.classList.remove('in');
     Array.prototype.forEach.call(document.querySelectorAll('.dm'), function (d) { d.classList.remove('on'); });
-    actx.clearRect(0, 0, ann.width, ann.height);
+    ann.width = ann.height = 0; annBlank = true; // free the full-screen backing store between sessions
     bg.removeAttribute('src');
   };
   Shot.setCrop = onCrop;
+  // the export failed: the overlay is up again with everything on it
+  Shot.resume = function () {
+    if (!S) return;
+    S.busy = false; dim.classList.add('in'); layout(); syncButtons(); redraw();
+    note('Kaydedilemedi · Boş alanı kontrol edip yeniden dene');
+  };
   // window mode: visible windows, front to back, in screen points ({ x, y, w, h, app, title })
   Shot.setWins = function (list) {
     if (!S) return;
@@ -1217,7 +1300,7 @@
     S.objs.push({ t: 'pen', pts: pts, color: COLORS[2], w: 4 });
     S.objs.push({ t: 'marker', pts: [P(.1, .5), P(.4, .5)], color: COLORS[2], w: 16 });
     S.objs.push({ t: 'text', x: x + w * .12, y: y + h * .2, text: 'Merhaba', color: COLORS[5], fs: 22 });
-    S.objs.push({ t: 'blur', a: P(.55, .7), b: P(.9, .85), color: '#000', w: 1 });
+    S.objs.push({ t: 'blur', a: P(.55, .7), b: P(.9, .85), color: '#000', w: 1 }); needSrc();
     S.objs.push({ t: 'num', x: x + 24, y: y + 24, n: 1, color: COLORS[0], r: 13 });
     S.objs.push({ t: 'num', x: x + 60, y: y + 24, n: 2, color: COLORS[0], r: 13 });
     layout(); syncButtons(); redraw();

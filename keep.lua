@@ -46,8 +46,42 @@ function K.task(path, cb, args, stream)
   return t
 end
 
+-- Ends a task and what it started. The children go first: once their parent is gone they belong to launchd and
+-- cannot be found by it any more.
+function K.stop(task)
+  if not task or not task:isRunning() then return end
+  local function stop() if task:isRunning() then task:terminate() end end
+  local pid = task:pid()
+  if not pid or not K.task("/usr/bin/pkill", stop, { "-TERM", "-P", tostring(pid) }) then stop() end
+end
+
+-- The whole output of a command, through files instead of pipes: nothing is cut off, however long it is, a last
+-- piece cannot arrive after the end, and a letter cannot be split between two reads. For answers that a decision
+-- hangs on ("nothing to lose here"). cb(code, out, err); code is -1 when the output could not be read.
+function K.capture(path, cb, args)
+  local outFile, errFile = os.tmpname(), os.tmpname()
+  local function take(file)
+    local f = io.open(file, "rb")
+    local s = f and f:read("a")
+    if f then f:close() end
+    os.remove(file)
+    return s
+  end
+  local full = { "-c", 'o=$1 e=$2; shift 2; exec "$@" >"$o" 2>"$e"', "sh", outFile, errFile, path }
+  for _, a in ipairs(args or {}) do full[#full + 1] = a end
+  local t = K.task("/bin/sh", function(code)
+    local out, err = take(outFile), take(errFile)
+    cb(out and code or -1, out or "", err or "")
+  end, full)
+  if not t then os.remove(outFile); os.remove(errFile) end
+  return t
+end
+
 -- Bounded operations (VPN, process inspection): complete exactly once, including startup failure.
-function K.timedTask(seconds, path, cb, args)
+-- Through K.capture: with a stream callback Hammerspoon may hand over the output after the end, and a short answer
+-- such as `scutil --nc status` then reads as empty.
+-- piped = true keeps the answer off the disk (secrets); such an answer must be short.
+function K.timedTask(seconds, path, cb, args, piped)
   local done, timer = false, nil
   local function finish(code, out, err)
     if done then return end
@@ -55,7 +89,7 @@ function K.timedTask(seconds, path, cb, args)
     K.cancel(timer)
     cb(code, out or "", err or "")
   end
-  local t = K.task(path, finish, args, true)
+  local t = (piped and K.task or K.capture)(path, finish, args)
   if not t then finish(-1, "", "start failed"); return end
   if not done then
     timer = K.after(seconds, function()

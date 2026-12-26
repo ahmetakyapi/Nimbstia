@@ -1,6 +1,6 @@
 # Nimbstia Görsel Koleksiyonu
 
-Ekran koruyucu sahneleri, Boğaz panoramaları, kart görselleri, yeni N logosu, dört hızlı işlem simgesi ve kapak arka planları yerleşik OpenAI ImageGen ile üretildi. Özgün istemler aşağıda yer alıyor. Bölüm başındaki ortak istem ve görsele ait konu birlikte kullanıldı. Uygulama çalışırken bu görselleri yerel diskten okur.
+Ekran koruyucu sahneleri, Boğaz panoramaları ve kapak arka planları yerleşik OpenAI ImageGen ile üretildi. Simgeler ve logo ise elle çizildi (aşağıda). Özgün istemler aşağıda yer alıyor. Bölüm başındaki ortak istem ve görsele ait konu birlikte kullanıldı. Uygulama çalışırken bu görselleri yerel diskten okur.
 
 ## Ekrana Göre Boyutlandırma
 
@@ -89,65 +89,32 @@ Bright late morning in rich Aegean blue, luminous turquoise water, wind and scat
 
 The last minute before sunset. Glamorous apricot, lavender, and shell pink evening light and a warm glow around the little sun in the center of the bridge span at x=51% y=45%, clouds glowing rose, violet indigo shadows, gold city lights beginning to appear, peach ribbons reflected on the dark sea. Exceptional delicate impressionist oil painting.
 
-## Kartlar
+## Simgeler ve Logo
 
-Horizontal ultrawide 2.8:1 edge-to-edge panoramic photographic texture for a very high end desktop application. No interface or typography, only the image.
+Beş araç simgesi, Nimbstia logosu (Dock, panel ve bağımsız N), menü çubuğu şablonu ve dört hızlı işlem
+görseli bir model tarafından üretilmiyor. Simgeler [`scripts/art/icons.js`](../../scripts/art/icons.js) içinde
+SVG geometrisi olarak çizildi ve tek bir malzemeyi paylaşıyor:
 
-### [copper.jpg](../ui/copper.jpg)
+- **Karo:** gerçek bir süperelips (macOS simgelerinin sürekli köşesi). Zemin, aracın renginde iki duraklı
+  derin bir geçiş; sol üstten yumuşak bir ışık, altta koyulaşan bir taban ve ince, aydınlık bir kenar.
+- **Nesne:** buzlu cam paneller ve üzerinde, aracın renginde yumuşak bir gölge bırakan tek bir inci beyazı
+  parça. Kalın kontur yok; derinliği ışık ve katmanlar verir.
+- **Renkler:** Lena portalı ailesinden mücevher tonları; her araç tanınan rengini korur (Pastia mavi,
+  Clipstia yeşil, Panestia mor, Repostia turuncu, Lexstia camgöbeği).
+- **Logo:** kendi betiğinde, [`scripts/art/logo.js`](../../scripts/art/logo.js): tek fırça darbesiyle
+  çizilmiş bir N, krem kâğıt üstünde sıcak siyah mürekkep, altında kaymış camgöbeği baskı ve kuru fırça izleri.
+- **Performans:** yalnızca renk geçişleri ve dosya başına tek bir küçük bulanıklık. WebKit bunları ucuza
+  çizer ve 16 pikselden 1024 piksele kadar keskin kalırlar.
 
-A serene and expensive abstract sculpture, very fine undulating warm terracotta and glowing orange copper silk fibres in a single flowing, sculptural ribbon emerging from the bottom edge at 38% of frame then swirling up to the right edge at 30% height. Subtle, soft and exquisite three dimensional hairline detail with coral and muted orange highlights, deep charcoal blue background almost black (#131923). The entire LEFT HALF must be empty shadow, no bright elements there, no visible text, no circles, no logos, no particles. The composition runs diagonally bottom center to upper right. The quiet elegance of editorial macro photography, clean and minimal, luminous sheen on individual threads and folded fabric.
-
-### [coffee.jpg](../ui/coffee.jpg)
-
-A single lustrous espresso cup, handmade rich amber and flame-orange glazed stoneware with hot coffee in it, seen a little from above in three-quarter view, delicate curved wisps of steam rising. Cup is on the RIGHT side of the composition centered at 78% across the frame. Cup height 56% of frame. Quiet smooth transitions, art directed still life with cinematic side light, deep midnight indigo negative space on the empty left 55% of the photo. Glowing late afternoon patches of amber sunlight and shadows fall across a dark walnut wood table on the right. Peace and focus. No lettering, text or logo, no beans or additional props.
-
-## Uygulama Simgeleri
-
-Beş araç için [yerel SVG çizimleri](../ui) kullanılır. Lexstia bildirimi için AppKit aynı çizimi PNG biçiminde dışa aktarır.
+Değiştirmek için geometriyi düzenle ve yeniden üret (PNG'ler için önceden kurulu Playwright yeterli):
 
 ```sh
-osascript -l JavaScript scripts/svg2png.js assets/ui/lexstia.svg assets/ui/lexstia.png 128
+node scripts/art/icons.js --sheet /tmp/nimbstia-icons.png
+node scripts/art/logo.js
 ```
 
-### [Dock simgesi](../logo.png) ve [panel simgesi](../ui/nimbstia.png)
-
-Use case: logo-design
-Asset type: Nimbstia macOS app icon, master PNG. Create a single exceptionally refined, instantly distinctive icon. Square canvas, straight-on orthographic view. The outer shape is one solid deep midnight petrol-blue rounded square with smooth continuous macOS squircle corners. It nearly fills the canvas. Outside these corners the background is truly TRANSPARENT. No cast shadow outside the icon.
-Primary symbol: one bold, custom uppercase "N" in the center, approximately 70 percent of the tile width. A single wide, flowing ribbon folded into an unmistakable capital N, two upright vertical stems linked by a diagonal descending from top left to bottom right. Design the softly rounded folds like the crests of two waves meeting in a strait. The center diagonal is luminous pearl-white to pale seafoam, the left upright is saturated mint turquoise, and the right upright is brilliant glacial cyan with a deep ocean-blue folded return. Both free terminals have a distinctive oblique cut. Clear negative space above and below the diagonal. Strong silhouette that reads as N at 24 px. No other letters or marks.
-Art direction: premium tactile industrial design, subtly dimensional frosted glass over luminous ceramic, satin faces with precisely controlled rim light, restrained internal reflections and a little soft occlusion where the folds overlap, deep navy shadows. Elegant, vivid, optically centered, extremely clean. The square background is very dark blue-green with a faint aurora-like wash of teal light from the upper left, a delicate thin inner bevel. Perfect edge detail.
-Constraints: one finished icon only. No writing except the custom N. No framing, no mockup, no extra borders, no metallic chrome, no glitter, no stars, no extra diagonals, no infinity loop, no scenery, no checkerboard, no typography specimen, no watermark.
-
-### [Bağımsız N](../logo-mark.png)
-
-[Menü çubuğu simgesi](../ui/menubar.svg) aşağıdaki N formuna göre elle çizilmiş, 16 punto boyutlu bir macOS şablonudur. Kıvrımda yarı saydam bir geçiş kullanılır. Açık ve koyu zeminde ön plan rengini macOS verir. Şablon yüklenemezse saydam PNG kullanılır. Aynı PNG koyu README kapağında da yer alır.
-
-Use case: background-removal
-Asset type: standalone Nimbstia brand symbol, square transparent PNG.
-Input image 1 is the edit target. Remove ONLY the dark navy rounded-square app tile behind the N. Isolate the EXACT luminous folded ribbon N logo itself on a genuinely transparent background with clean anti-aliased edges. Keep its precise original front view, contour, folds, turquoise left stem, bright pearl diagonal, blue right stem and oblique cut terminals. Retain the original gradients and proportions. Center and enlarge the N to fill 90 percent of the canvas. It must read as one confident bold capital N. No shadow outside the ribbon, no tile, no other elements, no background colour, no white frame, no letters besides this one N, no checkerboard.
-
-## Hızlı İşlemler
-
-Dört görsel 144 × 144 piksellik saydam PNG olarak dışa aktarıldı. Her konu aşağıdaki ortak istemin sonuna eklenir.
-
-Use case: logo-design
-Asset type: single production-ready miniature object icon for a premium macOS quick action, square canvas with genuine transparent background. Only the object, free standing, no rounded square, no tile, no disk, no drawn background. Heroic simple silhouette legible even when reduced to 38px. Designed like a tiny perfectly crafted sculpture. Use mostly satin ceramic, a little translucent frosted glass, bold material color, thick soft rounded bevels, fine luminous edge highlights and subtle contact shading between parts. Soft studio key light from upper left, tiny cool rim at the right edge. Orthographic, straight on, centered with generous even transparent clearance on all sides, fit the complete subject inside a square occupying 86% of its length. Absolutely no letters, words, labels, logos, decoration, frame, surrounding glow, border, fake checkerboard, no cast shadows outside the object.
-Subject:
-
-### [awake.png](../ui/awake.png)
-
-One plump low amber-orange espresso cup with a bold round open handle on the RIGHT, a slight view down into rich dark espresso with a single golden swirl of crema, and TWO short, thick, sculpted curling pale gold steam wisps rising above it. Bright warm tangerine at lower right, vivid honey gold at upper left. No saucer, no spoon, no beans, no face.
-
-### [lock.png](../ui/lock.png)
-
-A single closed sky blue padlock, perfectly front facing, unmistakably locked with both ends of the shackle inserted in the body. Beautiful thick U-shaped shackle of icy glacier-blue glass, bright azure satin ceramic rounded solid lock body deepening to cobalt blue at the base, and one sharply legible dark navy keyhole cutout in the center. No key, no extra marks.
-
-### [mic.png](../ui/mic.png)
-
-One modern upright emerald green broadcast microphone. Bold pill-shaped green capsule with only three deep dark horizontal grill slots across its upper front. A thick bright mint-green U-shaped cradle wraps underneath the capsule and connects to a short broad base. Small highlights of seafoam glass and deep forest green shadows. Strictly front facing. No cables, no audio waves, no extra accessories.
-
-### [saver.png](../ui/saver.png)
-
-A single plump, sculptural lilac and violet crescent moon, its rounded tips facing upper right. A single separate four-pointed luminous pale lavender star gleams in the negative space inside the crescent. Dreamy periwinkle upper left and deep royal violet lower right, fine icy rim. No other stars, no face, no clouds, no scenery.
+Panoramalar, ekran koruyucu sahneleri ve README kapakları hâlâ aşağıdaki istemlerle
+üretilmiş görsellerdir.
 
 ## README Kapakları
 

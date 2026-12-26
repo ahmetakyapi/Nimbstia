@@ -4,6 +4,7 @@
 local Keep = require("keep")
 local PB = require("pb")
 local UI = require("ui")
+local T = require("native").t
 local Config = require("config")
 local M = {}
 
@@ -29,7 +30,10 @@ local function pausedClip(sec) if Clip and Clip.pause then Clip.pause(sec) end e
 -- temporary copy stays out of the clipboard history. Slow apps (Teams, Outlook, Electron) answer
 -- ⌘C late, so the change is polled instead of checked once. cb(selectionOrNil, clipboardTextOrNil);
 -- the clipboard text is nil when it holds a password-manager secret.
+local written = 0 -- our own writes to the pasteboard, so a late answer is told apart from them
 local function withSelection(cb)
+  written = written + 1
+  local mine = written
   local before = hs.pasteboard.changeCount()
   local saved = PB.save()
   pausedClip(1.5)
@@ -44,6 +48,12 @@ local function withSelection(cb)
     if sel == "" then sel = nil end
     local clip = (not saved.secret) and hs.pasteboard.getContents() or nil
     cb(sel, clip)
+    if changed then return end
+    -- An app this slow may still answer; its copy would replace the clipboard for good.
+    PB.waitChange(before, 0.9, function(late)
+      -- ⌘ still held: this is the user's own copy, newer than what was saved
+      if late and written == mine and not hs.eventtap.checkKeyboardModifiers().cmd then pausedClip(0.5); PB.restore(saved) end
+    end)
   end)
 end
 
@@ -154,11 +164,12 @@ end
 local function applyTransform(choice)
   if not choice then return end
   local result = choice.result
+  written = written + 1
   local cmdHeld = hs.eventtap.checkKeyboardModifiers().cmd
   if transformCtx.fromSelection and not cmdHeld then
     hs.pasteboard.setContents(result)
     -- The chooser hands focus back to the previous app first; paste only after that.
-    Keep.after(0.15, function() hs.eventtap.keyStroke({ "cmd" }, "v", 0) end)
+    PB.paste(transformCtx.app)
   else
     hs.pasteboard.setContents(result)
     hs.alert.show("Sonuç panoda: " .. oneLine(result), 1.2)
@@ -166,27 +177,28 @@ local function applyTransform(choice)
 end
 
 local function transform()
+  local app = hs.application.frontmostApplication()
   withSelection(function(sel, clip)
     local input = sel or clip or ""
-    transformCtx = { fromSelection = sel ~= nil }
+    transformCtx = { fromSelection = sel ~= nil, app = app }
     local inFile = TMP .. "/transform-in.txt"
     local f = io.open(inFile, "wb")
     if not f then hs.alert.show("Dönüştürücü çalışmadı", 1); return end
     f:write(input); f:close()
-    Keep.task(PY, function(code, out, err)
+    Keep.capture(PY, function(code, out, err)
       os.remove(inFile) -- the input may be sensitive; never leave it on disk
       if code ~= 0 then hs.alert.show("Dönüştürücü çalışmadı", 1); print(err); return end
       local ok, list = pcall(hs.json.decode, out)
       if not ok or type(list) ~= "table" then return end
       local choices = {}
       for _, x in ipairs(list) do
-        table.insert(choices, { text = x.label, subText = oneLine(x.result), result = x.result, id = x.id })
+        table.insert(choices, { text = T(x.label), subText = x.id == "count" and T(x.result) or oneLine(x.result), result = x.result, id = x.id })
       end
       chooser:choices(choices)
       -- Only the size of the input is shown, never its content.
       local size = (utf8.len(input) or #input) .. " karakter"
-      chooser:placeholderText(sel and ("Seçili metin · " .. size) or
-        (input ~= "" and ("Panodaki metin · " .. size) or "Üretici seç…"))
+      chooser:placeholderText(T(sel and ("Seçili metin · " .. size) or
+        (input ~= "" and ("Panodaki metin · " .. size) or "Üretici seç…")))
       UI.styleChooser(chooser):show()
     end, { BIN .. "/transform.py", TMP .. "/transform-in.txt" })
   end)
@@ -219,23 +231,44 @@ local function snippetText(s)
 end
 
 local expanding = false
+local owed -- { saved, mine }: contents that still have to go back
 -- Paste `text` through the pasteboard, then put the previous contents back. The restore waits
--- long enough for slow apps to have read the pasteboard.
+-- long enough for slow apps to have read the pasteboard. Something copied meanwhile is newer than what was saved:
+-- it stays, and joins the history.
 local function insertText(text)
-  local saved = PB.save()
-  pausedClip(2)
+  -- the last snippet may still be there, waiting for an app that hangs: what it replaced is what has to come back
+  local saved = owed and hs.pasteboard.changeCount() == owed.mine and owed.saved or PB.save()
+  written = written + 1
+  pausedClip(0.5)
   hs.pasteboard.setContents(text)
+  local mine = hs.pasteboard.changeCount()
+  owed = { saved = saved, mine = mine }
+  if Clip and Clip.own then Clip.own(mine) end
+  local app = hs.application.frontmostApplication()
   hs.eventtap.keyStroke({ "cmd" }, "v", 0)
-  Keep.after(0.8, function() pausedClip(0.5); PB.restore(saved); expanding = false end)
+  local tries = 0
+  local function giveBack()
+    expanding = false
+    if hs.pasteboard.changeCount() ~= mine then return end
+    -- An app that hangs reads the pasteboard when it comes back; by then it must not find the old contents.
+    tries = tries + 1
+    local ok, hung = pcall(function() return app and app:isUnresponsive() end)
+    if ok and hung and tries < 60 then return Keep.after(0.5, giveBack) end
+    owed = nil
+    pausedClip(0.5)
+    PB.restore(saved)
+  end
+  Keep.after(0.8, giveBack)
 end
+M._insertText = insertText
 
 local buffer = ""
 local RESET_KEYS = { ["return"] = true, tab = true, escape = true, left = true, right = true, up = true, down = true,
   home = true, ["end"] = true, pageup = true, pagedown = true, padenter = true }
 
-local T = hs.eventtap.event.types
-M.snipTap = hs.eventtap.new({ T.keyDown, T.leftMouseDown, T.rightMouseDown }, function(e)
-  if e:getType() ~= T.keyDown then buffer = ""; return false end -- a click moves the caret elsewhere
+local TYPES = hs.eventtap.event.types
+M.snipTap = hs.eventtap.new({ TYPES.keyDown, TYPES.leftMouseDown, TYPES.rightMouseDown }, function(e)
+  if e:getType() ~= TYPES.keyDown then buffer = ""; return false end -- a click moves the caret elsewhere
   if expanding then return false end
   local f = e:getFlags()
   if f.cmd or f.ctrl then buffer = ""; return false end
@@ -318,7 +351,7 @@ function M.start()
         break
       end
     end
-  end):searchSubText(true):rows(10):width(36):placeholderText("Şablon seç…")
+  end):searchSubText(true):rows(10):width(36):placeholderText(T("Şablon seç…"))
 
   for _, a in ipairs(M.APPS) do bind(a.id, "Uygulamalar", "ctrl+alt+cmd+" .. a.key, "Hopstia · " .. a.name, focusApp(a)) end
   bind("lexstia", "Araçlar", "ctrl+shift+o", "Lexstia · Ekrandan Metin Oku", ocr)
@@ -330,5 +363,6 @@ end
 
 M.reloadSnippets = loadSnippets
 M.ocr = ocr
+M._withSelection = withSelection -- tests
 M._findIssueKey = findIssueKey -- exposed for tests
 return M

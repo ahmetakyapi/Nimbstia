@@ -4,13 +4,13 @@ Kurulum, panel açılışları, bağlantı göstergeleri ve dosya işlemlerinde 
 
 ## Görsel kararlar
 
-[Gece görünümü](assets/screens/popover-dark.png) · [Gündüz görünümü](assets/screens/popover-light.png) · [Pano](assets/screens/clipboard-dark.png) · [Pencereler](assets/screens/layouts-light.png) · [Projeler](assets/screens/projects-dark.png)
+[Gece görünümü](assets/screens/popover-dark.webp) · [Gündüz görünümü](assets/screens/popover-light.webp) · [Pano](assets/screens/clipboard-dark.webp) · [Pencereler](assets/screens/layouts-light.webp) · [Projeler](assets/screens/projects-dark.webp)
 
-Merkezin üst bölümünde yerel saate göre üç farklı Boğaz panoraması gösteriliyor. Menü çubuğunda 16 puntoluk vektör N, Dock ve panelde renkli sürüm kullanılıyor. Simgenin bilgi balonunda mikrofon durumu, yapılandırılmışsa bağlantı bilgisi ve süreli uyanıklığın bitiş saati bulunuyor. Bu bilgiler mevcut denetimlerden alınıyor. Beş aracın simgeleri aynı 64 birimlik ızgarada çizildi. Hızlı işlemlerin her birinde ayrı bir görsel var. Mikrofon sessizdeyken simgenin üstüne bir çizgi ekleniyor. Araçları şekil ve renkleriyle ayırt edebilirsin. Arama odağı, seçili satır ve ana işlem için tüm paneller turkuaz kullanıyor. [Görseller ve ImageGen istemleri](assets/saver/ARTWORK.md) projede yer alıyor. Giriş hareketleri kısa tutuldu. Beş araç bağlantı, Claude ve geliştirme sunucularının altında, hızlı işlemlerin üstünde duruyor. Kartın tamamı tıklanabiliyor. Başlık ve eylemlerde Title Case kullanılıyor. Dar ekranlarda içerik kaydırılabiliyor. Bağlantının durumu, kayıt ve mikrofon gibi önemli bilgiler renk yanında metinle de gösteriliyor.
+Merkezin üst bölümünde yerel saate göre üç farklı Boğaz panoraması gösteriliyor. Menü çubuğunda 16 puntoluk vektör N, Dock ve panelde renkli sürüm kullanılıyor. Simgenin bilgi balonunda mikrofon durumu, yapılandırılmışsa bağlantı bilgisi ve süreli uyanıklığın bitiş saati bulunuyor. Bu bilgiler mevcut denetimlerden alınıyor. Beş aracın simgeleri aynı 64 birimlik ızgarada çizildi. Hızlı işlemlerin her birinde ayrı bir görsel var. Mikrofon sessizdeyken simgenin üstüne bir çizgi ekleniyor. Araçları şekil ve renkleriyle ayırt edebilirsin. Arama odağı, seçili satır ve ana işlem için tüm paneller aynı maviyi kullanıyor (koyu temada `#9fbbff`, açık temada `#2453d6`). [Görseller ve ImageGen istemleri](assets/saver/ARTWORK.md) projede yer alıyor. Giriş hareketleri kısa tutuldu. Üstte bağlantı ve Claude kartları, altında beş araç, hızlı işlemler, geliştirme sunucuları ve sistem ölçümleri duruyor. Kartın tamamı tıklanabiliyor. Başlık ve eylemlerde Title Case kullanılıyor. Dar ekranlarda içerik kaydırılabiliyor. Bağlantının durumu, kayıt ve mikrofon gibi önemli bilgiler renk yanında metinle de gösteriliyor.
 
-Pastia, Repostia ve Panestia aynı konumda arama, belirgin klavye odağı, seçili öğe vurgusu ve kısa önizleme geçişleri kullanıyor. Panel metinlerinde Geist, kod ve adreslerde Geist Mono kullanılıyor. F6 ile aramadan araç çubuğuna, Esc ile aramaya geçilebiliyor. Araç çubuğunda Kapat düğmesinden sonra Tab, Pastia’da kodun satır kaydırma düğmesine, Repostia’da seçili projenin yolunu kopyalama düğmesine geçiyor. Satır kaydırma panodaki metni değiştirmiyor. Türkçe arama için örneğin `kod agirlikli` yazmak yeterli. Hareketi azaltma tercihi korunuyor.
+Pastia, Repostia ve Panestia aynı konumda arama, belirgin klavye odağı, seçili öğe vurgusu ve kısa önizleme geçişleri kullanıyor. Panel metinlerinde Geist, kod ve adreslerde Geist Mono kullanılıyor. F6 ile aramadan araç çubuğuna, Esc ile aramaya geçilebiliyor. Araç çubuğunda Kapat düğmesinden sonra Tab, Pastia’da kodun satır kaydırma düğmesine, Repostia’da GitHub şeridine, ardından seçili projenin düğmelerine geçiyor; commit geçmişi ve worktree silme dahil her işlem klavyeyle yapılabiliyor. Satır kaydırma panodaki metni değiştirmiyor. Türkçe arama için örneğin `kod agirlikli` yazmak yeterli. Hareketi azaltma tercihi korunuyor.
 
-[Çekim çubuğu](assets/screens/shot-video-dark.png) · [Video düzenleyici](assets/screens/rec-dark.png) · [Video arşivi](assets/screens/clipboard-videos-dark.png)
+[Çekim çubuğu](assets/screens/shot-video-dark.webp) · [Video düzenleyici](assets/screens/rec-dark.webp) · [Video arşivi](assets/screens/clipboard-videos-dark.webp)
 
 Görseller örnek verilerle üretildi. VPN süreleri, kullanım değerleri, projeler ve dosyalar gerçek kullanıcı bilgisi içermiyor.
 
@@ -22,11 +22,11 @@ Takvim hatırlatıcıları ve arka plandaki takvim sorgusu kaldırıldı. Panest
 
 Ekran koruyucu fare hareketinin iki yöndeki toplamını izler. Tek bir sıçrama çıkışa yetmez. Yavaş kayma hareketten düşülür ve 450 milisaniyeden uzun duraklamada sayaç sıfırlanır. Bu hesap yalnız giriş olaylarında yapılır.
 
-[Animasyonlu tur](assets/screens/pulstia-demo.mp4) · [Kişisel görünüm](assets/screens/pulstia-solo-dark.png) · [Açık tema](assets/screens/pulstia-solo-light.png) · [Süre seçimi](assets/screens/pulstia-awake-dark.png) · [Ekran koruyucu](assets/screens/pulstia-saver-dark.png)
+[Animasyonlu tur](assets/tour-tr.mp4) · [Kişisel görünüm](assets/screens/pulstia-solo-dark.webp) · [Açık tema](assets/screens/pulstia-solo-light.webp) · [Süre seçimi](assets/screens/pulstia-awake-dark.webp) · [Ekran koruyucu](assets/screens/pulstia-saver-dark.webp)
 
 - Tek limit ve tam genişlikteki Claude kartında yüzde, sıfırlanma zamanı, günlük değişim ve verinin yaşı birlikte görünüyor. Dalga deseni dekoratif. Birden fazla limit veya VPN olduğunda karşılaştırılabilir çubuklar kullanılıyor.
 - Uyanık kalma kartının saat düğmesi süre seçimini açıyor. Bitiş zamanı yeniden yüklediğinde de korunuyor. `awakeMaxHours` ilk başlama anından itibaren uygulanıyor. Yeni süre bu sınırı uzatmıyor.
-- [Galeride](assets/screens/pulstia-saver-dark.png) 12 seçenek bulunuyor. İstanbul sahnesi yenilendi. Dokuz doğa ve sanat eseri [ana panel başlığında](assets/screens/pulstia-art-dark.png) da kullanılabiliyor. Gece Mavisi ve Masaüstü korunuyor. Seçilen görüntü dikey ve geniş ekranlara odak noktasına göre sığıyor. Saat gizlendiğinde tarih, karartma ve dakika zamanlayıcısı devreden çıkıyor. WebKit yalnızca gerekli önizlemeleri istiyor. Dinamik masaüstü resmi okunamazsa İstanbul çizimine dönülüyor. Denetim, daha önce açılmış başka bir uyku engelini kaldırmıyor. Şarj bağlı değilken pil alt sınırına gelinirse sahne açık kalsa bile normal uykuya izin veriliyor. Ekran koruyucu Mac’i kilitlemiyor.
+- [Galeride](assets/screens/pulstia-saver-dark.webp) 12 seçenek bulunuyor. İstanbul sahnesi yenilendi. Dokuz doğa ve sanat eseri [ana panel başlığında](assets/screens/pulstia-art-dark.webp) da kullanılabiliyor. Gece Mavisi ve Masaüstü korunuyor. Seçilen görüntü dikey ve geniş ekranlara odak noktasına göre sığıyor. Saat gizlendiğinde tarih, karartma ve dakika zamanlayıcısı devreden çıkıyor. WebKit yalnızca gerekli önizlemeleri istiyor. Dinamik masaüstü resmi okunamazsa İstanbul çizimine dönülüyor. Denetim, daha önce açılmış başka bir uyku engelini kaldırmıyor. Şarj bağlı değilken pil alt sınırına gelinirse sahne açık kalsa bile normal uykuya izin veriliyor. Ekran koruyucu Mac’i kilitlemiyor.
 - İşlemci ve bellek ayrıntılarında uygulama değerleri sistem toplamına uydurulmak için küçültülmüyor. Kısa çubuklar en yüksek uygulama değerine göre çiziliyor. Toplam ayrı ölçülüyor. Paylaşılan bellek ve ölçüm aralığı farkları nedeniyle satırların toplamı farklı olabilir.
 
 ## Bulgular ve uygulanan değişiklikler
@@ -62,7 +62,7 @@ Ekran koruyucu fare hareketinin iki yöndeki toplamını izler. Tek bir sıçram
 | Pano ve proje listeleri | Kapalıyken de 30 saniyelik zamanlayıcı | Yalnızca açıkken |
 | Güncelleme | Merkez açılışlarında beş dakikalık alt sınır | Başarılı kontrolden sonra 30 dakika. Ağ hatasında bir dakika sonra tekrar denenebilir |
 | Ekran koruyucu | Arka plan için 0,1 saniyede bir, saat için saniyede bir çağrı | Durağan sahne, saat görünürse dakika değişiminde saat ve konum yenileme. Giriş izleyicisini denetleyen zamanlayıcı etkin kaldığı sürece çalışıyor. |
-| Her Zaman Uyanık | Özellik kapalıyken de dakika denetimi | Etkin süre boyunca denetim ve bitişe göre son kısa zamanlayıcı |
+| Uyanık Tut | Özellik kapalıyken de dakika denetimi | Etkin süre boyunca denetim ve bitişe göre son kısa zamanlayıcı |
 
 ### Ekran Koruyucu Çözünürlüğü
 
@@ -86,23 +86,19 @@ Test JavaScript çalışmasını ve eşzamanlı yerleşim hesabını kapsıyor. 
 Proje kökünde Python 3, Lua 5.4 ve Playwright kurulu bir geliştirme ortamından çalıştırılabilir. WebKit kontrolü macOS ve Swift gerektirir.
 
 ```bash
-python3 -B tests/test_setup.py -v
-lua tests/runtime.lua
-lua tests/power.lua
-lua tests/connection.lua
-lua tests/capture.lua
+scripts/check.sh                 # hepsi birden: Lua, Python ve paneller (yaklaşık 12 sn)
+scripts/check.sh --fast          # paneller hariç
 node scripts/preview/bench.js
 node scripts/preview/showcase.js
-node scripts/preview/check.js
 node scripts/preview/demo.js | swift scripts/preview/webkit.swift
 node scripts/preview/shoot.js scripts/preview/out
 ```
 
 `showcase.js`, `scripts/preview/out/Nimbstia.html` dosyasını oluşturur. Bu dosya çevrimdışı çalışır. Sistem eylemleri taklit edilir. Paneldeki kişisel ve geliştirici örnekleri arasında geçiş yapılabilir.
 
-- Sekiz Python testi geçti. Kurucu geçici bir ev dizininde ve taklit sistem komutlarıyla denendi. Yerel Git taraması gerçek bir geçici depoda çalıştı. Claude köprüsü örnek girişle sınandı.
+- Python testleri geçti. Kurucu geçici bir ev dizininde ve taklit sistem komutlarıyla denendi. Yerel Git taraması gerçek bir geçici depoda çalıştı. Claude köprüsü örnek girişle sınandı.
 - Lua kontrolleri Hammerspoon’un LuaSkin çalışma zamanında, taklit sistem çağrılarıyla geçti. Zaman aşımı, güncelleme engelleri, bağlantı durumları, sunucu değişimi, ekran görüntüsü temizliği ve panel yaşam döngüsü kapsandı. Ek güç testlerinde zaman aşımı, pil eşiği, yeniden başlatma, iki kullanıcı özelliği arasında uyku yönetimi, kilitli ekran ve gecikmiş otomatik başlama yanıtı sınandı.
-- Chromium’da 35 durumun açık ve koyu tema çıktıları üretildi. Ayrı etkileşim testlerinde arama, filtreler, onaylar, kısayollar, taslak, video seçenekleri, görünür kapaklar ve PNG şeffaflığı doğrulandı. On küçük önizleme ve on 5K dosya çözümlendi. Klavye seçimi, saat görünümü ve başlık eşleşmesi sınandı. Çevrimdışı demoda 2560 × 1440 boyutlu, 2× ölçekli bir görünümde tam ekran arka planının 5120 × 2880 olduğu doğrulandı.
+- Chromium’da panellerin bütün durumlarının açık ve koyu tema çıktıları üretildi. Ayrı etkileşim testlerinde arama, filtreler, onaylar, kısayollar, taslak, video seçenekleri, görünür kapaklar ve PNG şeffaflığı doğrulandı. On küçük önizleme ve on 5K dosya çözümlendi. Klavye seçimi, saat görünümü ve başlık eşleşmesi sınandı. Çevrimdışı demoda 2560 × 1440 boyutlu, 2× ölçekli bir görünümde tam ekran arka planının 5120 × 2880 olduğu doğrulandı.
 - Chromium testleri tema başına 34 metin ve zemin renk çiftinde en az 4,5:1 kontrast arıyor. Bunlar düz renkler ve geçişlerin uç değerleri. Fotoğraf üstündeki metinler ve devre dışı düğmeler bu ölçümün dışında.
 - macOS WebKit’te yedi sayfanın hazır sinyali, yerel yazı tipleri, simgelerin yüklenmesi ve temel arayüz kontrolleri geçti. Nimbstia.app geçici hedefte derlendi, Info.plist ve başlatıcı betiği kontrol edildi.
 

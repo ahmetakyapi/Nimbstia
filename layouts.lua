@@ -1,6 +1,7 @@
 -- Window layout picker (⌃Space): multi-app layouts with adjustable split, plus quick
 -- placement actions for the window that was focused when the picker opened.
 local Panel = require("panel")
+local Keep = require("keep")
 local M = {}
 
 local RATIO_KEY = "layout.ratios"
@@ -17,6 +18,14 @@ local APPS = {
   terminal = { bid = "com.apple.Terminal",              name = "Terminal", color = "#7c7c88" },
   spotify  = { bid = "com.spotify.client",              name = "Spotify",  color = "#1db954" },
 }
+
+-- The small window previews have room for one short name: "VS Code", "Word".
+local SHORT = {}
+for _, a in pairs(APPS) do SHORT[a.bid] = a.name end
+local function shortName(app)
+  local name = app:name() or "?"
+  return SHORT[app:bundleID() or ""] or name:match("^Microsoft (.+)$") or name:match("^Google (.+)$") or name:match("^Adobe (.+)$") or name
+end
 
 -- Rect builders; r is the adjustable split (width of the first column).
 local function cols(a, b)
@@ -48,7 +57,7 @@ local LAYOUTS = {
   { id = "browserTeams", group = "İki Uygulama", name = "Tarayıcı ve Teams Sağda", ratio = 0.35, build = leftStack("code", "chrome", "teams") },
   { id = "browser",  group = "İki Uygulama", name = "Tarayıcı Ağırlıklı", ratio = 0.35, build = cols("code", "chrome") },
   -- "pair" uses the two most recently focused windows, whatever apps they are.
-  { id = "pair",     group = "İki Uygulama", name = "Son İki Pencere Yan Yana", ratio = 0.50, pair = true,
+  { id = "pair",     group = "İki Uygulama", name = "Son İki Pencere", ratio = 0.50, pair = true,
     build = function(r) return { { "win1", { 0, 0, r, 1 } }, { "win2", { r, 0, 1 - r, 1 } } } end },
   { id = "code",     group = "İki Uygulama", name = "Kod Ağırlıklı",      ratio = 0.60, build = cols("code", "chrome") },
   { id = "half",     group = "İki Uygulama", name = "Yarı Yarıya",        ratio = 0.50, build = cols("code", "chrome") },
@@ -90,22 +99,43 @@ local lastId = hs.settings.get(LAST_KEY)
 
 -- Undo: frames of the windows moved by the last placement (⌃⌥Z or the panel's ⌘Z).
 local undoStack = {}
-function M.remember(wins)
-  local snap = {}
-  for _, w in ipairs(wins) do
+function M.remember(wins, count) -- count: with gaps in the list (an app that did not open)
+  local snap = { hidden = {} }
+  for i = 1, count or #wins do
+    local w = wins[i]
     if w and w:id() then table.insert(snap, { win = w, frame = w:frame() }) end
   end
   if #snap > 0 then
     table.insert(undoStack, snap)
     if #undoStack > 20 then table.remove(undoStack, 1) end
   end
+  return snap
+end
+-- The frame itself, or the same size on the main screen when its own screen is gone.
+local function reachable(f)
+  for _, s in ipairs(hs.screen.allScreens()) do
+    local r = s:frame()
+    if math.min(f.x + f.w, r.x + r.w) - math.max(f.x, r.x) > 60 and math.min(f.y + f.h, r.y + r.h) - math.max(f.y, r.y) > 40 then return f end
+  end
+  local r = hs.screen.mainScreen():frame()
+  local w, h = math.min(f.w, r.w), math.min(f.h, r.h)
+  return { x = math.max(r.x, math.min(f.x, r.x + r.w - w)), y = math.max(r.y, math.min(f.y, r.y + r.h - h)), w = w, h = h }
+end
+-- A later placement or an undo of the same window replaces one that is still waiting.
+local turn = {}
+local function nextTurn(win)
+  local id = win:id() or 0
+  turn[id] = (turn[id] or 0) + 1
+  return id, turn[id]
 end
 function M.undo()
   local snap = table.remove(undoStack)
   if not snap then hs.alert.show("Geri alınacak yerleşim yok", 0.8); return end
   for _, s in ipairs(snap) do
-    if s.win:application() then s.win:setFrame(s.frame) end
+    nextTurn(s.win)
+    if s.win:application() then s.win:setFrame(reachable(s.frame)) end
   end
+  for _, app in ipairs(snap.hidden) do pcall(function() app:unhide() end) end
   hs.alert.show("Yerleşim geri alındı", 0.7)
 end
 
@@ -155,9 +185,20 @@ local function mainWindowOf(app)
   return w
 end
 
-local function prepare(win)
-  if win:isFullScreen() then win:setFullScreen(false) end
+-- Runs fn once the window can be placed. Leaving full screen is animated, and a frame set meanwhile is ignored.
+function M.prepare(win, fn)
+  local id, mine = nextTurn(win)
   if win:isMinimized() then win:unminimize() end
+  if not win:isFullScreen() then return fn() end
+  win:setFullScreen(false)
+  local tries = 0
+  local function wait()
+    if turn[id] ~= mine then return end
+    tries = tries + 1
+    if win:isFullScreen() and tries < 20 then return Keep.after(0.1, wait) end
+    Keep.after(0.35, function() if turn[id] == mine and win:screen() then fn() end end) -- it may be closed by now
+  end
+  Keep.after(0.4, wait)
 end
 
 -- ---------------------------------------------------------------- applying
@@ -171,13 +212,14 @@ local function applyLayout(L, screen, focused)
     local a, b = recentPair(focused)
     if not (a and b) then hs.alert.show("Yan yana koymak için iki pencere gerekiyor", 1); return end
     M.remember({ a, b })
-    for i, w in ipairs({ a, b }) do prepare(w); w:setFrame(frameIn(f, cells[i][2])) end
+    for i, w in ipairs({ a, b }) do M.prepare(w, function() w:setFrame(frameIn(f, cells[i][2])) end) end
     b:raise(); a:focus()
     return
   end
   for _, c in ipairs(cells) do
     local app = hs.application.get(APPS[c[1]].bid)
-    if app then app:unhide() else hs.application.launchOrFocusByBundleID(APPS[c[1]].bid) end
+    if app then app:unhide() end
+    if not (app and mainWindowOf(app)) then hs.application.launchOrFocusByBundleID(APPS[c[1]].bid) end
   end
   if applyTimer then applyTimer:stop() end
   local tries = 0
@@ -192,13 +234,12 @@ local function applyLayout(L, screen, focused)
     for i = 1, #cells do if not wins[i] then all = false end end
     if not all and tries < 60 then return end
     applyTimer:stop(); applyTimer = nil
-    M.remember(wins)
+    local snap = M.remember(wins, #cells)
 
     for i = #cells, 1, -1 do
       local win = wins[i]
       if win then
-        prepare(win)
-        win:setFrame(frameIn(f, cells[i][2]))
+        M.prepare(win, function() win:setFrame(frameIn(f, cells[i][2])) end)
         win:raise()
       end
     end
@@ -206,7 +247,7 @@ local function applyLayout(L, screen, focused)
       local keep = { ["org.hammerspoon.Hammerspoon"] = true }
       for _, c in ipairs(cells) do keep[APPS[c[1]].bid] = true end
       for _, app in ipairs(hs.application.runningApplications()) do
-        if app:kind() == 1 and not keep[app:bundleID() or ""] and not app:isHidden() then app:hide() end
+        if app:kind() == 1 and not keep[app:bundleID() or ""] and not app:isHidden() then app:hide(); table.insert(snap.hidden, app) end
       end
     end
     if wins[1] then wins[1]:focus() end
@@ -217,20 +258,24 @@ end
 local function applyAction(A, win)
   if not win then hs.alert.show("Yerleştirilecek pencere yok", 1); return end
   M.remember({ win })
-  prepare(win)
-  if A.nextScreen then
-    local next = win:screen():next()
-    if next == win:screen() then hs.alert.show("Tek ekran var", 0.8); return end
-    win:moveToScreen(next, false, true)
-  else
-    win:setFrame(frameIn(win:screen():frame(), A.rect))
-  end
-  win:focus()
+  M.prepare(win, function()
+    if A.nextScreen then
+      local next = win:screen():next()
+      if next == win:screen() then hs.alert.show("Tek ekran var", 0.8); return end
+      win:moveToScreen(next, false, true)
+    else
+      win:setFrame(frameIn(win:screen():frame(), A.rect))
+    end
+    win:focus()
+  end)
 end
 
 -- ---------------------------------------------------------------- page data
 
-local function buildData(p)
+-- What the panel found when it opened: apps and the two front windows. A ratio step only changes numbers, so it
+-- must not ask every window again (that is slow with many windows, and slower with one that hangs).
+local seen
+local function look(p)
   local apps = {}
   for key, a in pairs(APPS) do
     if installed(a.bid) then
@@ -241,10 +286,16 @@ local function buildData(p)
   for key, w in pairs({ win1 = w1, win2 = w2 }) do
     local app = w:application()
     if app then
-      apps[key] = { name = app:name(), color = key == "win1" and "#0a84ff" or "#8e5cf7",
+      apps[key] = { name = shortName(app), color = key == "win1" and "#0a84ff" or "#8e5cf7",
         icon = app:bundleID() and iconURI(app:bundleID()), running = true }
     end
   end
+  return apps
+end
+
+local function buildData(p, fresh)
+  if fresh or not seen then seen = look(p) end
+  local apps = seen
   local layouts = {}
   for _, L in ipairs(LAYOUTS) do
     local cells, ok = {}, true
@@ -279,7 +330,7 @@ local function buildData(p)
 end
 
 local function push(p, andOpen)
-  p:js((andOpen and "Layouts.open(" or "Layouts.setData(") .. hs.json.encode(buildData(p)) .. ")")
+  p:js((andOpen and "Layouts.open(" or "Layouts.setData(") .. hs.json.encode(buildData(p, andOpen)) .. ")")
 end
 
 local function findById(list, id)
@@ -310,7 +361,7 @@ local panel = Panel.new({
       if msg.reset then
         ratios[L.id] = nil
       else
-        local r = ratioOf(L) + (msg.delta or 0)
+        local r = tonumber(msg.value) or ratioOf(L) + (msg.delta or 0) -- value: the line was dragged there
         r = math.max(RATIO_MIN, math.min(RATIO_MAX, math.floor(r * 100 + 0.5) / 100))
         if math.abs(r - L.ratio) < 0.001 then ratios[L.id] = nil else ratios[L.id] = r end
       end

@@ -1,6 +1,6 @@
 -- Closed-lid control. macOS sleeps a closed MacBook unless it is on AC power with an external display.
 -- This module owns `pmset disablesleep` and turns it on while either
---   * Her Zaman Uyanık is on (status.lua): the Mac keeps running with the lid closed, with or without a
+--   * Uyanık Tut is on (status.lua): the Mac keeps running with the lid closed, with or without a
 --     display, on AC and on battery, so Remote Control, the VPN and long jobs survive a closed lid; or
 --   * batteryClamshell = true and an external display is connected: the closed Mac keeps driving it on battery.
 -- Otherwise sleep is enabled, so the Mac still sleeps normally in a bag.
@@ -71,17 +71,25 @@ local function setFlag(on, cb)
   end, { "-n", PMSET, "disablesleep", v })
 end
 
+-- At the battery limit of Uyanık Tut (awakeBatteryFloor) the Mac may sleep again, whatever is connected.
+local function low()
+  local pct = hs.battery.powerSource() == "Battery Power" and hs.battery.percentage()
+  return pct and pct <= math.max(5, math.min(50, math.floor(tonumber(Config.awakeBatteryFloor) or 20)))
+end
+
 function M.wanted()
-  return awakeWanted() or (M.enabled and M.hasExternal())
+  return awakeWanted() or (M.enabled and M.hasExternal() and not low()) or false
 end
 
 function M.sync()
   local want = M.wanted()
   if want == M.applied then return end
   setFlag(want, function(ok)
-    -- Nothing keeps the closed Mac up any more (display unplugged, Her Zaman Uyanık switched off):
+    -- Nothing keeps the closed Mac up any more (display unplugged, Uyanık Tut switched off):
     -- sleep now instead of waiting for the next lid event.
-    if ok and not want and M.lidClosed() and not M.hasExternal() then hs.caffeinate.systemSleep() end
+    if ok and not want and not M.wanted() and M.lidClosed() and (low() or not M.hasExternal()) then hs.caffeinate.systemSleep() end
+    -- The switch may have moved while sudo was running; a failed call is not repeated.
+    if ok and M.wanted() ~= M.applied then M.sync() end
   end)
 end
 

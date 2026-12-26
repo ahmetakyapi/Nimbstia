@@ -5,7 +5,8 @@
 -- Apply: `git pull --ff-only`, then a reload. Nothing is ever forced or overwritten:
 --   - only on the main branch (a checkout on another branch is someone developing: left alone);
 --   - not while tracked files have local edits (the pull would refuse anyway; we say why first);
---   - fast-forward only, so a diverged history stops with a message instead of a merge.
+--   - fast-forward only, never a merge. If the published history was rewritten, bin/follow-main.sh moves a
+--     checkout that has no commits of its own; one that has them stops with a message.
 -- config.local.lua, clipdata/ and the other git-ignored personal files are never touched by a pull.
 -- Set `updateCheck = false` in config.local.lua to switch the whole thing off.
 local Keep = require("keep")
@@ -27,7 +28,8 @@ local function changed() if onChange then onChange() end end
 -- git with the checkout as its work tree; cb(ok, stdout, stderr)
 -- Never waits on a credential prompt, and is cut off after a timeout; cb runs exactly once.
 local function git(args, cb)
-  local full = { "GIT_TERMINAL_PROMPT=0", GIT, "-C", DIR }
+  -- the reflog name keeps bin/follow-main.sh from taking our own way back for work of the user
+  local full = { "GIT_TERMINAL_PROMPT=0", "GIT_REFLOG_ACTION=pull", GIT, "-C", DIR }
   for _, a in ipairs(args) do table.insert(full, a) end
   local done, watchdog = false, nil
   local function finish(ok, out, err)
@@ -40,11 +42,7 @@ local function git(args, cb)
   if not t then return finish(false, "", "git could not start") end
   watchdog = Keep.after(GIT_TIMEOUT[args[1]] or GIT_TIMEOUT.default, function()
     if done then return end
-    local pid = t:isRunning() and t:pid() or nil
-    if pid then
-      t:terminate()
-      Keep.task("/usr/bin/pkill", nil, { "-TERM", "-P", tostring(pid) })
-    end
+    Keep.stop(t)
     Keep.after(3, function() finish(false, "", "timeout") end)
   end)
 end
@@ -108,15 +106,27 @@ local function fail(msg)
 end
 
 -- Never reload away a capture, an export or an editor with unsaved work.
-function M.canReload()
-  return not ((Rec and (Rec.active or (Rec.isEditorOpen and Rec.isEditorOpen())))
+local function capturing()
+  return ((Rec and (Rec.active or (Rec.isEditorOpen and Rec.isEditorOpen())))
     or (Shot and (Shot.visible or (Shot.isCapturing and Shot.isCapturing()) or (Shot.isExporting and Shot.isExporting()))))
 end
+-- Download jobs live in memory only: a reload would lose the queue and the last file move.
+local function downloading()
+  local DL = package.loaded.download
+  for _, j in ipairs(type(DL) == "table" and DL.jobs or {}) do
+    if j.state == "queued" or j.state == "running" or j.state == "updating" then return true end
+  end
+  return false
+end
+function M.blockedBy()
+  return capturing() and "Önce Clipstia işlemini tamamla" or downloading() and "Önce video indirmesi bitsin" or nil
+end
+function M.canReload() return M.blockedBy() == nil end
 
 function M.apply()
   if not M.enabled() or state.updating then return end
   if state.checking then return hs.alert.show("Güncelleme kontrolü sürüyor", 1.5) end
-  if not M.canReload() then return hs.alert.show("Önce Clipstia işlemini tamamla", 2) end
+  if not M.canReload() then return hs.alert.show(M.blockedBy(), 2) end
   state.updating, state.error = true, nil
   changed()
   git({ "rev-parse", "--abbrev-ref", "HEAD" }, function(ok, branch)
@@ -127,11 +137,23 @@ function M.apply()
       git({ "rev-parse", "HEAD" }, function(_, before)
         before = trim(before)
         git({ "pull", "--ff-only", "--quiet", "origin", "main" }, function(pulled, _, err)
-          if not pulled then
-            print("update: git pull failed: " .. err)
-            return fail(err:find("[Cc]ould not resolve host") and "Bağlantı Yok · Sonra Yeniden Dene" or "Güncelleme Uygulanamadı · Ayrıntı Konsolda")
+          local function failed(why)
+            print("update: " .. why)
+            fail(why:find("[Cc]ould not resolve host") and "Bağlantı Yok · Sonra Yeniden Dene" or "Güncelleme Uygulanamadı · Ayrıntı Konsolda")
           end
-          git({ "diff", "--name-only", before, "HEAD" }, function(_, files)
+          local function apply() git({ "diff", "--name-only", before, "HEAD" }, function(_, files)
+            -- A version that does not even load would take the hub, this button and every shortcut with it: go back.
+            for f in files:gmatch("[^\n]+") do
+              if f:match("%.lua$") and not f:match("^tests/") and hs.fs.attributes(DIR .. "/" .. f) then
+                local chunk, why = loadfile(DIR .. "/" .. f)
+                if not chunk then
+                  return git({ "reset", "--quiet", "--keep", before }, function(back, _, err2)
+                    print("update: " .. tostring(why) .. (back and "" or " · " .. err2))
+                    fail(back and "Yeni Sürüm Açılmıyor · Eski Sürümde Kalındı" or "Güncelleme Uygulanamadı · Ayrıntı Konsolda")
+                  end)
+                end
+              end
+            end
             local n = state.behind
             -- shown once after the reload (see M.start)
             hs.settings.set("nimbstia.updated", n > 0 and n or 1)
@@ -139,16 +161,23 @@ function M.apply()
               if M.canReload() then return hs.reload() end
               state.updating, state.behind, state.subjects = false, 0, {}
               changed()
-              hs.alert.show("Güncelleme hazır · Clipstia kapanınca Yeniden Yükle’ye bas", 3)
+              hs.alert.show("Güncelleme hazır · işin bitince Yeniden Yükle’ye bas", 3)
             end
             -- the app icon is built from the logo: rebuild it only when its sources changed
             if files:find("assets/logo.png", 1, true) or files:find("scripts/build%-app%.sh") or files:find("scripts/svg2png%.js") then
-              local t = Keep.task("/bin/bash", reload, { DIR .. "/scripts/build-app.sh" })
+              local t = Keep.timedTask(120, "/bin/bash", reload, { DIR .. "/scripts/build-app.sh" })
               if not t then reload() end
             else
               Keep.after(0.2, reload)
             end
-          end)
+          end) end
+          if pulled then return apply() end
+          if not (err:find("fast%-forward") or err:find("unrelated histories")) then return failed("git pull failed: " .. err) end
+          local t = Keep.timedTask(90, "/bin/bash", function(code, _, why)
+            if code == 0 then return apply() end
+            failed(code == 3 and "main was rewritten and this checkout has its own commits" or "follow-main: " .. (why or ""))
+          end, { DIR .. "/bin/follow-main.sh", DIR })
+          if not t then failed("follow-main could not start") end
         end)
       end)
     end)

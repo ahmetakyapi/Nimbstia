@@ -86,9 +86,13 @@ local function loadOverrides()
 end
 M.over = loadOverrides()
 
+local fromConfig -- read once: the config does not change before a reload, and every look at the hub asks for each shortcut
 local function configHotkeys()
-  local ok, C = pcall(require, "config")
-  return ok and type(C) == "table" and type(C.hotkeys) == "table" and C.hotkeys or {}
+  if not fromConfig then
+    local ok, C = pcall(require, "config")
+    fromConfig = ok and type(C) == "table" and type(C.hotkeys) == "table" and C.hotkeys or {}
+  end
+  return fromConfig
 end
 
 -- An override is a spec string or false; anything else (typos in config) is ignored.

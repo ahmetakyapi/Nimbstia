@@ -4,6 +4,8 @@ This file is the runbook for coding agents (Claude Code, Codex, Cursor, Copilot 
 install or reconfigure Nimbstia on a user's Mac. Follow the steps in order, run every check, and ask the
 user where a step says so. Humans can follow it too.
 
+Changing Nimbstia's own code instead? Read [CLAUDE.md](CLAUDE.md).
+
 The flow is: check → install → **detect** → **interview** → apply → permissions → verify. Detection and
 the config writer are scripted (`bin/setup.py`), so you never hand-edit Lua and never guess what is
 installed.
@@ -93,7 +95,7 @@ server, e.g. `10.0.0.10`, port `22`) and a short name for the card. This is what
 
 | client | Connect | Disconnect | Notes |
 |---|---|---|---|
-| `forticlient` | Presses "Connect to <profile>" in FortiTray (it holds the saved login) | `scutil --nc stop` | Needs Accessibility (already granted for Nimbstia). If FortiTray is not running, the FortiClient window opens. |
+| `forticlient` | Presses "Connect to <profile>" in FortiTray (it holds the saved login) | `scutil --nc stop` | Needs Accessibility (already granted for Nimbstia). With several connections the hub uses the one named in `profile`, `service` or the card title; otherwise it asks once and remembers. If FortiClient opens its window instead, its Connect button is pressed there; a missing password is left to the user. If FortiTray is not running, the FortiClient window opens. |
 | `wireguard`, `openvpn`, `system` | `scutil --nc start "<service>"` | `scutil --nc stop` | `service` = the name from `vpn.clients[].services` or `vpn.builtinServices` |
 | `tailscale` | `tailscale up` (the CLI shipped inside Tailscale.app) | `tailscale down` | Uses the account already signed in to Tailscale |
 | `tunnelblick` | Tunnelblick connects the configuration named in `profile` | Tunnelblick disconnects it | Add `"profile": "<configuration name>"` |
@@ -138,7 +140,7 @@ Show the defaults (README → *Tüm Kısayollar*) and the overlaps from `hotkeyN
 
 | Group | id = default |
 |---|---|
-| Araçlar | `pastia` ⌃V · `panestia` ⌃Space · `clipstia` ⌘. · `clipstiaAlt` ⌃. · `rec` unassigned (start/stop recording) · `repostia` ⌃⇧P · `lexstia` ⌃⇧O · `twistia` ⌃⌥T · `snipstia` ⌃⌥S · `jira` ⌃⌥J |
+| Araçlar | `pastia` ⌃V · `panestia` ⌃Space · `clipstia` ⌘. · `clipstiaAlt` ⌃. · `rec` unassigned (start/stop recording) · `repostia` ⌃⇧P · `lexstia` ⌃⇧O · `twistia` ⌃⌥T · `snipstia` ⌃⌥S · `jira` ⌃⌥J · `download` ⌃⌥D (Pastia: download the video in the browser tab) |
 | Pencereler | `snapLeft` ⌃⌥← · `snapRight` ⌃⌥→ · `snapTop` ⌃⌥↑ · `snapBottom` ⌃⌥↓ · `snapFull` ⌃⌥↩ · `snapCenter` ⌃⌥C · `snapUndo` ⌃⌥Z · `screenNext` ⌃⌥⌘→ · `screenPrev` ⌃⌥⌘← |
 | Uygulamalar | `app.vscode` ⌃⌥⌘V · `app.chrome` ⌃⌥⌘C · `app.claude` ⌃⌥⌘A · `app.teams` ⌃⌥⌘T · `app.terminal` ⌃⌥⌘X · `app.outlook` ⌃⌥⌘O · `app.whatsapp` ⌃⌥⌘W · `app.github` ⌃⌥⌘G · `app.finder` ⌃⌥⌘F |
 | Sistem | `quitHold` ⌘Q (tap types @, hold quits) · `lock` ⌘L · `lockAlt` ⌃⌘L · `awake` ⌃⌥K · `mic` ⌃⌥M |
@@ -156,6 +158,7 @@ shown before anything changes). Shortcuts set in the hub win over the config fil
 | `githubOrg` | "Count only one GitHub organisation's commits and PRs (work)?" | Hub and Repostia numbers |
 | `screenshotDir` | Only if not `~/Documents/Screenshots` | Clipstia screenshots |
 | `recordingDir` | Only if not `~/Movies/Nimbstia` | Clipstia recordings |
+| `downloadDir` | Only if not `~/Downloads` | Pastia video downloads (⌘D on a link, ⌃⌥D; needs `brew install yt-dlp ffmpeg deno`) |
 | `saverIdleMinutes` | "Start the screen saver by itself after N idle minutes?" | Ekran Koruyucu |
 | `updateCheck` | Only if they do not want one-click updates | `false` switches the check off |
 

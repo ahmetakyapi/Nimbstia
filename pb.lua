@@ -43,12 +43,37 @@ end
 -- format (Excel, Numbers, Photoshop…) to render, which can block for seconds.
 local MAIN = { "public.utf8-plain-text", "public.rtf", "public.html", "public.png", "public.tiff", "public.file-url" }
 
+-- An app's own format next to the common ones: Excel cells with their formulas, PowerPoint objects, a design tool's
+-- layers. Without it the content comes back as a picture or plain values. System and browser types are not that.
+local function native(t)
+  if t:find("^com%.apple%.iWork") or t:find("^com%.apple%.notes") or t == "com.apple.flat-rtfd" then return true end
+  return not (t:find("^public%.") or t:find("^dyn%.") or t:find("^NS") or t:find("^Apple ") or t:find("^com%.apple%.")
+    or t:find("^org%.") or t:find("^com%.adobe%.pdf") or t:find("^CorePasteboardFlavorType 0x54") or t:find("^CorePasteboardFlavorType 0x5049"))
+end
+local NATIVE_BUDGET = 0.4 -- seconds; an app that renders them slowly must not hold the keyboard
+
 function P.save()
   if P.currentIsSecret() then return { secret = true } end
+  -- Several files are several pasteboard items; the types below would only keep the first.
+  local ok, urls = pcall(hs.pasteboard.readURL, nil, true)
+  if ok and type(urls) == "table" and #urls > 1 then return { urls = urls } end
   local data = {}
   for _, t in ipairs(MAIN) do
     local v = hs.pasteboard.readDataForUTI(t)
     if v and #v > 0 then data[t] = v end
+  end
+  local t0 = hs.timer.secondsSinceEpoch()
+  for _, t in ipairs(next(data) and hs.pasteboard.pasteboardTypes() or {}) do
+    if hs.timer.secondsSinceEpoch() - t0 > NATIVE_BUDGET then break end
+    if native(t) and not data[t] then
+      local v = hs.pasteboard.readDataForUTI(t)
+      if v and #v > 0 then data[t] = v end
+    end
+  end
+  -- Nothing common on it (objects of a design tool): keep whatever is there rather than lose it.
+  if not next(data) then
+    local fine, all = pcall(hs.pasteboard.readAllData)
+    if fine and type(all) == "table" then data = all end
   end
   return { data = data }
 end
@@ -56,11 +81,26 @@ end
 -- A secret is not written back: re-writing it would give it a fresh changeCount and defeat the
 -- password manager's auto-clear. The pasteboard is cleared instead.
 function P.restore(saved)
-  if not saved or saved.secret or not next(saved.data or {}) then
+  if saved and saved.urls then
+    hs.pasteboard.writeObjects(saved.urls)
+  elseif not saved or saved.secret or not next(saved.data or {}) then
     hs.pasteboard.clearContents()
   else
     hs.pasteboard.writeAllData(saved.data)
   end
+end
+
+-- ⌘V into `app` (nil: whatever is in front) once it is in front. A busy Mac or a change of Space can take longer than
+-- a fixed pause, and the keys would land in another app. When it never comes the content stays on the pasteboard.
+function P.paste(app)
+  local pid, t0 = app and app:pid(), hs.timer.secondsSinceEpoch()
+  local function try()
+    local now = hs.application.frontmostApplication()
+    if not pid or now and now:pid() == pid then return hs.eventtap.keyStroke({ "cmd" }, "v", 0) end
+    if hs.timer.secondsSinceEpoch() - t0 > 1.5 then return hs.alert.show("Panoda · ⌘V ile yapıştır", 2) end
+    Keep.after(0.05, try)
+  end
+  Keep.after(0.15, try)
 end
 
 -- Calls cb(true) as soon as the pasteboard changes after `before`, or cb(false) after `timeout` s.

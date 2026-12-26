@@ -104,7 +104,7 @@ main{flex:1;display:grid;grid-template-columns:400px 1fr;min-height:0}
 mark{background:var(--mark);color:inherit;border-radius:3px;padding:0 1px}
 
 /* buttons: blue pill for the primary action, quiet ghost pills for the rest */
-.btn{display:flex;align-items:center;gap:6px;height:30px;padding:0 12px 0 10px;border-radius:var(--r-pill);font:500 12.5px/1 var(--font-ui);letter-spacing:-.005em;color:var(--text);background:transparent;box-shadow:inset 0 0 0 1px var(--line2);white-space:nowrap;
+.btn{border:0;cursor:inherit;display:flex;align-items:center;gap:6px;height:30px;padding:0 12px 0 10px;border-radius:var(--r-pill);font:500 12.5px/1 var(--font-ui);letter-spacing:-.005em;color:var(--text);background:transparent;box-shadow:inset 0 0 0 1px var(--line2);white-space:nowrap;
   transition:background var(--dur-1),color var(--dur-1),box-shadow var(--dur-1),transform var(--dur-1) var(--ease-out)}
 .btn svg{width:15px;height:15px;color:var(--muted);transition:color var(--dur-1)}
 .btn:hover{background:var(--hover);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--text) 18%,transparent)}
@@ -193,6 +193,7 @@ body{-webkit-font-smoothing:auto}
 .btn.sq{width:30px;padding:0;justify-content:center;gap:0}
 .btn.sq.on svg{color:var(--accent)}
 .pv-sub{display:flex;flex-wrap:wrap;gap:6px 20px;margin-top:12px;font:500 12px/1.3 var(--font-ui);color:var(--muted);font-variant-numeric:tabular-nums}
+.pv-sub .miss{color:var(--warn)}
 .pv-sub em{font-style:normal;color:var(--faint);margin-right:6px}
 #pullall,#cleanbtn{flex:none}
 #cleanbtn b{display:grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:var(--r-pill);font:650 11.5px/1 var(--font-ui);font-variant-numeric:tabular-nums;color:var(--ok);background:color-mix(in srgb,var(--ok) 13%,transparent)}
@@ -238,13 +239,15 @@ body{-webkit-font-smoothing:auto}
 .pv-path{display:block;margin-top:4px;font:12px/1.4 var(--font-mono);color:var(--muted);-webkit-user-select:text;cursor:text}
 .copy-path{flex:none;display:grid;place-items:center;width:34px;height:34px;border:0;border-radius:10px;cursor:pointer;color:var(--muted);background:var(--chip);box-shadow:inset 0 0 0 1px var(--hub-edge);transition:background .16s,color .16s}
 .copy-path svg{width:17px;height:17px}
-.copy-path:hover,.copy-path.ok{background:var(--accent-soft);color:var(--accent-ink)}
+.app .copy-path:is(:hover,.ok){background:var(--accent-soft);color:var(--accent-ink)}
 .copy-path:focus-visible{outline:2px solid var(--accent)}
 
 /* "Bugün" strip: Shoji-style stats row */
 .today[hidden]{display:none}
 .today{position:relative;display:flex;align-items:stretch;gap:0;margin:0;padding:12px 20px 0;border-top:1px solid var(--line);flex:none}
 .today .gl{display:flex;flex:none;flex-direction:column;justify-content:center;align-items:flex-start;gap:8px;padding:0 18px 0 0;margin-right:4px;border-right:1px solid var(--line);min-width:150px}
+.today .gl .gr{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.today .gl .old{font:550 var(--fs-key)/1 var(--font-ui);color:var(--warn)}
 .today .gl .eyebrow{display:flex;align-items:center;gap:8px}
 .today .gl b{font:650 14.5px/1.2 var(--font-display);letter-spacing:var(--track-title);color:var(--text)}
 /* Bugün / Hafta / Ay switch */
@@ -315,7 +318,7 @@ button.gs.on b svg{transform:rotate(180deg)}
 .ge b{font:600 13.5px/1.3 var(--font-display);color:var(--text)}
 .gn{align-self:center;margin-left:10px;font:500 12px/1.3 var(--font-ui);color:var(--faint)}
 /* the strip's title and chart open the day-by-day history */
-.gl .gt{display:inline-flex;align-items:center;gap:4px;padding:2px 6px 2px 0;border-radius:6px;cursor:pointer;transition:color var(--dur-1)}
+.gl .gt{border:0;background:none;color:inherit;font:inherit;letter-spacing:inherit;display:inline-flex;align-items:center;gap:4px;padding:2px 6px 2px 0;border-radius:6px;cursor:pointer;transition:color var(--dur-1)}
 .gl .gt svg{width:12px;height:12px;color:var(--faint);transition:transform var(--dur-2) var(--ease-out),color var(--dur-1)}
 .gl .gt:hover{color:var(--accent-ink)} .gl .gt:hover svg{color:var(--accent-ink);transform:translateX(2px)}
 button.gs.chart{cursor:pointer;transition:background var(--dur-1),box-shadow var(--dur-1)}
@@ -398,7 +401,7 @@ button.gs.chart:hover{background:var(--hover);box-shadow:inset 0 0 0 1px var(--l
 .empty .fan .rid:nth-child(1){left:6px;transform:rotate(-12deg)}
 .empty .fan .rid:nth-child(2){right:6px;transform:rotate(12deg)}
 .empty .fan .rid:nth-child(3){left:34px;top:4px;width:52px;height:52px;border-radius:15px;z-index:1;box-shadow:inset 0 0 0 1px oklch(.55 .09 var(--h) / .2),0 8px 16px -8px rgba(12,12,16,.22)}
-.empty .fan .rid:nth-child(3){background:url("assets/ui/repostia.svg") center/cover}
+#app #list .fan .rid:nth-child(3){background:url("assets/ui/repostia.svg") center/cover}
 .empty .fan .rid:nth-child(3) svg{display:none}
 .empty .fan+div{font:650 16px/1.35 var(--font-display);letter-spacing:var(--track-title);color:var(--text);max-width:300px;margin:0 auto}
 /* real loading: skeleton rows while the first scan runs, skeleton lines while a commit log is read */
@@ -636,7 +639,11 @@ footer span em{font-style:normal;margin-left:7px}
 .gs{color:var(--faint)}
 .bars i{background:color-mix(in srgb,var(--accent) 42%,transparent)}
 .bars i.b-today{background:var(--accent)}
-.gb{height:var(--ctl-h);background:var(--ctl);box-shadow:inset 0 0 0 1px var(--line2),var(--ctl-shadow)}
+.gb{height:var(--ctl-h);border-radius:var(--r-md);background:var(--btn);box-shadow:var(--btn-line)}
+.gb:hover{background:var(--btn-hover)}
+.app .bar .btn,.app .stl .btn,.app .wta .btn{border-radius:var(--r-md);background:var(--btn);box-shadow:var(--btn-line)}
+.app :is(.bar,.stl,.wta) .btn:not(.dim,.danger):hover{background:var(--btn-hover)}
+.app .copy-path{background:var(--btn);box-shadow:var(--btn-line)}
 #app .gb b{color:var(--muted);background:var(--count-bg);box-shadow:none}
 #app .gb.hot b{color:var(--accent-ink);background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent-line)}
 /* repo monogram: the project's hue as a flat tint, no coloured shadow */
@@ -698,9 +705,6 @@ footer span em{margin-left:6px}
 .app .pv-body .pv-sub{margin:10px 4px 0}
 .app .pv-actions .btn.sq:hover{background:var(--accent-soft);color:var(--accent-ink)}
 @media(max-width:880px){
-  #foot kbd[data-key]{font-size:0}
-  #foot kbd[data-key]::after{content:attr(data-key);font-size:12px}
-  #foot span i{margin-inline:2px}
 }
 @media(max-height:660px){
   .app #gh.today{padding-block:5px}
@@ -717,6 +721,12 @@ footer span em{margin-left:6px}
   .app .wt-n b{font-size:22px}
 }
 @media(max-width:960px){.app #gh.today{overflow-x:auto}.app #gh.today:has(.gpop){overflow:visible}.app .bar{flex-wrap:nowrap;gap:7px}.app .bar .f,.app .bar .t{padding-inline:8px}.app .bar #kinds{overflow-x:auto;scrollbar-width:none}}
+/* ---------------------------------------------------------------- Daylight round (light theme)
+   The today strip is a plain white card with slate hairlines; dark keeps its tinted glass. */
+:root{--gh-bg:var(--card)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--gh-bg:linear-gradient(114deg,color-mix(in srgb,var(--identity) 11%,var(--card)),var(--card) 35%,color-mix(in srgb,var(--accent) 7%,var(--card)));}}
+:root[data-theme="dark"]{--gh-bg:linear-gradient(114deg,color-mix(in srgb,var(--identity) 11%,var(--card)),var(--card) 35%,color-mix(in srgb,var(--accent) 7%,var(--card)));}
+.app #gh.today{background:var(--gh-bg)}
 </style>
 </head>
 <body>
@@ -736,18 +746,18 @@ footer span em{margin-left:6px}
     <button class="tb" id="theme" type="button"></button>
     <button class="tb" id="closeBtn" type="button" aria-label="Kapat" data-tip="Kapat · Esc"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg></button>
   </header>
-  <div class="today" id="gh" hidden></div>
+  <div class="today" id="gh" data-zone hidden></div>
   <div class="hist" id="hist" hidden></div>
   <div class="bar">
     <div class="seg" id="kinds"></div>
     <span class="sp"></span>
-    <div class="btn" id="cleanbtn" hidden></div>
-    <div class="btn" id="pullall" hidden></div>
+    <button type="button" class="btn" id="cleanbtn" hidden></button>
+    <button type="button" class="btn" id="pullall" hidden></button>
     <div class="seg time" id="sorts"></div>
   </div>
   <main>
     <div id="list" role="listbox" aria-label="Repostia"></div>
-    <div id="preview"></div>
+    <div id="preview" data-zone></div>
   </main>
   <footer id="foot"></footer>
   <div class="toast" id="toast" role="status"></div>
@@ -757,7 +767,7 @@ footer span em{margin-left:6px}
 const $ = s => document.querySelector(s);
 const app = $('#app'), input = $('#q'), listEl = $('#list'), pvEl = $('#preview'), kindsEl = $('#kinds'), sortsEl = $('#sorts'), footEl = $('#foot'), resetEl = $('#reset'), toastEl = $('#toast'), syncEl = $('#sync'), syncTx = $('#syncTx'), fetchBtn = $('#fetchBtn'), pullAllEl = $('#pullall');
 let items = [], view = [], sel = 0, q = '', kind = 'all', sort = 'recent', logs = {}, wts = {}, scanning = false, selPath = null;
-let busy = { fetching: false, pullAll: false, pulling: new Set(), fetched: 0, removing: new Set() };
+let busy = { fetching: false, pullAll: false, pulling: new Set(), unreached: new Set(), fetched: 0, removing: new Set() };
 const nowS = () => Date.now() / 1000;
 
 // Duotone set: 16px grid, 1.6px round stroke; a soft fill (same colour, 20%) sits behind part of each glyph.
@@ -768,7 +778,7 @@ const ICONS = {
   dirty:  P('<circle cx="8" cy="8" r="5.6"/>', '<circle cx="8" cy="8" r="5.6"/>' + DOT(8, 8, 1.8)),
   main:   P('<circle cx="4.8" cy="12.2" r="1.7"/><circle cx="11.2" cy="6.2" r="1.7"/>', '<path d="M4.8 5.6v4.8M11.2 7.9c0 2.2-2.2 2.6-4.7 3.3"/><circle cx="4.8" cy="12.2" r="1.7"/><circle cx="11.2" cy="6.2" r="1.7"/>' + DOT(4.8, 3.8, 1.9)),
   copy:   P('<circle cx="4.8" cy="12.6" r="1.7"/><circle cx="11.2" cy="12.6" r="1.7"/>', '<path d="M8 5.3v2.1M8 7.4c0 2.1-3.2 1.7-3.2 3.5M8 7.4c0 2.1 3.2 1.7 3.2 3.5"/><circle cx="4.8" cy="12.6" r="1.7"/><circle cx="11.2" cy="12.6" r="1.7"/>' + DOT(8, 3.4, 1.9)),
-  code:   P('<rect x="5" y="3" width="6" height="10" rx="1.5"/>', '<path d="M6 3H4.6c-.6 0-1.1.5-1.1 1.1v7.8c0 .6.5 1.1 1.1 1.1H6M10 3h1.4c.6 0 1.1.5 1.1 1.1v7.8c0 .6-.5 1.1-1.1 1.1H10"/>' + DOT(8, 8, 1)),
+  code:   P('', '<path d="M5 4.6 1.8 8 5 11.4M11 4.6 14.2 8 11 11.4M9.2 3.2 6.8 12.8"/>'),
   spark:  P('<path d="M8 2.2c.5 3 1.3 3.8 4.3 4.3-3 .5-3.8 1.3-4.3 4.3-.5-3-1.3-3.8-4.3-4.3 3-.5 3.8-1.3 4.3-4.3z"/>', '<path d="M8 2.2c.5 3 1.3 3.8 4.3 4.3-3 .5-3.8 1.3-4.3 4.3-.5-3-1.3-3.8-4.3-4.3 3-.5 3.8-1.3 4.3-4.3zM12.4 10.6v3M10.9 12.1h3"/>'),
   term:   P('<path d="M1.8 5.4V4.8c0-1.1.9-2 2-2h8.4c1.1 0 2 .9 2 2v.6z"/>', '<rect x="1.8" y="2.8" width="12.4" height="10.4" rx="2"/><path d="m4.8 7.6 1.8 1.5-1.8 1.5M8.4 10.8h2.6"/>'),
   gh:     P('<circle cx="8" cy="8" r="6.5"/>', '<circle cx="8" cy="8" r="6.5"/><path d="M6 10V5.5M6 9c0-2 4-1 4-3.5"/><circle cx="6" cy="10.8" r="1"/><circle cx="10" cy="5" r=".7"/>'),
@@ -778,7 +788,8 @@ const ICONS = {
   pin:    P('', '<path d="M5 2h6l-.5 5 2 2v1H3.5V9l2-2zM8 10v4" fill="currentColor" transform="rotate(36 8 8)"/>'),
   up:     P('<circle cx="8" cy="8" r="5.6"/>', '<circle cx="8" cy="8" r="5.6"/><path d="M8 10.8V5.4M5.6 7.6 8 5.2l2.4 2.4"/>'),
   down:   P('<circle cx="8" cy="8" r="5.6"/>', '<circle cx="8" cy="8" r="5.6"/><path d="M8 5.2v5.4M5.6 8.4 8 10.8l2.4-2.4"/>'),
-  broom:  P('<path d="M3 13.6c.4-2.4 1.6-4 3.6-4.6l2.6 2.6c-.6 2-2.2 3.2-4.6 3.6z"/>', '<path d="M3 13.6c.4-2.4 1.6-4 3.6-4.6l2.6 2.6c-.6 2-2.2 3.2-4.6 3.6zM7.9 10.3l5.3-5.3a1.3 1.3 0 0 0-1.8-1.8L6.1 8.5"/>'),
+  broom:  P('<path d="M6.2 6.4 9.6 9.8c-.3 2-1.6 3.4-3.4 4l-4-4c.6-1.8 2-3.1 4-3.4z"/>', '<path d="M13.6 2.4 8 8M6.2 6.4l3.4 3.4c-.3 2-1.6 3.4-3.4 4l-4-4c.6-1.8 2-3.1 4-3.4zM4.3 11.8l1.3-1.3"/>'),
+  trash:  P('<path d="M4.2 4.6h7.6l-.6 8.2c0 .4-.4.7-.8.7H5.6c-.4 0-.8-.3-.8-.7z"/>', '<path d="M2.8 4.5h10.4M6.3 4.5V3c0-.3.2-.5.5-.5h2.4c.3 0 .5.2.5.5v1.5M4.2 4.5l.6 8.3c0 .4.4.7.8.7h4.8c.4 0 .8-.3.8-.7l.6-8.3"/>'),
   check:  P('', '<path d="m3.5 8.5 3 3 6-7"/>'),
   x:      P('', '<path d="M4 4l8 8M12 4l-8 8"/>'),
   sync:   P('', '<path d="M12.8 8A4.8 4.8 0 0 0 4.6 4.6L3 6.2M3 3v3.2h3.2M3.2 8a4.8 4.8 0 0 0 8.2 3.4L13 9.8M13 13V9.8H9.8"/>'),
@@ -893,11 +904,12 @@ function openSheet(o) {
   sheet = o;
   // every folder is listed (the list scrolls), so nothing is removed that the sheet did not show
   const list = o.items.map(it => `<div class="shi">${ridHTML(it.p)}<div class="shm"><b>${esc(it.p.name)}</b><span>${it.sub}</span></div>${it.tag ? `<span class="sht">${esc(it.tag)}</span>` : ''}</div>`).join('');
-  sheetEl.innerHTML = `<div class="shc" role="dialog" aria-modal="true"><div class="shh"><span class="shic">${ICONS.broom}</span><div><b>${esc(o.title)}</b><p>${o.lead}</p></div></div>` +
+  sheetEl.innerHTML = `<div class="shc" role="dialog" aria-modal="true"><div class="shh"><span class="shic">${ICONS.trash}</span><div><b>${esc(o.title)}</b><p>${o.lead}</p></div></div>` +
     `<div class="shl">${list}</div>` +
     `<div class="shk">${o.checks.map(c => `<div>${ICONS.check}<span>${c}</span></div>`).join('')}</div>` +
-    `<div class="shf"><div class="btn" data-sh="no">Vazgeç<kbd>Esc</kbd></div><div class="btn shok" data-sh="ok">${ICONS.broom}${esc(o.ok)}<kbd>Enter</kbd></div></div></div>`;
+    `<div class="shf"><button type="button" class="btn" data-sh="no">Vazgeç<kbd>Esc</kbd></button><button type="button" class="btn shok" data-sh="ok">${ICONS.trash}${esc(o.ok)}<kbd>↩</kbd></button></div></div>`;
   sheetEl.hidden = false;
+  document.activeElement?.blur(); // Enter and Esc belong to the sheet, not to the button that opened it
   requestAnimationFrame(() => sheetEl.classList.add('on'));
 }
 function closeSheet(ok) {
@@ -905,6 +917,7 @@ function closeSheet(ok) {
   const o = sheet; sheet = null;
   sheetEl.classList.remove('on');
   setTimeout(() => { if (!sheet) { sheetEl.hidden = true; sheetEl.innerHTML = ''; } }, 160);
+  input.focus();
   if (ok) o.onOk();
 }
 sheetEl.addEventListener('mousedown', e => {
@@ -1012,7 +1025,7 @@ function renderFilters(toks) {
   if (!kindsEl.querySelector('.f')) kindsEl.innerHTML = KINDS.filter(f => f.chip !== false).map(f => `<button type="button" class="f" data-k="${f.key}" title="${esc(f.tip)}">${ICONS[f.icon]}<span class="lb">${f.label}</span><b></b></button>`).join('');
   if (!sortsEl.querySelector('.t')) sortsEl.innerHTML = SORTS.map(s => `<button type="button" class="t" data-s="${s.key}">${s.label}</button>`).join('');
   KINDS.filter(f => f.chip !== false).forEach(f => {
-    const el = kindsEl.querySelector(`[data-k="${f.key}"]`), n = items.filter(p => f.test(p) && (!toks.length || score(p, toks))).length, tx = num(n);
+    const el = kindsEl.querySelector(`[data-k="${f.key}"]`), n = items.filter(p => f.test(p) && (!toks.length || score(p, toks))).length, tx = !items.length && scanning ? '…' : num(n); // not counted yet is not none
     NB.markSegment(el, f.key === kind); el.classList.toggle('zero', !n);
     const b = el.querySelector('b'); if (b.textContent !== tx) b.textContent = tx;
   });
@@ -1023,11 +1036,11 @@ function renderFilters(toks) {
 function emptyHTML(toks) {
   // the first scan is real loading: skeleton rows; nothing found: three repo tiles fan out once
   if (!items.length && scanning) return `<span class="sklabel">Projeler Taranıyor…</span>` + [62, 44, 70, 52, 58].map(w => `<div class="skrow" style="--w:${w}%"><i class="nb-skel"></i><span><b class="nb-skel"></b><b class="nb-skel"></b></span></div>`).join('');
-  if (!items.length) return `<div class="empty"><div><div class="fan">${[160, 310, 235].map(h => `<div class="rid" style="--h:${h}">${ICONS.main}</div>`).join('')}</div><div>Proje Bulunamadı</div><div class="hint">~/Projects altındaki git kopyaları burada listelenir.</div></div></div>`;
+  if (!items.length) return `<div class="empty"><div><div class="fan">${[160, 310, 235].map(h => `<div class="rid" style="--h:${h}">${ICONS.main}</div>`).join('')}</div><div>Proje Bulunamadı</div><div class="hint">~/Projects altındaki git kopyaları burada listelenir.</div><button type="button" class="btn" data-act="rescan">${ICONS.sync || ''}Yeniden Tara</button></div></div>`;
   const all = items.filter(p => !toks.length || score(p, toks)).length;
   if (!isDefault() && all) {
     const K = KINDS.find(x => x.key === kind);
-    return `<div class="empty"><div>${ICONS[K.icon]}<div>“${K.label}” Filtresinde ${q ? 'Eşleşen ' : ''}Proje Yok</div><div class="hint">Filtre kaldırılınca ${num(all)} proje var.</div><div class="btn" data-act="clear">${ICONS.x}Filtreyi Kaldır</div></div></div>`;
+    return `<div class="empty"><div>${ICONS[K.icon]}<div>“${K.label}” Filtresinde ${q ? 'Eşleşen ' : ''}Proje Yok</div><div class="hint">Filtre kaldırılınca ${num(all)} proje var.</div><button type="button" class="btn" data-act="clear">${ICONS.x}Filtreyi Kaldır</button></div></div>`;
   }
   return `<div class="empty"><div>${ICONS.folder}<div>“${esc(q)}” için Sonuç Yok</div><div class="hint">Farklı bir kelime dene ya da Esc ile aramayı temizle.</div></div></div>`;
 }
@@ -1073,8 +1086,8 @@ function kindNote() {
   let extra = '';
   if (kind === 'stale' && view.length) {
     const busyN = view.filter(p => busy.removing.has(p.path)).length;
-    extra = busyN ? `<div class="btn busy">${ICONS.broom}Siliniyor… ${num(busyN)}</div>`
-      : `<div class="btn danger" data-act="cleanAll">${ICONS.broom}Hepsini Sil (${num(view.length)})</div>`;
+    extra = busyN ? `<button type="button" class="btn busy">${ICONS.trash}Siliniyor… ${num(busyN)}</button>`
+      : `<button type="button" class="btn danger" data-act="cleanAll">${ICONS.trash}Hepsini Sil (${num(view.length)})</button>`;
   }
   return `<div class="knote">${esc(K.desc)}${extra ? `<div class="kact">${extra}</div>` : ''}</div>`;
 }
@@ -1103,11 +1116,11 @@ function renderList(toks) {
 let appIcons = {};
 const actIcon = (act, icon) => appIcons[act] ? `<img class="aic" src="${appIcons[act]}" alt="">` : ICONS[icon];
 function btn(act, icon, label, key, cls = '') {
-  return `<div class="btn ${cls}${appIcons[act] ? ' has-aic' : ''}" data-act="${act}"${key ? ` title="${label} (${key})"` : ''}>${actIcon(act, icon)}<span class="bl">${label}</span>${key && cls === 'primary' ? `<span class="k">${key}</span>` : ''}</div>`;
+  return `<button type="button" class="btn ${cls}${appIcons[act] ? ' has-aic' : ''}" data-act="${act}"${key ? ` title="${label} (${key})"` : ''}>${actIcon(act, icon)}<span class="bl">${label}</span>${key && cls === 'primary' ? `<span class="k">${key === 'Enter' ? '↩' : key}</span>` : ''}</button>`;
 }
 // Icon-only action: the label lives in the tooltip.
 function ibtn(act, icon, label, on = false) {
-  return `<div class="btn sq${on ? ' on' : ''}" data-act="${act}" title="${label}" aria-label="${label}">${actIcon(act, icon)}</div>`;
+  return `<button type="button" class="btn sq${on ? ' on' : ''}" data-act="${act}" title="${label}" aria-label="${label}">${actIcon(act, icon)}</button>`;
 }
 
 // One sentence per state, with the action it asks for. Nothing to do -> a single "Güncel, temiz" line.
@@ -1119,14 +1132,14 @@ function statusCard(p) {
   if (p.behind > 0) {
     if (p.ahead > 0) row('act', `Dallar ayrıştı: GitHub’da ${num(p.behind)}, burada ${num(p.ahead)} farklı commit var`, ghBtn,
       'Otomatik pull yapılamaz. GitHub Desktop’ta birleştir (merge ya da rebase), sonra push et.');
-    else row('act', `GitHub’da ${num(p.behind)} yeni commit var`, `<div class="btn${pulling ? ' busy' : ''}" data-act="pull" title="Pull (⌘U)">${ICONS.down}${pulling ? 'Çekiliyor…' : 'Pull'}</div>`,
+    else row('act', `GitHub’da ${num(p.behind)} yeni commit var`, `<button type="button" class="btn${pulling ? ' busy' : ''}" data-act="pull" title="Pull (⌘U)">${ICONS.down}${pulling ? 'Çekiliyor…' : 'Pull'}</button>`,
       p.dirty > 0 ? 'Pull bunları indirir; commit’lenmemiş değişiklik aynı dosyalara dokunuyorsa git durdurur, hiçbir şey kaybolmaz.' : 'Pull bunları bu klasöre indirir (yalnız ileri sarma, birleştirme yapmaz). Aşağıda neler geleceği listeleniyor.');
   }
   if (p.ahead > 0 && !(p.behind > 0)) row('act', `${num(p.ahead)} commit GitHub’a push edilmedi`, ghBtn);
   if (p.dirty > 0) row('warn', `${num(p.dirty)} dosyada commit’lenmemiş değişiklik`);
   const unknown = p.dirty == null, hasUp = p.ahead != null;
   if (unknown) row('mute', 'Durum hesaplanıyor…');
-  else if (!rows.length) row('ok', hasUp ? 'Güncel ve temiz' : 'Temiz', '', hasUp ? 'GitHub ile aynı, commit’lenmemiş değişiklik yok.' : 'Commit’lenmemiş değişiklik yok.');
+  else if (!rows.length) row('ok', hasUp ? 'Güncel ve temiz' : 'Temiz', '', hasUp && !busy.unreached.has(p.common || p.path) ? 'Son kontrole göre GitHub ile aynı; commit’lenmemiş değişiklik yok.' : 'Commit’lenmemiş değişiklik yok.');
   if (!hasUp) {
     if (p.gone) row('mute', 'Dalı GitHub’da silinmiş', '', 'Genelde PR birleşince olur. İş GitHub’daysa bu klasör artık gerekmeyebilir.');
     else if (p.branch) row('mute', 'Bu dal GitHub’a hiç push edilmedi', '', 'Push edilene kadar karşılaştırılacak bir uzak dal yok.');
@@ -1159,7 +1172,8 @@ function renderPreview() {
   const sub = [];
   if (p.ct) sub.push(`<span title="${esc(fullTime(p.ct))}"><em>Son Commit</em>${esc(rel(p.ct))}</span>`);
   if (p.opened) sub.push(`<span><em>Son Açılış</em>${esc(rel(p.opened))}</span>`);
-  if (busy.fetched) sub.push(`<span title="${esc(fullTime(busy.fetched))}"><em>Uzak Kontrol</em>${esc(rel(busy.fetched))}</span>`);
+  if (busy.unreached.has(p.common || p.path)) sub.push(`<span class="miss"><em>Uzak Kontrol</em>Ulaşılamadı</span>`);
+  else if (busy.fetched) sub.push(`<span title="${esc(fullTime(busy.fetched))}"><em>Uzak Kontrol</em>${esc(rel(busy.fetched))}</span>`);
 
   pvEl.innerHTML = `<div class="pv-actions">${acts}</div>` +
     `<div class="pv-body"><div class="pv-head" style="--h:${hueOf(p.name)}">${ridHTML(p, 'lg')}
@@ -1167,7 +1181,7 @@ function renderPreview() {
         <div class="repo-line"><div class="pv-name" title="${esc(titleOf(p))}">${esc(titleOf(p))}</div>${chips.join('')}</div>
         <code class="pv-path" title="${esc(p.path)}">${esc(p.path)}</code>
       </div>
-      <button class="copy-path" data-preview-control type="button" title="Yolu Kopyala" aria-label="Yolu Kopyala">${ICONS.copyi}</button>
+      <button class="copy-path" type="button" title="Yolu Kopyala" aria-label="Yolu Kopyala">${ICONS.copyi}</button>
     </div>` +
     `${statusCard(p)}${sub.length ? `<div class="pv-sub">${sub.join('')}</div>` : ''}` +
     worktreeHTML(p) +
@@ -1201,16 +1215,16 @@ function wtCardHTML(p) {
     else if (why) state = `<div class="wtl ok"><i></i><span><b>Temizlenebilir:</b> ${esc(why)}. Değişiklik yok, her commit GitHub’da; silmek hiçbir işi kaybettirmez.</span></div>`;
     else state = `<div class="wtl ok"><i></i><span><b>Güvenle silinebilir</b> (değişiklik yok, her commit GitHub’da) ama yakın zamanda kullanılmış.</span></div>`;
     const label = 'Worktree’yi Sil';
-    const action = rm ? `<div class="btn busy">${ICONS.broom}Siliniyor…</div>`
-      : block ? `<div class="btn dim" title="${esc(block)}">${ICONS.broom}Worktree’yi Sil</div>`
-      : `<div class="btn danger" data-act="removeWorktree" title="Klasörü kaldırır (git worktree remove)${p.gone ? '; GitHub’da silinmiş dalı da siler' : ''}. Ana klon etkilenmez.">${ICONS.broom}${label}</div>`;
+    const action = rm ? `<button type="button" class="btn busy">${ICONS.trash}Siliniyor…</button>`
+      : block ? `<button type="button" class="btn dim" title="${esc(block)}">${ICONS.trash}Worktree’yi Sil</button>`
+      : `<button type="button" class="btn danger" data-act="removeWorktree" title="Klasörü kaldırır (git worktree remove)${p.gone ? '; GitHub’da silinmiş dalı da siler' : ''}. Ana klon etkilenmez.">${ICONS.trash}${label}</button>`;
     return `<div class="sec">Worktree</div><div class="wtc"><p>${lead}</p>${state}<div class="wta">${action}</div></div>`;
   }
   const wts2 = sib.filter(x => x.worktree);
   if (!wts2.length) return '';
   const staleN = wts2.filter(x => staleWhy(x)).length;
   return `<div class="sec">Worktree’ler</div><div class="wtc"><p>Bu klona bağlı <b>${num(wts2.length)}</b> worktree klasörü var${staleN ? `; <b>${num(staleN)}</b> tanesi temizlenebilir` : ''}. Her biri aynı geçmişi paylaşan ayrı bir çalışma klasörü.</p>` +
-    (staleN ? `<div class="wta"><div class="btn" data-act="showStale">${ICONS.broom}Temizlenebilirleri Göster</div></div>` : '') + `</div>`;
+    (staleN ? `<div class="wta"><button type="button" class="btn" data-act="showStale">${ICONS.broom}Temizlenebilirleri Göster</button></div>` : '') + `</div>`;
 }
 
 // Five blocks split by the added/deleted ratio, as GitHub draws it; grey when nothing changed.
@@ -1262,16 +1276,15 @@ function wantLog(p) {
 }
 
 function renderFooter() {
-  // Retain the full key names for assistive technology in narrow windows.
-  const glyph = { '⌘ Cmd': '⌘', '⌥ Option': '⌥', Enter: '↩' };
-  const cap = k => glyph[k] ? `<kbd data-key="${glyph[k]}" aria-label="${k}">${k}</kbd>` : `<kbd>${k}</kbd>`;
-  const K = (keys, label, tip) => `<span title="${tip}">${keys.map(cap).join('<i>+</i>')}<em>${label}</em></span>`;
-  const h = !view.length ? (q ? [K(['Esc'], 'Aramayı Temizle', 'Esc')] : [K(['⌘ Cmd','R'], 'Uzaktan Kontrol Et', '⌘R')]) : [K(['Enter'], "VS Code'da Aç", 'Enter: seçili projeyi VS Code’da açar'),
-    K(['⌥ Option', 'Enter'], 'Claude', 'Option + Enter: projede Terminal açıp Claude Code başlatır'),
-    K(['⌘ Cmd', 'Enter'], 'Terminal', 'Cmd + Enter: projede Terminal açar'),
-    K(['⌘ Cmd', 'C'], 'Yolu Kopyala', 'Cmd + C: klasör yolunu panoya kopyalar')];
-  if (view[sel] && canPull(view[sel])) h.push(K(['⌘ Cmd', 'U'], 'Pull', 'Cmd + U: GitHub’daki yeni commit’leri indirir'));
-  footEl.innerHTML = h.join('') + `<span class="sp"></span><span class="cnt"><b>${num(view.length)}</b>Proje</span>`;
+  // the same caps as Pastia and Panestia: one cap per shortcut, spelled out for assistive technology
+  const say = { '⌘': 'Cmd', '⌥': 'Option', '↩': 'Enter' };
+  const K = (keys, label, tip) => `<span title="${tip}"><kbd aria-label="${Array.from(keys, k => say[k] || k).join(' + ')}">${keys}</kbd><em>${label}</em></span>`;
+  const h = !view.length ? (q ? ['<span><kbd>Esc</kbd><em>Aramayı Temizle</em></span>'] : [K('⌘R', 'Uzaktan Kontrol Et', '⌘R')]) : [K('↩', "VS Code'da Aç", 'Enter: seçili projeyi VS Code’da açar'),
+    K('⌥↩', 'Claude', 'Option + Enter: projede Terminal açıp Claude Code başlatır'),
+    K('⌘↩', 'Terminal', 'Cmd + Enter: projede Terminal açar'),
+    K('⌘C', 'Yolu Kopyala', 'Cmd + C: klasör yolunu panoya kopyalar')];
+  if (view[sel] && canPull(view[sel])) h.push(K('⌘U', 'Pull', 'Cmd + U: GitHub’daki yeni commit’leri indirir'));
+  footEl.innerHTML = h.join('') + `<span class="sp"></span><span class="cnt"><b>${!items.length && scanning ? '…' : num(view.length)}</b>Proje</span>`;
 }
 
 function select(i, scroll = true) {
@@ -1302,7 +1315,7 @@ function toast(msg, kind) {
 // Sync state from Lua (pull / fetch in flight, last fetch time): spinners, labels and disabled buttons.
 function applyBusy(b, repaint = true) {
   b = b || {};
-  busy = { fetching: !!b.fetching, pullAll: !!b.pullAll, pulling: new Set(Array.isArray(b.pulling) ? b.pulling : []), fetched: b.fetched || 0, progress: Array.isArray(b.progress) ? b.progress : null, removing: new Set(Array.isArray(b.removing) ? b.removing : []) };
+  busy = { fetching: !!b.fetching, pullAll: !!b.pullAll, pulling: new Set(Array.isArray(b.pulling) ? b.pulling : []), fetched: b.fetched || 0, unreached: new Set(Array.isArray(b.unreached) ? b.unreached : []), progress: Array.isArray(b.progress) ? b.progress : null, removing: new Set(Array.isArray(b.removing) ? b.removing : []) };
   fetchBtn.classList.toggle('spin', busy.fetching);
   fetchBtn.dataset.tip = fetchTip();
   updateSync();
@@ -1362,11 +1375,12 @@ NB.commandBar(input);
 input.addEventListener('input', () => { q = input.value; refresh(); listEl.scrollTop = 0; });
 NB.bindSegment(kindsEl, setKind);
 NB.bindSegment(sortsEl, setSort);
-resetEl.addEventListener('mousedown', e => { e.preventDefault(); clearAll(); });
-pullAllEl.addEventListener('mousedown', e => { e.preventDefault(); if (!busy.pullAll) post({ action: 'pullAll' }); });
-listEl.addEventListener('mousedown', e => {
+NB.onPress(resetEl, e => { e.preventDefault(); clearAll(); });
+NB.onPress(pullAllEl, e => { e.preventDefault(); if (!busy.pullAll) post({ action: 'pullAll' }); });
+NB.onPress(listEl, e => {
   const b = e.target.closest('[data-act]');
   if (b && b.dataset.act === 'clear') { e.preventDefault(); return clearAll(); }
+  if (b && b.dataset.act === 'rescan') { e.preventDefault(); return post({ action: 'refresh' }); }
   if (b && b.dataset.act === 'cleanAll') {
     e.preventDefault();
     const list = view.filter(p => staleWhy(p) && !busy.removing.has(p.path));
@@ -1385,7 +1399,7 @@ pvEl.addEventListener('click', e => {
   act('copy');
   NB.confirm(button);
 });
-pvEl.addEventListener('mousedown', e => { const b = e.target.closest('[data-act]'); if (b) { e.preventDefault(); act(b.dataset.act); } });
+NB.onPress(pvEl, e => { const b = e.target.closest('[data-act]'); if (b) { e.preventDefault(); act(b.dataset.act); } });
 document.addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('mousedown', e => { if (!histOpen && !e.target.closest('.command-bar,.pv-path,.pv-name,.commit .s')) setTimeout(() => input.focus(), 0); });
 
@@ -1397,7 +1411,7 @@ document.addEventListener('keydown', e => {
   // the history sheet owns the keyboard while it is open: Esc closes it, everything else types
   if (sheet) { // the sheet owns the keyboard
     e.preventDefault();
-    if (k === 'Escape') closeSheet(false); else if (k === 'Enter') closeSheet(true);
+    if (k === 'Escape') closeSheet(false); else if (k === 'Enter' && !e.repeat) closeSheet(true); // a held Enter that opened it is no answer
     return;
   }
   if (histOpen) {
@@ -1405,6 +1419,7 @@ document.addEventListener('keydown', e => {
     else if (m && lower(k) === 'f') { e.preventDefault(); $('#hq').focus(); }
     return;
   }
+  if (document.activeElement === document.body) input.focus(); // a redraw took the focused button away
   if (m && lower(k) === 'f') { input.focus(); input.select(); }
   else if (k === 'ArrowDown') select(m ? view.length - 1 : sel + 1);
   else if (k === 'ArrowUp') select(m ? 0 : sel - 1);
@@ -1528,7 +1543,7 @@ function renderGitHub() {
   const btn = (key, label, count) => count == null ? '' :
     `<button class="gb${ghOpen === key ? ' on' : ''}${key === 'review' && count > 0 ? ' hot' : ''}" data-gh="${key}" type="button" title="${esc(label[0])}"><span class="gs-l">${label[0]}</span><span class="gs-s">${label[1]}</span><b>${n(count)}</b>${CHEV}</button>`;
   const NEXT = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6.5 4 4 4-4 4"/></svg>';
-  let html = `<span class="gl">${seg}<b class="gt" data-hist role="button" title="Gün gün geçmiş">${P.title}${NEXT}</b></span>` +
+  let html = `<span class="gl">${seg}<span class="gr"><b><button class="gt" type="button" data-hist title="Gün gün geçmiş">${P.title}${NEXT}</button></b>${gh.old && gh.updatedAgo ? `<small class="old" title="${esc(gh.error || '')}">${esc(gh.updatedAgo)}</small>` : ''}</span></span>` +
     stat('pr', cur.prs == null ? '–' : n(cur.prs), 'Açılan PR', cur.opened ? 'opened' : null) +
     stat('cm', n(cur.commits), 'Commit', 'commits') +
     stat('add', '+' + n(cur.added), 'Eklenen Satır') + stat('del', '−' + n(cur.deleted), 'Silinen Satır') +
@@ -1571,7 +1586,14 @@ function fitStrip() {
 }
 if (document.fonts) document.fonts.ready.then(fitStrip); // web fonts change widths once they load
 if (window.ResizeObserver) { let lastW = 0; new ResizeObserver(([e]) => { const w = Math.round(e.contentRect.width); if (w !== lastW) { lastW = w; fitStrip(); } }).observe(ghEl); }
-ghEl.addEventListener('mousedown', e => {
+ghEl.addEventListener('keydown', e => { // Esc closes the open list first
+  if (e.key !== 'Escape' || !ghOpen) return;
+  const key = ghOpen;
+  e.preventDefault(); e.stopPropagation();
+  ghOpen = null; renderGitHub();
+  ghEl.querySelector(`[data-gh="${key}"]`)?.focus();
+});
+NB.onPress(ghEl, e => {
   if (e.target.closest('[data-hist]')) { e.preventDefault(); e.stopPropagation(); ghOpen = null; renderGitHub(); openHistory(); return; }
   const pb = e.target.closest('[data-period]');
   if (pb) {
@@ -1617,8 +1639,8 @@ function openHistory() {
     `<input class="hq" id="hq" placeholder="Commit ara…" autocomplete="off" spellcheck="false"></div>` +
     `<div class="hsum" id="hsum"></div><div class="hchart" id="hchart"></div><div class="hlist" id="hlist"></div>`;
   histEl.hidden = false;
-  $('#hback').addEventListener('mousedown', e => { e.preventDefault(); closeHistory(); });
-  $('#hrange').addEventListener('mousedown', e => {
+  NB.onPress($('#hback'), e => { e.preventDefault(); closeHistory(); });
+  NB.onPress($('#hrange'), e => {
     const b = e.target.closest('[data-r]'); if (!b) return;
     e.preventDefault(); hRange = b.dataset.r; hOpen = new Set(); renderHistoryBody(); $('#hlist').scrollTop = 0;
   });
@@ -1628,12 +1650,13 @@ function openHistory() {
     const b = e.target.closest('[data-day]'); if (!b) return;
     e.preventDefault(); hOpen.add(b.dataset.day); hFlash = b.dataset.day; renderHistoryBody();
   });
-  $('#hlist').addEventListener('mousedown', e => {
+  NB.onPress($('#hlist'), e => {
     const u = e.target.closest('[data-url]'), h = e.target.closest('[data-hday]');
     if (u) { e.preventDefault(); post({ action: 'url', url: u.dataset.url }); }
     else if (h) { e.preventDefault(); const k = h.dataset.hday; hOpen.has(k) ? hOpen.delete(k) : hOpen.add(k); renderHistoryBody(); }
   });
   renderHistoryBody();
+  $('#hq').focus();
   post({ action: 'history' });
 }
 function closeHistory() { histOpen = false; histEl.hidden = true; histEl.innerHTML = ''; input.focus(); }
@@ -1716,7 +1739,7 @@ window.Projects = {
     refresh(selPath);
   },
   setBusy(b) { applyBusy(b); renderPreview(); },
-  setScanning(on) { scanning = !!on; updateSync(); if (!items.length) renderList(tokens(q)); },
+  setScanning(on) { scanning = !!on; updateSync(); if (!items.length) { renderFilters(tokens(q)); renderList(tokens(q)); renderFooter(); } },
   log(path, sha, commits, incoming) {
     logs[path] = { path, sha, commits: Array.isArray(commits) ? commits : [], incoming: Array.isArray(incoming) ? incoming : [] };
     if (view[sel]?.path === path) renderPreview();

@@ -38,7 +38,21 @@ if [[ -d "$DEST/.git" ]] && [[ "$origin" =~ ^(https://github\.com/|git@github\.c
     exit 1
   fi
   say "Updating existing Nimbstia checkout"
-  git -C "$DEST" pull --ff-only origin main
+  if ! git -C "$DEST" pull --ff-only origin main; then
+    # The published history was rewritten once (2026-12, old pictures taken out). Move a checkout that has no
+    # commits of its own; the same rules as bin/follow-main.sh, which an old checkout does not have yet.
+    git -C "$DEST" fetch origin +main:refs/remotes/origin/main
+    log=$(git -C "$DEST" reflog show --format=%gs main)
+    tip=$(git -C "$DEST" log -1 --format='%ae %at %s' main)
+    amended='^(commit \(amend\)|rebase)' # keeps author, time and subject, so it would look published
+    if grep -Eq "$amended" <<<"$log" || ! grep -Fxq -- "$tip" <<<"$(git -C "$DEST" log --format='%ae %at %s' origin/main)"; then
+      if [[ -z "$log" ]] || grep -Eqv '^(clone:|pull|fetch|reset: moving to origin/main|branch: (Created|Reset))' <<<"$log"; then
+        echo "Could not update: $DEST has commits of its own. No changes made." >&2
+        exit 1
+      fi
+    fi
+    git -C "$DEST" reset --keep origin/main
+  fi
 else
   # Stage on the same volume. A failed download must leave the running config in place.
   stage=$(mktemp -d "$HOME/.nimbstia-install.XXXXXXXX")

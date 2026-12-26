@@ -53,7 +53,8 @@ header:focus-within>svg{color:var(--text)}
 .f.zero:not(.on){color:var(--faint)}
 .f.zero:not(.on) svg{opacity:.55}
 
-/* list */
+/* list: rows out of view are skipped by layout and paint (WebKit 18+; older ones ignore it) */
+#list .row{content-visibility:auto;contain-intrinsic-size:auto 58px}
 main{flex:1;display:grid;grid-template-columns:400px 1fr;min-height:0}
 #list{position:relative;overflow-y:auto;padding:0 10px 12px;background:var(--pane);border-right:1px solid var(--line);scroll-padding:40px 0 8px}
 .group{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;margin:0 -10px 2px;padding:14px 20px 8px;
@@ -145,6 +146,216 @@ footer .cnt b{font-weight:650;color:var(--text);margin-right:4px}
 .toast.on{opacity:1;transform:translate(-50%,0);transition:opacity var(--dur-1) ease-out,transform var(--dur-2) var(--ease-spring)}
 .toast.on svg{animation:nb-pop var(--dur-2) var(--ease-spring) both .04s}
 
+/* ---------------------------------------------------------------- İndir: the sheet
+   One layout for both places it appears (a link's preview, the download page): the video, its qualities as
+   tiles whose bar compares file sizes, the options as switches, and an action bar that never scrolls away. */
+button.btn,.ds-q button,.ds-opt,.dk button{border:0;font-family:inherit;text-align:left}
+.dl-sheet{position:relative;isolation:isolate;display:flex;flex-direction:column;min-height:0;height:100%;overflow:hidden;border-radius:18px;background:var(--card);box-shadow:var(--card-lift);container-type:inline-size}
+.ds-amb{position:absolute;z-index:-1;inset:-30% -10% auto;width:120%;height:110%;object-fit:cover;filter:blur(46px) saturate(150%);opacity:.3;-webkit-mask-image:linear-gradient(#000,transparent 88%);mask-image:linear-gradient(#000,transparent 88%);pointer-events:none}
+.ds-scroll{flex:1;min-height:0;overflow-y:auto;padding:18px 18px 12px;display:grid;gap:16px;align-content:start}
+.ds-head{display:grid;grid-template-columns:196px minmax(0,1fr);gap:16px;align-items:center}
+.dl-poster{position:relative;width:100%;aspect-ratio:16/9;border-radius:13px;overflow:hidden;background:var(--chip);box-shadow:0 0 0 1px var(--line2),0 14px 26px -16px rgba(0,0,0,.55)}
+.dl-poster img{width:100%;height:100%;object-fit:cover;display:block}
+.dl-poster .len{position:absolute;right:7px;bottom:7px;padding:4px 7px;border-radius:7px;background:rgba(10,10,14,.76);color:#fff;font:600 11px/1 var(--font-ui);font-variant-numeric:tabular-nums}
+.dl-title{font:630 17px/1.32 var(--font-display);letter-spacing:-.018em;color:var(--text);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;text-wrap:pretty}
+.dl-sub{margin-top:7px;font:500 12.5px/1.4 var(--font-ui);color:var(--muted)}
+.ds-main{display:grid;gap:12px;min-width:0}
+.ds-q{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ds-q button{position:relative;display:grid;gap:7px;padding:11px 12px 12px;border-radius:13px;color:var(--text);background:color-mix(in srgb,var(--card) 72%,transparent);box-shadow:inset 0 0 0 1px var(--line2);cursor:pointer;
+  transition:background var(--dur-1),box-shadow var(--dur-1),transform var(--dur-1) var(--ease-out)}
+.ds-q b{display:flex;align-items:center;gap:6px;font:640 14.5px/1 var(--font-ui);letter-spacing:-.015em}
+.ds-q b i{font:650 9.5px/1 var(--font-ui);font-style:normal;color:var(--muted);padding:3px 5px;border-radius:5px;background:var(--chip)}
+.ds-q span{font:500 11.5px/1 var(--font-ui);color:var(--muted);font-variant-numeric:tabular-nums}
+.ds-q u{height:3px;border-radius:2px;background:var(--line2);overflow:hidden;text-decoration:none}
+.ds-q u::after{content:"";display:block;height:100%;border-radius:2px;background:var(--muted);opacity:.7;transform:scaleX(var(--w));transform-origin:0 0;animation:ds-grow .5s var(--ease-out) backwards .12s}
+@keyframes ds-grow{from{transform:scaleX(0)}}
+.ds-q button:hover{background:var(--hover)}
+.ds-q button:active{transform:scale(.975)}
+.ds-q .on{background:var(--accent-soft);box-shadow:inset 0 0 0 1.75px var(--accent)}
+.ds-q .on b{color:var(--accent-ink)}
+.ds-q .on u::after{background:var(--accent);opacity:1}
+.ds-opts{display:grid;border-radius:13px;background:color-mix(in srgb,var(--card) 72%,transparent);box-shadow:inset 0 0 0 1px var(--line2)}
+.ds-opts:empty{display:none}
+.ds-opt{display:flex;align-items:center;gap:10px;width:100%;height:42px;padding:0 12px;border-radius:13px;background:none;color:var(--text);font:550 13px/1 var(--font-ui);cursor:pointer}
+.ds-opt:not(:first-child){box-shadow:0 -1px 0 var(--line);border-radius:0 0 13px 13px}
+.ds-opt svg{width:16px;height:16px;color:var(--muted);flex:none}
+.ds-opt small{font:500 12px/1 var(--font-ui);color:var(--faint);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ds-opt em{flex:none;width:34px;height:20px;border-radius:10px;padding:2px;background:var(--line2);transition:background var(--dur-2)}
+.ds-opt em::after{content:"";display:block;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform var(--dur-2) var(--ease-spring)}
+.ds-opt.on em{background:var(--accent-fill)}
+.ds-opt.on em::after{transform:translateX(14px)}
+.ds-opt.off{opacity:.45;pointer-events:none}
+.dl-trim{display:grid;grid-template-columns:72px minmax(0,1fr) 72px;gap:14px;align-items:center;padding:4px 12px 14px;animation:nb-rise var(--dur-2) var(--ease-out)}
+.dl-trim input{width:100%;height:32px;padding:0 6px;border:0;border-radius:9px;background:var(--chip);color:var(--text);text-align:center;font:600 12.5px/1 var(--font-mono);box-shadow:inset 0 0 0 1px var(--line2);outline:0}
+.dl-trim input:focus{box-shadow:inset 0 0 0 1.5px var(--accent)}
+.tr-track{position:relative;height:32px;cursor:pointer;touch-action:none;--a:0;--b:1}
+.tr-track::before{content:"";position:absolute;inset:4px 0;border-radius:8px;background:repeating-linear-gradient(90deg,var(--line2) 0 2px,transparent 2px 9px),var(--chip)}
+.tr-track i{position:absolute;top:4px;bottom:4px;left:calc(var(--a)*100%);right:calc((1 - var(--b))*100%);border-radius:7px;background:color-mix(in srgb,var(--accent) 26%,transparent);box-shadow:inset 0 0 0 2px var(--accent)}
+.tr-track i::before,.tr-track i::after{content:"";position:absolute;top:-4px;bottom:-4px;width:10px;border-radius:5px;background:var(--accent-fill);box-shadow:0 2px 6px -1px rgba(0,0,0,.4)}
+.tr-track i::before{left:-5px}.tr-track i::after{right:-5px}
+.ds-go{flex:none;display:flex;align-items:center;gap:9px;padding:12px 14px 12px 18px;border-top:1px solid var(--line);background:color-mix(in srgb,var(--card) 80%,transparent)}
+.ds-go>div{flex:1;min-width:0}
+.ds-go .sum{font:630 13.5px/1.25 var(--font-ui);letter-spacing:-.01em;color:var(--text);font-variant-numeric:tabular-nums}
+.ds-go .note{margin-top:3px;font:500 11.5px/1.3 var(--font-ui);color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ds-go .btn{height:40px;padding:0 15px;border-radius:12px;font-size:13.5px;cursor:pointer}
+.ds-go .btn.primary{padding:0 8px 0 16px}
+.sk{border-radius:13px;background:linear-gradient(100deg,var(--chip) 35%,var(--line2) 50%,var(--chip) 65%) 0 0/240% 100%;animation:nb-shimmer 1.3s linear infinite}
+.sk.q{height:66px}.sk.l{height:14px;border-radius:7px;width:88%}.sk.l+.sk.l{width:52%;margin-top:10px}
+/* the item's own buttons rest while its video is being chosen: one primary action, and room for every quality */
+#preview:has(.dl-sheet) .pv-actions{display:none}
+/* in the details pane the video stays in view above the choices, however far they are scrolled */
+@container (max-width:799px){
+  .ds-scroll{padding-top:0}
+  .ds-head{position:sticky;top:0;z-index:2;grid-template-columns:96px minmax(0,1fr);gap:14px;margin:0 -18px;padding:10px 18px 9px;background:var(--card);box-shadow:0 1px 0 var(--line)}
+  .ds-head .dl-title{font-size:15px;-webkit-line-clamp:2}
+  .ds-head .dl-sub{margin-top:4px}
+  .ds-head .dl-poster{border-radius:9px}
+  .ds-head .len{right:4px;bottom:4px;padding:3px 5px}
+  /* flat enough that the qualities and the part to take fit together: the chosen tile stays in view */
+  .ds-main{gap:9px}
+  .ds-scroll{gap:10px;padding-bottom:9px}
+  .dl-trim{padding-bottom:10px}
+  .ds-q{gap:7px}
+  .ds-q button{gap:6px;padding:9px 11px 9px}
+  .ds-opts:has(.ds-opt:nth-of-type(2)):not(:has(.ds-opt:nth-of-type(3))){grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .ds-opts:has(.ds-opt:nth-of-type(2)):not(:has(.ds-opt:nth-of-type(3))) .ds-opt:nth-of-type(2){box-shadow:-1px 0 0 var(--line);border-radius:0 13px 13px 0}
+  .ds-opts .dl-trim{grid-column:1/-1}
+}
+@container (min-width:800px){
+  .ds-scroll{grid-template-columns:minmax(0,.78fr) minmax(0,1fr);gap:30px;padding:26px 30px;align-items:center;align-content:safe center}
+  .ds-head{grid-template-columns:minmax(0,1fr);gap:18px}
+  .dl-title{font-size:19px}
+  .ds-go{padding:14px 18px 14px 30px}
+}
+.dl-msg{height:100%;min-height:220px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;padding:30px;border-radius:18px;background:var(--card);box-shadow:var(--card-lift);font:450 13px/1.55 var(--font-ui);color:var(--muted)}
+.dl-msg>div{max-width:430px}
+.dl-msg h3{margin:0;font:630 17px/1.3 var(--font-display);letter-spacing:-.015em;color:var(--text)}
+.dl-msg code{font:12px/1.4 var(--font-mono);padding:2px 6px;border-radius:6px;background:var(--chip);user-select:text;-webkit-user-select:text}
+.dl-msg .ring{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;color:var(--danger);background:var(--danger-soft);margin-bottom:4px}
+.dl-msg .ring svg{width:22px;height:22px}
+.app .dl-msg .btn{margin-top:8px;height:38px;padding:0 16px 0 14px;border-radius:12px;cursor:pointer}
+.dlpill{display:flex;align-items:center;gap:8px;height:24px;padding:0 10px 0 4px;cursor:pointer;border-radius:var(--r-pill);font:550 11.5px/1 var(--font-ui);color:var(--text);background:var(--chip);box-shadow:inset 0 0 0 1px var(--line2);cursor:default;font-variant-numeric:tabular-nums}
+.dlpill:hover{background:var(--hover)}
+.dlpill .ring{width:18px;height:18px;border-radius:50%;background:conic-gradient(var(--accent) calc(var(--p,0)*1%),var(--line2) 0);display:grid;place-items:center}
+.dlpill .ring::after{content:"";width:12px;height:12px;border-radius:50%;background:var(--chip)}
+.dlpill.idle .ring{background:var(--ok-bar)}
+.dlpill.err .ring{background:var(--danger)}
+.dlpill.spin .ring{background:conic-gradient(var(--accent) 30%,var(--line2) 0);animation:dl-spin 1s linear infinite}
+@keyframes dl-spin{to{transform:rotate(360deg)}}
+/* ---------------------------------------------------------------- İndir: Pastia's download page
+   A mode of its own: the clipboard's search field and filters leave, one link field takes their place, and
+   the stage below holds one thing at a time (where to start, then the sheet). Downloads slide in beside it. */
+/* the way in: a labelled button in the command bar, lit while the page is open, a count while busy */
+.app .command-bar .tb.dlbtn{width:auto;display:flex;align-items:center;gap:6px;padding:0 12px 0 10px;font:600 12.5px/1 var(--font-ui);color:var(--text);
+  background:linear-gradient(100deg,color-mix(in srgb,var(--dlv-hue) 13%,var(--card)),var(--card));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--dlv-hue) 30%,var(--line))}
+.app .command-bar .tb.dlbtn img{width:20px;height:20px;margin:-2px 0;filter:drop-shadow(0 1px 2px color-mix(in srgb,var(--dlv-hue) 35%,transparent))}
+.app .command-bar .tb.dlbtn:hover{background:linear-gradient(100deg,color-mix(in srgb,var(--dlv-hue) 20%,var(--card)),var(--card));color:var(--text)}
+.app[data-tool] .command-bar #dlBtn.tb.dlbtn:hover{background:linear-gradient(100deg,color-mix(in srgb,var(--dlv-hue) 20%,var(--card)),var(--card));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--dlv-hue) 40%,var(--line));color:var(--text)}
+.dlbtn b{display:none;min-width:18px;height:18px;padding:0 5px;border-radius:9px;place-items:center;font:700 10.5px/1 var(--font-ui);color:#fff;background:var(--dlv-hue);font-variant-numeric:tabular-nums}
+.dlbtn.busy b{display:grid}
+.app{--dlv-hue:#e0408f}
+.dlhead{display:none;align-items:center;gap:11px;flex:1;min-width:0}
+.dlhead img{width:36px;height:36px;flex:none;filter:drop-shadow(0 4px 7px color-mix(in srgb,var(--dlv-hue) 30%,transparent))}
+.dlhead strong{font:620 18px/1.2 var(--font-display);letter-spacing:-.026em;white-space:nowrap;margin-right:8px}
+.app.dl .dlhead{display:flex}
+.app.dl :is(.tmark,.tool-name,.query,#reset,#dlBtn,#groupBtn),.app.dl .bar{display:none!important}
+.dlv-url{flex:1;min-width:0;display:flex;align-items:center;gap:10px;height:46px;padding:0 5px 0 15px;border-radius:14px;background:var(--card);box-shadow:var(--hub-shadow);transition:box-shadow var(--dur-2)}
+.dlv-url:focus-within{box-shadow:inset 0 0 0 1.5px var(--accent),0 0 0 4px color-mix(in srgb,var(--accent) 13%,transparent),var(--hub-shadow)}
+.dlv-url>svg{width:18px;height:18px;color:var(--faint);flex:none}
+.dlv-url input{flex:1;min-width:0;height:100%;border:0;outline:0;background:none;color:var(--text);font:500 15px/1 var(--font-ui);letter-spacing:-.01em;text-overflow:ellipsis}
+.dlv-url input::placeholder{color:var(--faint)}
+.dlv-url .btn.primary{height:36px;padding:0 14px;border-radius:10px;cursor:pointer}
+.dlv-url kbd{margin-right:7px}
+.dlv-url input:not(:placeholder-shown)~kbd,.dlv-url input:placeholder-shown~.btn,.dlv-url.same .btn{display:none}
+#dlv{display:none;grid-column:1/-1;min-height:0;grid-template-columns:minmax(0,1fr) 0;transition:grid-template-columns .42s var(--ease-out)}
+#dlv.jobs{grid-template-columns:minmax(0,1fr) 340px}
+main.dmode #list,main.dmode #preview,main.dmode #vids{display:none}
+main.dmode #dlv{display:grid}
+.dlv-stage{min-width:0;min-height:0}
+.dlv-stage>*{animation:dl-in var(--dur-4) var(--ease-out)}
+@keyframes dl-in{from{opacity:0;transform:translateY(10px) scale(.992)}}
+/* where to start: a fan of clips landing in the tray, then the links already on the clipboard */
+.dl-idle{position:relative;height:100%;overflow-y:auto;display:flex;flex-direction:column;align-items:center;justify-content:safe center;padding:18px 28px;border-radius:18px;box-shadow:var(--card-lift);text-align:center;
+  background:radial-gradient(70% 74% at 50% -6%,color-mix(in srgb,var(--dlv-hue) 17%,transparent),transparent 72%),radial-gradient(60% 60% at 100% 110%,color-mix(in srgb,var(--accent) 12%,transparent),transparent 70%),var(--card)}
+.dl-fan{position:relative;flex:none;width:280px;height:122px;margin-bottom:14px}
+.dl-fan i{position:absolute;left:50%;top:8px;width:138px;height:82px;margin-left:-69px;border-radius:13px;background:linear-gradient(140deg,color-mix(in srgb,var(--c) 78%,#fff),var(--c) 48%,color-mix(in srgb,var(--c) 58%,#12061f));
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.22),0 16px 24px -14px color-mix(in srgb,var(--c) 70%,#000);transform:translate(var(--x),var(--y)) rotate(var(--r));animation:dl-fan .7s var(--ease-spring) backwards;animation-delay:var(--d)}
+@keyframes dl-fan{from{opacity:0;transform:translate(0,-46px) rotate(0) scale(.86)}}
+.dl-fan i::before{content:"";position:absolute;left:12px;right:12px;bottom:11px;height:3px;border-radius:2px;background:linear-gradient(90deg,#fff var(--q),rgba(255,255,255,.32) 0)}
+.dl-fan i:last-of-type::after{content:"";position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-21px 0 0 -17px;border-radius:50%;background:#fff conic-gradient(#fff 0 0);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 34'%3E%3Cpath fill-rule='evenodd' d='M17 0a17 17 0 1 0 0 34 17 17 0 0 0 0-34zm-4 10.6v12.8c0 .8.9 1.3 1.6.9l10-6.4a1 1 0 0 0 0-1.8l-10-6.4c-.7-.4-1.600.1-1.6.9z'/%3E%3C/svg%3E") center/contain}
+.dl-fan span{position:absolute;left:50%;bottom:0;width:42px;height:42px;margin-left:-21px;border-radius:50%;display:grid;place-items:center;color:var(--on-primary);background:var(--primary);box-shadow:0 0 0 5px var(--card),var(--primary-shadow);animation:nb-pop .45s var(--ease-spring) .34s backwards}
+.dl-fan span svg{width:19px;height:19px}
+.dl-idle h2{margin:0;font:640 23px/1.2 var(--font-display);letter-spacing:-.028em;color:var(--text)}
+.dl-idle p{margin:7px 0 0;font:450 13px/1.5 var(--font-ui);color:var(--muted)}
+.dlv-sugg{flex:none;width:min(100%,520px);margin-top:18px;padding:5px;border-radius:16px;text-align:left;background:color-mix(in srgb,var(--card) 60%,transparent);box-shadow:inset 0 0 0 1px var(--line2)}
+.dlv-sugg .lbl{display:block;padding:8px 10px 6px;font:600 11.5px/1 var(--font-ui);color:var(--faint)}
+.dlv-link{display:flex;align-items:center;gap:11px;width:100%;height:44px;padding:0 10px 0 8px;border:0;border-radius:11px;background:none;color:var(--text);font-family:inherit;text-align:left;cursor:pointer;transition:background var(--dur-1)}
+.dlv-link:is(:hover,:focus-visible){background:var(--accent-soft)}
+.dlv-link:active{transform:scale(.99)}
+.dlv-link i{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;font:750 12.5px/1 var(--font-ui);font-style:normal;color:#fff;flex:none;background:linear-gradient(145deg,color-mix(in srgb,var(--c) 82%,#fff),var(--c))}
+.dlv-link b{font:600 13.5px/1 var(--font-ui);letter-spacing:-.01em;white-space:nowrap}
+.dlv-link small{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:450 12px/1.3 var(--font-mono);color:var(--faint)}
+.dlv-link time{font:500 12px/1 var(--font-ui);color:var(--faint);white-space:nowrap}
+.dl-idle .tip{margin-top:16px;font-size:12.5px;color:var(--faint)}
+/* the downloads: quiet rows, patched in place while they run */
+.dlv-rail{min-width:0;overflow:hidden;display:flex;flex-direction:column;min-height:0;margin-left:0;width:0;opacity:0;border-radius:18px;background:var(--card);box-shadow:var(--card-lift);transition:opacity .3s}
+#dlv.jobs .dlv-rail{width:auto;margin-left:10px;opacity:1}
+.dlv-rail .dk-h{min-width:330px;padding:17px 16px 11px;font:630 14px/1 var(--font-ui);color:var(--text);letter-spacing:-.01em}
+.dlv-rail .dk-h em{font:550 12px/1 var(--font-ui);font-style:normal;color:var(--faint);font-variant-numeric:tabular-nums}
+.dlv-rail .dk-h>*{white-space:nowrap}
+.dlv-rail .dk-h button{border:0;background:none;padding:4px 0;font:550 12px/1 var(--font-ui);color:var(--muted);cursor:pointer}
+.dlv-rail .dk-h button:hover{color:var(--text)}
+.dlv-list{flex:1;min-height:0;min-width:330px;overflow-y:auto;padding:0 8px 10px;display:flex;flex-direction:column;gap:2px}
+.dlv-list .dk{grid-template-columns:68px minmax(0,1fr) auto;gap:11px;padding:9px 8px;border-radius:13px;animation:nb-rise var(--dur-3) var(--ease-out)}
+.dlv-list .dk .th{position:relative;width:68px;height:40px;border-radius:9px;box-shadow:inset 0 0 0 1px var(--line)}
+.dlv-list .dk.done .th{cursor:pointer}
+.dlv-list .dk .nm{font-size:13px}
+.dlv-list .dk .st{gap:6px;margin-top:5px;font-size:11.5px;line-height:1.2}
+.dlv-list .dk .st .l{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.dlv-list .dk .st .p{color:var(--accent-ink);font-weight:650}
+.dlv-list .dk .pg{margin-top:7px}
+.dk .pg i{width:100%;transform:scaleX(var(--p,0));transform-origin:0 0;transition:transform .45s linear}
+.dlv-list .dk .ib:hover{background:var(--hover)}
+.dlv-list .dk .ib:not(:hover){background:none}
+.dlv-list .dk .ib{height:28px;min-width:28px;padding:0 7px;cursor:pointer}
+.dlv-list .dk.failed .acts{grid-column:2/-1;margin-top:-3px}
+.dlv-list .dk.failed .st{white-space:normal}
+.dlv-list .dk.failed .st .er{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.4}
+#foot .dir{display:flex;align-items:center;gap:8px;min-width:0}
+#foot .dir b{font-weight:550;color:var(--muted)}
+#foot .dir button{border:0;background:none;padding:4px 0;font:600 12px/1 var(--font-ui);color:var(--accent-ink);cursor:pointer}
+#foot .dir button:hover{text-decoration:underline}
+/* a video site's link in the preview: one line that says what ⌘D does */
+.dl-nudge{display:flex;align-items:center;gap:12px;margin-top:12px;padding:12px 14px;border-radius:14px;cursor:pointer;
+  background:linear-gradient(100deg,color-mix(in srgb,var(--dlv-hue) 11%,var(--pv-card)),var(--pv-card));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--dlv-hue) 26%,transparent)}
+.dl-nudge:hover{background:linear-gradient(100deg,color-mix(in srgb,var(--dlv-hue) 16%,var(--pv-card)),var(--pv-card))}
+.dl-nudge img{width:30px;height:30px;flex:none}
+.dl-nudge div{flex:1;min-width:0;font:450 12px/1.4 var(--font-ui);color:var(--muted)}
+.dl-nudge b{display:block;font:620 13px/1.3 var(--font-ui);color:var(--text)}
+@media(max-width:960px){#dlv.jobs{grid-template-columns:minmax(0,1fr) 300px}.dlhead strong{display:none}}
+@media(prefers-reduced-motion:reduce){#dlv,.dlv-stage>*,.dl-fan :is(i,span){transition:none;animation:none}}
+
+.btn.icon{padding:0 8px}.btn.icon .bl{display:none}
+.dk-h{display:flex;align-items:center;gap:8px;padding:2px 6px 4px;font:600 11.5px/1 var(--font-ui);color:var(--faint)}
+.dk-h .sp{flex:1}
+.dk-h a{color:var(--muted);cursor:default}.dk-h a:hover{color:var(--text)}
+.dk{display:grid;grid-template-columns:52px 1fr auto;gap:12px;align-items:center;padding:6px;border-radius:11px}
+.dk:hover{background:var(--hover)}
+.dk .th{width:52px;height:30px;border-radius:7px;overflow:hidden;background:var(--chip);display:grid;place-items:center;color:var(--faint)}
+.dk .th img{width:100%;height:100%;object-fit:cover}
+.dk .th svg{width:15px;height:15px}
+.dk .nm{font:600 12.5px/1.25 var(--font-ui);color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dk .st{display:flex;gap:8px;margin-top:4px;font:500 11px/1 var(--font-ui);color:var(--faint);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
+.dk .st .er{color:var(--danger);overflow:hidden;text-overflow:ellipsis}
+.dk .pg{height:4px;margin-top:6px;border-radius:2px;background:var(--line2);overflow:hidden}
+.dk .pg i{display:block;height:100%;border-radius:2px;background:var(--accent)}
+.dk .pg.ind i{width:35%!important;animation:dk-ind 1.2s ease-in-out infinite}
+.dk.done .pg i{background:var(--ok-bar)}
+@keyframes dk-ind{0%{transform:translateX(-100%)}100%{transform:translateX(290%)}}
+.dk .acts{display:flex;gap:4px}
+.dk .ib{display:grid;place-items:center;height:26px;min-width:26px;padding:0 8px;border-radius:var(--r-pill);font:550 11.5px/1 var(--font-ui);color:var(--muted);box-shadow:inset 0 0 0 1px var(--line2);cursor:default;white-space:nowrap}
+.dk .ib:hover{color:var(--text);background:var(--hover)}
+.dk .ib svg{width:13px;height:13px}
 body{-webkit-font-smoothing:auto}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) body{-webkit-font-smoothing:antialiased}}
 :root[data-theme="dark"] body{-webkit-font-smoothing:antialiased}
@@ -247,7 +458,7 @@ textarea{width:100%;height:100%;resize:none;border:0;outline:0;border-radius:16p
 .empty .fan .ico:nth-child(1){left:6px;transform:rotate(-12deg)}
 .empty .fan .ico:nth-child(2){right:6px;transform:rotate(12deg)}
 .empty .fan .ico:nth-child(3){left:34px;top:4px;width:52px;height:52px;border-radius:15px;z-index:1;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--k) var(--tile-ring),transparent),0 8px 16px -8px rgba(12,12,16,.22)}
-.empty .fan .ico:nth-child(3){background:url("assets/ui/pastia.svg") center/cover}
+#app #list .fan .ico.k-clip{background:url("assets/ui/pastia.svg") center/cover}
 .empty .fan .ico:nth-child(3) svg{display:none}
 .empty .fan+div{font:650 16px/1.35 var(--font-display);letter-spacing:var(--track-title);color:var(--text);max-width:300px;margin:0 auto}
 
@@ -342,6 +553,9 @@ footer{border-top:0;background:none;-webkit-backdrop-filter:none;backdrop-filter
 .btn.primary{height:var(--ctl-h);padding:0 5px 0 13px}
 .btn.primary .k{min-width:24px;height:22px}
 .btn.danger:hover{background:var(--danger-soft)}
+.app .command-bar #stayBtn[aria-pressed=true]{color:var(--accent-ink);background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent-line)}
+.app.stay .command-bar{cursor:grab}
+.app.stay .command-bar:active{cursor:grabbing}
 #closeBtn:hover{background:var(--danger-fill);color:var(--on-danger)}
 /* preview: facts are facts, so the metadata icons are neutral; long values wrap to a second line */
 .pv-meta .mi{width:28px;height:28px;border-radius:9px;color:var(--muted);background:var(--tile-bg);box-shadow:inset 0 0 0 1px var(--tile-line)}
@@ -446,6 +660,7 @@ main.vmode #vids{display:grid}
 .vsteps i{font-style:normal;color:var(--faint)}
 .vempty .hint{margin:14px auto 0;max-width:360px;font-size:var(--fs-ui);color:var(--faint);line-height:1.5}
 .vempty .row2{display:flex;justify-content:center;gap:8px;margin-top:18px}
+.vempty .btn.primary{padding:0 14px 0 12px}
 #vlb{position:absolute;inset:0;z-index:30;display:none;flex-direction:column;background:rgba(6,8,14,.86);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-radius:inherit}
 #vlb.on{display:flex;animation:nb-fade var(--dur-2) ease-out both}
 .lb-top{flex:none;display:flex;align-items:center;gap:8px;height:56px;padding:0 14px 0 20px;color:#fff}
@@ -456,7 +671,7 @@ main.vmode #vids{display:grid}
 .lb-btn svg{width:15px;height:15px}
 .lb-btn.x{width:30px;padding:0;justify-content:center}
 .lb-btn.x:hover{background:var(--danger-fill,#e5484d)}
-.lb-stage{position:relative;flex:1;min-height:0;display:grid;place-items:center;padding:0 28px 28px}
+.lb-stage{position:relative;flex:1;min-height:0;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;padding:0 28px 28px}
 .lb-stage video{max-width:100%;max-height:100%;border-radius:12px;background:#000;box-shadow:0 24px 60px -20px rgba(0,0,0,.8);outline:0}
 .lb-stage video.round{border-radius:50%;aspect-ratio:1;object-fit:cover}
 .lb-stage img{max-width:100%;max-height:100%;border-radius:12px;opacity:.55}
@@ -465,6 +680,7 @@ main.vmode #vids{display:grid}
 .vtoast{position:absolute;left:50%;bottom:58px;z-index:41;display:flex;align-items:center;gap:10px;height:38px;padding:0 6px 0 16px;border-radius:var(--r-pill);background:var(--tt-bg);color:var(--tt-fg);box-shadow:var(--tt-shadow);
   font:550 var(--fs-ui)/1 var(--font-ui);white-space:nowrap;transform:translate(-50%,10px);opacity:0;pointer-events:none;transition:opacity var(--dur-exit) var(--ease-in),transform var(--dur-exit) var(--ease-in)}
 .vtoast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto;transition:opacity var(--dur-1) ease-out,transform var(--dur-2) var(--ease-spring)}
+.vtoast button kbd{margin-left:6px;opacity:.7;font:inherit;font-weight:550}
 .vtoast button{height:28px;padding:0 12px;border:0;border-radius:var(--r-pill);font:650 var(--fs-ui)/1 var(--font-ui);color:var(--tt-bg);background:var(--tt-fg)}
 /* One line at the native panel width, with an independently scrollable strip on compact displays. */
 .app .bar{padding-inline:14px;gap:8px}
@@ -501,7 +717,9 @@ main.vmode #vids{display:grid}
 .app #vrail{background:var(--pv-bg);-webkit-backdrop-filter:none;backdrop-filter:none}
 .app .vr-acts{background:var(--card);border-color:var(--hub-edge)}
 .app .vr-acts .btn{border-radius:9px;cursor:pointer}
-.app .vr-acts .btn:not(.primary):not(:hover){background:var(--chip);box-shadow:inset 0 0 0 1px var(--hub-edge)}
+.app .vr-acts .btn:not(.primary){background:var(--btn);box-shadow:var(--btn-line)}
+.app .vr-acts .btn:not(.primary):hover{background:var(--btn-hover)}
+.app .vr-acts .btn.danger:hover{color:var(--danger);background:var(--danger-soft)}
 .app .vr-meta{box-shadow:var(--hub-shadow)}
 .app .pv-meta{margin:0 18px 18px}
 .app .pv-meta .mi,.app #list .ico:not(:has(img)){color:color-mix(in srgb,var(--k) 72%,var(--text));background:color-mix(in srgb,var(--k) 11%,var(--card))}
@@ -526,11 +744,21 @@ main.vmode #vids{display:grid}
   .app #vgrid{grid-template-columns:repeat(auto-fill,minmax(164px,1fr))}
 }
 @media(max-height:560px){.app .pv-meta{display:none}}
+.app .ds-go .btn{height:38px;border-radius:12px}
+.app .ds-go .btn:not(.primary){background:var(--btn);box-shadow:var(--btn-line)}
+.app .ds-go .btn:not(.primary):hover{background:var(--btn-hover)}
+.app .ds-go .btn.primary .k{border-radius:7px}
 </style>
 </head>
 <body>
 <div class="app" id="app" data-tool="pastia">
   <header class="command-bar">
+    <div class="dlhead">
+      <button class="tb" id="dlBack" type="button" aria-label="Panoya Dön" data-tip="Panoya Dön · Esc"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3 5 8l5 5"/></svg></button>
+      <img src="assets/ui/indir.svg" alt="" draggable="false"><strong>Video İndir</strong>
+      <form class="dlv-url" id="dlForm" autocomplete="off"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><g transform="rotate(-40 8 8)"><rect x="1.4" y="5.8" width="8" height="4.4" rx="2.2"/><rect x="6.6" y="5.8" width="8" height="4.4" rx="2.2"/></g></svg>
+        <input id="dlu" type="text" inputmode="url" placeholder="Video bağlantısını yapıştır…" spellcheck="false" aria-label="Video bağlantısı"><kbd>⌘V</kbd><button type="submit" class="btn primary"><span class="bl">İncele</span></button></form>
+    </div>
     <img class="tmark" src="assets/ui/pastia.svg" alt="" draggable="false">
     <strong class="tool-name">Pastia</strong>
     <div class="query">
@@ -540,8 +768,10 @@ main.vmode #vids{display:grid}
       <button type="button" class="clear-query" aria-label="Aramayı Temizle" title="Aramayı Temizle"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m4 4 8 8M4 12l8-8"/></svg></button>
     </div>
     <div class="reset" id="reset">Filtreleri Temizle</div>
+    <button class="tb dlbtn" id="dlBtn" type="button" aria-label="Video İndir" data-tip="Video İndir · ⌘D"><img src="assets/ui/indir.svg" alt="" draggable="false"><span>Video İndir</span><b></b></button>
     <button class="tb" id="groupBtn" type="button"></button>
     <button class="tb" id="theme" type="button"></button>
+    <button class="tb" id="stayBtn" type="button" aria-pressed="false"></button>
     <button class="tb" id="closeBtn" type="button" aria-label="Kapat" data-tip="Kapat · Esc"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg></button>
   </header>
   <div class="bar">
@@ -552,10 +782,11 @@ main.vmode #vids{display:grid}
     <div id="list" role="listbox" aria-label="Pastia"></div>
     <div id="preview"></div>
     <div id="vids"><div id="vgrid"></div><aside id="vrail"></aside></div>
+    <div id="dlv"></div>
   </main>
   <footer id="foot"></footer>
   <div class="toast" id="toast" role="status"></div>
-  <div class="vtoast" id="vtoast"><span></span><button type="button" data-vact="vundo">Geri Al</button></div>
+  <div class="vtoast" id="vtoast" role="status"><span></span><button type="button" data-vact="vundo">Geri Al<kbd>⌘Z</kbd></button></div>
   <div id="vlb"></div>
 </div>
 <script>
@@ -574,11 +805,15 @@ const ICONS = {
   codeTag: P('', '<path d="m4.8 4.8-3.3 3.2 3.3 3.2m6.4-6.4 3.3 3.2-3.3 3.2M9.5 2.5l-3 11"/>'),
   wrapLines: P('', '<path d="M2 3h12M2 7h9.5a2.5 2.5 0 1 1 0 5H8m2-2-2 2 2 2M2 11h2"/>'),
   all:    P('<rect x="9" y="9" width="4.8" height="4.8" rx="1.4"/>', '<rect x="2.2" y="2.2" width="4.8" height="4.8" rx="1.4"/><rect x="9" y="2.2" width="4.8" height="4.8" rx="1.4"/><rect x="2.2" y="9" width="4.8" height="4.8" rx="1.4"/><rect x="9" y="9" width="4.8" height="4.8" rx="1.4"/>'),
-  text:   P('<rect x="2" y="3.2" width="12" height="4" rx="2"/>', '<path d="M3.2 5.2h9.6M3.2 9.4h5.4M11.8 7.8v3.8"/>'),
-  multi:  P('<rect x="5" y="3" width="6" height="10" rx="1.5"/>', '<path d="M6 3H4.6c-.6 0-1.1.5-1.1 1.1v7.8c0 .6.5 1.1 1.1 1.1H6M10 3h1.4c.6 0 1.1.5 1.1 1.1v7.8c0 .6-.5 1.1-1.1 1.1H10"/>' + DOT(8, 8, 1)),
+  text:   P('', '<path d="M2.8 4.2h10.4M2.8 8h10.4M2.8 11.8h6"/>'),
+  multi:  P('', '<path d="M5 4.6 1.8 8 5 11.4M11 4.6 14.2 8 11 11.4M9.2 3.2 6.8 12.8"/>'),
+  lines:  P('', '<path d="M2.8 3.4h10.4M2.8 6.5h10.4M2.8 9.6h10.4M2.8 12.7h5.4"/>'),
+  clock:  P('<circle cx="8" cy="8" r="5.8"/>', '<circle cx="8" cy="8" r="5.8"/><path d="M8 4.8V8l2.2 1.5"/>'),
+  length: P('', '<path d="M2.4 4v8M13.6 4v8M5 8h6M6.6 6.2 4.8 8l1.8 1.8M9.4 6.2 11.2 8 9.4 9.8"/>'),
+  size:   P('', '<path d="M9.6 2.8h3.6v3.6M6.4 13.2H2.8V9.6M13.2 2.8 9.2 6.8M2.8 13.2l4-4"/>'),
   link:   P('<g transform="rotate(-40 8 8)"><rect x="1.4" y="5.8" width="8" height="4.4" rx="2.2"/></g>', '<g transform="rotate(-40 8 8)"><rect x="1.4" y="5.8" width="8" height="4.4" rx="2.2"/><rect x="6.6" y="5.8" width="8" height="4.4" rx="2.2"/></g>'),
   mail:   P('<path d="M2.8 5 8 9.2 13.2 5v-.8c0-.6-.5-1-1-1H3.8c-.6 0-1 .4-1 1z"/>', '<rect x="2" y="3.2" width="12" height="9.6" rx="2"/><path d="m2.8 5 5.2 4.2L13.2 5"/>'),
-  path:   P('<path d="M2 4.8c0-.9.7-1.6 1.6-1.6h2.3c.4 0 .7.1.9.4l.9 1.1h4.7c.9 0 1.6.7 1.6 1.6v.7H2z"/>', '<path d="M2 4.8c0-.9.7-1.6 1.6-1.6h2.3c.4 0 .7.1.9.4l.9 1.1h4.7c.9 0 1.6.7 1.6 1.6v5.3c0 .9-.7 1.6-1.6 1.6H3.6c-.9 0-1.6-.7-1.6-1.6z"/><path d="M9.4 8 7.2 12"/>'),
+  path:   P('<path d="M2 4.8c0-.9.7-1.6 1.6-1.6h2.3c.4 0 .7.1.9.4l.9 1.1h4.7c.9 0 1.6.7 1.6 1.6v.7H2z"/>', '<path d="M2 4.8c0-.9.7-1.6 1.6-1.6h2.3c.4 0 .7.1.9.4l.9 1.1h4.7c.9 0 1.6.7 1.6 1.6v5.3c0 .9-.7 1.6-1.6 1.6H3.6c-.9 0-1.6-.7-1.6-1.6z"/>'),
   number: P('<path d="M5.68 6h5l-.37 4h-5z"/>', '<path d="M6 2.5 5 13.5M11 2.5 10 13.5M2.8 6h10.4M2.5 10h10.4"/>'),
   color:  P('<path d="M8 2.2S12.6 6.4 12.6 9.5a4.6 4.6 0 0 1-9.2 0C3.4 6.4 8 2.2 8 2.2z"/>', '<path d="M8 2.2S12.6 6.4 12.6 9.5a4.6 4.6 0 0 1-9.2 0C3.4 6.4 8 2.2 8 2.2z"/><path d="M5.9 9.8a2.3 2.3 0 0 0 2 2.2"/>'),
   image:  P('<rect x="2" y="2.6" width="12" height="10.8" rx="2.2"/>', '<rect x="2" y="2.6" width="12" height="10.8" rx="2.2"/><path d="M2.2 11.4 5.8 7.8l2.6 2.6 1.8-1.8 3.6 3.6"/>' + DOT(10.6, 5.8, 1.1)),
@@ -587,13 +822,17 @@ const ICONS = {
   pin:    P('', '<path d="M5 2h6l-.5 5 2 2v1H3.5V9l2-2zM8 10v4" fill="currentColor" transform="rotate(36 8 8)"/>'),
   clip:   P('<rect x="3.5" y="3" width="9" height="11" rx="1.8"/>', '<rect x="3.5" y="3" width="9" height="11" rx="1.8"/><path d="M6.2 3v-.6c0-.5.4-.9.9-.9h1.8c.5 0 .9.4.9.9V3M6 8.2h4M6 10.8h2.6"/>'),
   copy:   P('<rect x="5.6" y="5.6" width="8" height="8" rx="1.8"/>', '<rect x="5.6" y="5.6" width="8" height="8" rx="1.8"/><path d="M10.4 5.6V4.2c0-1-.8-1.7-1.7-1.7H4.2c-1 0-1.7.8-1.7 1.7v4.5c0 1 .8 1.7 1.7 1.7h1.4"/>'),
-  paste:  P('<path d="M3 10.6h10v1.8c0 .6-.4 1-1 1H4c-.6 0-1-.4-1-1z"/>', '<path d="M8 2.5v7M5 6.8l3 3 3-3M3 10.8v1.6c0 .6.4 1 1 1h8c.6 0 1-.4 1-1v-1.6"/>'),
+  paste:  P('<rect x="7.2" y="7.2" width="6.4" height="7" rx="1.5"/>', '<path d="M4.9 13.4h-.6c-1 0-1.8-.8-1.8-1.8V4.8C2.5 3.8 3.3 3 4.3 3h.5M9.8 3h.5c1 0 1.8.8 1.8 1.8"/><rect x="4.8" y="1.6" width="5" height="2.8" rx="1"/><rect x="7.2" y="7.2" width="6.4" height="7" rx="1.5"/>'),
   edit:   P('<path d="M3 13l.6-3L10.8 2.8a1.2 1.2 0 0 1 1.7 0l.7.7a1.2 1.2 0 0 1 0 1.7L6 12.4z"/>', '<path d="M10.2 3.2 12.8 5.8M3 13l.6-3L10.8 2.8a1.2 1.2 0 0 1 1.7 0l.7.7a1.2 1.2 0 0 1 0 1.7L6 12.4z"/>'),
   trash:  P('<path d="M4.2 4.6h7.6l-.6 8.2c0 .4-.4.7-.8.7H5.6c-.4 0-.8-.3-.8-.7z"/>', '<path d="M2.8 4.5h10.4M6.3 4.5V3c0-.3.2-.5.5-.5h2.4c.3 0 .5.2.5.5v1.5M4.2 4.5l.6 8.3c0 .4.4.7.8.7h4.8c.4 0 .8-.3.8-.7l.6-8.3"/>'),
   open:   P('<rect x="2" y="5.5" width="8" height="8" rx="1.8"/>', '<path d="M9 2.5h4.5V7M13.5 2.5 7.5 8.5M11.5 9.5v3c0 .6-.4 1-1 1h-7c-.6 0-1-.4-1-1v-7c0-.6.4-1 1-1h3"/>'),
   check:  P('', '<path d="m3.5 8.5 3 3 6-7"/>'),
   save:   P('', '<path d="m3.5 8.5 3 3 6-7"/>'),
   x:      P('', '<path d="M4 4l8 8M12 4l-8 8"/>'),
+  download: P('<path d="M3 10.8h10v1.6c0 .6-.4 1-1 1H4c-.6 0-1-.4-1-1z"/>', '<path d="M8 2.5v7.2M5 7l3 3 3-3M3 10.8v1.6c0 .6.4 1 1 1h8c.6 0 1-.4 1-1v-1.6"/>'),
+  retry:  P('', '<path d="M13.2 8A5.2 5.2 0 1 1 11.6 4.3"/><path d="M13.3 2.4v2.6h-2.6"/>'),
+  film:   P('<rect x="2" y="3.5" width="12" height="9" rx="2.2"/>', '<rect x="2" y="3.5" width="12" height="9" rx="2.2"/><path d="M6.8 6.2v3.6L9.9 8z"/>'),
+  note:   P('<circle cx="5" cy="11.5" r="2"/>', '<circle cx="5" cy="11.5" r="2"/><path d="M7 11.5V3l6-1.2v8.2"/><circle cx="11" cy="10" r="2"/>'),
 };
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -618,13 +857,32 @@ function syncGroup() {
   groupBtn.innerHTML = grouping === 'kind' ? G_KIND : G_DATE; groupBtn.dataset.tip = tip; groupBtn.setAttribute('aria-label', tip);
 }
 syncGroup();
+const keepSel = () => kind === 'video' ? vview[vsel]?.id : view[sel]?.id;
 groupBtn.addEventListener('click', e => {
   e.preventDefault();
   grouping = grouping === 'kind' ? 'date' : 'kind';
   try { localStorage.setItem('pastia.group', grouping); } catch (err) {}
-  syncGroup(); refresh(view[sel]?.id);
+  syncGroup(); refresh(keepSel());
 });
 themeBtn.addEventListener('click', e => { e.preventDefault(); post({ action: 'toggleTheme' }); });
+// Açık Tut: Pastia stays open beside the other apps until Esc, and its top bar moves it (panel.lua).
+const stayBtn = $('#stayBtn');
+let stays = true; // the default; Clip.stay brings the saved choice
+function syncStay() {
+  const tip = stays ? 'Açık Tutuluyor · ⌘⇧P' : 'Açık Tut · ⌘⇧P';
+  stayBtn.innerHTML = stays ? ICONS.pin : ICONS.pinO; stayBtn.dataset.tip = tip; stayBtn.setAttribute('aria-label', tip);
+  stayBtn.setAttribute('aria-pressed', stays); app.classList.toggle('stay', stays);
+}
+function toggleStay() {
+  post({ action: 'stay', on: !stays });
+  toast(stays ? 'Başka yere tıklayınca kapanır' : 'Esc’e basana kadar açık kalır · Üstten tutup taşı');
+}
+stayBtn.addEventListener('click', e => { e.preventDefault(); toggleStay(); });
+document.querySelector('.command-bar').addEventListener('mousedown', e => {
+  if (!stays || e.button || e.target.closest('button,input,.query,.dlv-url,.reset')) return;
+  e.preventDefault(); post({ action: 'drag' });
+});
+syncStay();
 $('#closeBtn').addEventListener('click', e => { e.preventDefault(); post({ action: 'close' }); });
 syncTheme();
 
@@ -685,7 +943,9 @@ function titleOf(it) {
   if (c === 'image') return 'Görsel';
   if (c === 'link') return it.text.trim().replace(/^https?:\/\/(www\.)?/i, '');
   const line = it.text.split('\n').find(l => l.trim()) || it.text;
-  return line.replace(/\s+/g, ' ').trim().slice(0, 240);
+  // a line that is only a bracket says nothing: go on with what follows it
+  const t = /^[\s{}()[\]<>;,'"`]*$/.test(line) ? it.text : line;
+  return t.slice(0, 600).replace(/\s+/g, ' ').trim().slice(0, 240);
 }
 
 const titleTR = s => String(s).split(' ').map(w => w ? w.charAt(0).toLocaleUpperCase('tr') + w.slice(1) : w).join(' ');
@@ -702,12 +962,15 @@ function dayOf(it) {
   if (diff < 7) return titleTR(d.toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long' }));
   return titleTR(d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' }));
 }
-function timeOf(it) {
+// withDay: the list is not under day headings, so an older time needs its day.
+function timeOf(it, withDay) {
   if (it.t < 1e9) return '';
   const s = nowS() - it.t;
   if (s < 60) return 'şimdi';
   if (s < 3600) return Math.floor(s / 60) + ' dk önce';
-  return new Date(it.t * 1000).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+  const d = new Date(it.t * 1000), at = d.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+  if (!withDay || it.t >= day0(nowS())) return at;
+  return it.t >= day0(nowS()) - DAY ? 'dün ' + at : d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' });
 }
 function fullTime(it) {
   if (it.t < 1e9) return 'Bilinmiyor (eski kayıt)';
@@ -739,6 +1002,9 @@ function highlight(str, toks) {
   return out + (on ? '</mark>' : '');
 }
 
+// Several lines are code only when they look like it; otherwise a paragraph.
+const isCode = t => /[{};=<>]|^\s{2,}\S/m.test(t);
+const glyphOf = (it, c = classify(it)) => c === 'multi' && !isCode(it.text) ? 'lines' : c;
 function icoHTML(it) {
   const c = classify(it);
   if (c === 'image' || c === 'shot') {
@@ -746,11 +1012,12 @@ function icoHTML(it) {
     return th ? `<div class="ico k-${c}" data-tid="${esc(it.id)}"><img src="${th.u}"></div>` : `<div class="ico shimmer" data-tid="${esc(it.id)}"></div>`;
   }
   if (c === 'color') return `<div class="ico k-color"><div class="sw" style="background:${esc(it.text.trim())}"></div></div>`;
-  return `<div class="ico k-${c}">${ICONS[c] || ICONS.text}</div>`;
+  const g = glyphOf(it, c);
+  return `<div class="ico k-${g === 'lines' ? 'text' : c}">${ICONS[g] || ICONS.text}</div>`;
 }
 function subOf(it) {
   const c = classify(it), parts = [];
-  const t = timeOf(it); if (t) parts.push(t);
+  const t = timeOf(it, grouping !== 'day'); if (t) parts.push(t);
   if (c === 'shot' || c === 'image') { const w = it.w || thumbs[it.id]?.w, h = it.h || thumbs[it.id]?.h; if (w) parts.push(`${w}×${h}`); if (c === 'shot') parts.push('Ekran Görüntüsü'); }
   else if (c === 'multi') parts.push(num(it.lines) + ' satır');
   else if (c !== 'text') parts.push(KIND_LABEL[c]);
@@ -759,38 +1026,51 @@ function subOf(it) {
 }
 
 // Newest first, always. Legacy entries without a real timestamp sink to the bottom.
-function byNewest(a, b) { return (b.t - a.t) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0); }
+// Within one second the order Lua sent (the later copy first) stays.
+function byNewest(a, b) { return b.t - a.t; }
 
-function matchQ(it, toks) { return toks.every(tk => hay(it).includes(tk)); }
+// The page holds the start of a long text; Lua looks through the rest and answers with Clip.found.
+let foundIds = new Set(), askTimer;
+function askLong() {
+  clearTimeout(askTimer); foundIds = new Set();
+  if (q.trim().length > 1 && items.some(it => it.truncated)) askTimer = setTimeout(() => post({ action: 'search', q }), 120);
+}
+function matchQ(it, toks) { return toks.every(tk => hay(it).includes(tk)) || (!!toks.length && foundIds.has(it.id)); }
 
 function groupOf(it) { return grouping === 'kind' ? SECTIONS[sectionOf(it)][0] : dayOf(it); }
 
 function refresh(keepId) {
-  const toks = tokens(q), K = KINDS.find(x => x.key === kind), S = SPANS.find(x => x.key === span);
+  const toks = tokens(q), K = KINDS.find(x => x.key === kind) || KINDS[0], S = SPANS.find(x => x.key === span);
   view = items.filter(it => K.test(it) && S.test(it) && matchQ(it, toks));
   if (grouping === 'kind') view = view.map((it, i) => [sectionOf(it), i, it]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]);
   if (keepId) { const i = view.findIndex(it => it.id === keepId); sel = i >= 0 ? i : Math.min(sel, view.length - 1); }
   else sel = 0;
   sel = Math.max(0, Math.min(sel, view.length - 1));
-  if (editing && view[sel]?.id !== editing) editing = null;
-  const vm = kind === 'video';
+  if (editing && view[sel]?.id !== editing) { keepDraft(); editing = null; }
+  const vm = kind === 'video', dm = kind === 'dl';
   mainEl.classList.toggle('vmode', vm);
+  mainEl.classList.toggle('dmode', dm);
+  app.classList.toggle('dl', dm);
+  renderDock();
+  if (dm) { if (window.NB) NB.glide(listEl, null); renderFilters(toks); renderDl(); renderFooter(); return; }
   if (vm) { if (window.NB) NB.glide(listEl, null); renderFilters(toks); vrender(toks, keepId); renderFooter(); return; }
   renderFilters(toks); renderList(toks); renderPreview(); renderFooter();
 }
 
 function renderFilters(toks) {
-  const S = SPANS.find(x => x.key === span), K = KINDS.find(x => x.key === kind);
+  const S = SPANS.find(x => x.key === span), K = KINDS.find(x => x.key === kind) || KINDS[0];
   // Built once and patched afterwards: the pills stay in the DOM, so the thumb slides between them.
   if (!kindsEl.querySelector('.f')) kindsEl.innerHTML = KINDS.map(f => `<button type="button" class="f" data-k="${f.key}" title="${f.label}">${ICONS[f.icon] || VI[f.icon]}<span class="lb">${f.label}</span><b></b></button>`).join('');
   if (!timesEl.querySelector('.t')) timesEl.innerHTML = SPANS.map(s => `<button type="button" class="t" data-s="${s.key}">${s.label}</button>`).join('');
   KINDS.forEach(f => {
-    const el = kindsEl.querySelector(`[data-k="${f.key}"]`), n = f.key === 'video' ? vfilter(toks).length : items.filter(it => f.test(it) && S.test(it) && matchQ(it, toks)).length, tx = num(n);
+    const el = kindsEl.querySelector(`[data-k="${f.key}"]`);
+    const n = f.key === 'video' ? vfilter(toks).length : items.filter(it => f.test(it) && S.test(it) && matchQ(it, toks)).length, tx = num(n);
     NB.markSegment(el, f.key === kind); el.classList.toggle('zero', !n);
     const b = el.querySelector('b'); if (b.textContent !== tx) b.textContent = tx;
   });
   SPANS.forEach(s => NB.markSegment(timesEl.querySelector(`[data-s="${s.key}"]`), s.key === span));
-  resetEl.classList.toggle('on', !isDefault() || !!q);
+  resetEl.classList.toggle('on', kind !== 'dl' && (!!q || (!isDefault() && !(kind === 'video' && span === 'any')))); // Videolar is a place, not a filter
+  dlBadge();
   fitBar(true);
 }
 
@@ -798,7 +1078,7 @@ function emptyHTML(toks) {
   if (!items.length) return `<div class="empty"><div><div class="fan"><div class="ico k-link">${ICONS.link}</div><div class="ico k-multi">${ICONS.multi}</div><div class="ico k-clip">${ICONS.clip}</div></div><div>Pano Geçmişi Boş</div><div class="hint">Bir şey kopyaladığında burada görünür.</div></div></div>`;
   const all = items.filter(it => matchQ(it, toks)).length;
   if (!isDefault() && all) {
-    const K = KINDS.find(x => x.key === kind), S = SPANS.find(x => x.key === span);
+    const K = KINDS.find(x => x.key === kind) || KINDS[0], S = SPANS.find(x => x.key === span);
     const what = [kind !== 'all' ? `“${K.label}”` : '', span !== 'any' ? `“${S.label}”` : ''].filter(Boolean).join(' + ');
     return `<div class="empty"><div>${ICONS[K.icon]}<div>${what} Filtresinde ${q ? 'Eşleşen ' : ''}Öğe Yok</div><div class="hint">Filtreler kaldırılınca ${num(all)} öğe var.</div><div class="btn" data-act="clear">${ICONS.x}Filtreleri Kaldır</div></div></div>`;
   }
@@ -913,7 +1193,8 @@ function codeHTML(t) {
     </div><ol>${lines.map(l => `<li>${hl(l, lang) || ' '}</li>`).join('')}</ol></div>`;
 }
 
-const META_ICON = { 'Tür': ['all', '--accent'], 'Uzunluk': ['text', '--k-code'], 'Kaynak': ['clip', '--k-number'], 'Kopyalandı': ['copy', '--k-path'], 'Güncellendi': ['edit', '--k-path'], 'Çekildi': ['shot', '--k-shot'], 'Boyut': ['image', '--k-image'], 'Dosya': ['path', '--k-path'], 'Ad': ['text', '--k-text'] };
+const META_ICON = { 'Uzunluk': ['length', '--k-link'], 'Kaynak': ['clip', '--k-number'], 'Kopyalandı': ['clock', '--k-path'], 'Güncellendi': ['clock', '--k-path'], 'Çekildi': ['clock', '--k-shot'], 'Boyut': ['size', '--k-image'], 'Dosya': ['path', '--k-path'], 'Ad': ['text', '--k-text'] };
+const KIND_HUE = { multi: '--k-code', shot: '--k-shot', image: '--k-image', link: '--k-link', mail: '--k-mail', path: '--k-path', number: '--k-number' };
 function renderPreview() {
   const it = view[sel];
   if (!it) { pvEl.innerHTML = ''; return; }
@@ -922,17 +1203,19 @@ function renderPreview() {
   if (editing === it.id) {
     acts = btn('save', 'save', 'Kaydet', '⌘S', 'primary') + btn('cancel', 'x', 'Vazgeç', 'Esc');
     pvEl.innerHTML = `<div class="pv-actions">${acts}<span class="sp"></span></div><div class="pv-body"><textarea id="ed" class="${c === 'multi' || c === 'path' ? 'mono' : ''}" spellcheck="false"></textarea></div>`;
-    const ed = $('#ed'); ed.value = it.text; ed.focus(); ed.setSelectionRange(ed.value.length, ed.value.length);
+    const ed = $('#ed'); ed.value = drafts[it.id] ?? it.text; ed.focus(); ed.setSelectionRange(ed.value.length, ed.value.length);
     return;
   }
-  acts = btn('paste', 'paste', 'Yapıştır', '↩', 'primary') + btn('copy', 'copy', 'Kopyala', '⌘C');
-  if (isText) acts += btn('edit', 'edit', 'Düzenle', '⌘E');
-  if (c === 'link') acts += btn('reveal', 'open', 'Aç', '⌘O');
+  const asks = c === 'link' && dl.sheet?.id === it.id && dl.sheet.state === 'info'; // Return downloads now: one main action
+  acts = btn('paste', 'paste', 'Yapıştır', asks ? '' : '↩', asks ? '' : 'primary') + btn('copy', 'copy', 'Kopyala', '⌘C');
+  if (isText) acts += btn('edit', 'edit', drafts[it.id] != null ? 'Taslağa Dön' : 'Düzenle', '⌘E');
+  if (c === 'link') acts += (asks ? '' : btn('download', 'download', 'İndir', '⌘D', 'primary-soft')) + btn('reveal', 'open', 'Aç', '⌘O');
   if (c === 'image' || c === 'shot') acts += btn('editImage', 'edit', 'Düzenle', '⌘E', 'primary-soft');
-  if (c === 'image' || c === 'shot') acts += btn('reveal', 'open', 'Finder', '⌘O');
+  if (c === 'image' || c === 'shot') acts += btn('reveal', 'path', 'Finder', '⌘O');
   acts += '<span class="sp"></span>';
-  acts += btn('pin', it.pinned ? 'pin' : 'pinO', it.pinned ? 'Sabitli' : 'Sabitle', '', it.pinned ? 'on' : '');
-  acts += btn('delete', 'trash', 'Sil', '⌘⌫', 'danger');
+  const ic = c === 'link' ? ' icon' : '';
+  acts += btn('pin', it.pinned ? 'pin' : 'pinO', it.pinned ? 'Sabitli' : 'Sabitle', '', (it.pinned ? 'on' : '') + ic);
+  acts += btn('delete', 'trash', 'Sil', '⌘⌫', 'danger' + ic);
 
   if (c === 'image' || c === 'shot') {
     const th = thumbs[it.id];
@@ -943,9 +1226,9 @@ function renderPreview() {
     if (it.name) meta.push(['Ad', it.name]);
   } else {
     const t = it.text;
-    const code = c === 'multi' && /[{};=<>]|^\s{2,}\S/m.test(t);
+    const code = glyphOf(it, c) === 'multi';
     if (c === 'color') body = colorHTML(t.trim());
-    else if (c === 'link') body = linkHTML(t.trim());
+    else if (c === 'link') body = dl.sheet && dl.sheet.id === it.id ? sheetHTML() : linkHTML(t.trim()) + (isVideoLink(it) ? nudgeHTML() : '');
     else if (c === 'mail') body = mailHTML(t.trim());
     else if (c === 'path') body = pathHTML(t.trim());
     else if (c === 'number') body = `<div class="pv-card pv-num"><div class="pv-big">${esc(t.trim())}</div><i class="rule"></i></div>`;
@@ -956,27 +1239,38 @@ function renderPreview() {
   }
   if (it.app) meta.push(['Kaynak', it.app]);
   meta.push([c === 'shot' ? 'Çekildi' : (it.edited ? 'Güncellendi' : 'Kopyalandı'), fullTime(it)]);
+  if (c === 'link' && dl.sheet && dl.sheet.id === it.id) { // the sheet needs the room; the metadata comes back after
+    pvEl.innerHTML = `<div class="pv-actions">${acts}</div><div class="pv-body">${body}</div>`; return;
+  }
+  const g = glyphOf(it, c), mi = k => k === 'Tür' ? [g, KIND_HUE[g] || '--k-text'] : META_ICON[k] || ['text', '--k-text']; // its kind has the same icon as in the list
   const cols = meta.length <= 3 ? meta.length : meta.length === 4 ? 2 : 3;
-  pvEl.innerHTML = `<div class="pv-actions">${acts}</div><div class="pv-body${c === 'image' || c === 'shot' ? ' has-img' : ''}">${body}</div><dl class="pv-meta" style="--cols:${cols}">${meta.map(([k, v], i) => `<div${i === meta.length - 1 && meta.length % cols ? ` style="grid-column:span ${cols - meta.length % cols + 1}"` : ''}>${k === 'Kaynak' && appIcons[v] ? `<img class="mi srcapp" src="${appIcons[v]}" alt="">` : `<i class="mi" style="--k:var(${META_ICON[k]?.[1] || '--k-text'})">${ICONS[META_ICON[k]?.[0] || 'text']}</i>`}<span><dt>${esc(k)}</dt><dd title="${esc(v)}">${esc(v)}</dd></span></div>`).join('')}</dl>`;
+  pvEl.innerHTML = `<div class="pv-actions">${acts}</div><div class="pv-body${c === 'image' || c === 'shot' ? ' has-img' : ''}">${body}</div><dl class="pv-meta" style="--cols:${cols}">${meta.map(([k, v], i) => `<div${i === meta.length - 1 && meta.length % cols ? ` style="grid-column:span ${cols - meta.length % cols + 1}"` : ''}>${k === 'Kaynak' && appIcons[v] ? `<img class="mi srcapp" src="${appIcons[v]}" alt="">` : `<i class="mi" style="--k:var(${mi(k)[1]})">${ICONS[mi(k)[0]]}</i>`}<span><dt>${esc(k)}</dt><dd title="${esc(v)}">${esc(v)}</dd></span></div>`).join('')}</dl>`;
 }
 
 function renderFooter() {
+  if (kind === 'dl') {
+    const keys = dl.sheet ? (dl.sheet.state === 'info' ? [['↑↓', 'Kalite'], ['↩', 'İndir'], ['Esc', 'Vazgeç']] : [['Esc', 'Vazgeç']]) : [['⌘V', 'Bağlantıyı Yapıştır'], ['↩', 'İncele'], ['Esc', 'Pano']];
+    footEl.innerHTML = keys.map(([k, t]) => `<span><kbd>${k}</kbd>${t}</span>`).join('') +
+      `<span class="sp"></span><span class="dir"><span>Kayıt yeri</span><b>${esc(dl.dir || '~/Downloads')}</b><button type="button" data-dlv="folder">Klasörü Aç</button></span>`;
+    return;
+  }
   if (kind === 'video') {
     const vh = !vview.length ? [] : vrenaming ? ['<span><kbd>↩</kbd>Kaydet</span>', '<span><kbd>Esc</kbd>Vazgeç</span>']
       : ['<span><kbd>←→↑↓</kbd>Seç</span>', '<span><kbd>Space</kbd>Oynat</span>', '<span><kbd>⌘E</kbd>Düzenle</span>', '<span><kbd>⌘C</kbd>Kopyala</span>', '<span><kbd>⌘R</kbd>Yeniden Adlandır</span>', '<span><kbd>⇥</kbd>Filtre</span>'];
-    footEl.innerHTML = vh.join('') + `<span class="sp"></span><span class="cnt"><b>${num(vview.length)}</b>Video</span>`;
+    footEl.innerHTML = vh.join('') + `<span class="sp"></span>${dlPillHTML()}<span class="cnt"><b>${num(vview.length)}</b>${window.NB_LANG === 'en' && vview.length !== 1 ? 'Videos' : 'Video'}</span>`;
     return;
   }
   const h = !view.length ? (q ? ['<span><kbd>Esc</kbd>Aramayı Temizle</span>'] : ['<span><kbd>⇥</kbd>Filtre</span>']) : editing
     ? ['<span><kbd>⌘S</kbd>Kaydet</span>', '<span><kbd>Esc</kbd>Vazgeç</span>']
-    : ['<span><kbd>↑↓</kbd>Seç</span>', '<span><kbd>↩</kbd>Yapıştır</span>', '<span><kbd>⌘C</kbd>Kopyala</span>', '<span><kbd>⌘P</kbd>Sabitle</span>', '<span><kbd>⇥</kbd>Filtre</span>'];
-  footEl.innerHTML = h.join('') + `<span class="sp"></span><span class="cnt"><b>${num(view.length)}</b>Öğe</span>`;
+    : dl.sheet?.state === 'info' && view[sel]?.id === dl.sheet.id ? ['<span><kbd>↑↓</kbd>Kalite</span>', '<span><kbd>↩</kbd>İndir</span>', '<span><kbd>Esc</kbd>Vazgeç</span>']
+    : ['<span><kbd>↑↓</kbd>Seç</span>', '<span><kbd>↩</kbd>Yapıştır</span>', '<span><kbd>⌘C</kbd>Kopyala</span>', '<span><kbd>⌘P</kbd>Sabitle</span>', '<span><kbd>⌘D</kbd>Video İndir</span>'];
+  footEl.innerHTML = h.join('') + `<span class="sp"></span>${dlPillHTML()}<span class="cnt"><b>${num(view.length)}</b>Öğe</span>`;
 }
 
 function select(i, scroll = true) {
   if (!view.length) return;
   const prev = editing ? -1 : sel;
-  editing = null;
+  keepDraft(); editing = null;
   sel = Math.max(0, Math.min(i, view.length - 1));
   if (prev === sel && scroll) {
     listEl.querySelector('.row.sel')?.scrollIntoView({block:'nearest'});
@@ -989,6 +1283,14 @@ function select(i, scroll = true) {
   renderPreview(); NB.preview(pvEl, sel - prev); renderFooter();
 }
 
+// An edit that is left without saving (another row, another app) waits as a draft; ⌘E goes on with it, Esc drops it.
+const drafts = {};
+function keepDraft() {
+  const ed = editing && $('#ed'), it = ed && items.find(x => x.id === editing);
+  if (!it) return;
+  if (ed.value !== it.text && ed.value.trim()) { if (drafts[it.id] !== ed.value) toast('Taslak saklandı'); drafts[it.id] = ed.value; }
+  else delete drafts[it.id];
+}
 let toastTimer, introTimer;
 function toast(msg) {
   toastEl.innerHTML = ICONS.check + esc(msg);
@@ -997,14 +1299,16 @@ function toast(msg) {
 }
 
 function act(a, it = view[sel]) {
+  if (a === 'download' && !it) return goDl();
   if (!it) return;
   if (a === 'editImage') { if (it.kind === 'shot' || it.kind === 'image') post({ action: 'editImage', id: it.id }); return; }
+  if (a === 'download') { if (classify(it) === 'link') openSheet(it.id); else goDl(); return; }
   if (a === 'reveal' && it.kind === 'text' && classify(it) !== 'link') return;
   if (a === 'edit') { if (it.kind !== 'text') return; if (it.truncated) { toast('Bu metin düzenlemek için çok uzun'); return; } editing = it.id; renderPreview(); renderFooter(); return; }
-  if (a === 'cancel') { editing = null; renderPreview(); renderFooter(); input.focus(); return; }
+  if (a === 'cancel') { delete drafts[editing]; editing = null; renderPreview(); renderFooter(); input.focus(); return; }
   if (a === 'save') {
     const v = $('#ed')?.value ?? '';
-    editing = null;
+    delete drafts[editing]; editing = null;
     if (!v.trim()) { toast('Boş metin kaydedilmez'); renderPreview(); renderFooter(); return; }
     post({ action: 'edit', id: it.id, text: v });
     input.focus();
@@ -1020,10 +1324,10 @@ function act(a, it = view[sel]) {
 
 function setKind(k) { kind = (k === kind && k !== 'all') ? 'all' : k; refresh(); listEl.scrollTop = 0; }
 function setSpan(s) { span = (s === span && s !== 'any') ? 'any' : s; refresh(); listEl.scrollTop = 0; }
-function clearAll() { kind = kind === 'video' ? 'video' : 'all'; span = 'any'; input.value = q = ''; refresh(); listEl.scrollTop = 0; input.focus(); }
+function clearAll() { kind = kind === 'video' || kind === 'dl' ? kind : 'all'; span = 'any'; input.value = q = ''; refresh(); listEl.scrollTop = 0; input.focus(); }
 
 NB.commandBar(input);
-input.addEventListener('input', () => { q = input.value; refresh(); listEl.scrollTop = 0; });
+input.addEventListener('input', () => { q = input.value; askLong(); refresh(); listEl.scrollTop = 0; });
 NB.bindSegment(kindsEl, setKind);
 NB.bindSegment(timesEl, setSpan);
 resetEl.addEventListener('mousedown', e => { e.preventDefault(); clearAll(); });
@@ -1036,15 +1340,20 @@ listEl.addEventListener('mousedown', e => {
   if (b) act(b.dataset.act);
 });
 listEl.addEventListener('dblclick', e => { if (e.target.closest('.row') && !e.target.closest('.cp')) act('paste'); });
-pvEl.addEventListener('mousedown', e => { const b = e.target.closest('.btn[data-act]'); if (b) { e.preventDefault(); act(b.dataset.act); } });
+pvEl.addEventListener('mousedown', e => {
+  if (sheetPress(e)) return;
+  const b = e.target.closest('.btn[data-act],.dl-nudge[data-act]'); if (b) { e.preventDefault(); act(b.dataset.act); }
+});
 document.addEventListener('contextmenu', e => e.preventDefault());
-document.addEventListener('mousedown', e => { if (!e.target.closest('.command-bar,.pv-text,.pv-code ol,.full,.pv-big,textarea,.vrename,video')) setTimeout(() => { if (!editing && !vrenaming) input.focus(); }, 0); });
+document.addEventListener('mousedown', e => { if (!e.target.closest('.command-bar,.pv-text,.pv-code ol,.full,.pv-big,textarea,.vrename,video,.dl-trim,#dlv button')) setTimeout(() => { if (!editing && !vrenaming) (kind === 'dl' ? dlInput() : input).focus(); }, 0); });
 
 function hasTextSelection() { const s = window.getSelection(); return s && !s.isCollapsed && !input.contains(s.anchorNode); }
 
+let clearedAt = -1e9;
 document.addEventListener('keydown', e => {
   if (e.isComposing || (e.key === 'Enter' && e.target.closest('button'))) return;
   const k = e.key, m = e.metaKey;
+  if (m && e.shiftKey && lower(k) === 'p') { e.preventDefault(); if (!e.repeat) toggleStay(); return; }
   if (editing) {
     if (k === 'Escape') act('cancel');
     else if (m && (lower(k) === 's' || k === 'Enter')) act('save');
@@ -1053,8 +1362,12 @@ document.addEventListener('keydown', e => {
     return e.preventDefault();
   }
   if (kind === 'video' && vkey(e)) return;
+  if (sheetKey(e)) return;
+  if (kind === 'dl' && dlvKey(e)) return;
   if (vlbId) return;
   if (kind === 'video' && vrenaming) return;
+  // a field of its own (trim times, the link): its keys edit that field, never the list behind it
+  if (k !== 'Escape' && e.target !== input && e.target.matches?.('input,textarea')) return;
   if (m && lower(k) === 'f') { input.focus(); input.select(); }
   else if (k === 'ArrowDown') select(m ? view.length - 1 : sel + 1);
   else if (k === 'ArrowUp') select(m ? 0 : sel - 1);
@@ -1070,8 +1383,13 @@ document.addEventListener('keydown', e => {
   else if (m && lower(k) === 't') { const i = SPANS.findIndex(s => s.key === span); span = SPANS[(i + 1) % SPANS.length].key; refresh(); listEl.scrollTop = 0; }
   else if (m && lower(k) === 'c') { if (hasTextSelection() || (input.selectionStart !== input.selectionEnd)) return; act('copy'); }
   else if (m && lower(k) === 'e') act(view[sel] && view[sel].kind !== 'text' ? 'editImage' : 'edit');
-  else if (m && k === 'Backspace') { if (input.value) return; act('delete'); }
+  else if (m && k === 'Backspace') { // the press that clears the field, held or repeated in haste, must not reach the list
+    if (input.value) { clearedAt = e.timeStamp; return; }
+    if (!e.repeat && e.timeStamp - clearedAt > 400) act('delete');
+  }
+  else if (m && !e.shiftKey && lower(k) === 'z' && undoAct && !input.value && vtoastEl.classList.contains('on')) vact('vundo');
   else if (m && lower(k) === 'p') act('pin');
+  else if (m && lower(k) === 'd') act('download');
   else if (m && lower(k) === 'o') act('reveal');
   else if (m && /^[1-9]$/.test(k)) act('paste', view[+k - 1]);
   else return;
@@ -1092,7 +1410,7 @@ const vgridEl = $('#vgrid'), vrailEl = $('#vrail'), vlbEl = $('#vlb'), vtoastEl 
 const VI = {
   video: P('<rect x="2" y="3.5" width="12" height="9" rx="2.2"/>', '<rect x="2" y="3.5" width="12" height="9" rx="2.2"/><path d="M6.8 6.2v3.6L9.9 8z"/>'),
   play: '<svg viewBox="0 0 16 16" fill="currentColor"><path d="M4.5 2.8v10.4L13 8z"/></svg>',
-  rename: P('', '<path d="M2.5 12.5h3l7-7-3-3-7 7z"/><path d="M8.5 4.5l3 3M9 13.5h4.5"/>'),
+  rename: P('', '<path d="M7.4 4.8h-4c-.9 0-1.6.7-1.6 1.6v3.2c0 .9.7 1.6 1.6 1.6h4M12.4 4.8h.2c.9 0 1.6.7 1.6 1.6v3.2c0 .9-.7 1.6-1.6 1.6h-.2M8.6 2.6h2.6M9.9 2.6v10.8M8.6 13.4h2.6"/>'),
   rec: P('<circle cx="8" cy="8" r="3.4"/>', '<circle cx="8" cy="8" r="5.8"/><circle cx="8" cy="8" r="3.4" fill="currentColor" stroke="none"/>'),
   folder: ICONS.path,
 };
@@ -1113,7 +1431,7 @@ function vemptyHTML(toks) {
   if (!videos.length) return `<div class="vempty"><div class="vt">${VI.video}</div><h3>Henüz Ekran Kaydı Yok</h3>` +
     `<div class="vsteps"><span><kbd>⌘.</kbd></span><i>→</i><span>Video</span><i>→</i><span>Alan Seç</span><i>→</i><span>Kaydı Başlat</span></div>` +
     `<div class="hint">Durdurduğun her kayıt kendiliğinden ${recDir ? esc(recDir) + ' klasörüne' : 'kayıt klasörüne'} kaydedilir ve burada görünür.</div>` +
-    `<div class="row2"><div class="btn primary" data-vact="vrecord">${VI.rec}Kayda Başla</div><div class="btn" data-vact="vfolder">${ICONS.open}Klasörü Aç</div></div></div>`;
+    `<div class="row2"><div class="btn primary" data-vact="vrecord">${VI.rec}Kayda Başla</div><div class="btn" data-vact="vfolder">${ICONS.path}Klasörü Aç</div></div></div>`;
   return `<div class="vempty"><div class="vt">${VI.video}</div><h3>${q ? `“${esc(q)}” için Video Yok` : 'Bu Aralıkta Video Yok'}</h3><div class="hint">${num(videos.length)} kayıt var; filtreleri kaldırınca görünür.</div><div class="row2"><div class="btn" data-act="clear">${ICONS.x}Filtreleri Kaldır</div></div></div>`;
 }
 // Ask for posters around the viewport only. The native side validates IDs against its own list.
@@ -1157,7 +1475,7 @@ function vrail() {
     `<div class="vr-nm">${name}</div>${vrenaming ? '<div class="vr-hint">↩ Kaydet · Esc Vazgeç</div>' : `<div class="vr-loc" data-vact="vreveal" title="${esc((v.dir || recDir) + '/' + v.name)}">${VI.folder}${esc(v.dir || recDir)}</div>`}` +
     `<dl class="vr-meta">${rows.map(([k, x, c]) => `<div class="${c || ''}"><dt>${k}</dt><dd title="${esc(x)}">${esc(x)}</dd></div>`).join('')}</dl></div>` +
     `<div class="vr-acts">${btn('vplay', 'paste', 'Oynat', 'Space', 'primary').replace(ICONS.paste, VI.play)}${btn('vedit', 'edit', 'Düzenle', '⌘E', 'wide')}` +
-    `${vic('vcopy', ICONS.copy, 'Kopyala', '⌘C')}${vic('vreveal', ICONS.open, 'Finder’da Göster', '⌘O')}${vic('rename', VI.rename, 'Yeniden Adlandır', '⌘R')}${vic('vdelete', ICONS.trash, 'Sil', '⌘⌫', ' danger')}</div>`;
+    `${vic('vcopy', ICONS.copy, 'Kopyala', '⌘C')}${vic('vreveal', ICONS.path, 'Finder’da Göster', '⌘O')}${vic('rename', VI.rename, 'Yeniden Adlandır', '⌘R')}${vic('vdelete', ICONS.trash, 'Sil', '⌘⌫', ' danger')}</div>`;
   vrailEl.querySelectorAll('.btn[data-act]').forEach(b => { b.dataset.vact = b.dataset.act; b.removeAttribute('data-act'); });
   if (vrenaming) { const r = $('#vren'); r.focus(); r.select(); }
 }
@@ -1177,7 +1495,8 @@ function vcols() {
   const top = cards[0].offsetTop; let n = 0; for (const c of cards) { if (c.offsetTop !== top) break; n++; } return Math.max(1, n);
 }
 function vact(a, v = vview[vsel]) {
-  if (a === 'vrecord' || a === 'vfolder' || a === 'vundo') { post({ action: a }); if (a === 'vundo') vtoastEl.classList.remove('on'); return; }
+  if (a === 'vundo') { if (undoAct) post({ action: undoAct }); undoAct = ''; vtoastEl.classList.remove('on'); return; }
+  if (a === 'vrecord' || a === 'vfolder') { post({ action: a }); return; }
   if (!v) return;
   if (a === 'rename') { vrenaming = true; vrail(); renderFooter(); return; }
   if (a === 'vplay') { openLightbox(v); post({ action: 'vplay', id: v.id }); return; }
@@ -1195,7 +1514,7 @@ function openLightbox(v) {
   const m = vmeta(v), th = vthumbs[v.id];
   vlbId = v.id;
   vlbEl.innerHTML = `<div class="lb-top"><b title="${esc(v.name)}">${esc(vbase(v))}</b><small>${[m.dur ? vdur(m.dur) : '', m.w ? `${m.w}×${m.h}` : '', bytes(v.size)].filter(Boolean).join(' · ')}</small>` +
-    `<div class="lb-btn" data-vact="vedit">${ICONS.edit}Düzenle</div><div class="lb-btn" data-vact="vreveal">${ICONS.open}Finder’da Göster</div><div class="lb-btn x" data-vact="lbclose" data-tip="Kapat · Esc">${ICONS.x}</div></div>` +
+    `<div class="lb-btn" data-vact="vedit">${ICONS.edit}Düzenle</div><div class="lb-btn" data-vact="vreveal">${ICONS.path}Finder’da Göster</div><div class="lb-btn x" data-vact="lbclose" data-tip="Kapat · Esc">${ICONS.x}</div></div>` +
     `<div class="lb-stage">${th && th.p ? `<img src="${th.p}" alt="">` : ''}</div>`;
   vlbEl.classList.add('on');
 }
@@ -1239,7 +1558,13 @@ vlbEl.addEventListener('mousedown', e => {
   if (e.target === vlbEl || e.target.classList.contains('lb-stage')) closeLightbox();
 });
 vtoastEl.addEventListener('mousedown', e => { if (e.target.closest('[data-vact]')) { e.preventDefault(); vact('vundo'); } });
-let vtoastT;
+let vtoastT, undoAct = '';
+// the bar with Geri Al after a deletion: act is what undoing sends to Lua
+function undoBar(text, act) {
+  undoAct = act;
+  vtoastEl.querySelector('span').textContent = text;
+  vtoastEl.classList.add('on'); clearTimeout(vtoastT); vtoastT = setTimeout(() => vtoastEl.classList.remove('on'), 6000);
+}
 // keys of the Videolar view; true when handled
 function vkey(e) {
   const k = e.key, m = e.metaKey;
@@ -1262,6 +1587,342 @@ function vkey(e) {
   return true;
 }
 
+// ---------------------------------------------------------------- İndir (download.lua through clipboard.lua)
+// A link's İndir asks for the video's details (dlInfo); the sheet lets the user pick a quality, sound only,
+// subtitles, a trimmed part or the whole playlist; dlStart hands the choice back. Progress arrives as
+// Clip.downloads(state) and is drawn in the dock above the footer.
+const dl = { sheet: null, jobs: [], ready: true, ffmpeg: true };
+const DL_BEST = 'best';
+const size = n => n >= 1e9 ? (n / 1e9).toLocaleString('tr-TR', { maximumFractionDigits: 1 }) + ' GB' : n >= 1e6 ? Math.round(n / 1e6) + ' MB' : bytes(n);
+const hLabel = h => h >= 2160 ? '4K' : h >= 1440 ? '1440p' : h + 'p';
+const secs = v => { v = String(v || '').trim(); if (!v) return null; const p = v.split(':').map(Number); if (p.some(n => !isFinite(n) || n < 0)) return NaN; return p.reduce((a, n) => a * 60 + n, 0); };
+const clockOf = s => vdur(s);
+// The sheet lives in the link's preview, or on the İndir page when that is open.
+const sheetRender = () => { if (kind === 'dl') renderDlBody(); else { renderPreview(); renderFooter(); } };
+function openSheet(id) {
+  dl.sheet = { id, state: 'loading', src: kind === 'dl' ? dlInput().value.trim() : '', pick: { q: DL_BEST, subs: false, trim: false, from: '', to: '', playlist: false } };
+  sheetRender();
+  if (id) post({ action: 'dlInfo', id });
+}
+const DS = {
+  subs: P('<rect x="1.8" y="3.4" width="12.4" height="9.2" rx="2.2"/>', '<rect x="1.8" y="3.4" width="12.4" height="9.2" rx="2.2"/><path d="M4.6 9.8h2.6M9.2 9.8h2.2M4.6 7h1.2M7.8 7h3.6"/>'),
+  trim: P('', '<circle cx="4.2" cy="11.6" r="2"/><circle cx="11.8" cy="11.6" r="2"/><path d="M5.6 10.2 12 2.5M10.4 10.2 4 2.5"/>'),
+  playlist: P('', '<path d="M2.5 4h9M2.5 8h7M2.5 12h4.5"/><path d="M11.2 9.4v4.4l3.2-2.2z" fill="currentColor"/>'),
+};
+// the choices this video offers: [id, label, bytes, note, tag]
+function sheetQualities(I) {
+  const hs = (I.heights || []).filter((h, i, a) => h.height >= 240 && a.findIndex(x => hLabel(x.height) === hLabel(h.height)) === i).slice(0, 5), out = [];
+  out.push([DL_BEST, 'En İyi', hs[0]?.size, hs[0] ? hLabel(hs[0].height) : 'otomatik', '']);
+  for (const h of hs.slice(1)) out.push([String(h.height), hLabel(h.height), h.size, '', h.h264 ? '' : 'VP9']);
+  if (I.playlist && !hs.length) for (const h of [1080, 720]) out.push([String(h), hLabel(h), 0, 'en fazla', '']);
+  out.push(['audio', 'Yalnızca Ses', I.audioSize, 'M4A', '']);
+  return out;
+}
+function sheetOpts(S) {
+  const I = S.info, P = S.pick, ff = I.ffmpeg !== false;
+  const row = (k, label, sub, off) => `<button type="button" role="switch" aria-checked="${!!P[k]}" class="ds-opt${P[k] ? ' on' : ''}${off ? ' off' : ''}"${off ? ' disabled' : ''} data-dl="tog" data-k="${k}">${DS[k]}<span>${label}</span><small>${sub}</small><em></em></button>`;
+  let h = '';
+  if (I.inList) h += row('playlist', 'Tüm Oynatma Listesi', '');
+  if (I.subs && I.subs.length && P.q !== 'audio') h += row('subs', 'Altyazı', I.subs.map(x => esc(x.toUpperCase())).join(', '), !ff);
+  if (!I.playlist && I.duration && !I.live) {
+    h += row('trim', 'Bir Bölümünü Al', '', !ff);
+    if (P.trim) h += `<div class="dl-trim"><input data-dl="from" aria-label="Başlangıç" placeholder="0:00" value="${esc(P.from)}"><div class="tr-track" style="${trimVars(S)}"><i></i></div><input data-dl="to" aria-label="Bitiş" placeholder="${clockOf(I.duration)}" value="${esc(P.to)}"></div>`;
+  }
+  return h;
+}
+const trimEnds = S => { const n = S.info.duration, a = secs(S.pick.from), b = secs(S.pick.to); return [Math.min(n, a || 0), b ? Math.min(n, b) : n]; };
+const trimVars = S => { const [a, b] = trimEnds(S), n = S.info.duration; return `--a:${(a / n).toFixed(4)};--b:${(Math.max(a, b) / n).toFixed(4)}`; };
+// the share of the video that is kept: sizes on the tiles and below follow it
+const sheetPart = S => { const n = S.info.duration; if (!S.pick.trim || !n) return 1; const [a, b] = trimEnds(S); return b > a ? (b - a) / n : 1; };
+function sheetGo(S) {
+  const I = S.info, P = S.pick, qs = sheetQualities(I), [, label, bytesOf, hint] = qs.find(x => x[0] === P.q) || qs[0];
+  const many = I.playlist || P.playlist, h = (I.heights || []).find(x => P.q === DL_BEST || hLabel(x.height) === label);
+  const [a, b] = P.trim && I.duration ? trimEnds(S) : [0, I.duration], part = P.trim && b > a ? (b - a) / I.duration : 1;
+  const parts = [P.q === DL_BEST && hint !== 'otomatik' ? hint : label, P.q === 'audio' ? 'M4A' : 'MP4', part < 1 ? clockOf(b - a) : '', bytesOf && !many ? '~' + size(bytesOf * part) : ''].filter(Boolean);
+  const note = I.ffmpeg === false ? 'ffmpeg yok: en iyi tek parça MP4 iner (brew install ffmpeg)' : P.q === 'audio' ? 'Ses M4A olarak kaydedilir' : h && h.h264 === false ? 'QuickTime açmayabilir; tarayıcı ve VLC açar' : 'QuickTime, Fotoğraflar ve iPhone açar';
+  return `<div><div class="sum">${parts.map(x => `<span>${x}</span>`).join(' · ')}</div><div class="note">${esc(note)}</div></div><button type="button" class="btn" data-dl="close"><span class="bl">Vazgeç</span></button>` +
+    `<button type="button" class="btn primary" data-dl="start">${ICONS.download}<span class="bl">${many ? 'Listeyi İndir' : 'İndir'}</span><span class="k">↩</span></button>`;
+}
+function sheetHTML() {
+  const S = dl.sheet;
+  if (S.state === 'loading') return `<div class="dl-sheet" role="status" aria-label="Video aranıyor…"><div class="ds-scroll"><div class="ds-head"><div class="dl-poster sk"></div><div><div class="dl-title">Video aranıyor…</div><div class="dl-sub">Sayfa okunuyor, kalite seçenekleri geliyor</div></div></div><div class="ds-main"><div class="ds-q">${'<div class="sk q"></div>'.repeat(6)}</div></div></div></div>`;
+  if (S.state === 'missing') return needHTML();
+  if (S.state === 'error') return `<div class="dl-msg"><span class="ring">${ICONS.x}</span><h3>Bu bağlantıda indirilecek video bulunamadı</h3><div>${esc(S.error || '')}</div><div>Videonun kendi sayfasının bağlantısını yapıştır.</div><button type="button" class="btn" data-dl="again">${ICONS.retry}<span class="bl">Tekrar Dene</span></button></div>`;
+  const I = S.info, P = S.pick;
+  const meta = [I.uploader, I.site, I.playlist ? (I.count ? num(I.count) + ' video' : 'Oynatma listesi') : null].filter(Boolean).map(esc).join(' · ');
+  const img = I.thumb ? `<img src="${esc(I.thumb)}" alt="" onerror="this.remove()">` : '';
+  const qs = sheetQualities(I).map(x => [x[0], x[1], (x[2] || 0) * sheetPart(S), x[3], x[4]]), top = Math.max(1, ...qs.map(x => x[2] || 0));
+  const tiles = qs.map(([id, label, n, hint, tag]) => `<button type="button" role="radio" aria-checked="${P.q === id}" class="${P.q === id ? 'on' : ''}" data-dl="q" data-q="${id}"><b><span style="all:unset">${label}</span>${tag ? `<i>${tag}</i>` : ''}</b><span>${[hint, n ? '~' + size(n) : ''].filter(Boolean).map(x => `<span${x[0] === '~' ? ' class="sz"' : ''}>${x}</span>`).join(' · ') || ' '}</span><u style="--w:${n ? Math.max(.03, n / top).toFixed(3) : 0}"></u></button>`).join('');
+  return `<div class="dl-sheet">${img.replace('<img', '<img class="ds-amb" aria-hidden="true"')}<div class="ds-scroll"><div class="ds-head"><div class="dl-poster">${img}${I.duration ? `<span class="len">${clockOf(I.duration)}</span>` : ''}</div><div><div class="dl-title">${esc(I.title || '')}</div><div class="dl-sub">${meta}</div></div></div>` +
+    `<div class="ds-main"><div class="ds-q" role="radiogroup" aria-label="Kalite">${tiles}</div><div class="ds-opts">${sheetOpts(S)}</div></div></div><div class="ds-go">${sheetGo(S)}</div></div>`;
+}
+const needHTML = () => `<div class="dl-msg"><img src="assets/ui/indir.svg" width="56" height="56" alt=""><h3>Bir kerelik kurulum gerekiyor</h3><div>İndirmeyi <code>yt-dlp</code> yapar; ffmpeg görüntüyle sesi birleştirir, Deno YouTube’un kontrollerini çözer.</div><div><code>brew install yt-dlp ffmpeg deno</code></div><button type="button" class="btn primary" data-dl="install">${ICONS.download}<span class="bl">Terminal’de Kur</span></button></div>`;
+const sheetRoot = () => (kind === 'dl' ? dlvEl : pvEl).querySelector('.dl-sheet');
+// A choice changes three small places; the picture and the tiles stay as they are.
+function sheetSync(what) {
+  const S = dl.sheet, root = sheetRoot(); if (!S || !root || S.state !== 'info') return;
+  root.querySelectorAll('.ds-q button').forEach(b => { const on = b.dataset.q === S.pick.q; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
+  const part = sheetPart(S);
+  for (const [id, , n] of sheetQualities(S.info)) { const e = n && root.querySelector(`.ds-q [data-q="${id}"] .sz`); if (e) e.textContent = '~' + size(n * part); }
+  if (what !== 'trim') {
+    const focus = document.activeElement?.dataset?.k;
+    root.querySelector('.ds-opts').innerHTML = sheetOpts(S);
+    if (focus) root.querySelector(`.ds-opt[data-k="${focus}"]`)?.focus({ preventScroll: true });
+  } else root.querySelector('.tr-track')?.setAttribute('style', trimVars(S));
+  root.querySelector('.ds-go').innerHTML = sheetGo(S);
+}
+function sheetStart() {
+  const S = dl.sheet; if (!S || S.state !== 'info') return;
+  const P = S.pick, I = S.info, o = { title: I.title, thumb: I.thumb };
+  if (P.q === 'audio') o.audio = true; else if (P.q !== DL_BEST) o.height = +P.q;
+  if (P.subs && P.q !== 'audio') o.subs = true;
+  if (P.playlist || I.playlist) o.playlist = true;
+  if (P.trim) {
+    const a = secs(P.from), b = secs(P.to);
+    if (Number.isNaN(a) || Number.isNaN(b) || (a != null && b != null && b <= a)) { toast('Bölüm saatlerini 1:20 gibi yaz'); return; }
+    if (a) o.from = a; if (b) o.to = b;
+  }
+  post({ action: 'dlStart', id: S.id, opts: o });
+  dl.sheet = null; sheetRender();
+  if (kind === 'dl') { const f = dlInput(); f.value = ''; f.focus(); }
+  else toast('İndirme başladı · İndir düğmesinden izleyebilirsin');
+}
+function sheetClick(d) {
+  const S = dl.sheet, a = d.dataset.dl;
+  if (a === 'install') return post({ action: 'dlInstall' });
+  if (!S) return;
+  if (a === 'again') return openSheet(S.id);
+  if (a === 'close') { dl.sheet = null; sheetRender(); if (kind === 'dl') dlInput().focus(); return; }
+  if (a === 'start') return sheetStart();
+  if (a === 'q') S.pick.q = d.dataset.q;
+  else if (a === 'tog') S.pick[d.dataset.k] = !S.pick[d.dataset.k];
+  else return; // the trim inputs take the click themselves
+  sheetSync();
+  if (a === 'tog' && d.dataset.k === 'trim' && S.pick.trim) {
+    const box = sheetRoot().querySelector('.dl-trim'); box.scrollIntoView({ block: 'nearest' });
+  }
+}
+// The pointer acts on press like the rest of Pastia; a keyboard "click" (detail 0) runs the same code.
+function sheetPress(e) {
+  const track = e.type === 'mousedown' && e.target.closest('.tr-track');
+  if (track) { trimDrag(e, track); return true; }
+  const d = e.target.closest('[data-dl]'); if (!d) return false;
+  if (d.tagName !== 'INPUT') { e.preventDefault(); sheetClick(d); }
+  return true;
+}
+pvEl.addEventListener('click', e => { if (!e.detail) sheetPress(e); });
+// Drag either end of the part to keep; the nearer handle follows the pointer.
+function trimDrag(e, track) {
+  e.preventDefault();
+  const S = dl.sheet, n = S.info.duration, box = track.getBoundingClientRect(), inputs = track.parentNode.querySelectorAll('input');
+  const at = ev => Math.round(Math.max(0, Math.min(1, (ev.clientX - box.left) / box.width)) * n);
+  const [a0, b0] = trimEnds(S), end = Math.abs(at(e) - b0) < Math.abs(at(e) - a0) || (a0 === b0 && at(e) > a0);
+  let frame = 0;
+  const move = ev => {
+    const t = at(ev), [a, b] = trimEnds(S);
+    if (end) S.pick.to = t >= n ? '' : clockOf(Math.max(a + 1, t)); else S.pick.from = t <= 0 ? '' : clockOf(Math.min(b - 1, t));
+    if (!frame) frame = requestAnimationFrame(() => { frame = 0; inputs[0].value = S.pick.from; inputs[1].value = S.pick.to; if (dl.sheet === S) sheetSync('trim'); });
+  };
+  const up = () => { removeEventListener('mousemove', move); removeEventListener('mouseup', up); };
+  addEventListener('mousemove', move); addEventListener('mouseup', up); move(e);
+}
+const trimType = e => { const d = e.target.closest('input[data-dl]'); if (d && dl.sheet) { dl.sheet.pick[d.dataset.dl] = d.value; if (!Number.isNaN(secs(d.value))) sheetSync('trim'); } };
+pvEl.addEventListener('input', trimType);
+function sheetKey(e) {
+  const S = dl.sheet; if (!S || editing || (kind !== 'dl' && view[sel]?.id !== S.id)) return false;
+  // Return on an edited address looks that one up; on the address already shown it starts the download
+  if (kind === 'dl' && e.target.id === 'dlu' && e.key === 'Enter' && (e.target.value.trim() !== S.src || S.state === 'error')) return false;
+  if (e.key === 'Escape') { dl.sheet = null; sheetRender(); (kind === 'dl' ? dlInput() : input).focus(); }
+  else if (e.key === 'Enter' && !e.metaKey) sheetStart();
+  else if (kind === 'dl' && S.state === 'info' && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+    const ids = sheetQualities(S.info).map(x => x[0]), i = ids.indexOf(S.pick.q) + (e.key === 'ArrowDown' ? 1 : -1);
+    S.pick.q = ids[(i + ids.length) % ids.length]; sheetSync();
+  }
+  else return false;
+  e.preventDefault(); return true;
+}
+const rate = b => b ? size(b) + '/sn' : '';
+const busyState = j => j.state === 'running' || j.state === 'queued' || j.state === 'updating';
+// What changes several times a second, apart from the row that holds it: [left, right, fraction or null].
+function jobLive(j) {
+  if (j.state !== 'running') return [`<span>${esc(j.note || 'Sırada')}</span>`, '', null];
+  const pct = j.percent != null ? Math.floor(j.percent) : null, bits = [];
+  if (j.count > 1) bits.push(`${num(j.index || 1)}/${num(j.count)}`);
+  if (j.post) return [bits.concat('Birleştiriliyor…').map(x => `<span>${x}</span>`).join(' · '), '', null];
+  bits.push(pct != null ? `%${pct}` : 'Başlıyor…');
+  if (j.part > 1) bits.push('ses');
+  if (j.total && !(j.count > 1)) bits.push(size(j.total));
+  if (j.speed) bits.push(rate(j.speed));
+  return [bits.map(x => `<span${/^%/.test(x) ? ' class="p"' : ''}>${x}</span>`).join(' · '), j.eta != null ? vdur(j.eta) : '', pct == null ? null : pct / 100];
+}
+const jobSig = j => JSON.stringify([j.state, j.title, j.thumb, j.error, j.files, j.name, j.cookies, j.partial]);
+function dockRow(j) {
+  const th = j.thumb ? `<img src="${esc(j.thumb)}" alt="" onerror="this.remove()">` : (j.audio ? ICONS.note : ICONS.film);
+  const ib = (act, label, inner, extra = '') => `<button type="button" class="ib" data-dk="${act}" title="${label}" aria-label="${label}"${extra}>${inner}</button>`;
+  let st = '', bar = '', acts = '', show = '';
+  if (busyState(j)) {
+    const [l, r, p] = jobLive(j);
+    st = `<span class="l">${l}</span><span class="r">${r}</span>`;
+    bar = `<div class="pg${p == null ? ' ind' : ''}"><i style="--p:${p || 0}"></i></div>`;
+    acts = ib('dlCancel', 'İptal', ICONS.x);
+  } else if (j.state === 'done') {
+    if (j.partial) acts += ib('dlRetry', 'Kalanları Tekrar Dene', ICONS.retry);
+    st = `<span class="l"><span>${j.files > 1 ? `${num(j.files)} dosya indirildi` : 'İndirildi'}</span>${j.partial ? ' · <span>Bazıları indirilemedi</span>' : ''}</span>`;
+    show = ' data-dk="dlShow"';
+    acts += j.audio || j.files > 1 ? ib('dlShow', 'Finder’da Göster', ICONS.path) : ib('dlShow', 'Oynat', VI.play) + ib('dlReveal', 'Finder’da Göster', ICONS.path);
+  } else if (j.state === 'failed') {
+    st = `<span class="er">${esc(j.error || 'İndirilemedi')}</span>`;
+    if (j.hint === 'cookies' && j.browser && !j.cookies) acts += `<button type="button" class="ib" data-dk="dlRetry" data-cookies="1" title="Tarayıcıda açık oturumunla tekrar dener; macOS izin isteyebilir">${esc((j.browser || '').replace(/^./, c => c.toUpperCase()))} oturumuyla dene</button>`;
+    acts += ib('dlRetry', 'Tekrar Dene', ICONS.retry);
+    if (j.hint === 'move') acts += ib('dlReveal', 'Finder’da Göster', ICONS.path);
+  } else st = 'İptal edildi';
+  return `<div class="dk ${j.state}" data-job="${esc(j.id)}"><div class="th"${show}>${th}</div><div style="min-width:0"><div class="nm" title="${esc(j.name || j.title || j.url || '')}">${esc(j.title || j.url || '')}</div><div class="st">${st}</div>${bar}</div><div class="acts">${acts}</div></div>`;
+}
+function dlPillHTML() {
+  const jobs = dl.jobs || [];
+  if (!jobs.length) return '';
+  const run = jobs.filter(j => j.state === 'running' || j.state === 'queued' || j.state === 'updating');
+  const pcts = run.map(j => j.percent).filter(x => x != null);
+  const p = pcts.length ? Math.floor(pcts.reduce((a, b) => a + b, 0) / pcts.length) : null;
+  const failed = !run.length && jobs[0].state === 'failed';
+  const label = run.length ? `${num(run.length)} indiriliyor${p != null ? ' · %' + p : ''}` : failed ? 'İndirilemedi' : 'İndirmeler';
+  return `<span class="dlpill${run.length ? (p == null ? ' spin' : '') : failed ? ' err' : ' idle'}" data-pill="1" style="--p:${p || 0}" title="İndirmeler"><i class="ring"></i>${label}</span>`;
+}
+function renderDock() {
+  const pill = footEl.querySelector('.dlpill'), html = kind === 'dl' ? '' : dlPillHTML();
+  if (pill) { if (html) pill.outerHTML = html; else pill.remove(); }
+  else if (html) footEl.querySelector('.sp')?.insertAdjacentHTML('afterend', html);
+  dlBadge();
+  if (kind === 'dl') renderDlRail();
+}
+const busyJobs = () => (dl.jobs || []).filter(busyState);
+// the İndir tab carries the number of downloads in progress, and nothing when idle
+function dlBadge() {
+  const el = $('#dlBtn'); if (!el) return;
+  const n = busyJobs().length, b = el.querySelector('b'), tx = n ? num(n) : '';
+  if (b.textContent !== tx) b.textContent = tx;
+  el.classList.toggle('busy', n > 0);
+}
+$('#dlBtn').addEventListener('mousedown', e => { e.preventDefault(); goDl(); });
+$('#dlBack').addEventListener('click', () => leaveDl());
+footEl.addEventListener('click', e => { if (e.target.closest('[data-dlv=folder]')) post({ action: 'dlFolder' }); });
+footEl.addEventListener('mousedown', e => { if (e.target.closest('[data-pill]')) { e.preventDefault(); goDl(); } });
+
+// ---------------------------------------------------------------- İndir page
+const dlvEl = $('#dlv');
+const VIDEO_HOST = /(^|\.)(youtube\.com|youtu\.be|instagram\.com|tiktok\.com|x\.com|twitter\.com|vimeo\.com|twitch\.tv|reddit\.com|facebook\.com|fb\.watch|dailymotion\.com|soundcloud\.com|bilibili\.com|kick\.com|loom\.com|ted\.com|bsky\.app|threads\.net|threads\.com|linkedin\.com|pinterest\.com|streamable\.com|9gag\.com|imdb\.com|bandcamp\.com|mixcloud\.com|rumble\.com|odysee\.com|nicovideo\.jp|vk\.com|ok\.ru)$/i;
+const hostOf = t => { try { return new URL(String(t).trim()).hostname.replace(/^(www|m|mobile)\./, ''); } catch (e) { return ''; } };
+const isVideoLink = it => it && it.kind === 'text' && classify(it) === 'link' && VIDEO_HOST.test(hostOf(it.text));
+const SITE = { 'youtube.com': 'YouTube', 'youtu.be': 'YouTube', 'instagram.com': 'Instagram', 'tiktok.com': 'TikTok', 'x.com': 'X', 'twitter.com': 'X',
+  'vimeo.com': 'Vimeo', 'twitch.tv': 'Twitch', 'reddit.com': 'Reddit', 'facebook.com': 'Facebook', 'fb.watch': 'Facebook', 'soundcloud.com': 'SoundCloud', 'linkedin.com': 'LinkedIn' };
+const SITE_HUE = { YouTube: '#ff3d3d', Instagram: '#e1306c', X: '#5b6270', TikTok: '#17b8b4', Vimeo: '#1ab7ea', Twitch: '#9146ff', Reddit: '#ff4500', Facebook: '#1877f2', SoundCloud: '#ff7700', LinkedIn: '#0a66c2' };
+const siteOf = h => SITE[h] || SITE[h.split('.').slice(-2).join('.')] || h;
+const dlInput = () => $('#dlu');
+const nudgeHTML = () => `<div class="dl-nudge" data-act="download"><img src="assets/ui/indir.svg" alt=""><div><b>Bu bağlantıdaki videoyu indir</b>Kalite, yalnızca ses, altyazı ya da bir bölüm seçebilirsin.</div><kbd>⌘D</kbd></div>`;
+function goDl() { kind = 'dl'; refresh(); setTimeout(() => dlInput().focus(), 0); }
+function leaveDl() { kind = 'all'; dl.sheet = null; refresh(); input.focus(); }
+$('#dlForm').addEventListener('mousedown', e => e.stopPropagation()); // the command bar would hand the focus to the search field
+// while the sheet shows this very address, İndir is the one button to press
+const dlSame = () => $('#dlForm').classList.toggle('same', !!dl.sheet && dl.sheet.state !== 'error' && dlInput().value.trim() === dl.sheet.src);
+$('#dlForm').addEventListener('input', dlSame);
+$('#dlForm').addEventListener('submit', e => { e.preventDefault(); dlSubmit(); });
+function renderDl() {
+  if (!dlvEl.firstChild) dlvEl.innerHTML = '<div class="dlv-stage"></div><aside class="dlv-rail" aria-label="İndirmeler"><div class="dk-h"></div><div class="dlv-list"></div></aside>';
+  renderDlBody(true); renderDlRail();
+}
+// one-click suggestions: the newest video-site links on the clipboard (else the newest links)
+function dlLinks() {
+  const links = items.filter(it => it.kind === 'text' && classify(it) === 'link'), vids = links.filter(isVideoLink);
+  return (vids.length ? vids : links).slice(0, 3);
+}
+const FAN = [['#7b4dff', -74, 12, -10, 60, 70], ['#12a5b8', 74, 12, 10, 60, 28], ['#e0408f', 0, 0, 0, 140, 46]]
+  .map(([c, x, y, r, d, q]) => `<i style="--c:${c};--x:${x}px;--y:${y}px;--r:${r}deg;--d:${d}ms;--q:${q}%"></i>`).join('');
+function idleHTML() {
+  const links = dlLinks();
+  const rows = links.map((it, i) => {
+    const site = siteOf(hostOf(it.text)), rest = it.text.trim().replace(/^https?:\/\/(www\.)?/i, '');
+    return `<button type="button" class="dlv-link" data-dlv="sugg" data-id="${esc(it.id)}" title="${esc(it.text.trim())}"><i style="--c:${SITE_HUE[site] || '#5f7fd8'}">${esc((site.charAt(0) || '?').toUpperCase())}</i><b>${esc(site)}</b><small>${esc(rest)}</small>${i ? '' : '<kbd>↩</kbd>'}</button>`;
+  }).join('');
+  return `<div class="dl-idle"><div class="dl-fan" aria-hidden="true">${FAN}<span>${ICONS.download}</span></div><h2>Bir video bağlantısı yapıştır</h2><p>YouTube, Instagram, X, TikTok, Vimeo ve 1.800 site daha</p>` +
+    (rows ? `<div class="dlv-sugg"><span class="lbl">Panondaki Bağlantılar</span>${rows}</div>` : '') +
+    `<p class="tip"><span>Tarayıcıda izlerken</span> <kbd>${esc(dl.key || '⌃⌥D')}</kbd> <span>videoyu doğrudan buraya getirir</span></p></div>`;
+}
+function renderDlBody(soft) {
+  const stage = dlvEl.querySelector('.dlv-stage'); if (!stage) return;
+  dlSame();
+  // a clipboard update re-renders the page: leave an unchanged stage alone (focus, typing and scroll stay)
+  const sig = dl.sheet ? JSON.stringify([dl.sheet.id, dl.sheet.state]) : dl.ready === false ? 'need' : 'idle' + (dl.key || '') + dlLinks().map(x => x.id).join();
+  if (soft && stage.dataset.sig === sig) return;
+  stage.dataset.sig = sig;
+  stage.innerHTML = dl.sheet ? sheetHTML() : dl.ready === false ? needHTML() : idleHTML();
+  renderFooter();
+}
+// Rows are kept and patched: a running download changes two texts and one transform, nothing is rebuilt.
+function renderDlRail() {
+  const rail = dlvEl.querySelector('.dlv-rail'); if (!rail) return;
+  const jobs = dl.jobs || [], busy = busyJobs(), speed = busy.reduce((n, j) => n + (j.speed || 0), 0);
+  dlvEl.classList.toggle('jobs', jobs.length > 0);
+  const head = rail.firstChild, h = `<span>İndirmeler</span><em>${[busy.length ? `<span>${num(busy.length)} sürüyor</span>` : '', speed ? `<span>${rate(speed)}</span>` : ''].filter(Boolean).join(' · ')}</em><span class="sp"></span>${jobs.length > busy.length ? '<button type="button" data-dk="dlClear" title="Bitenleri Temizle">Temizle</button>' : ''}`;
+  if (head._h !== h) { head.innerHTML = h; head._h = h; }
+  const list = rail.lastChild, rows = new Map([...list.children].map(el => [el.dataset.job, el]));
+  let at = list.firstChild;
+  for (const j of jobs) {
+    let el = rows.get(String(j.id)); const sig = jobSig(j);
+    if (!el || el._sig !== sig) {
+      const t = document.createElement('template'); t.innerHTML = dockRow(j);
+      const next = t.content.firstChild; next._sig = sig;
+      if (el) { if (at === el) at = next; el.replaceWith(next); }
+      el = next;
+    } else if (busyState(j)) {
+      const [l, r, p] = jobLive(j), L = el.querySelector('.l'), R = el.querySelector('.r'), bar = el.querySelector('.pg');
+      if (el._l !== l) { L.innerHTML = l; el._l = l; }
+      if (el._r !== r) { R.textContent = r; el._r = r; }
+      bar.classList.toggle('ind', p == null); bar.firstChild.style.setProperty('--p', p || 0);
+    }
+    rows.delete(String(j.id));
+    if (at === el) at = el.nextSibling; else list.insertBefore(el, at);
+  }
+  for (const el of rows.values()) el.remove();
+}
+function dlSubmit() {
+  let v = dlInput().value.trim();
+  if (!v) { // Return on an empty field takes the first suggestion (its row shows the key)
+    const it = !dl.sheet && dl.ready !== false && dlLinks()[0]; if (it) { dlInput().value = it.text.trim(); openSheet(it.id); } else dlInput().focus();
+    return;
+  }
+  if (/^www\./i.test(v) || (!/^[a-z]+:\/\//i.test(v) && /^[\w-]+(\.[\w-]+)+\//.test(v))) v = 'https://' + v;
+  if (!/^https?:\/\/\S+$/i.test(v)) { toast('Bu bir bağlantı değil: https:// ile başlayan bir adres yapıştır'); return; }
+  const same = u => items.find(it => it.kind === 'text' && it.text.trim() === u);
+  let have = same(v);
+  if (!have) { try { v = new URL(v).href; } catch (e) { toast('Bu bir video bağlantısı değil'); return; } have = same(v); } // “ş” → %C5%9F
+  if (have) return openSheet(have.id);
+  openSheet(null); // loading at once; Lua adds the link to the history and answers with dlOpen
+  post({ action: 'dlUrl', url: v });
+}
+// keys on the İndir page; true when handled (letters go to the field)
+function dlvKey(e) {
+  const k = e.key, f = dlInput();
+  if (e.metaKey && lower(k) === 'v' && document.activeElement !== f) { f.focus(); f.select(); return true; } // the paste lands in the field
+  if (k === 'Escape') {
+    e.preventDefault();
+    if (document.activeElement === f && f.value) { f.value = ''; return true; }
+    leaveDl(); return true;
+  }
+  return true;
+}
+function dlvPress(e) {
+  if (sheetPress(e)) return;
+  const v = e.target.closest('[data-dlv]');
+  if (v) { e.preventDefault(); const it = items.find(x => x.id === v.dataset.id); if (it) { dlInput().value = it.text.trim(); openSheet(it.id); } return; }
+  const b = e.target.closest('[data-dk]'); if (!b) return;
+  e.preventDefault();
+  const row = b.closest('.dk');
+  post({ action: b.dataset.dk, job: row ? row.dataset.job : undefined, cookies: b.dataset.cookies === '1' || undefined });
+}
+dlvEl.addEventListener('mousedown', dlvPress);
+dlvEl.addEventListener('click', e => { if (!e.detail) dlvPress(e); });
+dlvEl.addEventListener('input', trimType);
+
 window.Clip = {
   setItems(data) {
     lastRange = '';
@@ -1271,6 +1932,8 @@ window.Clip = {
     items = (Array.isArray(data.items) ? data.items : []).sort(byNewest);
     videos = (Array.isArray(data.videos) ? data.videos : []).sort(byNewest);
     if (data.recDir) recDir = data.recDir;
+    if (data.downloads) Object.assign(dl, data.downloads);
+    renderDock();
     appIcons = data.apps && !Array.isArray(data.apps) ? data.apps : {};
     refresh(keep);
     const next = editing && $('#ed');
@@ -1285,6 +1948,27 @@ window.Clip = {
     if (cur && map[cur.id] && !editing) renderPreview();
   },
   toast,
+  stay(on) { stays = on === true; syncStay(); },
+  downloads(state) { if (state) Object.assign(dl, state); renderDock(); },
+  dlReject(msg) { if (dl.sheet && !dl.sheet.id) { dl.sheet = null; sheetRender(); } toast(msg); },
+  dlInfo(o) {
+    const S = dl.sheet; if (!S || S.id !== o.id) return;
+    if (o.missing) S.state = 'missing';
+    else if (o.error || !o.title) { S.state = 'error'; S.error = o.error; }
+    else { S.state = 'info'; S.info = o; }
+    if (kind === 'dl') renderDlBody();
+    else if (view[sel]?.id === S.id && !editing) { renderPreview(); renderFooter(); }
+  },
+  // tab: open on the İndir page (⌃⌥D, a link typed there); else in the link's own preview
+  dlOpen(o) {
+    if (o.tab || kind === 'dl') {
+      if (kind !== 'dl') { kind = 'dl'; refresh(); }
+      const it = items.find(x => x.id === o.id); if (it) dlInput().value = it.text.trim();
+      openSheet(o.id); return;
+    }
+    const i = view.findIndex(x => x.id === o.id); if (i >= 0) { select(i); openSheet(o.id); }
+  },
+  openDownloads() { goDl(); },
   // Videolar: posters / scrub strips / metadata per video id ({ p, s, n, dur, w, h })
   videoThumbs(map) {
     Object.assign(vthumbs, map);
@@ -1303,7 +1987,7 @@ window.Clip = {
   },
   openVideos(o) {
     kind = 'video'; vrenaming = false;
-    refresh(o && o.id); if (o && o.id) vselect(vview.findIndex(v => v.id === o.id));
+    refresh(o && o.id); const at = o && o.id ? vview.findIndex(v => v.id === o.id) : -1; if (at >= 0) vselect(at);
     vgridEl.scrollTop = 0; if (o && o.id) vgridEl.querySelector('.vcard.sel')?.scrollIntoView({ block: 'nearest' });
   },
   vplay(o) {
@@ -1321,17 +2005,19 @@ window.Clip = {
     st.appendChild(vd);
   },
   vdeleted(o) {
-    vtoastEl.querySelector('span').textContent = `“${o.name}” Çöp Kutusu’na taşındı`;
-    vtoastEl.classList.add('on'); clearTimeout(vtoastT); vtoastT = setTimeout(() => vtoastEl.classList.remove('on'), 6000);
+    undoBar(`“${o.name}” Çöp Kutusu’na taşındı`, 'vundo');
   },
+  deleted(file) { undoBar(file ? 'Çöp Kutusu’na taşındı' : 'Silindi', 'undo'); },
+  // long texts that match beyond the part the page has
+  found(o) { if (o.q !== q) return; foundIds = new Set(o.ids); refresh(keepSel()); },
   open(payload) {
-    input.value = q = ''; kind = 'all'; span = 'any'; editing = null; vrenaming = false; if (vlbId) closeLightbox();
+    input.value = q = ''; foundIds = new Set(); undoAct = ''; vtoastEl.classList.remove('on'); dl.sheet = null; dlInput().value = ''; kind = 'all'; span = 'any'; editing = null; vrenaming = false; if (vlbId) closeLightbox();
     if (payload) { view = []; this.setItems(payload); } else refresh();
     listEl.scrollTop = 0;
     app.classList.remove('show');
     app.classList.add('intro'); clearTimeout(introTimer); introTimer = setTimeout(() => app.classList.remove('intro'), 700);
     clearInterval(refreshTimer);
-    refreshTimer = setInterval(() => { if (!editing && !vrenaming && !vlbId) refresh(view[sel]?.id); }, 30000);
+    refreshTimer = setInterval(() => { if (!editing && !vrenaming && !vlbId) refresh(keepSel()); }, 30000);
     cancelAnimationFrame(enterFrame);
     enterFrame = requestAnimationFrame(() => app.classList.add('show'));
     input.focus();
@@ -1342,7 +2028,7 @@ window.Clip = {
     cancelAnimationFrame(posterFrame);
     lastRange = '';
     app.classList.remove('show');
-    editing = null;
+    keepDraft(); editing = null;
     if (vlbId) closeLightbox();
   },
 };

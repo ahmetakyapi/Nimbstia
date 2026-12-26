@@ -689,6 +689,11 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
   // ------------------------------------------------------------------ history
   var hist = [], fut = [];
   function snap() { return JSON.stringify({ clips: S.clips, zooms: S.zooms, style: S.style }); }
+  // Work that is in no exported file yet. Lua keeps the editor open for it when another recording is opened.
+  var exported = null, toldDirty = false;
+  function work() { var st = Object.assign({}, S.style); ['fmt', 'res', 'fps'].forEach(function (k) { delete st[k]; }); return JSON.stringify([S.clips, S.zooms, st]); }
+  function dirty() { return hist.length > 0 && work() !== exported; }
+  function tellDirty() { var d = !!S && dirty(); if (d !== toldDirty) { toldDirty = d; post({ action: 'dirty', on: d }); } }
   function commit() { hist.push(snap()); if (hist.length > 120) hist.shift(); fut = []; syncUndo(); }
   function restore(js) {
     var o = JSON.parse(js); S.clips = o.clips; S.zooms = o.zooms; S.style = o.style;
@@ -698,7 +703,7 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
   }
   function undo() { if (!hist.length) return; fut.push(snap()); restore(hist.pop()); syncUndo(); }
   function redo() { if (!fut.length) return; hist.push(snap()); restore(fut.pop()); syncUndo(); }
-  function syncUndo() { $('#undo').classList.toggle('dis', !hist.length); $('#redo').classList.toggle('dis', !fut.length); }
+  function syncUndo() { setTimeout(tellDirty, 0); $('#undo').classList.toggle('dis', !hist.length); $('#redo').classList.toggle('dis', !fut.length); }
 
   // Something in the edit changed: rebuild tracks, controls, timeline, frame.
   var styleT = 0;
@@ -742,7 +747,7 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
   function syncInspector() {
     var st = S.style, none = bgById(st.bg).kind === 'none';
     Array.prototype.forEach.call($('#bgs').children, function (b) { b.classList.toggle('on', b.dataset.id === st.bg); });
-    setRange('pad', st.pad, st.pad + '%'); setRange('rad', st.rad, st.rad + ' px'); setRange('shd', st.shd, st.shd + '%');
+    setRange('pad', st.pad, '%' + st.pad); setRange('rad', st.rad, st.rad + ' px'); setRange('shd', st.shd, '%' + st.shd);
     ['pad', 'rad', 'shd'].forEach(function (k) { $('#' + k).disabled = none; });
     $('#rad').disabled = none || st.mask === 'circle';
     $('#circ').classList.toggle('on', st.mask === 'circle');
@@ -752,7 +757,7 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
     $('#smooth').classList.toggle('dis', !S.canSmooth);
     $('#ripples').classList.toggle('on', st.ripples);
     $('#ripples').classList.toggle('dis', !S.clicks.length);
-    setRange('csize', st.csize, st.csize + '%');
+    setRange('csize', st.csize, '%' + st.csize);
     $('#csize').disabled = !(S.canSmooth && st.smooth);
     $('#chint').textContent = !S.canSmooth
       ? (S.cursorBaked ? 'İmleç kayda işlendi. Yumuşak imleç için bir dahaki sefere İmleci Göster kapalıyken kaydet.' : 'Bu kayıtta imleç hareketi yok.')
@@ -793,9 +798,8 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
   });
   ['pad', 'rad', 'shd', 'csize'].forEach(function (k) {
     var el = $('#' + k), armed = false;
-    el.addEventListener('pointerdown', function () { if (!armed) { commit(); armed = true; } });
-    el.addEventListener('keydown', function () { if (!armed) { commit(); armed = true; } });
-    el.addEventListener('input', function () { S.style[k] = +el.value; changed(false); });
+    // the undo step is taken at the first real movement, not when the slider is only touched or tabbed over
+    el.addEventListener('input', function () { if (!armed) { commit(); armed = true; } S.style[k] = +el.value; changed(false); });
     el.addEventListener('change', function () { armed = false; });
   });
   $('#aspect').addEventListener('click', function (e) {
@@ -819,7 +823,6 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
     else if (id === 'zfol') { commit(); z.follow = !z.follow; changed(true); }
   });
   var zArmed = false;
-  $('#zbox').addEventListener('pointerdown', function (e) { if (e.target.id === 'zlev' && !zArmed) { commit(); zArmed = true; } });
   $('#zbox').addEventListener('input', function (e) {
     if (e.target.id !== 'zlev') return;
     var z = selZoom(); if (!z) return;
@@ -896,7 +899,7 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
       var len = (c.b - c.a) / c.s, el = document.createElement('div');
       el.className = 'clip' + (i === S.selClip ? ' sel' : ''); el.dataset.i = i;
       el.style.left = xOf(acc) + 'px'; el.style.width = Math.max(4, xOf(len) - 2) + 'px';
-      if (xOf(len) > 70) el.innerHTML = '<span class="dur">' + fmt(len) + '</span>';
+      if (S.clips.length > 1 && xOf(len) > 70) el.innerHTML = '<span class="dur">' + fmt(len) + '</span>';
       if (c.s !== 1 && xOf(len) > 40) el.innerHTML += '<span class="spd">' + (c.s % 1 ? dec(c.s) : c.s) + '×</span>';
       clipLane.appendChild(el);
       acc += len;
@@ -972,13 +975,12 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
     var trim = e.target.closest('.trim'), zs = e.target.closest('.zseg'), clip = e.target.closest('.clip');
     var wasPlaying = playing();
     if (trim) {
-      commit();
       var first = S.clips[0], last = S.clips[S.clips.length - 1];
       TL.drag = { kind: 'trim', side: trim.dataset.trim, x0: X(e), a0: first.a, b0: last.b };
       TL.dur = outDur();
     } else if (zs) {
       var z = S.zooms.filter(function (q) { return q.id === +zs.dataset.id; })[0];
-      S.selZoom = z.id; commit(); showTab('motion');
+      S.selZoom = z.id; showTab('motion');
       var edge = e.target.classList.contains('eg') ? (e.target.classList.contains('l') ? 'l' : 'r') : null;
       TL.drag = { kind: 'zoom', z: z, edge: edge, x0: X(e), t0: z.t0, t1: z.t1, s: S.clips[+zs.dataset.ci].s, moved: false };
       syncInspector(); renderTimeline();
@@ -994,13 +996,14 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
       var x = X(ev);
       if (d.kind === 'scrub') seekOut(tOf(x));
       else if (d.kind === 'trim') {
+        if (!d.moved) { if (Math.abs(x - d.x0) < 1) return; d.moved = true; commit(); }
         var dt = (x - d.x0) / TL.pps;
         if (d.side === 'l') { var f = S.clips[0]; f.a = clamp(d.a0 + dt * f.s, 0, f.b - .2); }
         else { var l2 = S.clips[S.clips.length - 1]; l2.b = clamp(d.b0 + dt * l2.s, l2.a + .2, S.dur); }
         renderTimelineDrag(d); seekOut(d.side === 'l' ? 0 : outDur());
       } else if (d.kind === 'zoom') {
         var ds = (x - d.x0) / TL.pps * d.s, z2 = d.z;
-        if (Math.abs(x - d.x0) > 2) d.moved = true;
+        if (!d.moved) { if (Math.abs(x - d.x0) <= 2) return; d.moved = true; commit(); }
         if (d.edge === 'l') z2.t0 = clamp(d.t0 + ds, 0, z2.t1 - .5);
         else if (d.edge === 'r') z2.t1 = clamp(d.t1 + ds, z2.t0 + .5, S.dur);
         else { var len = d.t1 - d.t0; z2.t0 = clamp(d.t0 + ds, 0, S.dur - len); z2.t1 = z2.t0 + len; }
@@ -1012,7 +1015,8 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
       document.removeEventListener('mousemove', move); document.removeEventListener('mouseup', up);
       var d = TL.drag; TL.drag = null;
       if (!d) return;
-      if (d.kind === 'zoom') { if (!d.moved) hist.pop(); syncUndo(); changed(true); }
+      if (d.kind !== 'scrub' && !d.moved) return;
+      if (d.kind === 'zoom') changed(true);
       else if (d.kind === 'trim') { changed(false); seekOut(d.side === 'l' ? 0 : Math.max(0, outDur() - .05)); }
       else if (d.kind === 'scrub' && d.resume) play();
     };
@@ -1057,7 +1061,8 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
   function exportDims() {
     var a = outAspect(), sh = S.style.res;
     var W = a >= 1 ? sh * a : sh, H = a >= 1 ? sh : sh / a;
-    return { W: Math.round(W / 2) * 2, H: Math.round(H / 2) * 2 };
+    var k = Math.min(1, 4096 / Math.max(W, H)); // a long strip: H.264 encoders stop at 4096
+    return { W: Math.max(2, Math.round(W * k / 2) * 2), H: Math.max(2, Math.round(H * k / 2) * 2) };
   }
   function can4k() { return Math.min(srcW(), srcH()) >= 1400; }
   function blobB64(b) {
@@ -1073,31 +1078,34 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
     if (gif) { var sv = S.style.res; S.style.res = 720; dims = exportDims(); S.style.res = sv; }
     var fps = gif ? 30 : S.style.fps, ext = /mp4/.test(mime) ? 'mp4' : 'webm';
     vid.pause(); setPlayIcon();
-    EX = { cancelled: false, t0: performance.now(), done: 0, total: outDur(), gif: gif };
+    EX = { cancelled: false, t0: performance.now(), done: 0, total: outDur(), gif: gif, work: work() };
+    var me = EX, off = function () { return EX !== me || me.cancelled; }; // a cancelled run must not touch the next one
     showProgress(dims);
     exportSource().then(function (src) {
-      if (!EX || EX.cancelled) return;
+      if (off()) return;
       progressPreparing(false);
       var ev = document.createElement('video'); ev.playsInline = true; ev.preload = 'auto'; ev.src = src;
-      EX.v = ev;
-      var c = EX.canvas; c.width = dims.W; c.height = dims.H;
+      me.v = ev;
+      var c = me.canvas; c.width = dims.W; c.height = dims.H;
       var x = c.getContext('2d');
       var ready = new Promise(function (res, rej) { ev.onloadeddata = res; ev.onerror = function () { rej(new Error('load')); }; });
       return ready.then(function () { return fixDuration(ev); }).then(function () {
+        if (off()) return;
         var stream = c.captureStream(fps), hasAudio = S.mic || (ev.audioTracks && ev.audioTracks.length > 0);
         if (hasAudio) {
           try {
             var AC = window.AudioContext || window.webkitAudioContext, ac = new AC(), node = ac.createMediaElementSource(ev), dest = ac.createMediaStreamDestination();
-            node.connect(dest); dest.stream.getAudioTracks().forEach(function (t) { stream.addTrack(t); }); EX.ac = ac;
+            node.connect(dest); dest.stream.getAudioTracks().forEach(function (t) { stream.addTrack(t); }); me.ac = ac;
           } catch (e) { ev.muted = true; }
         } else ev.muted = true;
         var rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: Math.round(dims.W * dims.H * fps * .09) });
-        EX.rec = rec;
+        me.rec = rec;
+        rec.onerror = function () { if (off()) return; cancelExport(); sheetError('Dışa aktarma tamamlanamadı. Ham kaydı saklayabilirsin.'); };
         var seq = 0, chain = Promise.resolve();
         rec.ondataavailable = function (e) {
-          if (!e.data || !e.data.size || EX.cancelled) return;
+          if (!e.data || !e.data.size || off()) return;
           var n = seq++;
-          chain = chain.then(function () { return blobB64(e.data); }).then(function (d) { if (!EX.cancelled) post({ action: 'chunk', seq: n, data: d }); });
+          chain = chain.then(function () { return blobB64(e.data); }).then(function (d) { if (!off()) post({ action: 'chunk', seq: n, data: d }); });
         };
         var stopped = new Promise(function (res) { rec.onstop = res; });
         post({ action: 'exportBegin', ext: ext, gif: gif, w: dims.W, h: dims.H, fps: fps });
@@ -1106,23 +1114,37 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
         var canPause = typeof rec.pause === 'function';
         if (canPause) rec.pause();
         function nextClip() {
-          if (EX.cancelled) return;
+          if (off()) return;
           if (ci >= S.clips.length) { finish(); return; }
           var c = S.clips[ci];
           ev.playbackRate = c.s;
           seekTo(ev, c.a).then(function () {
-            if (EX.cancelled) return;
+            if (off()) return;
             compose(x, dims.W, dims.H, ev.currentTime, ev);
             if (canPause) rec.resume();
             var pr = ev.play(); if (pr && pr.catch) pr.catch(function () {});
+            var over = false;
+            // Covered or minimised, WebKit stops drawing: hold the movie and the recorder instead of writing a still
+            // picture with running sound, and go on when the window is seen again.
+            me.hold = function (on) {
+              if (off() || over) return;
+              if (on) { ev.pause(); if (canPause) rec.pause(); }
+              else { if (canPause) rec.resume(); var q = ev.play(); if (q && q.catch) q.catch(function () {}); }
+              var eta = $('#peta'); if (eta && on) eta.textContent = 'Pencere görünmüyor · bekliyor';
+            };
+            if (document.hidden) me.hold(true);
             (function step() {
-              if (EX.cancelled) return;
+              if (off()) return;
+              if (document.hidden) { requestAnimationFrame(step); return; }
               var t = ev.currentTime;
               compose(x, dims.W, dims.H, Math.min(t, c.b), ev);
-              EX.done = accOut + (Math.min(t, c.b) - c.a) / c.s;
+              me.done = accOut + (Math.min(t, c.b) - c.a) / c.s;
               updateProgress();
               if (t >= c.b - .5 / fps || ev.ended) {
-                ev.pause(); if (canPause) rec.pause();
+                over = true; ev.pause();
+                // Not after the last piece: WebKit counts that piece again when a paused recorder is stopped, and the
+                // movie ends with a still picture of the same length.
+                if (canPause && ci < S.clips.length - 1) rec.pause();
                 accOut += (c.b - c.a) / c.s; ci++; nextClip();
               } else requestAnimationFrame(step);
             })();
@@ -1131,10 +1153,10 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
         function finish() {
           rec.stop();
           stopped.then(function () { return chain; }).then(function () {
-            if (EX.cancelled) return;
-            EX.done = EX.total; updateProgress();
+            if (off()) return;
+            me.done = me.total; updateProgress();
             post({ action: 'done', count: seq });
-            if (EX.ac) EX.ac.close();
+            if (me.ac) me.ac.close();
             ev.removeAttribute('src'); ev.load();
             if (gif) Rec.converting(); else progressSaving();
           });
@@ -1143,7 +1165,8 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
       });
     }).catch(function (err) {
       post({ action: 'error', message: 'export: ' + String(err && err.message || err) });
-      if (EX && !EX.cancelled) sheetError('Dışa aktarma tamamlanamadı. Ham kaydı saklayabilirsin.');
+      pulling = null; // the next try starts over
+      if (!off()) sheetError(/too large/.test(String(err)) ? 'Kayıt dışa aktarma için çok büyük. Ham kaydı saklayabilirsin.' : 'Dışa aktarma tamamlanamadı. Ham kaydı saklayabilirsin.');
     });
   }
   function seekTo(v, t) {
@@ -1163,6 +1186,7 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
       v.addEventListener('seeked', h); v.currentTime = 1e7; setTimeout(fin, 4000);
     });
   }
+  document.addEventListener('visibilitychange', function () { if (EX && EX.hold) EX.hold(document.hidden); });
   function cancelExport() {
     if (!EX) return;
     EX.cancelled = true;
@@ -1242,13 +1266,13 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
   }
   function closeAsk() {
     if (!S) { post({ action: 'close', keep: false }); return; }
-    if (S.autoSaved && !S.saved && hist.length) {
+    if ((S.autoSaved || S.saved || S.rawSaved) && dirty()) {
       vid.pause(); setPlayIcon();
-      openSheet('close', '<h2>Düzenlemeler Kaybolsun mu?</h2><p class="sub">Ham kayıt Videolar’da duruyor. Yalnız dışa aktarmadığın düzenlemeler kaybolur.</p>' +
+      openSheet('close', '<h2>Düzenlemeler Kaybolsun mu?</h2><p class="sub">' + (S.saved ? 'Dışa aktardığın video duruyor. Sonradan yaptığın düzenlemeler kaybolur.' : 'Ham kayıt Videolar’da duruyor. Yalnız dışa aktarmadığın düzenlemeler kaybolur.') + '</p>' +
         '<div class="acts"><div class="grow"></div><button class="btn quiet" data-act="cancel" data-focus>Vazgeç</button><button class="btn primary" data-act="finish">Kapat</button></div>');
       return;
     }
-    if (S.saved || S.rawSaved) { post({ action: 'close', keep: false }); return; }
+    if (S.autoSaved || S.saved || S.rawSaved) { post({ action: 'close', keep: false }); return; }
     vid.pause(); setPlayIcon();
     openSheet('close', '<h2>Kayıt Kapatılsın mı?</h2><p class="sub">Dışa aktarmadığın düzenlemeler kaybolur. Ham kaydı olduğu gibi saklayabilirsin.</p>' +
       '<div class="acts"><button class="btn danger" data-act="discard">Sil ve Kapat</button><div class="grow"></div>' +
@@ -1320,6 +1344,7 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
     var k = e.key, meta = e.metaKey, lk = k.toLowerCase();
     if (sheetKind) {
       if (k === 'Escape') { e.preventDefault(); if (sheetKind === 'progress') { cancelExport(); } closeSheet(); }
+      else if (k === 'Enter' && document.activeElement && document.activeElement.closest('#scrim [data-act]')) return; // the focused button
       else if (k === 'Enter' && sheetKind === 'export') { e.preventDefault(); runExport(); }
       else if (k === 'Enter' && (sheetKind === 'close')) { e.preventDefault(); post({ action: 'close', keep: true }); }
       return;
@@ -1362,7 +1387,7 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
     S = { src: o.src, w: o.w || 0, h: o.h || 0, scale: o.scale || 2, span: o.span || 0, mic: !!o.mic, cursorBaked: !!o.cursorBaked,
       rawClicks: o.clicks || [], rawMoves: o.moves || [], gif: !!o.gif, style: st, clips: [], zooms: [], selClip: 0, selZoom: null,
       playT: 0, loaded: false, dur: 0, autoSaved: o.autoSaved || null, rawSaved: o.autoSaved ? o.autoSaved.path : null };
-    hist = []; fut = []; syncUndo();
+    hist = []; fut = []; exported = null; syncUndo();
     // a saved recording: the raw movie is already in the recordings folder, so nothing to keep by hand
     $('#raw').style.display = o.autoSaved ? 'none' : '';
     buildBgTiles();
@@ -1410,11 +1435,12 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
   };
   Rec.saved = function (o) {
     S.saved = o.path;
+    if (EX) { exported = EX.work; tellDirty(); }
     var gifDone = /\.gif$/i.test(o.name);
     EX = null;
     openSheet('done', '<div class="done-ic nb-pop"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>' +
       '<h2>' + (gifDone ? 'GIF Kaydedildi' : 'Video Kaydedildi') + '</h2><div class="fname"></div><p class="sub">Dosya panoya da kopyalandı; istediğin yere yapıştırabilirsin.</p>' +
-      '<div class="acts"><button class="btn quiet" data-act="cancel">Düzenlemeye Dön</button><div class="grow"></div><button class="btn" data-act="reveal">Finder’da Göster</button><button class="btn" data-act="videos">Videolar’da Aç</button><button class="btn primary" data-act="finish" data-focus>Bitti</button></div>');
+      '<div class="acts"><button class="btn quiet" data-act="cancel">Düzenlemeye Dön</button><div class="grow"></div><button class="btn" data-act="reveal">Finder’da Göster</button><button class="btn" data-act="videos">Videolar’da Aç</button><button class="btn primary" data-act="finish" data-focus>Bitti</button></div>', true);
     scrim.querySelector('.fname').textContent = o.name;
   };
   Rec.rawSaved = function (o) { S.rawSaved = o.path; if (window.NB) NB.confirm($('#raw')); toast('Ham kayıt saklandı · ' + o.name); };
@@ -1422,7 +1448,10 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
     if (!$('#pbar')) return;
     $('#ptitle').textContent = 'GIF Hazırlanıyor'; $('#pbar').classList.add('indet'); $('#ppct').textContent = ''; $('#peta').textContent = 'Birkaç saniye';
   };
-  Rec.exportFailed = function () { sheetError('Dosya yazılamadı. Ham kaydı saklayabilirsin.'); };
+  Rec.exportFailed = function (why) {
+    if (why === 'space') cancelExport();
+    sheetError(why === 'space' ? 'Diskte yer kalmadı. Yer açıp yeniden dene; düzenlemelerin duruyor.' : 'Dosya yazılamadı. Ham kaydı saklayabilirsin.');
+  };
   // test hooks for the preview harness
   Rec.seek = function (T) { seekOut(T); };
   Rec.select = function (o) { if (o.zoom != null) { S.selZoom = S.zooms[o.zoom] && S.zooms[o.zoom].id; showTab('motion'); } if (o.clip != null) S.selClip = o.clip; if (o.tab) showTab(o.tab); syncInspector(); renderTimeline(); };

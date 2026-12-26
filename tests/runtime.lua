@@ -20,6 +20,7 @@ hs = {
   host = {}, json = {},
   alert = { show = function(s) table.insert(alerts, s) end },
 }
+hs.task.new = dofile("tests/shim.lua")(hs.task.new)
 local Keep = require("keep")
 local calls = {}
 local function collect(code, out, err) table.insert(calls, {code, out, err}) end
@@ -31,8 +32,7 @@ assert(task.killed and calls[2][3] == "timeout")
 task.done(0, "late", "")
 assert(#calls == 2 and not next(Keep.live))
 Keep.timedTask(1, "demo", collect, {})
-task:stream("hello ", "")
-task.done(0, "world", "")
+task.done(0, "hello world", "")
 assert(timer.stopped and calls[3][2] == "hello world" and not next(Keep.live))
 
 local cfg = require("config")
@@ -49,7 +49,7 @@ Shot = { isExporting = function() return true end }
 assert(not update.canReload())
 Shot = nil
 local function gitResult(cmd, out)
-  assert(task.path == "/usr/bin/env" and task.stream[5] == cmd, cmd)
+  assert(task.path == "/usr/bin/env" and task.stream[6] == cmd, cmd)
   task.done(0, out, "")
 end
 hs.fs.attributes = function(path) if path:match("/%.git$") then return "directory" end end
@@ -78,9 +78,29 @@ gitResult("status", "")
 gitResult("rev-parse", "abc123")
 gitResult("pull", "")
 gitResult("diff", "assets/logo.png\n")
-assert(task.path == "/bin/bash" and task.stream[1]:match("/scripts/build%-app%.sh$") and not reloaded)
+assert(task.path == "/bin/bash" and task.args[1]:match("/scripts/build%-app%.sh$") and not reloaded)
 task.done(0, "", "")
 assert(reloaded and not next(Keep.live))
+-- a version with a file that does not load is taken back, and the old one keeps running
+reloaded = false
+local dir = os.tmpname(); os.remove(dir); os.execute("mkdir " .. dir)
+local bad = assert(io.open(dir .. "/x.lua", "w")); bad:write("local = 1"); bad:close()
+local real = loadfile
+loadfile = function(p) return real(p:match("/panel%.lua$") and dir .. "/x.lua" or p) end
+hs.fs.attributes = function(path) if path:match("/%.git$") then return "directory" end return path:match("%.lua$") and "file" or nil end
+package.loaded.update = nil
+update = require("update")
+update.apply()
+gitResult("rev-parse", "main")
+gitResult("status", "")
+gitResult("rev-parse", "abc123")
+gitResult("pull", "")
+gitResult("diff", "panel.lua\n")
+assert(task.stream[8] == "--keep" and task.stream[9] == "abc123" and not reloaded)
+gitResult("reset", "")
+assert(not reloaded and not update.updating() and update.data().error:find("Eski Sürümde"))
+loadfile = real; os.execute("rm -r " .. dir)
+timer.fire()
 hs.reload, hs.settings.set = nil, nil
 package.loaded.update = nil
 print("Tasks, timeouts, reload, update guards and Dock icon rebuild OK")
@@ -97,10 +117,10 @@ hs.json.read = function()
     seven_day = { used_percentage="35" }} }
 end
 local usage = claude.usage()
-assert(usage.fetchedAt == 140 and usage.limits[2].percent == 0 and usage.limits[2].resetsAt == future)
-assert(claude.usage().limits[1].weekly and reads == 1)
+assert(usage.fetchedAt == 140 and usage.limits[1].percent == 0 and usage.limits[1].resetsAt == future)
+assert(claude.usage().limits[2].weekly and reads == 1)
 ino, percent = 2, 140
-assert(claude.usage().limits[2].percent == 100 and reads == 2)
+assert(claude.usage().limits[1].percent == 100 and reads == 2)
 ino, percent = 3, "invalid"
 assert(#claude.usage().limits == 1)
 print("Claude rate-limit cache without legacy state OK")
@@ -119,7 +139,11 @@ task.done(0, "", "")
 assert(status._health() == "ok" and status.state.devMs >= 24)
 status.check(false)
 task.done(1, "", "")
-assert(status._health() == "warn")
+assert(status.state.dev and status.state.unverified, "asked again before it counts as unreachable")
+now = now + 4
+timer.fire()
+task.done(1, "", "")
+assert(status._health() == "warn" and not status.state.dev)
 cfg.devCheck.vpn.client = "tailscale"
 local tunneled = dofile("status.lua")
 tunneled.check(false)
@@ -333,6 +357,42 @@ do
   tools.ocr()
   pending(0,"another")
   assert(message:find("Could Not Copy"))
+  -- an app that answers the copy too late: the clipboard comes back, unless something of ours was written meanwhile
+  local waits, restored = {}, 0
+  hs.pasteboard = {changeCount=function() return 1 end,getContents=function() return "mine" end,setContents=function() end}
+  hs.eventtap.keyStroke = function() end
+  local cmd = false
+  hs.eventtap.checkKeyboardModifiers = function() return {cmd=cmd} end
+  local pb = package.loaded.pb
+  pb.save, pb.restore = function() return {data={}} end, function() restored = restored + 1 end
+  pb.waitChange = function(_, _, cb) waits[#waits+1] = cb end
+  tools._withSelection(function(sel, clip) assert(sel == nil and clip == "mine") end)
+  waits[1](false); waits[2](true)
+  assert(restored == 1)
+  tools._withSelection(function() end)
+  waits[3](false); tools._insertText("snippet"); waits[4](true)
+  tools._withSelection(function() end)
+  waits[5](false); cmd = true; waits[6](true)
+  assert(restored == 1, "the user's own copy stays")
+  assert(restored == 1, "a snippet pasted meanwhile is left alone")
+  -- a snippet pasted into an app that hangs: the old clipboard waits until the app has read it
+  local hung, later, after = true, nil, Keep and Keep.after or require("keep").after
+  require("keep").after = function(_, fn) later = fn end
+  hs.application.frontmostApplication = function() return { isUnresponsive = function() return hung end } end
+  tools._insertText("snippet"); later()
+  assert(restored == 1, "still hanging")
+  hung = false; later()
+  assert(restored == 2, "given back once it answers")
+  -- a second snippet while the first still waits: the user's own contents come back, not the first snippet
+  local saves, back, waiting = 0, nil, {}
+  pb.save = function() saves = saves + 1; return "original " .. saves end
+  pb.restore = function(s) back = s end
+  require("keep").after = function(_, fn) waiting[#waiting + 1] = fn end
+  hung = true
+  tools._insertText("one"); waiting[1](); tools._insertText("two")
+  hung = false; waiting[3]()
+  assert(saves == 1 and back == "original 1")
+  require("keep").after = after
   os.remove = oldRemove
   print("Lexstia notices, UTF-8 preview, clipboard failure and icon reuse OK")
 end

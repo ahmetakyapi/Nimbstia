@@ -22,6 +22,8 @@
   // accept VoiceOver activation (click without mousedown) and expose pressed state.
   NB.commandBar = function (input) {
     var query = input.closest('.query'), bar = input.closest('.command-bar');
+    // the field on screen: Pastia's download page swaps the search for its own
+    var field = function () { return input.offsetWidth ? input : Array.from(bar.querySelectorAll('input')).find(function (i) { return i.offsetWidth; }) || input; };
     // F6 visits the toolbar without taking over Tab in the search field (filter/layout shortcut).
     bar.addEventListener('keydown', function (e) {
       if (e.isComposing || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -29,7 +31,7 @@
       if (e.key === 'F6' || (button && e.key === 'Escape')) {
         e.preventDefault();
         e.stopPropagation();
-        (button ? input : bar.querySelector('.tb:enabled')).focus();
+        (button ? field() : Array.from(bar.querySelectorAll('.tb:enabled')).find(function (b) { return b.offsetWidth; })).focus();
       } else if (button && ['Tab','ArrowLeft','ArrowRight'].includes(e.key)) {
         var items = Array.from(bar.querySelectorAll('button:enabled')).filter(function (b) { return b.offsetWidth; });
         var step = e.shiftKey || e.key === 'ArrowLeft' ? -1 : 1;
@@ -37,30 +39,48 @@
         e.stopPropagation();
         var next = items[items.indexOf(button) + step];
         if (!next && e.key === 'Tab' && !e.shiftKey) {
-          var preview = D.querySelector('[data-preview-control]');
-          if (preview && preview.offsetWidth) next = preview;
+          next = stops()[0];
         }
-        (next || input).focus();
+        (next || field()).focus();
       } else if (button && (e.key === 'Enter' || e.key === ' ')) {
         e.stopPropagation(); // native click, no panel-level shortcut
       }
     });
-    // Reach the current preview action after the toolbar. Tab still filters from search.
+    // Tab goes on from the toolbar through the panel's other actions: single [data-preview-control] buttons and every
+    // button in a [data-zone]. Esc or F6 returns to the search, where Tab still filters.
+    var stops = function () {
+      return Array.from(D.querySelectorAll('[data-preview-control],[data-zone] button:enabled')).filter(function (b) { return b.offsetWidth; });
+    };
     bar.closest('.app').addEventListener('keydown', function (e) {
-      if (!e.target.closest('[data-preview-control]') || e.isComposing) return;
+      if (!e.target.closest('[data-preview-control],[data-zone] button') || e.isComposing) return;
       if (e.key === 'Tab' || e.key === 'Escape' || e.key === 'F6') {
         e.preventDefault();
         e.stopPropagation();
-        (e.key === 'Tab' && e.shiftKey ? bar.querySelector('#closeBtn') : input).focus();
+        var all = stops(), i = all.indexOf(e.target.closest('button'));
+        var to = e.key !== 'Tab' ? null : e.shiftKey ? all[i - 1] || bar.querySelector('#closeBtn') : all[i + 1];
+        (to || field()).focus();
       }
     });
     bar.addEventListener('mousedown', function (e) {
-      if (e.target !== input) { e.preventDefault(); input.focus(); }
+      if (e.target !== input) { e.preventDefault(); field().focus(); }
     });
     query.querySelector('.clear-query').addEventListener('click', function () {
       input.value = '';
       input.dispatchEvent(new Event('input', { bubbles:true }));
       input.focus();
+    });
+  };
+  // Act on press with the pointer and on Enter or Space with the keyboard (a click without a pointer, detail 0).
+  // The action may redraw the button: the keyboard stays on its replacement.
+  NB.onPress = function (el, fn) {
+    el.addEventListener('mousedown', fn);
+    el.addEventListener('click', function (e) {
+      if (e.detail) return;
+      var b = e.target.closest('button'), id = b && JSON.stringify(b.dataset);
+      fn(e);
+      if (!b || b.isConnected || D.activeElement !== D.body) return;
+      var same = Array.from(el.querySelectorAll('button')).find(function (x) { return JSON.stringify(x.dataset) === id; });
+      if (same) same.focus();
     });
   };
   NB.bindSegment = function (group, apply) {
@@ -85,6 +105,7 @@
   // One highlight that glides to `target` inside `host` (a positioned, possibly scrolling container).
   // The host's content may be re-rendered at any time: a missing highlight is created again in place.
   // opts: { cls: extra class ('ring'), animate: false to place it without motion, pad: px outset }
+  var cards = function (host) { return host.id === 'content' || host.id === 'side'; }; // Panestia's two sides
   NB.glide = function (host, target, opts) {
     opts = opts || {};
     var g = host._nbGlide;
@@ -93,12 +114,12 @@
       host._nbResize = new ResizeObserver(function () {
         var item = host.querySelector('[role=option].sel');
         if (!item || !host.clientWidth) return;
-        NB.glide(host, item, { cls: host.id === 'content' ? 'ring' : '', animate:false });
-        if (host.id === 'content') item.scrollIntoView({block:'nearest'});
+        NB.glide(host, item, { cls: cards(host) ? 'ring' : '', animate:false });
+        if (cards(host)) item.scrollIntoView({block:'nearest'});
       });
       host._nbResize.observe(host);
     }
-    if (host.id === 'list' || host.id === 'content') {
+    if (host.id === 'list' || cards(host)) {
       var field = D.getElementById('q');
       if (field) {
         var old = D.getElementById(field.getAttribute('aria-activedescendant'));

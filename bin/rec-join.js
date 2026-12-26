@@ -12,6 +12,14 @@ ObjC.import('Foundation');
 ObjC.import('AVFoundation');
 try { ObjC.import('CoreMedia'); } catch (e) { /* CMTimeGetSeconds is optional, see secs() */ }
 
+// macOS 26 loads the framework but no longer puts its classes on `$` ($.AVMutableComposition is undefined);
+// the runtime still knows them by name.
+function cls(name) {
+  var c = $[name] || $.NSClassFromString(name);
+  if (!c) throw new Error(name + ' is not available');
+  return c;
+}
+
 // A framework constant if the bridge knows it, else its documented string value.
 function constant(name, value) {
   try { var v = $[name]; if (v && !v.isNil() && typeof v.js === 'string') return v.js; } catch (e) { /* not bridged */ }
@@ -34,7 +42,7 @@ function errText(ref) {
 function exportWith(comp, out, preset, fileType) {
   var fm = $.NSFileManager.defaultManager;
   if (fm.fileExistsAtPath(out)) fm.removeItemAtPathError(out, Ref());
-  var s = $.AVAssetExportSession.alloc.initWithAssetPresetName(comp, preset);
+  var s = cls('AVAssetExportSession').alloc.initWithAssetPresetName(comp, preset);
   if (!s || s.isNil()) return preset + ': the export session could not be created';
   s.setOutputURL($.NSURL.fileURLWithPath(out));
   s.setOutputFileType(fileType);
@@ -60,13 +68,13 @@ function run(argv) {
   var out = argv[0], segs = argv.slice(1);
   var fm = $.NSFileManager.defaultManager;
   var VIDEO = constant('AVMediaTypeVideo', 'vide'), AUDIO = constant('AVMediaTypeAudio', 'soun');
-  var comp = $.AVMutableComposition.composition;
+  var comp = cls('AVMutableComposition').composition;
   var vt = null, at = null, durations = [], ref;
 
   for (var i = 0; i < segs.length; i++) {
     var p = segs[i];
     if (!fm.fileExistsAtPath(p)) throw new Error('segment ' + (i + 1) + ' is missing: ' + p);
-    var asset = $.AVURLAsset.URLAssetWithURLOptions($.NSURL.fileURLWithPath(p), $({ AVURLAssetPreferPreciseDurationAndTimingKey: true }));
+    var asset = cls('AVURLAsset').URLAssetWithURLOptions($.NSURL.fileURLWithPath(p), $({ AVURLAssetPreferPreciseDurationAndTimingKey: true }));
     var vids = asset.tracksWithMediaType(VIDEO), auds = asset.tracksWithMediaType(AUDIO);
     if (Number(vids.count) === 0) throw new Error('segment ' + (i + 1) + ' has no video track: ' + p);
     // Every segment starts where the composition ends so far (the longer of its video and audio).

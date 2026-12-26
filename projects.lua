@@ -45,6 +45,9 @@ local scanGen, scanStarted = 0, 0 -- generation of the running scan (late callba
 local pendingRescan = false -- a pull / fetch finished while a scan was running: scan again afterwards
 
 -- Git sync state shown by the page (buttons spin / read "Çekiliyor…").
+local K_UNREACHED = "projects.unreached.v1"
+local unreached = hs.settings.get(K_UNREACHED) -- repositories that check could not reach: their numbers are older
+unreached = type(unreached) == "table" and unreached or {}
 local lastFetch = tonumber(hs.settings.get(K_FETCHED)) or 0 -- epoch of the last "Uzaktan Kontrol Et"
 local fetching, pullAllBusy = false, false
 local fetchProgress = nil -- { done, total } while "Uzaktan Kontrol Et" runs
@@ -56,7 +59,7 @@ local function busyState()
   for path in pairs(pullBusy) do table.insert(pulling, path) end
   local rm = {}
   for path in pairs(removing) do table.insert(rm, path) end
-  return { removing = rm, fetching = fetching, pullAll = pullAllBusy, pulling = pulling, fetched = lastFetch, progress = fetchProgress or scanProgress }
+  return { removing = rm, fetching = fetching, pullAll = pullAllBusy, pulling = pulling, fetched = lastFetch, unreached = unreached, progress = fetchProgress or scanProgress }
 end
 
 do
@@ -131,12 +134,7 @@ local startScan
 
 -- SIGTERM to the scan and to everything it spawned (a git child that hangs would keep the pipe open and the
 -- task callback would never fire, leaving "Yenileniyor…" on screen for good).
-local function killScan(task)
-  if not task then return end
-  local pid = task:pid()
-  pcall(function() task:terminate() end)
-  if pid then Keep.task("/usr/bin/pkill", nil, { "-TERM", "-P", tostring(pid) }) end
-end
+local function killScan(task) Keep.stop(task) end
 
 local function finishScan(ok)
   scanning = false
@@ -190,10 +188,14 @@ function startScan(force)
   end
 
   scanTask = hs.task.new("/usr/bin/nice", function(code) -- low CPU priority
-    if gen ~= scanGen then return end -- abandoned by the watchdog
-    -- Flush a trailing line without newline, if any.
-    if buf ~= "" then handleLine(buf); buf = "" end
-    finishScan(gotDone and code == 0)
+    local function finish()
+      if gen ~= scanGen then return end -- abandoned by the watchdog
+      -- Flush a trailing line without newline, if any.
+      if buf ~= "" then handleLine(buf); buf = "" end
+      finishScan(gotDone and code == 0)
+    end
+    -- Hammerspoon may hand over the last piece of the output just after the end: a good scan waits for it.
+    if gotDone or code ~= 0 then finish() else Keep.after(0.5, finish) end
   end, function(_, out)
     buf = buf .. (out or "")
     while true do
@@ -255,10 +257,12 @@ local function rescanRepos(paths)
   end
   local t
   t = hs.task.new("/usr/bin/nice", function()
-    rescanTasks[t] = nil
-    if buf ~= "" then handleLine(buf); buf = "" end
-    saveCache()
-    if panel and panel.visible then pushItems(false) end
+    Keep.after(0.3, function() -- the last piece of the output can come just after the end
+      rescanTasks[t] = nil
+      if buf ~= "" then handleLine(buf); buf = "" end
+      saveCache()
+      if panel and panel.visible then pushItems(false) end
+    end)
   end, function(_, out)
     buf = buf .. (out or "")
     while true do
@@ -294,16 +298,12 @@ local function gitTask(path, args, timeout, cb)
   end
   local full = { "GIT_TERMINAL_PROMPT=0", GIT, "-C", path }
   for _, a in ipairs(args) do table.insert(full, a) end
-  t = Keep.task("/usr/bin/env", function(code, out, err) finish(code, out, err) end, full)
+  t = Keep.capture("/usr/bin/env", function(code, out, err) finish(code, out, err) end, full)
   if not t then return false end
   Keep.after(timeout, function()
     if done then return end
     timedOut = true
-    if t:isRunning() then
-      local pid = t:pid()
-      t:terminate()
-      if pid then Keep.task("/usr/bin/pkill", nil, { "-TERM", "-P", tostring(pid) }) end
-    end
+    Keep.stop(t)
     -- A child that keeps the pipes open can delay the exit callback: do not wait for it forever.
     Keep.after(4, function() finish(-1, "", "") end)
   end)
@@ -339,6 +339,10 @@ local function pullRepo(path, cb)
   local started = gitTask(path, { "pull", "--ff-only", "--no-rebase" }, PULL_TIMEOUT, function(code, out, err, timedOut)
     if timedOut then return cb(false, "zaman aşımı") end
     if code ~= 0 then return cb(false, gitError(err ~= "" and err or out, code)) end
+    local repo = (current[path] or {}).common or path
+    for i = #unreached, 1, -1 do
+      if unreached[i] == repo then table.remove(unreached, i); hs.settings.set(K_UNREACHED, unreached) end
+    end
     cb(true, nil, out:find("Already up to date", 1, true) ~= nil or out:find("Already up-to-date", 1, true) ~= nil)
   end)
   if not started then cb(false, "git başlatılamadı") end
@@ -399,20 +403,25 @@ local function fetchAll()
   fetching = true
   fetchProgress = { 0, #paths }
   pushBusy()
-  local failed = 0
+  local failed, missed = 0, {}
+  local function miss(path) failed = failed + 1; missed[failed] = (current[path] or {}).common or path end
   runPool(paths, FETCH_PARALLEL, function(path, release)
     local started = gitTask(path, { "fetch", "--quiet", "--prune" }, FETCH_TIMEOUT, function(code, _, _, timedOut)
-      if code ~= 0 or timedOut then failed = failed + 1 end
+      if code ~= 0 or timedOut then miss(path) end
       fetchProgress[1] = fetchProgress[1] + 1
       pushBusy()
       release()
     end)
-    if not started then failed = failed + 1; release() end
+    if not started then miss(path); release() end
   end, function()
     fetching = false
     fetchProgress = nil
-    lastFetch = os.time()
-    hs.settings.set(K_FETCHED, lastFetch)
+    if failed < #paths then -- offline is not a check; one repository that is gone must not hide a check of the rest
+      unreached = missed
+      hs.settings.set(K_UNREACHED, unreached)
+      lastFetch = os.time()
+      hs.settings.set(K_FETCHED, lastFetch)
+    end
     pushBusy()
     if failed > 0 then
       toast("Kontrol tamamlandı, " .. failed .. " repo kontrol edilemedi", "err")
@@ -480,18 +489,51 @@ end
 -- commit of its HEAD on a remote branch (checked again here, not trusted from the page). `git worktree
 -- remove` without --force refuses anything else as well. A branch whose upstream is gone (PR merged, branch
 -- deleted on GitHub) is deleted too; any other branch stays. The main checkout is never touched.
+-- Ignored files go with the folder too, and git does not mention them. Build output comes back by itself;
+-- anything else (.env.local, a local database) must be the same as in the main checkout, or the worktree stays.
+local REBUILT = {}
+for name in ([[node_modules dist build out coverage target venv .venv __pycache__ .next .nuxt .turbo .cache .vite
+  .parcel-cache .svelte-kit .expo .gradle .pytest_cache .mypy_cache .ruff_cache .tox .eslintcache .DS_Store Thumbs.db
+  next-env.d.ts Pods DerivedData storybook-static playwright-report test-results]]):gmatch("%S+") do REBUILT[name] = true end
+local function sameFile(a, b)
+  local attr = hs.fs.attributes(a)
+  if not attr or attr.mode ~= "file" or attr.size > 1024 * 1024 then return false end
+  local f, g = io.open(a, "rb"), io.open(b, "rb")
+  local same = f ~= nil and g ~= nil and f:read("a") == g:read("a")
+  if f then f:close() end
+  if g then g:close() end
+  return same
+end
+local function onlyHere(status, path, main)
+  for rel in status:gmatch("!! ([^\n]+)") do
+    rel = rel:gsub('^"(.*)"$', "%1"):gsub("/$", "")
+    local name = rel:match("[^/]+$") or rel
+    if not REBUILT[name] and not name:match("%.log$") and not name:match("%.tsbuildinfo$") and not name:match("%.pyc$")
+        and (main == path or not sameFile(path .. "/" .. rel, main .. "/" .. rel)) then
+      return rel
+    end
+  end
+end
+
 local function removeWorktree(path, cb)
   local p = current[path]
   local dotgit = hs.fs.attributes(path .. "/.git")
   if not p or not validPath(path) or not dotgit or dotgit.mode ~= "file" then return cb(false, "worktree değil") end
   local main = (p.mainPath and validPath(p.mainPath)) and p.mainPath or path
-  gitTask(path, { "status", "--porcelain" }, 30, function(code, out, _, to)
+  gitTask(path, { "-c", "core.quotePath=false", "status", "--porcelain", "--ignored" }, 30, function(code, out, _, to)
     if code ~= 0 or to then return cb(false, "durum okunamadı") end
-    if out:match("%S") then return cb(false, "commit’lenmemiş değişiklik var") end
+    for line in out:gmatch("[^\n]+") do
+      if line:sub(1, 3) ~= "!! " then return cb(false, "commit’lenmemiş değişiklik var") end
+    end
+    local extra = onlyHere(out, path, main)
+    if extra then return cb(false, "yalnız burada olan dosya var: " .. extra) end
     gitTask(path, { "rev-list", "-n1", "HEAD", "--not", "--remotes" }, 30, function(c2, o2, _, t2)
       if c2 ~= 0 or t2 then return cb(false, "GitHub ile karşılaştırılamadı") end
       if o2:match("%S") then return cb(false, "push edilmemiş commit var") end
-      local branch, gone = p.branch, p.gone
+     -- the branch it is on now, not the one of the last scan: only its commits were checked above
+     gitTask(path, { "symbolic-ref", "--short", "-q", "HEAD" }, 20, function(_, live)
+      live = live:match("%S+")
+      local branch, gone = p.branch, p.gone and live == p.branch
       gitTask(main, { "worktree", "remove", path }, 120, function(c3, o3, e3, t3)
         if t3 then return cb(false, "zaman aşımı") end
         if c3 ~= 0 then return cb(false, gitError(e3 ~= "" and e3 or o3, c3)) end
@@ -505,6 +547,7 @@ local function removeWorktree(path, cb)
         end
         if branch and gone then gitTask(main, { "branch", "-D", branch }, 20, function() done() end) else done() end
       end)
+     end)
     end)
   end)
 end
@@ -614,7 +657,7 @@ local function fetchLog(path, key)
   identityOf(path, function(id)
     -- Merge commits are left out on purpose: they would credit a whole merged PR (and its lines) to whoever
     -- pressed merge, so every listed commit shows its real author and its own lines.
-    local t = Keep.task("/bin/sh", function(_, out)
+    local t = Keep.capture("/bin/sh", function(_, out)
       logBusy[path] = nil
       out = out or ""
       local mainPart, rest = out:match("^(.-)@@LOCAL@@\n?(.*)$")
@@ -646,7 +689,7 @@ echo "--untracked--"
 local function fetchWorktree(path)
   if wtBusy[path] then return end
   wtBusy[path] = true
-  local t = Keep.task("/bin/sh", function(_, out)
+  local t = Keep.capture("/bin/sh", function(_, out)
     wtBusy[path] = nil
     local wt, tracked, untracked = { files = 0, added = 0, deleted = 0, binary = 0 }, true, 0
     for line in (out or ""):gmatch("[^\n]+") do
@@ -732,7 +775,7 @@ local function handle(p, msg)
     recordOpen(path)
     p:hide(false)
     local cmd = "cd " .. shellQuote(path) .. " && claude"
-    hs.osascript.applescript('tell application "Terminal"\n  activate\n  do script ' .. asString(cmd) .. '\nend tell')
+    Keep.task("/usr/bin/osascript", nil, { "-e", 'tell application "Terminal"\n  activate\n  do script ' .. asString(cmd) .. '\nend tell' })
   elseif a == "terminal" then
     launch(p, path, { "-a", "Terminal", path })
   elseif a == "github" then

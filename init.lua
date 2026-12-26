@@ -97,8 +97,8 @@ local function remember(win) if Layouts then Layouts.remember({ win }) end end
 
 local function place(win, x, y, w, h)
   remember(win)
-  if win:isFullScreen() then win:setFullScreen(false) end
-  win:moveToUnit(hs.geometry.rect(x, y, w, h))
+  local function move() win:moveToUnit(hs.geometry.rect(x, y, w, h)) end
+  if Layouts then Layouts.prepare(win, move) else move() end
 end
 
 local function cycle(side)
@@ -147,6 +147,7 @@ winKey("screenPrev", "Önceki Ekrana Taşı", "ctrl+alt+cmd+left", toScreen("pre
 -- ⌘.: ekran görüntüsü (Lightshot yerine, Apple Silicon'a yerel). Alan seç, çiz, ⌘S kaydet, ⌘C/⌃C/↩ kaydet + kopyala.
 -- Ayrıntı: shot.lua / shot.html. Görüntüler ~/Documents/Screenshots'a kaydedilir; ⌃V panelinde de görünür.
 Rec = load("rec") -- screen recording (rec.lua); Clipstia's hotkey also stops a running recording
+if Rec and Rec.recoverSoon then Rec.recoverSoon() end -- movies left behind by a quit in the middle of a recording
 Shot = load("shot")
 -- ⌘. (Cmd+period) opens Clipstia; ⌃. still works as the old shortcut. tap = true: the registry's shared
 -- event tap sees the key before any app or open menu, so it also works while a menu is open (and the
@@ -213,7 +214,12 @@ Clamshell = load("clamshell")
 if Clamshell then
   local ok, err = pcall(Clamshell.start)
   if not ok then table.insert(LOAD_ERRORS, "clamshell.start: " .. tostring(err)) end
-  hs.shutdownCallback = function() pcall(Clamshell.stop) end
+end
+-- Reload or quit: finish a running recording, undo the clamshell guard and write a pending clipboard history change.
+hs.shutdownCallback = function()
+  if Rec and Rec.finishOnExit then pcall(Rec.finishOnExit) end
+  if Clamshell then pcall(Clamshell.stop) end
+  if Clip and Clip.flush then pcall(Clip.flush) end
 end
 
 -- Nimbstia.app (Applications / Dock) opens the hub through this URL: hammerspoon://nimbstia

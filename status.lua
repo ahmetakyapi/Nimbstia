@@ -6,6 +6,7 @@ local M = {}
 local HOME = os.getenv("HOME")
 local Config = require("config")
 local Vpn = require("vpn")
+local T = require("native").t
 local DEV = Config.devCheck
 local hostOnly = Vpn.kind(DEV) == "none"
 local samples = {} -- current run only: up to 24 real consecutive TCP timings
@@ -69,6 +70,7 @@ local AWAKE_KEY, AWAKE_SINCE_KEY = "nimbstia.awake", "nimbstia.awakeSince"
 local Saver = require("saver")
 local AWAKE_END_KEY = "nimbstia.awakeUntil"
 local AWAKE_REMIND_KEY = "nimbstia.awakeRemindedAt"
+local wasLow -- the battery was at the limit at the last look
 local awakeWarned = {} -- "battery" / "time": warned during this awake session
 local function awakeFloor()
   local f = tonumber(Config.awakeBatteryFloor) or 20
@@ -105,7 +107,7 @@ local function menuTooltip(muted, awake)
     or (EN and "Microphone On" or "Mikrofon Açık")
   if not awake then return title .. "\n" .. mic end
   local untilAt = awakeDeadline(tonumber(hs.settings.get(AWAKE_SINCE_KEY)))
-  local label = EN and "Always Awake" or "Her Zaman Uyanık"
+  local label = EN and "Keep Awake" or "Uyanık Tut"
   if untilAt then
     local time = os.date("%H:%M", math.floor(untilAt))
     label = EN and ("Awake Until " .. time) or ("Uyanık · Bitiş " .. time)
@@ -133,32 +135,52 @@ end
 -- ---------------------------------------------------------------- VPN / DEV checks (async)
 
 local checking, checkStarted, checkSeq = false, 0, 0
-local verifyTimer, missingSince
+local verifyTimer, missingSince, devMissing
 local function invalidateCheck()
   checkSeq = checkSeq + 1
-  checking, missingSince = false, nil
+  checking, missingSince, devMissing = false, nil, nil
   Keep.cancel(verifyTimer)
   verifyTimer = nil
 end
 -- The VPN service as macOS knows it (FortiClient and most VPN apps register a NetworkExtension
 -- service). config devCheck.vpnService names it explicitly; otherwise use only a single unambiguous match.
-local vpnName
+local ncRetryAt = 0 -- a list that failed is not asked for again at every check: the call holds the run loop
+-- `scutil --nc list`, ended after two seconds: the call holds the run loop. nil when it failed.
+local function ncList()
+  local out, ok = hs.execute([[/usr/sbin/scutil --nc list & p=$!
+(sleep 2; kill $p) >/dev/null 2>&1 & k=$!
+wait $p; r=$?; kill $k 2>/dev/null; exit $r]])
+  return ok == true and out or nil
+end
+local vpnName, vpnGuess -- vpnGuess: the name only serves to read the state, it does not say which connection is meant
 local function vpnService()
   if Vpn.kind(DEV) ~= "nc" and Vpn.kind(DEV) ~= "forti" then return nil end
-  local named = Vpn.service(DEV)
-  if named then return named end
   if vpnName ~= nil then return vpnName or nil end
-  local out, success = hs.execute("/usr/sbin/scutil --nc list")
-  if not out or success == false then return nil end
-  vpnName = false
-  local provider = ({ forticlient = "fortinet", wireguard = "com.wireguard", openvpn = "org.openvpn" })[Vpn.client(DEV)]
+  local named, client = Vpn.service(DEV), Vpn.client(DEV)
+  if os.time() < ncRetryAt then return named end
+  local out = ncList()
+  if not out then ncRetryAt = os.time() + 60; return named end
+  vpnName, vpnGuess = false, false
+  local provider = ({ forticlient = "fortinet", wireguard = "com.wireguard", openvpn = "org.openvpn" })[client]
+  local names, live, known, forti = {}, nil, false, true
   for line in out:gmatch("[^\n]+") do
+    if named and line:match('"([^"]+)"') == named then known = true end
     local name = line:match('VPN %([^)]*%)%s+"([^"]+)"')
     if name and (not provider or line:lower():find(provider, 1, true)) then
-      if vpnName then vpnName = false; break end
-      vpnName = name
+      table.insert(names, name)
+      if not line:find("fortinet", 1, true) then forti = false end
+      if line:match("%(Connected%)") or line:match("%(Connecting%)") then live = live or name end
     end
   end
+  if forti and #names > 1 and (client == "forticlient" or client == "auto") then
+    -- FortiClient can list a service for each of its connections: the live one, else the one meant.
+    vpnName = live or Vpn.fortiName(names, DEV)
+    vpnGuess = not vpnName or live ~= nil
+    vpnName = vpnName or names[1]
+  elseif known then vpnName = named
+  elseif #names == 1 and (provider or not named) then vpnName = names[1]
+  elseif named then vpnName = named end
+  -- (a configured name that macOS does not list falls back to the known client's only service)
   return vpnName or nil
 end
 
@@ -186,76 +208,68 @@ local function applyNc(status, since)
   state.ncStatus = status
 end
 
--- FortiClient's tunnel only starts when FortiTray opens the session (it holds the saved login);
--- "scutil --nc start" alone brings the extension up and it exits at once. So for a FortiClient
--- service, press "Connect to <profile>" in FortiTray's menu bar menu through Accessibility.
-local function fortiConnect(svc, done)
-  local tray
-  for _, a in ipairs(hs.application.runningApplications()) do
-    if (a:bundleID() or ""):match("^com%.fortinet%..*[Tt]ray") or a:name() == "FortiTray" then tray = a; break end
-  end
-  if not tray then return done(false) end
-  local ok, item = pcall(function()
-    return hs.axuielement.applicationElementForPID(tray:pid()):attributeValue("AXExtrasMenuBar"):attributeValue("AXChildren")[1]
-  end)
-  if not ok or not item then return done(false) end
-  item:performAction("AXPress")
-  local tries = 0
-  local function pick()
-    tries = tries + 1
-    local menu = (item:attributeValue("AXChildren") or {})[1]
-    if not menu then
-      if tries < 10 then return Keep.after(0.1, pick) end
-      return done(false)
-    end
-    local wanted = (DEV.vpn and DEV.vpn.profile) or svc
-    local choices, match = {}, nil
-    for _, m in ipairs(menu:attributeValue("AXChildren") or {}) do
-      local profile = (m:attributeValue("AXTitle") or ""):match("^Connect to (.+)$")
-      if profile and m:attributeValue("AXEnabled") then
-        table.insert(choices, m)
-        if profile == wanted then match = m end
-      end
-    end
-    if #choices == 1 and not (DEV.vpn and DEV.vpn.profile) and not Vpn.service(DEV) then match = choices[1] end
-    if match and match:performAction("AXPress") then return done(true) end
-    menu:performAction("AXCancel")
-    done(false)
-  end
-  Keep.after(0.15, pick)
-end
-
 local function isForti(svc)
-  local out, success = hs.execute("/usr/sbin/scutil --nc list")
-  if not out or success == false then return nil end
+  local out = ncList()
+  if not out then return nil end
   for line in out:gmatch("[^\n]+") do
     if line:find('"' .. svc .. '"', 1, true) then return line:find("fortinet", 1, true) ~= nil end
   end
   return false
 end
 
+-- "Connected" / "Disconnected" / … from the service, or from the route and the host when macOS lists none.
+local function linkStatus(svc, cb)
+  if svc then return ncStatus(svc, cb) end
+  Keep.timedTask(5, "/sbin/route", function(code, out)
+    local up = Vpn.link(nil, code == 0 and out:match("interface:%s*(%S+)") or nil, false)
+    if up ~= nil then return cb(up and "Connected" or "Disconnected") end
+    Keep.timedTask(6, "/usr/bin/nc", function(exit) cb(exit == 0 and "Connected" or "Disconnected") end,
+      { "-z", "-G", "2", DEV_HOST, DEV_PORT })
+  end, { "-n", "get", DEV_HOST })
+end
+
 -- Poll the service until it reaches the wanted state (or gives up), then refresh the card at once
--- instead of waiting for the next periodic check.
-local settleTimer
-local function settle(svc, connect)
-  local deadline = os.time() + (connect and 25 or 8)
-  local function finish(reached)
+-- instead of waiting for the next periodic check. While macOS says "Connecting" a login or a second factor may
+-- still be open, so that gets longer.
+local function settle(svc, connect, forti)
+  local started, looked, waits, presses = os.time(), 0, 0, 0
+  local function finish(reached, why)
     state.vpnBusy = nil
-    if not reached then hs.alert.show(connect and "VPN bağlanamadı" or "VPN bağlantısı kesilemedi", 2) end
+    if why then hs.alert.show(why, 4)
+    elseif not reached then hs.alert.show(connect and "VPN bağlanamadı" or "VPN bağlantısı kesilemedi", 2)
+    elseif connect and not (M.popover and M.popover.visible) then hs.alert.show("VPN bağlandı", 1) end
     if reached then
       state.vpn, state.dev, state.devMs, state.linkNote, state.unverified = connect, nil, nil, nil, false
       samples = {}
     end
     render()
-    checking = false -- the next check must run now, not be skipped by an older one
-    M.check(false)
+    invalidateCheck() -- the next check must run now, not be skipped by an older one
+    -- a new tunnel needs a moment before the host answers through it
+    if reached and connect then
+      Keep.after(1, function() M.check(false) end)
+      Keep.after(5, function() if not state.dev then M.check(false) end end)
+    else M.check(false) end
   end
   local function poll()
-    ncStatus(svc, function(status, since)
+    linkStatus(svc, function(status, since)
       applyNc(status, since)
       if (connect and status == "Connected") or (not connect and status == "Disconnected") then return finish(true) end
-      if os.time() >= deadline then return finish(false) end
-      settleTimer = Keep.after(0.5, poll)
+      local limit = not connect and 8 or (status == "Connecting" or status == "Reasserting") and 90 or 45
+      if os.time() - started >= limit then return finish(false) end
+      -- FortiClient opened its window instead of connecting: press Connect there too, or say what it waits for.
+      if forti and presses < 2 and status ~= "Connecting" and status ~= "Reasserting" and os.time() - started >= 3 and os.time() - looked >= 3 then
+        looked = os.time()
+        vpnName = nil
+        svc = vpnService() or svc -- the service can appear or change its name with the connection
+        local w = Vpn.fortiWindow(DEV, not vpnGuess and svc or nil)
+        if w == "pressed" then presses = presses + 1 end -- at most twice: a wrong saved password must not lock the account
+        waits = (w == "password" or w == "choose") and waits + 1 or 0
+        if waits >= 2 then -- two looks, three seconds apart: the page is not just loading
+          hs.application.launchOrFocusByBundleID("com.fortinet.FortiClient")
+          return finish(false, w == "password" and "FortiClient şifreni bekliyor · yazıp Connect’e bas" or "FortiClient’te bağlantıyı seçip Connect’e bas")
+        end
+      end
+      Keep.after(0.5, poll)
     end)
   end
   poll()
@@ -284,14 +298,33 @@ local function vpnViaClient(connect)
   end)
 end
 
+-- Several FortiClient connections and nothing says which: ask once. The hub remembers it and can change it.
+local profileChooser
+local function askProfile(names)
+  profileChooser = hs.chooser.new(function(c)
+    if c and c.name then Vpn.choose(c.name); M.vpn(true) end
+  end)
+  local rows = {}
+  for _, n in ipairs(names) do table.insert(rows, { text = n, subText = T("Bu bağlantıyla bağlan ve hatırla"), name = n }) end
+  profileChooser:choices(rows)
+  profileChooser:rows(math.min(#rows, 8)):width(30):placeholderText(T("Hangi VPN bağlantısı?"))
+  if UIStyle then UIStyle.styleChooser(profileChooser) end
+  profileChooser:show()
+end
+
 function M.vpn(connect)
-  if state.vpnBusy then return end
+  if not DEV or state.vpnBusy then return end
   local kind = Vpn.kind(DEV)
   if kind == "none" then return end
   invalidateCheck()
   if kind == "app" or kind == "cli" or kind == "script" then return vpnViaClient(connect) end
+  vpnName, ncRetryAt = nil, 0 -- look again: the profile may have been added or renamed since
   local svc = vpnService()
-  if not svc then hs.alert.show("VPN hizmeti bulunamadı", 1.5); return end
+  if not svc and kind == "forti" and not connect then
+    hs.application.launchOrFocusByBundleID("com.fortinet.FortiClient")
+    return
+  end
+  if not svc and kind ~= "forti" then hs.alert.show("VPN hizmeti bulunamadı", 1.5); return end
   state.vpnBusy = connect and "Bağlanıyor…" or "Bağlantı Kesiliyor…"
   if M.pushPopover then M.pushPopover() end
   local function viaScutil()
@@ -303,17 +336,22 @@ function M.vpn(connect)
       M.check(false)
     end, { "--nc", connect and "start" or "stop", svc })
   end
-  if connect and (kind == "forti" or (Vpn.client(DEV) == "auto" and isForti(svc))) then
+  if connect and (kind == "forti" or (svc and Vpn.client(DEV) == "auto" and isForti(svc))) then
     -- FortiTray's menu takes focus and the hub closes on focus loss; bring it back to show progress.
     local wasOpen = M.popover and M.popover.visible
-    fortiConnect(svc, function(pressed)
+    Vpn.fortiConnect(DEV, not vpnGuess and svc or nil, function(pressed, why, names)
+      if names then
+        state.vpnBusy = nil
+        render()
+        return askProfile(names)
+      end
       if wasOpen then Keep.after(0.3, function() if not M.popover.visible then M.popover:show() end end) end
-      if pressed then return settle(svc, true) end
-      -- FortiTray not reachable: hand over to the FortiClient window.
+      if pressed then return settle(svc, true, true) end
+      hs.application.launchOrFocusByBundleID("com.fortinet.FortiClient")
+      if not why then return settle(svc, true, true) end -- FortiTray not reachable: use the window's own button
       state.vpnBusy = nil
       render()
-      hs.application.launchOrFocusByBundleID("com.fortinet.FortiClient")
-      hs.alert.show("FortiClient açıldı · bağlantıyı oradan başlatın", 2)
+      hs.alert.show(why, 4)
     end)
   else
     viaScutil()
@@ -335,6 +373,9 @@ local function publishCheck(result, manual)
   local vpn, note
   if hostOnly then vpn = false
   else vpn, note = Vpn.link(result.status, result.iface, result.service ~= nil) end
+  -- No route answer, but the host itself answered over TCP while the service says Connected: the tunnel
+  -- works (split-tunnel clients such as FortiClient often leave `route get` without an interface).
+  if note == "Rota Belirsiz" and result.dev then note = nil end
   local prevVpn, prevDev = state.vpn, state.dev
   local now = hs.timer.secondsSinceEpoch()
   if prevVpn == true and vpn == false then
@@ -348,7 +389,21 @@ local function publishCheck(result, manual)
     end
   end
   missingSince = nil
+  -- One slow answer over a busy VPN is not an unreachable server: ask again before saying so.
+  if prevDev == true and result.dev == false and not note and not manual and (vpn or hostOnly) then
+    if not devMissing or now - devMissing > 45 then devMissing = now end
+    local remaining = VERIFY_IN - (now - devMissing)
+    if remaining > 0 then
+      verifyLater(remaining)
+      state.linkNote, state.unverified = "Doğrulanıyor…", true
+      render()
+      return
+    end
+  end
+  devMissing = nil
+  state.service = result.status
   if vpn == nil then
+    state.unsureSince = state.unsureSince or now
     if state.linkNote ~= note then verifyLater(VERIFY_IN) end
     state.linkNote, state.unverified = note, true
     if manual then hs.alert.show(note, 1.5) end
@@ -356,7 +411,7 @@ local function publishCheck(result, manual)
     return
   end
   Keep.cancel(verifyTimer)
-  verifyTimer = nil
+  verifyTimer, state.unsureSince = nil, nil
   applyNc(result.status, result.since)
   if not vpn then state.vpnSince = nil end
   local dev = result.dev
@@ -419,7 +474,7 @@ end
 
 -- ---------------------------------------------------------------- keep awake / mic
 
--- Her Zaman Uyanık: the display and the system stay awake, on AC and on battery, and with the lid
+-- Uyanık Tut: the display and the system stay awake, on AC and on battery, and with the lid
 -- closed too (clamshell.lua sets `pmset disablesleep` while it is on), so Remote Control, the VPN and
 -- long jobs keep running. Restore the original start and end on reload. A preset can shorten a
 -- session, but never extend it past awakeMaxHours. Battery protection takes priority.
@@ -457,11 +512,13 @@ function M.toggleAwake(minutes)
   setAwake(on)
   local untilAt = on and awakeDeadline(hs.settings.get(AWAKE_SINCE_KEY))
   local label = untilAt and ("Mac uyanık · " .. os.date("%H:%M", math.floor(untilAt)) .. " saatine kadar") or "Mac uyanık tutuluyor"
-  hs.alert.show(on and label or "Uyku normale döndü", 1.2)
+  -- batteryClamshell can still hold a closed Mac awake for its display
+  local held = not on and Clamshell and Clamshell.wanted()
+  hs.alert.show(on and label or held and "Uyanık Tut kapandı · Harici ekranla kapak kapalı çalışır" or "Uyku normale döndü", held and 2.5 or 1.2)
   render()
 end
 
--- Ends Her Zaman Uyanık when its limits are reached and warns shortly before: on battery at the floor
+-- Ends Uyanık Tut when its limits are reached and warns shortly before: on battery at the floor
 -- (warning 5 points above it, once), and after awakeMaxHours when set (warning 10 minutes before, once).
 -- Runs on every battery event and every minute, so a quiet battery never skips the floor.
 local function notifyAwake(title, text, sound)
@@ -470,17 +527,20 @@ end
 checkAwakeLimits = function()
   local floor, now = awakeFloor(), os.time()
   local pct, battery = hs.battery.percentage(), onBattery()
-  Saver.setLowBattery(battery and pct ~= nil and pct <= floor)
+  local low = battery and pct ~= nil and pct <= floor
+  Saver.setLowBattery(low)
+  if Clamshell and low ~= wasLow and not awakeOn() then Clamshell.sync() end -- batteryClamshell stops there too
+  wasLow = low
   if not awakeOn() then return end
   if battery and pct then
     if pct <= floor then
       setAwake(false)
-      notifyAwake("Her Zaman Uyanık kapatıldı", "Pil %" .. math.floor(pct) .. ": %" .. floor .. " sınırına inildi. Şarja tak; Mac artık normal uyuyabilir.", "Basso")
+      notifyAwake("Uyanık Tut kapatıldı", "Pil %" .. math.floor(pct) .. ": %" .. floor .. " sınırına inildi. Şarja tak; Mac artık normal uyuyabilir.", "Basso")
       render()
       return
     elseif pct <= floor + 5 and not awakeWarned.battery then
       awakeWarned.battery = true
-      notifyAwake("Pil azalıyor (%" .. math.floor(pct) .. ")", "Her Zaman Uyanık %" .. floor .. "'de kendiliğinden kapanır. Şarja takarsan açık kalır.", "Glass")
+      notifyAwake("Pil azalıyor (%" .. math.floor(pct) .. ")", "Uyanık Tut %" .. floor .. "'de kendiliğinden kapanır. Şarja takarsan açık kalır.", "Glass")
     end
   end
   local endAt = awakeDeadline(hs.settings.get(AWAKE_SINCE_KEY))
@@ -488,16 +548,16 @@ checkAwakeLimits = function()
     local left = endAt - now
     if left <= 0 then
       setAwake(false)
-      notifyAwake("Her Zaman Uyanık Kapatıldı", "Süre doldu. Mac artık normal uyuyabilir.", "Basso")
+      notifyAwake("Uyanık Tut Kapatıldı", "Süre doldu. Mac artık normal uyuyabilir.", "Basso")
       render()
     elseif left <= 600 and not awakeWarned.time then
       awakeWarned.time = true
-      notifyAwake("Her Zaman Uyanık", "Süre " .. os.date("%H:%M", math.floor(endAt)) .. " itibarıyla dolacak.", "Glass")
+      notifyAwake("Uyanık Tut", "Süre " .. os.date("%H:%M", math.floor(endAt)) .. " itibarıyla dolacak.", "Glass")
     end
   end
 end
 
--- Reminder while Her Zaman Uyanık is on: every awakeRemindHours (default 2), and every 30 minutes when the
+-- Reminder while Uyanık Tut is on: every awakeRemindHours (default 2), and every 30 minutes when the
 -- Mac runs on battery with the lid closed and no display (most likely in a bag, where it heats up).
 remindAwake = function()
   if not awakeOn() then return end
@@ -517,7 +577,7 @@ remindAwake = function()
   remindNote = hs.notify.new(function(n)
     if n:activationType() == hs.notify.activationTypes.actionButtonClicked and awakeOn() then M.toggleAwake() end
   end, {
-    title = "Her Zaman Uyanık " .. dur .. "dir açık", informativeText = detail,
+    title = "Uyanık Tut " .. dur .. "'dır açık", informativeText = detail,
     hasActionButton = true, actionButtonTitle = "Kapat", otherButtonTitle = "Açık Kalsın",
     withdrawAfter = 0, soundName = "Glass",
   })
@@ -557,8 +617,10 @@ function M.toggleMic()
   local mute = not current
   if not d:setInputMuted(mute) then
     -- Some devices have no mute switch: fall back to input volume.
-    if mute then savedVolume = d:inputVolume(); d:setInputVolume(0) else d:setInputVolume(savedVolume or 75) end
+    if mute then local v = d:inputVolume(); savedVolume = v and v > 0 and v or nil; d:setInputVolume(0) else d:setInputVolume(savedVolume or 75) end
   end
+  -- a device with a mute switch can also sit at volume 0
+  if not mute and d:inputVolume() == 0 then d:setInputVolume(savedVolume or 75) end
   if micMuted(d) ~= mute then
     hs.alert.show("Mikrofon durumu değiştirilemedi", 2)
     return
@@ -589,6 +651,9 @@ end
 local function overall(claudePeak)
   local errs = LOAD_ERRORS or {}
   if #errs > 0 then return { text = #errs .. " Modül Yüklenemedi", tone = "bad" } end
+  -- without it shortcuts, pasting and window layouts do nothing, and nothing else says why
+  local okAx, trusted = pcall(function() return hs.accessibilityState() end)
+  if okAx and trusted == false then return { text = "Erişilebilirlik İzni Kapalı", tone = "bad" } end
   local h = DEV and health()
   if DEV and state.linkNote then return { text = state.linkNote, tone = "warn" } end
   if DEV and not h then return { text = "Kontrol Ediliyor…", tone = "warn" } end
@@ -607,8 +672,21 @@ local TOOLS = {
   { id = "shot",   name = "Clipstia", what = "Ekran Görüntüsü", key = "clipstia", ok = function() return Shot end,    run = function() Shot.start() end, delay = 0.3 },
   { id = "layout", name = "Panestia", what = "Düzen", key = "panestia", ok = function() return Layouts end, run = function() Layouts.toggle() end },
   { id = "repo",   name = "Repostia", what = "Projeler",          key = "repostia", ok = function() return Projects end, run = function() Projects.toggle() end },
-  { id = "text",   name = "Lexstia",  what = "Metin Oku",    key = "lexstia",  ok = function() return Tools and Tools.ocr end, run = function() Tools.ocr() end, delay = 0.3 },
+  { id = "dl",     name = "İndir",    what = "Video",        key = "download", ok = function() return Clip and Clip.openDownloads and Clip.downloadState and Clip.downloadState() end, run = function() Clip.openDownloads() end },
 }
+
+-- What the İndir tile wears while downloads run: how many, and their mean percent once it is known.
+local function downloadProgress(jobs)
+  local busy, sum, known = 0, 0, 0
+  for _, j in ipairs(type(jobs) == "table" and jobs or {}) do
+    if j.state == "running" or j.state == "queued" or j.state == "updating" then
+      busy = busy + 1
+      if type(j.percent) == "number" then sum, known = sum + j.percent, known + 1 end
+    end
+  end
+  if busy == 0 then return nil end
+  return busy, known > 0 and sum / known or nil
+end
 
 -- ---------------------------------------------------------------- system strip (CPU, memory, battery, disk)
 
@@ -704,9 +782,8 @@ local function systemData()
   -- desktops have no battery tile: an uptime tile opens the same Pil / Enerji view instead
   if not sys.battery and M.bootAt then sys.bootAt = M.bootAt end
   pcall(function()
-    local root = hs.fs.volume.allVolumes()["/"]
-    local free = root and (root.NSURLVolumeAvailableCapacityForImportantUsageKey or root.NSURLVolumeAvailableCapacityKey)
-    local total = root and root.NSURLVolumeTotalCapacityKey
+    local s = DiskCare.space() or {} -- read in the background (see onShow), so an unreachable share cannot block here
+    local free, total = s.free, s.total
     if free then sys.disk = math.floor(free / 1e9 + 0.5) end
     if free and total then sys.diskUsedGB = math.floor((total - free) / 1e9 + 0.5) end
     if free and total and total > 0 then sys.diskUsed = math.floor((1 - free / total) * 100 + 0.5) end
@@ -717,6 +794,18 @@ local function systemData()
 end
 
 local githubData -- defined with the GitHub numbers below; popoverData only runs after start-up
+-- Every reading is logged, whether the hub is open or not: "Bugün +%7" and the forecast compare with the last ones.
+local function noteClaude()
+  local u = Claude.usage()
+  for _, l in ipairs(u and u.limits or {}) do
+    if (l.weekly or l.session) and not l.reset then
+      Claude.track(l.weekly and "weekly" or "session", l.percent, l.resetsAt, u.fetchedAt)
+      if l.weekly then Claude.record(l.percent, u.fetchedAt) end
+    end
+  end
+  return u
+end
+
 local function popoverData()
   local muted = micMuted()
   local d = { errors = LOAD_ERRORS or {}, theme = Panel.theme(),
@@ -746,12 +835,21 @@ local function popoverData()
       state = state.vpnBusy and "busy" or h }
     d.forti = hs.application.pathForBundleID("com.fortinet.FortiClient") ~= nil
     local vk = Vpn.kind(DEV)
-    if vpnService() or vk == "app" or vk == "cli" or vk == "script" then
-      d.vpn = { app = Vpn.appName(DEV), openOnly = vk == "app", connected = state.vpn == true,
+    if vpnService() or vk == "forti" or vk == "app" or vk == "cli" or vk == "script" then
+      -- An unclear state offers "check again" only for a tunnel that was up. If macOS keeps saying Disconnected
+      -- (another VPN can hold the route), the way out is Connect.
+      local gone = state.service == "Disconnected" and state.unsureSince
+        and hs.timer.secondsSinceEpoch() - state.unsureSince > 10
+      d.vpn = { app = Vpn.appName(DEV), openOnly = vk == "app", connected = state.vpn == true and not gone,
         uncertain = state.unverified, busy = state.vpnBusy, since = state.vpn and state.vpnSince or nil }
+      local names = (vk == "forti" or Vpn.client(DEV) == "auto") and Vpn.profiles() or {}
+      if #names > 1 then
+        local svc = vpnService()
+        d.vpn.several, d.vpn.profile = true, Vpn.fortiName(names, DEV, not vpnGuess and svc or nil)
+      end
     end
   end
-  local u = Claude.usage()
+  local u = noteClaude()
   local peak
   if u then
     local limits = {}
@@ -761,7 +859,6 @@ local function popoverData()
       local item = { label = l.label, percent = pct, resets = l.resetsAt and Claude.when(l.resetsAt) or "", reset = l.reset or nil }
       if (l.weekly or l.session) and not l.reset then
         local key = l.weekly and "weekly" or "session"
-        Claude.track(key, l.percent, l.resetsAt, u.fetchedAt)
         local pace = Claude.pace(key, l.percent, l.resetsAt)
         -- a 45-minute slope says nothing about a week: only the session window gets a forecast
         if pace and l.session then
@@ -770,7 +867,6 @@ local function popoverData()
         end
       end
       if l.weekly and not l.reset then
-        Claude.record(l.percent, u.fetchedAt)
         local t = Claude.today(l.percent)
         if t then item.today = math.floor(t + 0.5) end
       end
@@ -782,12 +878,17 @@ local function popoverData()
         folder = ss.cwd and ss.cwd:match("[^/]+$") or nil, ago = ss.updated and ago(ss.updated) or nil })
     end
     d.claude = { plan = u.plan, updatedAgo = u.fetchedAt and ago(u.fetchedAt) or nil, limits = limits, sessions = sessions,
-      -- older than 20 minutes: the numbers may be behind (Claude Code writes them after each response)
+      -- older than 20 minutes: the numbers may be behind (no live reading and no recent Claude Code answer)
       stale = u.fetchedAt and (os.time() - u.fetchedAt) > 1200 or nil }
   end
   d.tools = {}
   for _, t in ipairs(TOOLS) do
-    if t.ok() then table.insert(d.tools, { id = t.id, name = t.name, what = t.what, keys = Keys and Keys.keys and Keys.keys(t.key) or "" }) end
+    local state = t.ok()
+    if state then
+      local tile = { id = t.id, name = t.name, what = t.what, keys = Keys and Keys.keys and Keys.keys(t.key) or "" }
+      if t.id == "dl" then tile.busy, tile.percent = downloadProgress(state.jobs) end
+      table.insert(d.tools, tile)
+    end
   end
   d.system = systemData()
   d.update = Update.data()
@@ -902,8 +1003,11 @@ end
 -- stay on screen while a fresh run is under way, instead of the strip vanishing until the helper finishes.
 local DEV_KEY = "nimbstia.devStats.v1"
 local devStats, devStatsBusy = hs.settings.get(DEV_KEY), false
--- a result from an earlier day would show yesterday's work as "Bugün": drop it
-if type(devStats) ~= "table" or os.date("%Y%m%d", tonumber(devStats.at) or 0) ~= os.date("%Y%m%d") then devStats = nil end
+-- a result from an earlier day would show yesterday's work as "Bugün": drop it, after midnight too
+local function dropOldStats()
+  if type(devStats) ~= "table" or os.date("%Y%m%d", tonumber(devStats.at) or 0) ~= os.date("%Y%m%d") then devStats = nil end
+end
+dropOldStats()
 local devTask
 local devStatsErr -- short reason of the last failed run, shown in Repostia's strip instead of nothing
 function M.fetchDevStats(force)
@@ -916,11 +1020,7 @@ function M.fetchDevStats(force)
   local watchdog = Keep.after(300, function()
     if devStatsBusy and M._devGen == gen then
       devStatsBusy = false; M._devGen = gen + 1
-      if devTask and devTask:isRunning() then
-        local pid = devTask:pid()
-        devTask:terminate()
-        if pid then Keep.task("/usr/bin/pkill", nil, { "-TERM", "-P", tostring(pid) }) end
-      end
+      Keep.stop(devTask)
       print("status: dev-stats did not finish in 300 s; stopped")
     end
   end)
@@ -946,8 +1046,8 @@ function M.fetchDevStats(force)
       for line in (err or ""):gmatch("[^\n]+") do if line:match("%S") then last = line end end
       devStatsErr = (last or ("çıkış kodu " .. tostring(code))):sub(1, 160)
       print("status: dev-stats failed: " .. tostring(err or code))
-      if not devStats and Projects and Projects.panel and Projects.panel.visible then
-        Projects.panel:js("Projects.setGitHub(" .. hs.json.encode(M.githubStatus()) .. ")")
+      if Projects and Projects.panel and Projects.panel.visible then
+        Projects.panel:js("Projects.setGitHub(" .. hs.json.encode(githubData() or M.githubStatus()) .. ")")
       end
     end
   end, (function()
@@ -966,6 +1066,7 @@ function M.fetchDevStats(force)
 end
 
 function githubData()
+  dropOldStats()
   if not devStats then return nil end
   local g, h = devStats.git or {}, devStats.gh
   local function top(list)
@@ -1007,6 +1108,8 @@ function githubData()
     days = type(g.days) == "table" and g.days or nil,
     org = devStats.org,
     updatedAgo = devStats.at and ago(devStats.at) or nil,
+    -- shown when the numbers are not fresh: the last run failed, or it was long ago
+    old = (devStatsErr or os.time() - (tonumber(devStats.at) or 0) > 1800) and true or nil, error = devStatsErr,
     ghMissing = h == nil,
   }
 end
@@ -1275,7 +1378,10 @@ local function onPopMessage(p, msg)
   elseif a == "diskClean" and type(msg.ids) == "table" then
     DiskCare.clean(msg.ids)
   elseif a == "vpn" then
-    M.vpn(msg.v == "connect")
+    if msg.v == "profile" then
+      local names = Vpn.profiles()
+      if #names > 0 and not state.vpnBusy then after(function() askProfile(names) end) end
+    else M.vpn(msg.v == "connect") end
   elseif a == "forti" then
     after(function() hs.application.launchOrFocusByBundleID("com.fortinet.FortiClient") end)
   elseif a == "fold" then
@@ -1328,9 +1434,17 @@ local function onPopMessage(p, msg)
     Update.apply() -- the hub stays open: it shows the progress, then the reload closes it
   elseif a == "reload" then
     if Update.updating() then hs.alert.show("Güncelleme sürüyor", 1.5); return end
-    if not Update.canReload() then hs.alert.show("Önce Clipstia işlemini tamamla", 2); return end
+    if not Update.canReload() then hs.alert.show(Update.blockedBy(), 2); return end
     after(function() if Update.canReload() then hs.reload() end end, 0.14)
   end
+end
+
+function M._periodicCheck()
+  if M.away then return end
+  local open = pop and pop.visible
+  if not open and not state.unverified and hs.battery.powerSource() == "Battery Power"
+    and os.time() - (state.checkedAt or 0) < CHECK_EVERY * 4 - 5 then return end
+  M.check(false)
 end
 
 function M.togglePopover() if pop then pop:toggle() end end
@@ -1349,6 +1463,8 @@ function M.start(help)
       Keep.after(1.2, function() if pop and pop.visible then pushPopover() end end)
       p:js("Pulse.open(" .. hs.json.encode(popoverData()) .. ")")
       M.fetchPorts()
+      DiskCare.readSpace(function(new) if new then pushPopover() end end)
+      if M.pollClaudeSoon then M.pollClaudeSoon() end
       Update.check(false)
     end,
   })
@@ -1367,7 +1483,9 @@ function M.start(help)
   bar:setClickCallback(function() pop:toggle() end)
   render()
   M.check(false)
-  if DEV then M.timer = hs.timer.doEvery(CHECK_EVERY, function() M.check(false) end) end
+  -- Nobody looks at the dot while the screen sleeps or is locked: no checks then, one right after. On battery with
+  -- the hub closed every fourth round is enough; a network change still asks at once.
+  if DEV then M.timer = hs.timer.doEvery(CHECK_EVERY, M._periodicCheck) end
   -- Git history and PRs are consumed exclusively by Repostia, which refreshes on open.
   M.statsTimer = hs.timer.doEvery(900, function()
     if Projects and Projects.panel and Projects.panel.visible then M.fetchDevStats(false) end
@@ -1396,7 +1514,17 @@ function M.start(help)
   M.hubTick = hs.timer.doEvery(30, function()
     if pop.visible then M.fetchPorts() end
   end)
-  -- Her Zaman Uyanık survives a reload; on battery it lets go at the floor.
+  -- Live Claude limits: every few minutes, and at once when the hub opens on a reading older than a minute.
+  local pollMin = tonumber(Config.claudeUsageMinutes) or 5
+  if pollMin > 0 then
+    local function claudePolled() if pop.visible then pushPopover() else noteClaude(); render() end end
+    M.claudePoll = hs.timer.doEvery(pollMin * 60, function() Claude.poll(claudePolled) end)
+    Keep.after(3, function() Claude.poll(claudePolled) end)
+    M.pollClaudeSoon = function()
+      if not Claude.lastPoll or os.time() - Claude.lastPoll > 60 then Claude.poll(claudePolled) end
+    end
+  end
+  -- Uyanık Tut survives a reload; on battery it lets go at the floor.
   restoreAwake()
   trackPower()
   Keep.task("/usr/sbin/sysctl", function(_, out) M.bootAt = parseSysctl(out) end, { "-n", "kern.boottime" })
@@ -1410,11 +1538,16 @@ function M.start(help)
     if ev == hs.caffeinate.watcher.systemWillSleep then
       invalidateCheck()
     elseif ev == hs.caffeinate.watcher.systemDidWake then
+      M.away = false
       invalidateCheck()
       checkAwakeLimits()
       scheduleAwake()
       state.wokeAt = os.time() -- the Pil view's "Son uyanma" when sysctl has no kern.waketime
       Keep.after(4, function() M.check(false) end)
+    elseif ev == hs.caffeinate.watcher.screensDidSleep or ev == hs.caffeinate.watcher.screensDidLock then
+      M.away = true
+    elseif ev == hs.caffeinate.watcher.screensDidWake or ev == hs.caffeinate.watcher.screensDidUnlock then
+      if M.away then M.away = false; M.check(false) end
     end
   end):start()
   if DEV then

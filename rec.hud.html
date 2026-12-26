@@ -8,10 +8,12 @@
 <style>
 /* Small floating pages of the screen recorder (rec.lua):
      ?view=pill  the control pill, three states (data-state):
-                   recording  red breathing dot, elapsed / max (amber in the last minute), Duraklat, Bitir ve Kaydet, Vazgeç
+                   recording  red breathing dot, elapsed / max (amber in the last minute), Duraklat, Bitir ve Kaydet, Sil
                    paused     amber dot, Duraklatıldı, frozen time, Devam Et, Kaydet, Sil
                    saving     spinner, Kaydediliyor…, buttons disabled
-                 Shortcuts live in the tooltips as keycaps (the band above the pill is the tooltip's room).
+                 The stop key sits on the Bitir / Kaydet button itself; the other keys are in the tooltips (the
+                 band above the pill is the tooltip's room). &compact=1: time, pause and Bitir only, for a
+                 region with no room for the full pill (Lua may then place it inside the recorded area).
                  Space / Esc / Enter work while this window has the keyboard. Lua keeps the whole window
                  outside the recorded rect, so nothing here is ever in the movie.
      ?view=card  the result card after saving: poster, duration, size, folder and the next steps.
@@ -62,6 +64,10 @@ body[data-view="fail"] #fail{display:flex}
 .pb.stop:hover{filter:brightness(1.07)}
 .pb.stop i{width:10px;height:10px;border-radius:2.5px;background:currentColor}
 .pb.stop svg{fill:currentColor;stroke:none;width:13px;height:13px;margin-left:1px}
+/* red always ends the recording, running or paused */
+.pb.go{color:var(--text);background:var(--chip);box-shadow:inset 0 0 0 1px var(--line2)}
+.pb.go:hover{background:var(--hover)}
+.pb.go svg{fill:currentColor;stroke:none;width:13px;height:13px;margin-left:1px}
 .pb.ic{width:34px;padding:0;justify-content:center}
 .pb.ic svg{width:14px;height:14px;fill:currentColor;stroke:none}
 /* which buttons a state shows; saving keeps the last set, disabled */
@@ -139,9 +145,21 @@ body[data-view="fail"] #fail{display:flex}
 @keyframes life{from{transform:scaleX(1)}to{transform:scaleX(0)}}
 #card:hover .life,#fail:hover .life{animation-play-state:paused}
 #pill .time b{font:650 15px/1 var(--font-ui);font-variant-numeric:tabular-nums;letter-spacing:-.025em}
+#pill[data-state=paused] .time{min-width:0}
+#pill[data-state=paused] .pb{padding:0 11px 0 9px}
 #pill[data-state=paused] .dot{box-shadow:0 0 0 4px color-mix(in srgb,var(--warn-bar) 18%,transparent)}
 #pill .mic{color:var(--ok)}
 button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+/* the stop key, always visible on the button that stops */
+.pb .sk{font:650 11px/1 var(--font-ui);padding:3px 5px;border-radius:5px;margin-left:1px;background:rgba(255,255,255,.2);color:inherit;letter-spacing:0}
+.pb.ghost .sk{background:var(--chip);color:var(--muted)}
+.pb .sk:empty{display:none}
+/* compact pill */
+.pb .ls{display:none}
+body.compact #mx,body.compact #pz,body.compact #discard,body.compact .grip,body.compact .pb .lf{display:none!important}
+body.compact .pb .ls{display:inline}
+body.compact #pill{padding-left:12px}
+body.compact .time{min-width:58px}
 </style>
 </head>
 <body>
@@ -153,10 +171,10 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
   <span class="mic" id="mic" hidden data-tip="Mikrofon Açık"><svg viewBox="0 0 24 24"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0013 0M12 18v2.5"/></svg></span>
   <span class="vs"></span>
   <button class="pb ghost ic" id="pause" data-in="recording" data-act="pause" data-tip="Duraklat" data-key="Space" aria-label="Duraklat"><svg viewBox="0 0 24 24"><rect x="6.5" y="5" width="3.6" height="14" rx="1.2"/><rect x="13.9" y="5" width="3.6" height="14" rx="1.2"/></svg></button>
-  <button class="pb stop" id="stop" data-in="recording" data-act="stop" data-tip="Bitir ve Kaydet" data-key="stop"><i></i>Bitir ve Kaydet</button>
-  <button class="pb stop" id="resume" data-in="paused" data-act="resume" data-tip="Devam Et" data-key="Space"><svg viewBox="0 0 24 24"><path d="M7.5 4.8v14.4a1 1 0 001.5.86l11.5-7.2a1 1 0 000-1.72L9 3.94a1 1 0 00-1.5.86z"/></svg>Devam Et</button>
-  <button class="pb ghost" id="save" data-in="paused" data-act="stop" data-tip="Kaydet" data-key="stop">Kaydet</button>
-  <button class="pb ghost" id="discard" data-in="recording paused" data-act="discard" data-tip="Kaydı Sil" data-key="Esc">Vazgeç</button>
+  <button class="pb stop" id="stop" data-in="recording" data-act="stop" data-tip="Bitir ve Kaydet" data-key="stop"><i></i><span class="lf">Bitir ve Kaydet</span><span class="ls">Bitir</span><kbd class="sk"></kbd></button>
+  <button class="pb go" id="resume" data-in="paused" data-act="resume" data-tip="Devam Et" data-key="Space"><svg viewBox="0 0 24 24"><path d="M7.5 4.8v14.4a1 1 0 001.5.86l11.5-7.2a1 1 0 000-1.72L9 3.94a1 1 0 00-1.5.86z"/></svg>Devam Et</button>
+  <button class="pb stop" id="save" data-in="paused" data-act="stop" data-tip="Bitir ve Kaydet" data-key="stop"><i></i>Bitir<kbd class="sk"></kbd></button>
+  <button class="pb ghost" id="discard" data-in="recording paused" data-act="discard" data-tip="Kaydı Sil" data-key="Esc">Sil</button>
 </div>
 <div class="tip" id="tip"></div>
 
@@ -200,6 +218,7 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
   var post = function (m) { try { window.webkit.messageHandlers.hud.postMessage(m); } catch (e) {} };
   var view = (/[?&]view=(\w+)/.exec(location.search) || [])[1] || 'pill';
   document.body.dataset.view = view;
+  if (/[?&]compact=1/.test(location.search)) document.body.classList.add('compact');
   var mm = function (s) { s = Math.max(0, Math.floor(s || 0)); return (s >= 3600 ? Math.floor(s / 3600) + ':' + String(Math.floor(s / 60) % 60).padStart(2, '0') : String(Math.floor(s / 60)).padStart(2, '0')) + ':' + String(s % 60).padStart(2, '0'); };
   var short = function (s) { s = Math.max(0, Math.round(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
   var bytes = function (n) { if (!n) return ''; if (n < 1048576) return Math.max(1, Math.round(n / 1024)) + ' KB'; return (n / 1048576).toFixed(1).replace('.', ',') + ' MB'; };
@@ -230,7 +249,8 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
     $('#mx').textContent = max ? '/ ' + mm(max) : '';
     $('#mic').hidden = !o.mic;
     if (o.keys != null) stopKeys = o.keys;
-    $('#discard').textContent = st === 'paused' ? 'Sil' : 'Vazgeç';
+    Array.prototype.forEach.call(document.querySelectorAll('.pb .sk'), function (k) { k.textContent = stopKeys; });
+    $('#discard').textContent = 'Sil';
     clearTimeout(tick);
     paint();
     hideTip();
@@ -257,7 +277,7 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
   function disarm() {
     var b = $('#discard'); clearTimeout(armT);
     if (!b.classList.contains('arm')) return;
-    b.classList.remove('arm'); b.textContent = state === 'paused' ? 'Sil' : 'Vazgeç';
+    b.classList.remove('arm'); b.textContent = 'Sil';
   }
   pill.addEventListener('click', function (e) {
     var b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
@@ -354,7 +374,7 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
     $('#ftt').textContent = o.title || 'Kayıt Kaydedilemedi';
     $('#fmsg').textContent = o.text || '';
     $('#flog').textContent = o.log || ''; $('#flog').parentNode.title = o.log || '';
-    $('#flog').parentNode.style.display = o.log ? '' : 'none';
+    $('#flog').parentNode.style.display = $('#fcopy').style.display = o.log ? '' : 'none';
     runLife(flife, o.life || 30);
   };
   $('#fail').addEventListener('click', function (e) {

@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="tr" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<!-- The stage of the product tour: wallpaper, menu bar, a heading and one live panel in a frame. tour.js drives it. -->
+<link rel="stylesheet" href="../../theme.css">
+<style>
+  html{color-scheme:dark}
+  html[data-theme=light]{color-scheme:light}
+  body{margin:0;width:1600px;height:900px;overflow:hidden;position:relative;font-family:var(--font-ui);color:#f5faff;background:#020e20;isolation:isolate}
+  [data-theme=light] body{color:#0d2540}
+  .wall{position:absolute;inset:0;z-index:-1;width:100%;height:100%;object-fit:cover;transition:opacity .6s ease}
+  .wall.light{opacity:0}
+  [data-theme=light] .wall.light{opacity:1}
+  #bar{position:absolute;inset:0 0 auto;height:30px;z-index:3;display:flex;align-items:center;gap:20px;padding:0 18px;font-size:13.5px;font-weight:500;background:#0006;transition:background .6s}
+  [data-theme=light] #bar{background:#fff8}
+  #bar b{font-weight:680}
+  #bar .sp{flex:1}
+  #n{width:34px;height:24px;border-radius:6px;display:grid;place-items:center;transition:background .2s}
+  #n.on{background:#ffffff38}
+  [data-theme=light] #n.on{background:#0002}
+  #n svg{width:19px;height:19px}
+  /* opening: the name on the left, the hub under its icon on the right */
+  #intro{position:absolute;left:120px;top:250px;width:760px;opacity:0;transform:translateY(16px);transition:opacity .45s,transform .6s cubic-bezier(.2,.8,.2,1)}
+  #intro.on{opacity:1;transform:none}
+  #intro img{width:124px;height:124px;margin-left:-7px}
+  #intro h1{font-size:92px;line-height:1.1;letter-spacing:-.055em;font-weight:680;margin:20px 0 12px}
+  #line{position:relative;height:100px}
+  #line p{position:absolute;inset:0;margin:0;font-size:34px;line-height:1.32;letter-spacing:-.025em;color:#c5dbed;transition:opacity .3s,transform .45s cubic-bezier(.2,.8,.2,1)}
+  [data-theme=light] #line p{color:#334f66}
+  #line p.off{opacity:0;transform:translateY(-12px)}
+  #line p.pre{opacity:0;transform:translateY(14px)}
+  /* a tool: its icon, name, one sentence and shortcut above the panel */
+  #head{position:absolute;top:56px;left:50%;translate:-50% 0;display:flex;align-items:center;gap:18px;opacity:0;transform:translateY(12px);transition:opacity .35s,transform .5s cubic-bezier(.2,.8,.2,1)}
+  #head.on{opacity:1;transform:none}
+  #head img{width:66px;height:66px}
+  #head h2{margin:0;font-size:33px;line-height:1.15;letter-spacing:-.04em;font-weight:660}
+  #head p{margin:4px 0 0;font-size:20px;line-height:1.3;letter-spacing:-.015em;color:#c5dbed}
+  [data-theme=light] #head p{color:#334f66}
+  #head .txt{flex:1;padding-right:30px}
+  #keys{display:flex;gap:7px}
+  #keys kbd{all:unset;box-sizing:border-box;min-width:46px;height:46px;padding:0 13px;display:grid;place-items:center;border-radius:11px;font:560 21px/1 var(--font-ui);background:#ffffff1c;box-shadow:inset 0 0 0 1px #ffffff30,0 3px 0 #0006;transition:transform .12s,box-shadow .12s,background .12s}
+  [data-theme=light] #keys kbd{background:#fffc;box-shadow:inset 0 0 0 1px #0d254026,0 3px 0 #0d254026}
+  #keys.down kbd{transform:translateY(3px);background:#a9c0ff;color:#0b1730;box-shadow:none}
+  iframe{position:absolute;border:0;background:transparent;transform-origin:0 0;visibility:hidden}
+  iframe.on{visibility:visible}
+  iframe.screen{border-radius:20px;opacity:0;transition:opacity .35s;box-shadow:0 30px 80px #0009}
+  iframe.screen.on{opacity:1}
+  #saver{pointer-events:none;position:absolute;inset:0;z-index:5;overflow:hidden;background:#000;opacity:0;color:#fff;transition:opacity .7s;text-align:center}
+  #saver.on{opacity:1}
+  #saver img.art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;animation:drift 12s linear both}
+  @keyframes drift{from{transform:scale(1.02)}to{transform:scale(1.1)}}
+  #saver .clock,#saver .end{position:absolute;left:0;right:0;transition:opacity .5s,transform .7s cubic-bezier(.2,.8,.2,1)}
+  #saver .clock{top:150px}
+  #saver small{font-size:29px;font-weight:520}
+  #saver time{display:block;font-size:164px;font-weight:600;line-height:1.1;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
+  #saver .end{top:210px;opacity:0;transform:translateY(20px)}
+  #saver.fin .clock{opacity:0;transform:translateY(-20px)}
+  #saver.fin .end{opacity:1;transform:none}
+  #saver .shade{position:absolute;inset:0;background:#020a1899;opacity:0;transition:opacity .6s}
+  #saver.fin .shade{opacity:1}
+  #saver .end img{width:138px;height:138px}
+  #saver .end h1{margin:18px 0 10px;font-size:92px;line-height:1.1;letter-spacing:-.055em;font-weight:680}
+  #saver .end p{margin:0;font-size:29px;color:#d6e6f2}
+  #saver .end p+p{margin-top:12px;font-size:22px;color:#b1c6d6}
+  #cur{position:absolute;left:0;top:0;z-index:9;width:30px;height:34px;opacity:0;transition:opacity .25s;filter:drop-shadow(0 2px 3px #0007);pointer-events:none}
+  #cur.on{opacity:1}
+  #cur svg{display:block;transform-origin:4px 3px;transition:transform .12s}
+  #cur.down svg{transform:scale(.84)}
+</style>
+</head>
+<body>
+<img class="wall" src="../../assets/ribbon-dark.jpg" alt=""><img class="wall light" src="../../assets/ribbon-light.jpg" alt="">
+<div id="bar"><b>Finder</b><span class="sp"></span><span id="n"><svg viewBox="12 12 40 40"><path d="M19.4 47.2c-.2-9.8-.4-19.6.3-29.2.1-1.4 1.3-1.8 2.1-.7l20.1 28.1c.9 1.2 2 .8 2-.7.4-9.4.4-18.8-.2-28.2" fill="none" stroke="currentColor" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span id="clock"></span></div>
+<div id="intro"><img src="../../assets/logo.png" alt=""><h1>Nimbstia</h1><div id="line"></div></div>
+<div id="head"><img alt=""><div class="txt"><h2></h2><p></p></div><div id="keys"></div></div>
+<div id="saver"><img class="art" src="../../assets/saver/aurora-5k.jpg" alt=""><div class="shade"></div><div class="clock"><small></small><time></time></div>
+  <div class="end"><img src="../../assets/logo.png" alt=""><h1>Nimbstia</h1><p>github.com/ahmetakyapi/Nimbstia</p><p id="fine"></p></div></div>
+<div id="cur"><svg width="30" height="34" viewBox="0 0 30 34"><path d="M4 3v23l6-5.4 3.8 8.8 4.4-1.9-3.8-8.6h8.2z" fill="#111" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg></div>
+<script>
+const $ = s => document.querySelector(s);
+window.Stage = {
+  line(text) {
+    const old = $('#line p:not(.off)'), p = document.createElement('p');
+    p.textContent = text; p.className = 'pre'; $('#line').append(p); void p.offsetWidth;
+    old?.classList.add('off'); p.classList.remove('pre');
+  },
+  head(o) {
+    $('#head img').src = '../../assets/ui/' + o.icon + '.svg'; $('#head h2').textContent = o.name; $('#head p').textContent = o.text;
+    $('#head').style.width = o.w + 'px';
+    $('#keys').replaceChildren(...o.keys.map(k => Object.assign(document.createElement('kbd'), { textContent: k })));
+  },
+  on(sel, v) { $(sel).classList.toggle('on', v !== false); },
+  cls(sel, c, v) { $(sel).classList.toggle(c, v !== false); },
+  theme(t) { document.documentElement.dataset.theme = t; },
+  frame(src, x, y, w, h, scale, screen) {
+    const f = document.createElement('iframe');
+    f.id = 'panel'; f.src = src; f.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px;transform:scale(${scale || 1})`;
+    if (screen) f.className = 'screen';
+    document.body.append(f);
+  },
+  cursor(x, y) { $('#cur').style.transform = `translate(${x - 4}px,${y - 3}px)`; },
+  time(lang) {
+    const d = new Date(), l = lang === 'en' ? 'en-GB' : 'tr-TR', t = d.toTimeString().slice(0, 5);
+    $('#clock').textContent = d.toLocaleDateString(l, { weekday: 'short', day: 'numeric', month: 'short' }) + '  ' + t;
+    $('#saver time').textContent = t; $('#saver small').textContent = d.toLocaleDateString(l, { weekday: 'long', day: 'numeric', month: 'long' });
+  },
+};
+</script>
+</body>
+</html>
