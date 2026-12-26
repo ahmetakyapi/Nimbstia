@@ -52,6 +52,7 @@ const HARD = {
   'pulstia-long': hubH({ dev: { ...D.POP.dev, title: LONG, host: 'build-server-01.internal.example.com' }, claude: { ...D.POP.claude, plan: 'Enterprise' } }),
   'pulstia-short': hubH({}, 640),
   'pulstia-solo-stale': hubH({ ...D.SOLO, claude: { plan: 'Ultra', updatedAgo: '13 gün önce', stale: true, limits: [{ label: 'Haftalık Limit', percent: 0, reset: true }], sessions: [{ name: 'Nimbstia', busy: true }] } }),
+  'pulstia-solo-fresh': hubH({ ...D.SOLO, claude: { plan: 'Ultra', updatedAgo: '34 sn önce', limits: [{ label: 'Haftalık Limit', percent: 3, resets: 'Cumartesi 12:00' }], sessions: [{ name: 'Nimbstia', busy: true }, { name: 'api-server', busy: true }] } }),
 };
 const PANELS = {
   clipboard: { w: 1060, h: 660, run: `Clip.open(${JSON.stringify(D.CLIP)});` },

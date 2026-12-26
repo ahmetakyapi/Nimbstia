@@ -634,7 +634,7 @@ button.ss:hover .go{color:var(--text);transform:translate(2px,-2px)}
 .w.claude .cbt{color:var(--muted);font-size:12.5px}
 .w.claude .cbm{height:7px}
 .w.claude .cbx{font-size:12px}
-.w.claude.featured{position:relative;isolation:isolate;--brand:#e88157;padding:14px 18px;
+.w.claude.featured{position:relative;isolation:isolate;--brand:#e88157;padding:14px 18px;min-height:122px;
   background:linear-gradient(117deg,var(--card) 10%,color-mix(in srgb,var(--brand) 9%,var(--card)) 62%,color-mix(in srgb,var(--brand) 17%,var(--card)))}
 .dial::before{content:"";position:absolute;inset:8px;border-radius:50%;z-index:-1;
   background:linear-gradient(150deg,color-mix(in srgb,var(--card) 88%,#f19772),var(--card) 85%);
@@ -649,8 +649,9 @@ button.ss:hover .go{color:var(--text);transform:translate(2px,-2px)}
 .featured .wh .sp{display:none}
 .featured .quota{position:static;--end:#e16043;margin:9px 104px 0 0}
 .quota.bad{--end:#ec4766}
-.quota-title{font-size:14.5px;font-weight:590;letter-spacing:-.023em}
-.quota-line{display:flex;align-items:center;flex-wrap:wrap;gap:5px 12px;font-size:12.5px;color:var(--muted);margin-top:3px}
+.quota-title{color:var(--text);font-size:14.5px;font-weight:590;letter-spacing:-.023em}
+.quota-line{display:flex;align-items:center;flex-wrap:wrap;gap:5px 12px;font-size:12.5px;color:var(--muted)}
+.quota-line.pace{margin-top:3px}
 .quota-line>span{display:inline-flex;align-items:center;gap:5px}
 .quota-line svg{width:13px;height:13px}
 .quota-line .delta{font-weight:600;color:var(--accent-ink)}
@@ -1087,12 +1088,12 @@ const today = () => { const s = new Date().toLocaleDateString('tr-TR', { weekday
 // A single limit has space for a dedicated gauge and the full reset date.
 function claudeDial(l, percent, label, stale) {
   const title = l.label === 'Haftalık Limit' ? 'Haftalık Kullanım' : l.label === 'Oturum Limiti' ? 'Oturum Kullanımı' : l.label;
+  const when = l.reset ? (stale ? '<span>Claude Code’u Açınca Yenilenir</span>' : '<span>Sıfırlandı</span>') : l.resets ? `<span>${RESET_AT}<span>${esc(l.resets)}</span></span>` : '';
+  const pace = (Number.isFinite(l.today) && l.today > 0 ? `<span class="delta">Bugün +%${l.today}</span>` : '') +
+    (l.fullAt ? `<span class="forecast"><span>Bu Hızla</span> ${esc(l.fullAt)}<span>${timeAt(l.fullAt)} Dolar</span></span>` : '');
   return `<div class="quota ${limTone(percent)}">
-    <div class="quota-title">${esc(title)}</div>
-    <div class="quota-line">${l.reset ? (stale ? '<span>Claude Code’u Açınca Yenilenir</span>' : '<span>Sıfırlandı</span>') : l.resets ? `<span>${RESET_AT}<span>${esc(l.resets)}</span></span>` : ''}
-      ${Number.isFinite(l.today) && l.today > 0 ? `<span class="delta">Bugün +%${l.today}</span>` : ''}
-      ${l.fullAt ? `<span class="forecast"><span>Bu Hızla</span> ${esc(l.fullAt)}<span>${timeAt(l.fullAt)} Dolar</span></span>` : ''}
-    </div>
+    <div class="quota-line"><div class="quota-title">${esc(title)}</div>${when}</div>
+    ${pace ? `<div class="quota-line pace">${pace}</div>` : ''}
     <div class="dial">
       <svg viewBox="0 0 112 112" fill="none" aria-hidden="true">
         <defs><linearGradient id="cl-arc" x2="1" y2="1"><stop stop-color="#ffb478"/><stop offset="1" stop-color="var(--end)"/></linearGradient></defs>
