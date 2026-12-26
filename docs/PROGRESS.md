@@ -3,35 +3,35 @@
 Kural: 10 = kanıtı var, bilinen önemli kusur yok, iki bağımsız hakem önemli bir şey bulamıyor. Yalnız önizlemede görülen
 işlevsel alan en çok 8 alır; gerçek Mac'te denenince yükselir. "Mac" sütunu alanın gerçek bir Mac'te denenip denenmediğini söyler.
 
-## Şimdi (1–5. turlar sonunda)
+## Şimdi (7. tur sonunda)
 
-Değerler önizleme ve testlerle verildi; hiçbir işlev bu turlarda gerçek Mac'te denenmedi.
+Gerçek Mac: macOS 26.6, Apple silikon, tek Retina ekran. Tur içindeki hakem puanı, düzeltmeden önceki puandır.
 
 | Alan | Puan | Kanıt | 10 için eksik | Mac |
 |---|---|---|---|---|
-| Merkez | 8 | İki kör hakem 8 ve 8,5; önemli bulgu yok. En küçük yazı 12 px, ağ diski açılışı bekletmiyor | Düşük çözünürlüklü ekranda gerçek görünüm | Görünüm evet |
-| Pastia | 8 | Hakemler 8,5 ve 9. Silmede geri alma, taslak saklama, 5.000 kopya 2,8 s | Çöp Sepeti'nden geri alma | Hayır |
-| Video İndir | 8 | Tek ana işlem; taşınamayan ses satırda kalıyor, yeniden yükleme sonrası klasöre dönüyor | Gerçek yt-dlp indirmesi | Hayır |
-| Clipstia yakalama | 8 | Bulanıklık ve hata yolu testli; hakemler 8,5 ve 8 | İzin ve gerçek çekim | Hayır |
-| Clipstia kayıt ve düzenleyici | 8 | tests/rec.lua uçtan uca: geç duruş, uzun film, uyku, dolu disk, açık düzenleme | Uzun kayıt, uyku, ses | Hayır |
-| Panestia | 8 | Geri alma gizleneni ve çıkarılan ekranı biliyor; hakemler 9 ve 9 | Çoklu ekran | Hayır |
-| Repostia | 8 | Her işlem klavyeyle; ulaşılamayan repo kendini söylüyor; worktree testleri | Gerçek repolarla deneme | Hayır |
-| Lexstia, Twistia, Snipstia, Hopstia | 8 | tests/runtime.lua: geç kopya panoyu ezmiyor | Gerçek uygulamalarda deneme | Hayır |
-| VPN | 8 | tests/connection.lua: iki kontrol; servis listesi en çok 2 s bekletiyor | İki bağlantılı FortiClient, yavaş VPN | Bağlı durumu evet |
-| Claude kartı | 8 | tests/claude.lua; anahtar dosyaya düşmüyor, bayat dönem “—” gösteriyor | Süresi geçmiş oturum | Görünüm evet |
-| Uyanık Tut ve pil | 8 | tests/power.lua; pil sınırı kapak ayarını da bırakıyor | Kapak, pil, uyku | Hayır |
-| Ekran koruyucu | 8 | Görüntüler, tests/power.lua; kod incelemesi ekran, kilit ve uykuda kusur bulmadı | Çoklu ekran ve kilit | Hayır |
-| Arama ve klavye | 8 | F6, Tab, Esc ve onay penceresi check.js'te | Gerçek Mac klavye odağı | Hayır |
-| Paneller arası tutarlılık | 9 | Ortak düzeltmeler motion.js ve theme.css'te; iki hakem | Birkaç küçük cila | – |
-| Açık ve koyu tema | 9 | İki hakem iki temada karşıtlık kusuru bulmadı | Gerçek ekranda bakış | Koyu evet |
-| Hareket | 8 | motion.js, azaltılmış hareket denetimi | 60/120 Hz ölçümü | Hayır |
-| TR/EN | 9 | İngilizce kör tur; dosya adları da dile uyuyor | İkinci bir İngilizce tur | Hayır |
-| Açılış hızı ve boşta tüketim | 8 | Pastia 300 öğe 42 ms, Repostia 160 satır 18 ms (kapsayıcıda) | Mac'te ölçüm | Hayır |
-| Hata ve kurtarma | 8 | Üç kod incelemesi; eksik izin adıyla söyleniyor | Kötü gün denemesi | Hayır |
+| Merkez | 9 | Gerçek ekranda bakıldı; açılış 91 ms, veri 383 ms yerine 8 ms; hakem 8,5 | Düşük çözünürlüklü ekranda görünüm | Evet |
+| Pastia | 9 | Merkezden açılınca da doğru uygulamaya yapıştırıyor; silme ve geri alma, bağlanan diskin yoklanması (3 ms) gerçek Mac'te denendi; hakem 8 | Asılan gerçek ağ diski | Evet |
+| Video İndir | 9 | 480p video ve yalnız ses indi, ffprobe ile açıldı; bütün kaliteler kaydırmadan sığıyor; hakem 8 | Oturum isteyen site, uzun video | Evet |
+| Clipstia yakalama | 9 | Bölge, çizim, bulanıklık ve kopya 104 ms, Retina çözünürlükte; hakem 8,5 | Çoklu ekran, izin kapalıyken deneme | Evet |
+| Clipstia kayıt ve düzenleyici | 8 | Duraklat, sürdür, birleştir, dışa aktar ve 3,5 dakikalık kayıt denendi; durdurma 0,02 s, tıklama hizası kare kare ölçüldü; hakem 8,5 | Mikrofonlu uzun kayıt, uyku, ekran değişimi | Kısmen |
+| Panestia | 9 | Sol yarım ve geri alma pencereyi aynen döndürdü; donan sayfa kendini yeniledi; hakem 9 | Çoklu ekran | Kısmen |
+| Repostia | 9 | Gerçek repolarda klavyeyle açma, gezme, arama, kapama; odak geri dönüyor; hakem 8,5 | Çekme ve worktree silme | Kısmen |
+| Lexstia, Twistia, Snipstia, Hopstia | 8 | Metin okuma gerçek görüntüde doğru; kısaltma yapıştı ve pano geri geldi; donan uygulama testli | Twistia ve Hopstia gerçek uygulamada | Kısmen |
+| VPN | 8 | tests/connection.lua; bağlı durumu ekranda doğru | İki bağlantılı FortiClient, yavaş VPN | Bağlı durumu evet |
+| Claude kartı | 9 | İki sınır gerçek hesapta doğru; tek sınır, gece yarısı ve bayat veri testli | Süresi geçmiş oturum | Evet |
+| Uyanık Tut ve pil | 8 | tests/power.lua, tests/test_guard.py: oturum kapanınca uyku geri açılıyor | Kapak, pil, gerçek oturum kapatma | Kısmen |
+| Ekran koruyucu | 9 | Gerçek ekranı tam kapladı, kapanınca masaüstü ve uyanık tutma aynen kaldı | Çoklu ekran ve kilit | Kısmen |
+| Arama ve klavye | 9 | Panel açılınca odak aramada; Esc sırayla temizleyip kapatıyor; check.js | Bütün panellerde Tab turu | Kısmen |
+| Paneller arası tutarlılık | 8 | Ortak dosyalar; hakem 7 | Kısayol yazımı (Ctrl / ⌃), kayıt adlarının dili | – |
+| Açık ve koyu tema | 9 | İki kör turda iki tema 9 | İkinci ekranda bakış | Koyu evet |
+| Hareket | 8 | Panellerde ortanca kare 17 ms; açılışın ilk anında birkaç kare 40–70 ms | Açılıştaki kare kaybı | Evet |
+| TR/EN | 9 | Hakemler 9 ve 8,5; çevrilmemiş metin yok | Dosya adlarının dili | – |
+| Açılış hızı ve boşta tüketim | 9 | Boşta işlemci %0–0,3; bellek 106 MB (top); yeniden yükleme sonrası ilk veri 190 ms | Bir günlük kullanım | Evet |
+| Hata ve kurtarma | 8 | Ölü panel sayfası gerçek Mac'te kendini yeniledi | Dolu disk, kapalı izin | Kısmen |
 | Kurulum ve ilk açılış | 7 | tests/test_setup.py | Temiz Mac | Hayır |
-| Güncelleme | 8 | tests/test_update.py: bozuk güncellemeden dönüş | Gerçek güncelleme | Kısmen |
-| Gizlilik | 8 | Bulanıklık kenarı kapandı; gizli pano testleri | Gerçek parola yöneticisiyle deneme | – |
-| README ve belgeler | 8 | Renk, klavye ve görüntüler güncel; scripts/check.sh | Gerçek Mac sonuçları | – |
+| Güncelleme | 8 | tests/test_update.py: yerel commit hiçbir durumda düşmüyor, bozuk güncellemeden dönüş | Gerçek güncelleme | Kısmen |
+| Gizlilik | 8 | Bulanıklık gerçek dosyada doğrulandı; gizli pano testleri | Gerçek parola yöneticisi | Kısmen |
+| README ve belgeler | 9 | Merkez, indirme ve tur filmi yeni; scripts/check.sh | Kalan Mac sonuçları | – |
 
 ## Turlar
 
@@ -41,11 +41,18 @@ Değerler önizleme ve testlerle verildi; hiçbir işlev bu turlarda gerçek Mac
 4. O bulgular düzeldi. İkinci kör tur (İngilizce): bir önemli bulgu (Türkçe dosya adları) düzeldi.
 5. Kötü gün incelemesi: dokuz bulgu (izinler, yarım film, değişen ekran, pil sınırı, anahtar dosyası) ve ardından son farkın
    incelemesi (durdurulamayan kayıt) düzeldi. Görsel tur bu tur için yapılmadı; son fark kodda incelendi.
+6. İlk gerçek Mac turu. Bulunan ve düzelen: dışa aktarılan filmin sonuna donuk bir bölüm ekleniyordu; macOS 26'da duraklatılan
+   kaydın parçaları birleşmiyordu; merkez her bakışta 0,4 s takılıyordu; donan panel sayfası ölü kalıyordu; merkezden açılan
+   Pastia yanlış yere yapıştırıyordu; asılan ağ diski klavyeyi tutabiliyordu; kaydı silen düğmede "Vazgeç" yazıyordu.
+   Bağımsız kod denetimi dört önemli bulgu daha verdi ve düzeldi: aynı video başka kalitede istenince eski dosya "indirildi"
+   sayılıyordu; ağ diski korumasının ve iCloud korumasının açık kapıları vardı; yenilenen sayfaya önizlemeler gelmiyordu.
+7. Üçüncü kod denetimi ve yeni Mac denemeleri. Düzelen: güncelleme yerel commit'i düşürebiliyordu; oturum kapanınca Mac
+   uyuyamaz kalabiliyordu; macOS 26'da film, durdurduktan sonra 2,2 s daha kaydediyor ve tıklamalar kayıyordu; donan uygulamada kısaltma panoyu kaybettiriyordu; bugün açılan arşiv eski indirme sayılıyordu.
 
 Bilinen küçük eksikler: ⌘C çok hızlı bırakılırsa araç kısayolundan hemen sonraki kopya eski panoya dönebilir; mikrofon kapalı
 simgesi çekim çubuğunda sessiz duruyor; “En İyi” kalitenin QuickTime uyarısı yalnız altta.
 
-**Sıradaki ilk adım:** [ROADMAP.md](ROADMAP.md) içindeki Mac denemesi; [MAC-PROMPT.md](MAC-PROMPT.md) bunu yürütür.
+**Sıradaki ilk adım:** [ROADMAP.md](ROADMAP.md) 1. bölümdeki sekiz deneme; sonuçlara göre puanlar güncellenir, sonra PR main'e alınır.
 
 ## 0. tur (başlangıç, e915f9a)
 

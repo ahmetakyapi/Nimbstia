@@ -30,7 +30,7 @@ const TEXT = {
   },
 };
 const HUB = { ...D.SOLO, now: NOW, status: { text: 'Her Şey Yolunda', tone: 'ok' },
-  claude: { plan: 'Max', updatedAgo: '2 dk önce', limits: [{ label: 'Haftalık Limit', percent: 42, resets: 'Cumartesi 12:00', today: 7 }], sessions: [] },
+  claude: { plan: 'Max', updatedAgo: '2 dk önce', limits: [{ label: 'Günlük', percent: 28, resets: 'Yarın 00:20', perHour: 6 }, { label: 'Haftalık', percent: 42, resets: 'Cumartesi 12:00', today: 7 }], sessions: [] },
   system: { ...D.SOLO.system, mem: 58, disk: 412, diskUsed: 57, diskUsedGB: 582 } };
 const LINK = 'https://www.youtube.com/watch?v=bosphorus4k';
 
@@ -229,6 +229,8 @@ async function film(browser, name, lang, desk, file) {
 }
 
 (async () => {
+  const webp = /libwebp_anim/.test(execFileSync('ffmpeg', ['-v', 'error', '-encoders']));
+  if (!only && !webp) execFileSync('img2webp', ['-version']); // say so now, not after the filming
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'nimbstia-tour-')); fs.mkdirSync(out, { recursive: true });
   const names = Object.keys(SCENES).filter(n => !only || only.includes(n)), jobs = langs.flatMap(l => names.map(n => [n, l]));
   const pg0 = await chromium.launch(), pg = await pg0.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
@@ -250,7 +252,12 @@ async function film(browser, name, lang, desk, file) {
     ff('-f', 'concat', '-i', list, '-c:v', 'libx264', '-preset', 'slow', '-crf', '23', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', mp4);
     if (!only) { // README: the hub scene as a silent loop, and a still for readers who prefer reduced motion
       const base = path.join(out, `tour-${lang}`);
-      ff('-ss', '1', '-t', '9.2', '-i', mp4, '-vf', 'fps=15,scale=1200:-1:flags=lanczos', '-c:v', 'libwebp_anim', '-quality', '74', '-compression_level', '6', '-loop', '0', base + '.webp');
+      const cut = ['-ss', '1', '-t', '9.2', '-i', mp4, '-vf', 'fps=15,scale=1200:-1:flags=lanczos'];
+      if (webp) ff(...cut, '-c:v', 'libwebp_anim', '-quality', '74', '-compression_level', '6', '-loop', '0', base + '.webp');
+      else { // Homebrew's ffmpeg has no WebP encoder; img2webp comes with its webp package
+        const dir = fs.mkdtempSync(path.join(tmp, 'loop-')); ff(...cut, path.join(dir, '%04d.png'));
+        execFileSync('img2webp', ['-loop', '0', '-lossy', '-q', '74', '-m', '6', '-d', '67', ...fs.readdirSync(dir).sort().map(f => path.join(dir, f)), '-o', base + '.webp']);
+      }
       ff('-ss', '5', '-i', mp4, '-frames:v', '1', '-vf', 'scale=1600:-1:flags=lanczos', '-q:v', '3', base + '.jpg');
     }
     console.log(mp4, (fs.statSync(mp4).size / 1e6).toFixed(1) + ' MB');

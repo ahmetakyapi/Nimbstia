@@ -22,6 +22,7 @@ class Disk(unittest.TestCase):
         spec = importlib.util.spec_from_file_location("disk_scan", SCRIPT)
         self.d = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(self.d)
+        self.d.changed = lambda st: st.st_mtime  # utime() can set every date but ctime
         self.d.MIN_BYTES = self.d.DOWNLOAD_MIN = 1
         (self.home / ".Trash").mkdir()
 
@@ -47,6 +48,9 @@ class Disk(unittest.TestCase):
         order, run = [], self.d.subprocess.run
 
         def fake(cmd, **kw):
+            # /usr/bin/trash ignores $HOME: on a Mac the real one would fill the Trash of whoever runs the tests
+            if cmd[0] == "/usr/bin/trash":
+                return shutil.move(cmd[1], self.home / ".Trash")
             if cmd[0] != "/usr/bin/osascript":
                 return run(cmd, **kw)
             order.append("bin")
@@ -78,6 +82,37 @@ class Disk(unittest.TestCase):
         self.assertTrue((self.home / "Projects/idle/node_modules/x/index.js").exists())
         self.assertFalse(res["ok"])
 
+    def test_folder_with_a_new_file_deep_inside_is_not_an_old_download(self):
+        for name in ("busy", "idle"):
+            self.put(f"Downloads/{name}/dist/deep/a.bin")
+            self.age(f"Downloads/{name}")
+        now = time.time()
+        os.utime(self.home / "Downloads/busy/dist/deep/a.bin", (now, now))
+        found = [p for i in self.scan().values() if i["kind"] == "trash" for p in i["paths"]]
+        self.assertEqual(found, [f"{self.home}/Downloads/idle"])
+        # used after the scan: left alone, and said so
+        os.utime(self.home / "Downloads/idle/dist/deep/a.bin", (now, now))
+        self.assertFalse(self.d.clean([i["id"] for i in self.scan_file() if i["kind"] == "trash"])["ok"])
+        self.assertTrue((self.home / "Downloads/idle/dist/deep/a.bin").exists())
+
+    def test_archive_unpacked_today_is_not_an_old_download(self):
+        self.put("Downloads/old-dates/a.bin")
+        self.age("Downloads/old-dates")
+        self.d.changed = lambda st: max(st.st_mtime, st.st_ctime)
+        self.assertEqual(self.d.old_downloads(), [])
+
+    def scan_file(self):
+        return json.loads(Path(self.d.CACHE_FILE).read_text())["items"]
+
+    def test_unknown_size_is_not_success(self):
+        self.put(".npm/_cacache/big")
+        self.scan()
+        du, clear = self.d.du, self.d.clear_contents
+        self.addCleanup(setattr, self.d, "du", du)
+        self.addCleanup(setattr, self.d, "clear_contents", clear)
+        self.d.du, self.d.clear_contents = lambda path, unknown=0: unknown, lambda path: None
+        self.assertEqual(self.d.clean(["npm"])["failed"], ["npm"])
+
     def test_cache_that_stays_is_reported(self):
         f = self.put(".npm/_cacache/big")
         self.scan()
@@ -89,7 +124,7 @@ class Disk(unittest.TestCase):
             self.d.os.remove = remove
         self.assertTrue(f.exists())
         self.assertEqual((res["ok"], res["failed"]), (False, ["npm"]))
-        self.assertIn("npm", [i["id"] for i in json.load(open(self.d.CACHE_FILE))["items"]])
+        self.assertIn("npm", [i["id"] for i in json.loads(Path(self.d.CACHE_FILE).read_text())["items"]])
         self.assertTrue(self.d.clean(["npm"])["ok"])
         self.assertFalse(f.exists())
 

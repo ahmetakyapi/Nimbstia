@@ -1,11 +1,13 @@
 -- Shared floating webview panel (Spotlight-style): opens on the screen of the focused window,
 -- takes keyboard focus, hides when it loses focus and can hand focus back to the previous window.
+local Keep = require("keep")
 local Panel = {}
 Panel.__index = Panel
 
 -- Theme for every panel: "auto" follows macOS, "light"/"dark" force it (status menu → Tema).
 local THEME_KEY = "nimbstia.theme"
 local all = {} -- every panel, so a theme change reaches all of them at once
+local origin = {} -- { win, app } the panels were called from: where focus goes back to and a paste lands
 function Panel.theme() return hs.settings.get(THEME_KEY) or "auto" end
 function Panel.setTheme(t)
   hs.settings.set(THEME_KEY, t)
@@ -139,7 +141,7 @@ function Panel:_load()
     local ok, err = pcall(opts.onMessage, self, body)
     if not ok then print(opts.name .. ": " .. tostring(err)) end
   end)
-  self.uc = uc
+  self.uc, self.page = uc, (self.page or 0) + 1
   self.wv = hs.webview.new({ x = 0, y = 0, w = opts.w, h = opts.h }, { developerExtrasEnabled = false }, uc)
     :windowStyle({ "borderless" })
     :allowTextEntry(true)
@@ -173,6 +175,28 @@ function Panel:resize(h)
   if self.visible then self.wv:frame(self:_frame(h)) end
 end
 
+-- WebKit can end a page's process (memory pressure, a crash). Nothing tells Hammerspoon: `ready` stays true and the
+-- window comes up empty, without even an Esc. So every opening asks the page for a sign of life; a dead one is
+-- answered with an error, or not at all, and gets a new page.
+local ANSWER_WITHIN = 3
+function Panel:_checkAlive()
+  -- counted, not compared: hs.webview raises an error when a deleted view is compared with ==
+  local seq, page, wv, timer = self.hideSeq, self.page, self.wv, nil
+  local function verdict(alive)
+    if not timer then return end
+    Keep.cancel(timer); timer = nil
+    if alive or self.page ~= page or self.hideSeq ~= seq or not self.visible then return end
+    print(self.opts.name .. ": the page did not answer, making a new one")
+    self.visible = false -- so that the old window's loss of focus is not taken for the user leaving
+    wv:delete()
+    self.wv, self.uc, self.ready = nil, nil, false
+    self.visible, self.pendingOpen = true, true
+    self:_load()
+  end
+  timer = Keep.after(ANSWER_WITHIN, function() verdict(false) end)
+  wv:evaluateJavaScript("1", function(result) verdict(tonumber(result) == 1) end)
+end
+
 function Panel:_present()
   self.wv:frame(self:_frame())
   self.wv:evaluateJavaScript(Panel.themeJS())
@@ -181,6 +205,7 @@ function Panel:_present()
   self.wv:bringToFront(true)
   local win = self.wv:hswindow()
   if win then win:focus() end
+  self:_checkAlive()
 end
 
 function Panel:show()
@@ -193,8 +218,12 @@ function Panel:show()
       return
     end
   end
-  self.prevWin = hs.window.focusedWindow()
-  self.prevApp = hs.application.frontmostApplication()
+  -- Opened from another panel (the hub), the window in front is ours or none: the target is still the one that
+  -- panel was opened over. The Hammerspoon console is a standard window and counts as a target.
+  local win, app = hs.window.focusedWindow(), hs.application.frontmostApplication()
+  local ours = app and app:bundleID() == "org.hammerspoon.Hammerspoon" and not (win and win:isStandard())
+  if not ours or not origin.app then origin = { win = win, app = app } end
+  self.prevWin, self.prevApp = origin.win, origin.app
   self.visible = true
   self.hideSeq = (self.hideSeq or 0) + 1 -- cancels a pending delayed hide
   if self.ready then self:_present() else self.pendingOpen = true end

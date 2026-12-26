@@ -82,7 +82,7 @@ local function readRateLimits()
   return nil
 end
 
--- { plan, fetchedAt, limits = { { label, percent, resetsAt, severity, weekly } } } or nil
+-- { plan, fetchedAt, limits = { { label, percent, resetsAt, severity, session, weekly } } } or nil
 function M.usage()
   local d, rl = readState(), readRateLimits()
   if not d and not rl and not live then return nil end
@@ -106,11 +106,17 @@ function M.usage()
   if type(util) ~= "table" then util = {} end
   -- the rolling session window first, then the weekly limits
   local fh = util.five_hour or util.fiveHour
-  if pct(fh) then table.insert(out.limits, { label = "Oturum Limiti", percent = pct(fh), resetsAt = resets(fh) }) end
+  local list = type(util.limits) == "table" and util.limits or {}
+  -- `limits` repeats the session window next to the weekly ones: it only stands in when five_hour is missing
+  local function isSession(l) return type(l) == "table" and (l.kind == "session" or l.kind == "five_hour" or l.group == "session") end
+  if not pct(fh) then
+    for _, l in ipairs(list) do if isSession(l) then fh = l; break end end
+  end
+  if pct(fh) then table.insert(out.limits, { label = "Oturum Limiti", percent = pct(fh), resetsAt = resets(fh), session = true }) end
   local weeklySeen = false
-  for _, l in ipairs(type(util.limits) == "table" and util.limits or {}) do
+  for _, l in ipairs(list) do
     local p = pct(l)
-    if p and (l.is_active ~= false or p > 0) then
+    if p and not isSession(l) and (l.is_active ~= false or p > 0) then
       local all = l.kind == nil or l.kind == "weekly_all" or l.kind == "seven_day"
       local model = type(l.scope) == "table" and type(l.scope.model) == "table" and l.scope.model.display_name
       local label = all and "Haftalık Limit" or (type(model) == "string" and ("Haftalık · " .. model) or "Haftalık")
@@ -122,21 +128,30 @@ function M.usage()
     local sd = util.seven_day or util.sevenDay
     table.insert(out.limits, { label = "Haftalık Limit", percent = pct(sd), resetsAt = resets(sd), weekly = true })
   end
-  for key, name in pairs({ seven_day_opus = "Opus", seven_day_sonnet = "Sonnet" }) do
-    if pct(util[key]) then table.insert(out.limits, { label = "Haftalık · " .. name, percent = pct(util[key]), resetsAt = resets(util[key]) }) end
+  for _, name in ipairs({ "Opus", "Sonnet" }) do
+    local m = util["seven_day_" .. name:lower()]
+    if pct(m) then table.insert(out.limits, { label = "Haftalık · " .. name, percent = pct(m), resetsAt = resets(m) }) end
   end
   -- A reading whose window has already reset is history, not usage: Claude Code only rewrites the
   -- number after the next response, so until then the truth is "0, a new window".
   local now = os.time()
   for _, l in ipairs(out.limits) do
     if l.resetsAt and l.resetsAt <= now then l.percent, l.resetsAt, l.reset, l.severity = 0, nil, true, nil end
-    l.session = l.label == "Oturum Limiti"
   end
-  -- Weekly first in the hub (outer ring), the session window second (inner ring).
+  -- The daily (session) window first, the week second, single models after them.
+  local function rank(l) return l.session and 0 or l.weekly and 1 or 2 end
+  local at = {}
+  for i, l in ipairs(out.limits) do at[l] = i end
   table.sort(out.limits, function(x, y)
-    local rx, ry = x.weekly and 0 or (x.label == "Oturum Limiti" and 1 or 2), y.weekly and 0 or (y.label == "Oturum Limiti" and 1 or 2)
-    return rx < ry
+    if rank(x) ~= rank(y) then return rank(x) < rank(y) end
+    return at[x] < at[y]
   end)
+  -- Side by side they are the day and the week; a limit on its own keeps its full name.
+  if #out.limits > 1 then
+    for _, l in ipairs(out.limits) do
+      if l.session then l.label = "Günlük" elseif l.weekly then l.label = "Haftalık" end
+    end
+  end
   return out
 end
 
@@ -216,7 +231,18 @@ end
 -- ---------------------------------------------------------------- today's share of the weekly limit
 -- Claude Code only stores the current percentage, so every new reading is logged locally
 -- (hs.settings, 14 days). Today's use = latest reading minus the last reading before midnight.
+-- One row a day is enough for that. Older versions logged every reading; over a busy fortnight that made more than a
+-- thousand rows, and converting them from hs.settings at each look held the main thread for 350 ms.
 local LOG_KEY = "nimbstia.claudeLog"
+local stored = {} -- hs.settings values this module owns, read once
+local function recall(key)
+  if not stored[key] then
+    local v = hs.settings.get(key)
+    stored[key] = type(v) == "table" and v or {}
+  end
+  return stored[key]
+end
+local function remember(key, v) stored[key] = v; hs.settings.set(key, v) end
 
 local function midnight()
   local t = os.date("*t")
@@ -225,18 +251,23 @@ end
 
 function M.record(percent, fetchedAt)
   if not percent or not fetchedAt or fetchedAt < os.time() - 14 * 86400 then return end
-  local log = hs.settings.get(LOG_KEY) or {}
+  local log = recall(LOG_KEY)
   local last = log[#log]
-  if last and last.t == fetchedAt then return end
-  table.insert(log, { t = fetchedAt, p = percent })
+  if last and last.t >= fetchedAt then return end
   local keep, cutoff = {}, os.time() - 14 * 86400
-  for _, e in ipairs(log) do if e.t >= cutoff then table.insert(keep, e) end end
-  hs.settings.set(LOG_KEY, keep)
+  local function day(t) return os.date("%Y%m%d", t) end
+  local function add(e)
+    if e.t < cutoff then return end
+    if keep[1] and day(keep[#keep].t) == day(e.t) then keep[#keep] = e else keep[#keep + 1] = e end
+  end
+  for _, e in ipairs(log) do add(e) end
+  add({ t = fetchedAt, p = percent })
+  remember(LOG_KEY, keep)
 end
 
 -- Percentage points of the weekly limit used today, or nil while there is no baseline yet.
 function M.today(current)
-  local log = hs.settings.get(LOG_KEY) or {}
+  local log = recall(LOG_KEY)
   if not current or #log == 0 then return nil end
   -- Only a reading from before midnight is a true baseline; without one "today" is unknown
   -- (using today's first reading would undercount), so the badge stays hidden until then.
@@ -259,7 +290,7 @@ local PACE_SPAN, PACE_MIN = 45 * 60, 5 * 60
 
 function M.track(key, percent, resetsAt, fetchedAt)
   if not key or not percent or not fetchedAt or fetchedAt < os.time() - 6 * 3600 then return end
-  local all = hs.settings.get(PACE_KEY) or {}
+  local all = recall(PACE_KEY)
   local log = all[key] or {}
   local last = log[#log]
   if last and last.t >= fetchedAt then return end
@@ -269,12 +300,12 @@ function M.track(key, percent, resetsAt, fetchedAt)
   local keep, cutoff = {}, os.time() - 6 * 3600
   for _, e in ipairs(log) do if e.t >= cutoff then table.insert(keep, e) end end
   all[key] = keep
-  hs.settings.set(PACE_KEY, all)
+  remember(PACE_KEY, all)
 end
 
 -- { perHour = points per hour, fullAt = epoch or nil (nil: resets before it fills) } or nil
 function M.pace(key, percent, resetsAt)
-  local log = (hs.settings.get(PACE_KEY) or {})[key]
+  local log = recall(PACE_KEY)[key]
   if not log or #log < 2 or not percent then return nil end
   local now, last = os.time(), log[#log]
   if now - last.t > PACE_SPAN then return nil end -- nothing recent: not being used right now

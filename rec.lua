@@ -20,10 +20,10 @@
 --
 -- Chrome while recording (none of it is ever inside the recorded rect):
 --   * a control pill (rec.hud.html?view=pill, a small non-activating webview) next to the region:
---       recording  red breathing dot, elapsed / max (amber in the last minute), Duraklat, Bitir ve Kaydet, Vazgeç
+--       recording  red breathing dot, elapsed / max (amber in the last minute), Duraklat, Bitir ve Kaydet, Sil
 --       paused     amber dot, Duraklatıldı, frozen time, Devam Et, Kaydet, Sil
 --       saving     spinner, Kaydediliyor…, buttons disabled
---     Vazgeç / Sil asks once in place ("Silinsin mi?"). Shortcuts are keycaps in the tooltips: ⌘. (the rec /
+--     Sil asks once in place ("Silinsin mi?"). Shortcuts are keycaps in the tooltips: ⌘. (the rec /
 --     Clipstia key) finishes and saves everywhere; Space (pause / resume) and Esc (discard) work while the
 --     pill has the keyboard, never globally, so typing in the recorded app is never taken.
 --     It is ALWAYS shown, in the first place that works: the full pill outside the rect (below, above,
@@ -33,7 +33,7 @@
 --     segment starts. Outside the rect a drag can never move it onto the rect. The stop key is on the
 --     Bitir button itself, and the menu bar item may sit behind the notch, so the pill never relies on it.
 --   * the menu bar item (red dot + mm:ss, amber bars while paused; menu: Duraklat / Devam Et, Bitir ve
---     Kaydet, Vazgeç).
+--     Kaydet, Kaydı Sil).
 --   * a thin breathing outline just OUTSIDE the rect (flashes once when a segment starts, dims while paused;
 --     none for full screen).
 --
@@ -53,6 +53,8 @@
 --      "Kayıt kaydedilemedi" bug. After the exit the movie is polled (≤ 3 s, longer while it still grows)
 --      until its size is > 0 and stable; if it stays empty, a .mov written next to it under another name is
 --      adopted.
+--      macOS 26 does not read stdin at all: 2.5 s more were recorded after every stop. There SIGINT comes first; it
+--      closes the movie properly, in a few hundredths of a second.
 --   4. Save: one segment is moved to recordingDir; several are joined first (bin/rec-join.js, AVFoundation
 --      through JXA; ffmpeg concat as a fallback) and the event times are mapped onto the joined movie with
 --      the real segment durations. A join that fails keeps every segment, moved to recordingDir as
@@ -179,10 +181,11 @@ local function stopKeys()
   return (ok and k and k ~= "") and k or ""
 end
 
-local function announce(path)
+-- quiet: the editor's own sheet already says it
+local function announce(path, quiet)
   local name = path:match("([^/]+)$")
   local copied = copyFile(path)
-  toast((copied and "Kaydedildi + panoda: " or "Kaydedildi: ") .. name, 1.8)
+  if not quiet then toast((copied and "Kaydedildi + panoda: " or "Kaydedildi: ") .. name, 1.8) end
   pcall(function()
     hs.notify.new(function() reveal(path) end, {
       title = "Ekran Kaydı Kaydedildi", informativeText = name,
@@ -472,7 +475,8 @@ local function buildMenu()
     paused and { title = T("Devam Et"), disabled = saving, fn = function() M.resume() end }
       or { title = T("Duraklat"), disabled = saving, fn = function() M.pause() end },
     { title = T("Bitir ve Kaydet"), disabled = saving, fn = function() M.stop() end },
-    { title = T("Vazgeç"), disabled = saving, fn = function() M.discard() end },
+    -- the pill asks before it deletes; the menu asks with a second item
+    { title = T("Kaydı Sil"), disabled = saving, menu = { { title = T("Silmeyi Onayla"), fn = function() M.discard() end } } },
   }
 end
 
@@ -842,6 +846,12 @@ local function segExited(rec, seg, code, err)
   settle(rec, seg, function(ok, size) segSettled(rec, seg, ok, size) end)
 end
 
+-- macOS 26: screencapture ignores its stdin and finalises the movie on SIGINT.
+local function signalFirst()
+  local ok, v = pcall(function() return hs.host.operatingSystemVersion().major end)
+  return ok and type(v) == "number" and v >= 26
+end
+
 -- End a segment the documented way: one character on stdin. SIGINT after 2.5 s without writing, SIGTERM once it is stuck.
 local function stopSeg(rec, seg, hard)
   if not seg or seg.stopReq then return end
@@ -853,9 +863,10 @@ local function stopSeg(rec, seg, hard)
     pcall(function() task:terminate() end)
     return
   end
-  seg.method = "stdin"
-  local wrote = pcall(function() task:setInput("\n") end)
-  if not wrote then seg.method = "stdin (write failed)" end
+  local signal = signalFirst()
+  seg.method = signal and "SIGINT" or "stdin"
+  local wrote = pcall(function() if signal then task:interrupt() else task:setInput("\n") end end)
+  if not wrote then seg.method = seg.method .. " (failed)" end
   logw(string.format("segment %d: stop requested (%s)", seg.n, seg.method))
   local before = fileSize(seg.path)
   seg.nudge = hs.timer.doEvery(2.5, function()
@@ -864,7 +875,7 @@ local function stopSeg(rec, seg, hard)
     stopTimer(seg, "nudge")
     if task:isRunning() then
       seg.method = seg.method .. " > SIGINT"
-      logw("segment " .. seg.n .. ": still running after stdin, SIGINT")
+      logw("segment " .. seg.n .. ": still running, SIGINT")
       pcall(function() task:interrupt() end)
     end
   end)
@@ -1324,7 +1335,7 @@ function M.togglePause()
   if isPaused(R) then M.resume() else M.pause() end
 end
 
--- Vazgeç / Sil: the pill already asked once ("Silinsin mi?").
+-- Sil: the pill already asked once ("Silinsin mi?").
 function M.discard()
   local rec = R
   if not rec then return end
@@ -1438,7 +1449,7 @@ local function finishExport(body)
     if E.out ~= o then os.remove(path); return end -- cancelled at the last moment
     ed.saved = path
     E.out = nil
-    announce(path)
+    announce(path, true)
     ejs("Rec.saved(" .. hs.json.encode({ name = path:match("([^/]+)$"), path = path }) .. ")")
   end
   if o.gif then

@@ -44,7 +44,7 @@ local EN = {
   ["Güvenle silinebilecek büyük bir şey bulunamadı. Depolama Ayarları'na göz atmak için tıkla."] = "Nothing big can be removed safely. Click to look at Storage Settings.",
   ["Ekran koruyucu açılamadı"] = "Could not start the screen saver",
   -- windows
-  ["Tek ekran var"] = "Only one display", ["Geri alınacak yerleşim yok"] = "No layout to undo", ["Yerleşim geri alındı"] = "Layout undone",
+  ["Tek ekran var"] = "Only one display", ["Panoda · ⌘V ile yapıştır"] = "Copied · press ⌘V to paste", ["Geri alınacak yerleşim yok"] = "No layout to undo", ["Yerleşim geri alındı"] = "Layout undone",
   ["Yan yana koymak için iki pencere gerekiyor"] = "Side by side needs two windows", ["Bazı pencereler açılamadı"] = "Some windows did not open",
   ["Yerleştirilecek pencere yok"] = "No window to place",
   -- Clipstia
@@ -67,8 +67,11 @@ local EN = {
   ["Ham kayıt klasöre yazılamadı · dosya Finder'da gösteriliyor"] = "The folder could not be written · showing the raw file in Finder",
   ["Yarım kalan ekran kaydı kurtarıldı · Pastia › Videolar"] = "Recovered an interrupted recording · Pastia › Videos",
   ["Kaydediliyor…"] = "Saving…", ["Devam Et"] = "Resume", ["Duraklat"] = "Pause", ["Bitir ve Kaydet"] = "Finish and Save", ["Vazgeç"] = "Discard",
+  ["Kaydı Sil"] = "Delete Recording", ["Silmeyi Onayla"] = "Confirm Delete",
   ["Esc vazgeç · ↩ hemen başla"] = "Esc cancels · ↩ starts now", ["alttaki Bitir düğmesiyle durdur"] = "Stop with the Finish button below",
   -- Pastia
+  ["iCloud’dan indiriliyor · Birazdan yeniden dene"] = "Downloading from iCloud · Try again shortly",
+  ["Görsel geçmişe eklenemedi · Boş alanı kontrol et"] = "Could not add the image to the history · Check the free space",
   ["Öğe okunamadı"] = "Could not read the item", ["İndirildi"] = "Downloaded", ["Videolar'da Aç"] = "Open in Videos",
   ["İndirilemedi · ayrıntı Pastia'da"] = "Download failed · details in Pastia",
   ["Video bağlantısı yok · tarayıcıda videonun sayfasını aç ya da bağlantıyı kopyala"] = "No video link · open the video's page in a browser or copy its link",

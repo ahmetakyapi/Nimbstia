@@ -42,11 +42,7 @@ local function git(args, cb)
   if not t then return finish(false, "", "git could not start") end
   watchdog = Keep.after(GIT_TIMEOUT[args[1]] or GIT_TIMEOUT.default, function()
     if done then return end
-    local pid = t:isRunning() and t:pid() or nil
-    if pid then
-      t:terminate()
-      Keep.task("/usr/bin/pkill", nil, { "-TERM", "-P", tostring(pid) })
-    end
+    Keep.stop(t)
     Keep.after(3, function() finish(false, "", "timeout") end)
   end)
 end

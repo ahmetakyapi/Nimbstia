@@ -84,6 +84,8 @@ const PANELS = {
     after: "Rec.seek(1.2);Rec.sheet('close')" },
   'rec-export': { readme: false, page: 'rec', w: 1212, h: 792, desktop: true, run: `(${D.REC_DEMO})(__desk).then(o=>Rec.load(o))`, wait: 'window.__recReady === true',
     after: "Rec.seek(4.5);Rec.sheet('export')" },
+  'rec-saved': { readme: false, page: 'rec', w: 1212, h: 792, desktop: true, run: `(${D.REC_DEMO})(__desk).then(o=>Rec.load(o))`, wait: 'window.__recReady === true',
+    after: "Rec.saved({name:'Ekran Kaydı 2026-12-26 12.38.40.mp4',path:'/x.mp4'})" },
   // no selection yet: the dock holds the switch, the capture modes, Doğrudan Al, the defaults and the keycaps
   'shot-dock': { readme: false, page: 'shot', w: 1440, h: 900, desktop: true,
     run: `Shot.begin(${JSON.stringify(Object.assign({}, D.SHOT_INIT, { mode: 'photo' }))});Shot.setSrc(__desk);` },
