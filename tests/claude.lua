@@ -67,5 +67,20 @@ l = answer('{"seven_day":{"utilization":39,"resets_at":"2099-01-03T10:00:00Z"}}'
 assert(#l == 1 and l[1].weekly and l[1].label == "Haftalık Limit")
 l = answer('{' .. FIVE .. ',"limits":[' .. SESSION .. ']}')
 assert(#l == 1 and l[1].session and l[1].label == "Oturum Limiti")
+-- The reading log: thousands of rows from a busy fortnight must not be read back at every look at the hub.
+local NOW, store, gets = os.time(), {}, 0
+local day = os.date("*t", NOW); local M0 = os.time({ year = day.year, month = day.month, day = day.day, hour = 0 })
+local rows = {}
+for i = 1, 1200 do rows[i] = { t = M0 - 86400 * 3 + i * 200, p = i % 90 } end -- up to 12 hours before this midnight
+rows[#rows + 1] = { t = M0 - 60, p = 41 }
+store["nimbstia.claudeLog"] = rows
+hs.settings = { get = function(k) gets = gets + 1; return store[k] end, set = function(k, v) store[k] = v end }
+package.loaded.claude = nil; Claude = require("claude")
+assert(Claude.today(48) == 7, "since the last reading before midnight")
+for i = 1, 50 do Claude.record(48, NOW - 50 + i); assert(Claude.today(48) == 7) end
+assert(gets <= 2, "read once, not at every look: " .. gets)
+assert(#store["nimbstia.claudeLog"] <= 15, "one row a day is enough: " .. #store["nimbstia.claudeLog"])
+package.loaded.claude = nil; Claude = require("claude")
+assert(Claude.today(50) == 9, "the same answer after a reload")
 os.execute("rm -rf '" .. HOME .. "'")
 print("Claude live usage: keychain token, expiry, single flight, endpoint answer, daily and weekly rows and failure OK")

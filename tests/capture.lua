@@ -31,7 +31,9 @@ local w = {hswindow=noop,show=function() shown=shown+1 end}
 for _,k in ipairs({"windowStyle","allowTextEntry","transparent","shadow","closeOnEscape","deleteOnClose","level",
     "behavior","url","frame","bringToFront","hide","delete","evaluateJavaScript"}) do w[k]=function(self) return self end end
 local scripts = {}
-w.evaluateJavaScript = function(self,s) scripts[#scripts+1]=s; return self end
+local answer, deletes = 1, 0
+w.evaluateJavaScript = function(self,s,cb) if cb then cb(answer) else scripts[#scripts+1]=s end; return self end
+w.delete = function(self) deletes=deletes+1; return self end
 local menu = true
 local ucb, pasted, sipsArgs = nil, nil, nil
 hs = {
@@ -55,7 +57,7 @@ hs = {
   end},
 }
 os.remove=noop
-package.loaded.panel={lang=function() return "tr" end}
+package.loaded.panel={lang=function() return "tr" end,themeJS=function() return "" end}
 local SHOTS = os.tmpname(); os.remove(SHOTS); SHOTS = SHOTS .. "-Shots"
 package.loaded.media,package.loaded.config={ensureDir=function(d) os.execute("mkdir -p '"..d.."'") return true end},{screenshotDir=SHOTS}
 local plain = hs.task.new
@@ -152,4 +154,11 @@ assert(stops==1 and #commands==3)
 keys.set("clipstia",false)
 assert(not binding.hk and not press(false,3))
 os.execute("rm -rf '"..SHOTS.."'")
+-- the page's web process has ended: the overlay goes away at once, and the next press starts on a new page
+Rec=nil
+if shot.visible then shot.close(false) end
+now=now+10; shot.start({captured=true,snap={},screen=screen}); ucb({body={action="ready"}}); shot.close(false)
+answer=nil; now=now+10; shot.start({captured=true,snap={},screen=screen})
+assert(not shot.visible and deletes>=1 and alerts[#alerts]:match("açılamadı"), "a dead page must not cover the screen")
+answer=1; reopen(); shot.close(false)
 print("Clipstia plain export, deferred hotkey, native fallback, held key, rebind, async freeze, timeout and video stop OK")

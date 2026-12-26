@@ -548,16 +548,20 @@ function M.start(opts)
     end
   end)
 
+  local function abort(why)
+    if s ~= session or not M.visible or shownSession == s then return end
+    print("shot: " .. why .. ", aborting")
+    M.close(true)
+    M.destroy() -- recreate a stalled WebKit page on the next press
+    hs.alert.show("Ekran görüntüsü aracı açılamadı", 1.5)
+  end
   if failsafe then failsafe:stop() end
-  failsafe = hs.timer.doAfter(12, function()
-    failsafe = nil
-    if M.visible and shownSession ~= s then
-      print("shot: page image never loaded, aborting")
-      M.close(true)
-      M.destroy() -- recreate a stalled WebKit page on the next press
-      hs.alert.show("Ekran görüntüsü aracı açılamadı", 1.5)
-    end
-  end)
+  failsafe = hs.timer.doAfter(12, function() failsafe = nil; abort("page image never loaded") end)
+  -- A page whose web process has ended answers with an error at once: the overlay covers the screen and only the
+  -- page listens for Esc, so it must not stay up until the time limit (see Panel:_checkAlive).
+  if M.ready then
+    wv:evaluateJavaScript("1", function(result) if tonumber(result) ~= 1 then abort("the page is gone") end end)
+  end
 end
 
 -- Open an existing image in the editor: it is scaled to fit and centred on a dark backdrop the size of

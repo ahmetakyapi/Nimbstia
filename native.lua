@@ -44,7 +44,7 @@ local EN = {
   ["Güvenle silinebilecek büyük bir şey bulunamadı. Depolama Ayarları'na göz atmak için tıkla."] = "Nothing big can be removed safely. Click to look at Storage Settings.",
   ["Ekran koruyucu açılamadı"] = "Could not start the screen saver",
   -- windows
-  ["Tek ekran var"] = "Only one display", ["Geri alınacak yerleşim yok"] = "No layout to undo", ["Yerleşim geri alındı"] = "Layout undone",
+  ["Tek ekran var"] = "Only one display", ["Panoda · ⌘V ile yapıştır"] = "Copied · press ⌘V to paste", ["Geri alınacak yerleşim yok"] = "No layout to undo", ["Yerleşim geri alındı"] = "Layout undone",
   ["Yan yana koymak için iki pencere gerekiyor"] = "Side by side needs two windows", ["Bazı pencereler açılamadı"] = "Some windows did not open",
   ["Yerleştirilecek pencere yok"] = "No window to place",
   -- Clipstia

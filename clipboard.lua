@@ -832,7 +832,7 @@ local function handle(p, msg)
     if not writeToPasteboard(e) then hs.alert.show("Öğe okunamadı", 1); return end
     if idx then bump(e, idx) end
     p:hide(true)
-    Keep.after(0.15, function() hs.eventtap.keyStroke({ "cmd" }, "v", 0) end)
+    PB.paste(p.prevApp)
   elseif a == "copy" then
     -- Copy keeps the panel open so several items can be picked one after another; the list does not jump.
     if not writeToPasteboard(e) then p:js("Clip.toast('Öğe okunamadı')"); return end

@@ -231,7 +231,18 @@ end
 -- ---------------------------------------------------------------- today's share of the weekly limit
 -- Claude Code only stores the current percentage, so every new reading is logged locally
 -- (hs.settings, 14 days). Today's use = latest reading minus the last reading before midnight.
+-- One row a day is enough for that. Older versions logged every reading; over a busy fortnight that made more than a
+-- thousand rows, and converting them from hs.settings at each look held the main thread for 350 ms.
 local LOG_KEY = "nimbstia.claudeLog"
+local stored = {} -- hs.settings values this module owns, read once
+local function recall(key)
+  if not stored[key] then
+    local v = hs.settings.get(key)
+    stored[key] = type(v) == "table" and v or {}
+  end
+  return stored[key]
+end
+local function remember(key, v) stored[key] = v; hs.settings.set(key, v) end
 
 local function midnight()
   local t = os.date("*t")
@@ -240,18 +251,23 @@ end
 
 function M.record(percent, fetchedAt)
   if not percent or not fetchedAt or fetchedAt < os.time() - 14 * 86400 then return end
-  local log = hs.settings.get(LOG_KEY) or {}
+  local log = recall(LOG_KEY)
   local last = log[#log]
-  if last and last.t == fetchedAt then return end
-  table.insert(log, { t = fetchedAt, p = percent })
+  if last and last.t >= fetchedAt then return end
   local keep, cutoff = {}, os.time() - 14 * 86400
-  for _, e in ipairs(log) do if e.t >= cutoff then table.insert(keep, e) end end
-  hs.settings.set(LOG_KEY, keep)
+  local function day(t) return os.date("%Y%m%d", t) end
+  local function add(e)
+    if e.t < cutoff then return end
+    if keep[1] and day(keep[#keep].t) == day(e.t) then keep[#keep] = e else keep[#keep + 1] = e end
+  end
+  for _, e in ipairs(log) do add(e) end
+  add({ t = fetchedAt, p = percent })
+  remember(LOG_KEY, keep)
 end
 
 -- Percentage points of the weekly limit used today, or nil while there is no baseline yet.
 function M.today(current)
-  local log = hs.settings.get(LOG_KEY) or {}
+  local log = recall(LOG_KEY)
   if not current or #log == 0 then return nil end
   -- Only a reading from before midnight is a true baseline; without one "today" is unknown
   -- (using today's first reading would undercount), so the badge stays hidden until then.
@@ -274,7 +290,7 @@ local PACE_SPAN, PACE_MIN = 45 * 60, 5 * 60
 
 function M.track(key, percent, resetsAt, fetchedAt)
   if not key or not percent or not fetchedAt or fetchedAt < os.time() - 6 * 3600 then return end
-  local all = hs.settings.get(PACE_KEY) or {}
+  local all = recall(PACE_KEY)
   local log = all[key] or {}
   local last = log[#log]
   if last and last.t >= fetchedAt then return end
@@ -284,12 +300,12 @@ function M.track(key, percent, resetsAt, fetchedAt)
   local keep, cutoff = {}, os.time() - 6 * 3600
   for _, e in ipairs(log) do if e.t >= cutoff then table.insert(keep, e) end end
   all[key] = keep
-  hs.settings.set(PACE_KEY, all)
+  remember(PACE_KEY, all)
 end
 
 -- { perHour = points per hour, fullAt = epoch or nil (nil: resets before it fills) } or nil
 function M.pace(key, percent, resetsAt)
-  local log = (hs.settings.get(PACE_KEY) or {})[key]
+  local log = recall(PACE_KEY)[key]
   if not log or #log < 2 or not percent then return nil end
   local now, last = os.time(), log[#log]
   if now - last.t > PACE_SPAN then return nil end -- nothing recent: not being used right now

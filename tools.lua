@@ -169,7 +169,7 @@ local function applyTransform(choice)
   if transformCtx.fromSelection and not cmdHeld then
     hs.pasteboard.setContents(result)
     -- The chooser hands focus back to the previous app first; paste only after that.
-    Keep.after(0.15, function() hs.eventtap.keyStroke({ "cmd" }, "v", 0) end)
+    PB.paste(transformCtx.app)
   else
     hs.pasteboard.setContents(result)
     hs.alert.show("Sonuç panoda: " .. oneLine(result), 1.2)
@@ -177,9 +177,10 @@ local function applyTransform(choice)
 end
 
 local function transform()
+  local app = hs.application.frontmostApplication()
   withSelection(function(sel, clip)
     local input = sel or clip or ""
-    transformCtx = { fromSelection = sel ~= nil }
+    transformCtx = { fromSelection = sel ~= nil, app = app }
     local inFile = TMP .. "/transform-in.txt"
     local f = io.open(inFile, "wb")
     if not f then hs.alert.show("Dönüştürücü çalışmadı", 1); return end

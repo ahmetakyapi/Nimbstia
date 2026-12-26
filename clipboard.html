@@ -204,11 +204,20 @@ button.btn,.ds-q button,.ds-opt,.dk button{border:0;font-family:inherit;text-ali
 /* in the details pane the video stays in view above the choices, however far they are scrolled */
 @container (max-width:799px){
   .ds-scroll{padding-top:0}
-  .ds-head{position:sticky;top:0;z-index:2;grid-template-columns:112px minmax(0,1fr);gap:14px;margin:0 -18px;padding:14px 18px 12px;background:var(--card);box-shadow:0 1px 0 var(--line)}
+  .ds-head{position:sticky;top:0;z-index:2;grid-template-columns:96px minmax(0,1fr);gap:14px;margin:0 -18px;padding:10px 18px 9px;background:var(--card);box-shadow:0 1px 0 var(--line)}
   .ds-head .dl-title{font-size:15px;-webkit-line-clamp:2}
   .ds-head .dl-sub{margin-top:4px}
   .ds-head .dl-poster{border-radius:9px}
   .ds-head .len{right:4px;bottom:4px;padding:3px 5px}
+  /* flat enough that the qualities and the part to take fit together: the chosen tile stays in view */
+  .ds-main{gap:9px}
+  .ds-scroll{gap:10px;padding-bottom:9px}
+  .dl-trim{padding-bottom:10px}
+  .ds-q{gap:7px}
+  .ds-q button{gap:6px;padding:9px 11px 9px}
+  .ds-opts:has(.ds-opt:nth-of-type(2)):not(:has(.ds-opt:nth-of-type(3))){grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .ds-opts:has(.ds-opt:nth-of-type(2)):not(:has(.ds-opt:nth-of-type(3))) .ds-opt:nth-of-type(2){box-shadow:-1px 0 0 var(--line);border-radius:0 13px 13px 0}
+  .ds-opts .dl-trim{grid-column:1/-1}
 }
 @container (min-width:800px){
   .ds-scroll{grid-template-columns:minmax(0,.78fr) minmax(0,1fr);gap:30px;padding:26px 30px;align-items:center;align-content:safe center}

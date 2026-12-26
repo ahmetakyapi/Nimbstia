@@ -1067,6 +1067,12 @@ function overall() {
 }
 // Turkish writes the sign first (%33), English after (33%); i18n.js sets <html lang>.
 const pctAfter = () => document.documentElement.lang === 'en';
+// "13:40’ta", "14:20’de": the ending follows the last number that is spoken (the hour, on the full hour)
+const timeAt = t => {
+  const [h, m] = String(t).split(':').map(Number), n = m || h;
+  const end = n % 10 ? ['de', 'de', 'te', 'te', 'te', 'da', 'de', 'de', 'da'][n % 10 - 1] : ['da', 'da', 'de', 'da', 'ta', 'de'][n / 10];
+  return '’' + end;
+};
 const limTone = p => p >= 90 ? 'bad' : p >= 70 ? 'warn' : '';
 const today = () => { const s = new Date().toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long' }); return s.charAt(0).toLocaleUpperCase('tr') + s.slice(1); };
 // Widget header: small coloured glyph + name, optional right side.
@@ -1077,7 +1083,7 @@ function claudeDial(l, percent, label, stale) {
     <div class="quota-title">${esc(title)}</div>
     <div class="quota-line">${l.reset ? (stale ? '<span>Claude Code’u Açınca Yenilenir</span>' : '<span>Sıfırlandı</span>') : l.resets ? `<span>${ICONS.refresh}<span>${esc(l.resets)}</span></span>` : ''}
       ${Number.isFinite(l.today) && l.today > 0 ? `<span class="delta">Bugün +%${l.today}</span>` : ''}
-      ${l.fullAt ? `<span class="forecast"><span>Bu Hızla</span> ${esc(l.fullAt)}<span>’de Dolar</span></span>` : ''}
+      ${l.fullAt ? `<span class="forecast"><span>Bu Hızla</span> ${esc(l.fullAt)}<span>${timeAt(l.fullAt)} Dolar</span></span>` : ''}
     </div>
     <div class="dial">
       <svg viewBox="0 0 112 112" fill="none" aria-hidden="true">
@@ -1215,7 +1221,7 @@ function renderMain() {
       // what the number means right now: a window that reset, or when it would fill at this pace
       // (next to that forecast the reset is a bare time, so the line stays one line)
       const sub = (unsure ? `<span>Claude Code’u Açınca Yenilenir</span>` : l.reset ? `<span class="td ok">Sıfırlandı</span>` : '') + (l.resets ? `<span>↻ ${esc(l.fullAt ? l.resets.replace(/^Bugün /, '') : l.resets)}</span>` : '') + (Number.isFinite(l.today) && l.today > 0 ? `<span class="td">Bugün +%${l.today}</span>` : '') +
-        (l.fullAt ? `<span class="td hot" title="Son 45 dakikanın hızıyla"><span>Bu Hızla</span> ${esc(l.fullAt)}<span>’de Dolar</span></span>` : typeof l.perHour === 'number' && l.perHour > 0 ? `<span class="td">+%${l.perHour}<span>/sa</span></span>` : '');
+        (l.fullAt ? `<span class="td hot" title="Son 45 dakikanın hızıyla"><span>Bu Hızla</span> ${esc(l.fullAt)}<span>${timeAt(l.fullAt)} Dolar</span></span>` : typeof l.perHour === 'number' && l.perHour > 0 ? `<span class="td">+%${l.perHour}<span>/sa</span></span>` : '');
       return `<div class="cbr ${limTone(v)}"><div class="cbt"><span>${esc(short(l))}</span>${k === last ? cup.replace('FEAT', '') : ''}${unsure ? '<b>—</b>' : `<b data-roll="b${k}">${fmtP(v)}</b>`}</div><div class="cbm b${k}"><i style="width:${Math.max(0, v - t)}%"></i>${t ? `<i class="tday" style="width:${t}%"></i>` : ''}</div>${sub ? `<div class="cbx">${sub}</div>` : ''}</div>`;
     };
     const barBody = lim ? `<div class="cbars">${barRow(lim, 1)}${lims[1] ? barRow(lims[1], 2) : ''}</div>` : '';

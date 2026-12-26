@@ -48,7 +48,7 @@
     'Aramayı Temizle': 'Clear Search',
     'Kapat': 'Close', 'Kapat · Esc': 'Close · Esc', 'kapat': 'close',
     'Açık Tema': 'Light Theme', 'Koyu Tema': 'Dark Theme',
-    'Sıfırlandı': 'Reset', 'Bu Hızla': 'Full by', '’de Dolar': '\u00a0at This Pace', '/sa': '/h', 'Birkaç dakikada bir Claude’dan ve her Claude Code yanıtından sonra güncellenir': 'Refreshed from Claude every few minutes and after every Claude Code response', 'Son 45 dakikanın hızıyla': 'At the pace of the last 45 minutes',
+    'Sıfırlandı': 'Reset', 'Bu Hızla': 'Full by', '’de Dolar': '\u00a0at This Pace', '’da Dolar': '\u00a0at This Pace', '’te Dolar': '\u00a0at This Pace', '’ta Dolar': '\u00a0at This Pace', '/sa': '/h', 'Birkaç dakikada bir Claude’dan ve her Claude Code yanıtından sonra güncellenir': 'Refreshed from Claude every few minutes and after every Claude Code response', 'Son 45 dakikanın hızıyla': 'At the pace of the last 45 minutes',
     'Türe Göre Gruplu': 'Grouped by Kind', 'Tarihe Göre Gruplu': 'Grouped by Date',
     'Filtreleri Temizle': 'Clear Filters', 'Filtreleri Kaldır': 'Remove Filters', 'Filtreyi Kaldır': 'Remove Filter',
     'Farklı bir kelime dene ya da Esc ile aramayı temizle.': 'Try another word, or press Esc to clear the search.',

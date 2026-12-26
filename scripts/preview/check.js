@@ -244,6 +244,11 @@ const D = require('./demo');
         bar: Math.round([...r.querySelectorAll('.cbm i')].reduce((n, i) => n + parseFloat(i.style.width), 0)) })));
       assert.deepEqual(rows.map(r => [r.name, r.value, r.bar]), lang === 'tr' ? [['Günlük','%71',71],['Haftalık','%33',33]] : [['Daily','71%',71],['Weekly','33%',33]]);
       assert.ok(rows[0].resets.includes('14:20') && rows[1].resets.includes('12:00'), 'each limit shows its own reset time');
+      // Turkish: the ending follows the last number that is spoken (kırk'ta, on üç'te); English has one phrase
+      for (const [at, tr] of [['13:40','’ta'],['13:00','’te'],['14:20','’de'],['09:36','’da'],['22:10','’da']]) {
+        await p.evaluate(([d,at]) => Pulse.set({...d,claude:{...d.claude,limits:[{...d.claude.limits[0],fullAt:at},d.claude.limits[1]]}}),[D.POP,at]);
+        assert.equal((await p.locator('.claude .td.hot').innerText()).replace(/\s+/g,' '), lang === 'tr' ? `Bu Hızla ${at}${tr} Dolar` : `Full by ${at} at This Pace`);
+      }
       // one limit keeps its name and stays a single row
       await p.evaluate(d => Pulse.set({...d,claude:{...d.claude,limits:[{label:'Oturum Limiti',percent:12,resets:'14:20'}]}}),D.POP);
       assert.equal(await p.locator('.claude .cbr').count(),1);
