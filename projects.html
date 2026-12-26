@@ -788,7 +788,8 @@ const ICONS = {
   pin:    P('', '<path d="M5 2h6l-.5 5 2 2v1H3.5V9l2-2zM8 10v4" fill="currentColor" transform="rotate(36 8 8)"/>'),
   up:     P('<circle cx="8" cy="8" r="5.6"/>', '<circle cx="8" cy="8" r="5.6"/><path d="M8 10.8V5.4M5.6 7.6 8 5.2l2.4 2.4"/>'),
   down:   P('<circle cx="8" cy="8" r="5.6"/>', '<circle cx="8" cy="8" r="5.6"/><path d="M8 5.2v5.4M5.6 8.4 8 10.8l2.4-2.4"/>'),
-  broom:  P('<path d="M3 13.6c.4-2.4 1.6-4 3.6-4.6l2.6 2.6c-.6 2-2.2 3.2-4.6 3.6z"/>', '<path d="M3 13.6c.4-2.4 1.6-4 3.6-4.6l2.6 2.6c-.6 2-2.2 3.2-4.6 3.6zM7.9 10.3l5.3-5.3a1.3 1.3 0 0 0-1.8-1.8L6.1 8.5"/>'),
+  broom:  P('<path d="M6.2 6.4 9.6 9.8c-.3 2-1.6 3.4-3.4 4l-4-4c.6-1.8 2-3.1 4-3.4z"/>', '<path d="M13.6 2.4 8 8M6.2 6.4l3.4 3.4c-.3 2-1.6 3.4-3.4 4l-4-4c.6-1.8 2-3.1 4-3.4zM4.3 11.8l1.3-1.3"/>'),
+  trash:  P('<path d="M4.2 4.6h7.6l-.6 8.2c0 .4-.4.7-.8.7H5.6c-.4 0-.8-.3-.8-.7z"/>', '<path d="M2.8 4.5h10.4M6.3 4.5V3c0-.3.2-.5.5-.5h2.4c.3 0 .5.2.5.5v1.5M4.2 4.5l.6 8.3c0 .4.4.7.8.7h4.8c.4 0 .8-.3.8-.7l.6-8.3"/>'),
   check:  P('', '<path d="m3.5 8.5 3 3 6-7"/>'),
   x:      P('', '<path d="M4 4l8 8M12 4l-8 8"/>'),
   sync:   P('', '<path d="M12.8 8A4.8 4.8 0 0 0 4.6 4.6L3 6.2M3 3v3.2h3.2M3.2 8a4.8 4.8 0 0 0 8.2 3.4L13 9.8M13 13V9.8H9.8"/>'),
@@ -903,10 +904,10 @@ function openSheet(o) {
   sheet = o;
   // every folder is listed (the list scrolls), so nothing is removed that the sheet did not show
   const list = o.items.map(it => `<div class="shi">${ridHTML(it.p)}<div class="shm"><b>${esc(it.p.name)}</b><span>${it.sub}</span></div>${it.tag ? `<span class="sht">${esc(it.tag)}</span>` : ''}</div>`).join('');
-  sheetEl.innerHTML = `<div class="shc" role="dialog" aria-modal="true"><div class="shh"><span class="shic">${ICONS.broom}</span><div><b>${esc(o.title)}</b><p>${o.lead}</p></div></div>` +
+  sheetEl.innerHTML = `<div class="shc" role="dialog" aria-modal="true"><div class="shh"><span class="shic">${ICONS.trash}</span><div><b>${esc(o.title)}</b><p>${o.lead}</p></div></div>` +
     `<div class="shl">${list}</div>` +
     `<div class="shk">${o.checks.map(c => `<div>${ICONS.check}<span>${c}</span></div>`).join('')}</div>` +
-    `<div class="shf"><button type="button" class="btn" data-sh="no">Vazgeç<kbd>Esc</kbd></button><button type="button" class="btn shok" data-sh="ok">${ICONS.broom}${esc(o.ok)}<kbd>↩</kbd></button></div></div>`;
+    `<div class="shf"><button type="button" class="btn" data-sh="no">Vazgeç<kbd>Esc</kbd></button><button type="button" class="btn shok" data-sh="ok">${ICONS.trash}${esc(o.ok)}<kbd>↩</kbd></button></div></div>`;
   sheetEl.hidden = false;
   document.activeElement?.blur(); // Enter and Esc belong to the sheet, not to the button that opened it
   requestAnimationFrame(() => sheetEl.classList.add('on'));
@@ -1085,8 +1086,8 @@ function kindNote() {
   let extra = '';
   if (kind === 'stale' && view.length) {
     const busyN = view.filter(p => busy.removing.has(p.path)).length;
-    extra = busyN ? `<button type="button" class="btn busy">${ICONS.broom}Siliniyor… ${num(busyN)}</button>`
-      : `<button type="button" class="btn danger" data-act="cleanAll">${ICONS.broom}Hepsini Sil (${num(view.length)})</button>`;
+    extra = busyN ? `<button type="button" class="btn busy">${ICONS.trash}Siliniyor… ${num(busyN)}</button>`
+      : `<button type="button" class="btn danger" data-act="cleanAll">${ICONS.trash}Hepsini Sil (${num(view.length)})</button>`;
   }
   return `<div class="knote">${esc(K.desc)}${extra ? `<div class="kact">${extra}</div>` : ''}</div>`;
 }
@@ -1214,9 +1215,9 @@ function wtCardHTML(p) {
     else if (why) state = `<div class="wtl ok"><i></i><span><b>Temizlenebilir:</b> ${esc(why)}. Değişiklik yok, her commit GitHub’da; silmek hiçbir işi kaybettirmez.</span></div>`;
     else state = `<div class="wtl ok"><i></i><span><b>Güvenle silinebilir</b> (değişiklik yok, her commit GitHub’da) ama yakın zamanda kullanılmış.</span></div>`;
     const label = 'Worktree’yi Sil';
-    const action = rm ? `<button type="button" class="btn busy">${ICONS.broom}Siliniyor…</button>`
-      : block ? `<button type="button" class="btn dim" title="${esc(block)}">${ICONS.broom}Worktree’yi Sil</button>`
-      : `<button type="button" class="btn danger" data-act="removeWorktree" title="Klasörü kaldırır (git worktree remove)${p.gone ? '; GitHub’da silinmiş dalı da siler' : ''}. Ana klon etkilenmez.">${ICONS.broom}${label}</button>`;
+    const action = rm ? `<button type="button" class="btn busy">${ICONS.trash}Siliniyor…</button>`
+      : block ? `<button type="button" class="btn dim" title="${esc(block)}">${ICONS.trash}Worktree’yi Sil</button>`
+      : `<button type="button" class="btn danger" data-act="removeWorktree" title="Klasörü kaldırır (git worktree remove)${p.gone ? '; GitHub’da silinmiş dalı da siler' : ''}. Ana klon etkilenmez.">${ICONS.trash}${label}</button>`;
     return `<div class="sec">Worktree</div><div class="wtc"><p>${lead}</p>${state}<div class="wta">${action}</div></div>`;
   }
   const wts2 = sib.filter(x => x.worktree);

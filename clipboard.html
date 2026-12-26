@@ -807,9 +807,13 @@ const ICONS = {
   all:    P('<rect x="9" y="9" width="4.8" height="4.8" rx="1.4"/>', '<rect x="2.2" y="2.2" width="4.8" height="4.8" rx="1.4"/><rect x="9" y="2.2" width="4.8" height="4.8" rx="1.4"/><rect x="2.2" y="9" width="4.8" height="4.8" rx="1.4"/><rect x="9" y="9" width="4.8" height="4.8" rx="1.4"/>'),
   text:   P('', '<path d="M2.8 4.2h10.4M2.8 8h10.4M2.8 11.8h6"/>'),
   multi:  P('', '<path d="M5 4.6 1.8 8 5 11.4M11 4.6 14.2 8 11 11.4M9.2 3.2 6.8 12.8"/>'),
+  lines:  P('', '<path d="M2.8 3.4h10.4M2.8 6.5h10.4M2.8 9.6h10.4M2.8 12.7h5.4"/>'),
+  clock:  P('<circle cx="8" cy="8" r="5.8"/>', '<circle cx="8" cy="8" r="5.8"/><path d="M8 4.8V8l2.2 1.5"/>'),
+  length: P('', '<path d="M2.4 4v8M13.6 4v8M5 8h6M6.6 6.2 4.8 8l1.8 1.8M9.4 6.2 11.2 8 9.4 9.8"/>'),
+  size:   P('', '<path d="M9.6 2.8h3.6v3.6M6.4 13.2H2.8V9.6M13.2 2.8 9.2 6.8M2.8 13.2l4-4"/>'),
   link:   P('<g transform="rotate(-40 8 8)"><rect x="1.4" y="5.8" width="8" height="4.4" rx="2.2"/></g>', '<g transform="rotate(-40 8 8)"><rect x="1.4" y="5.8" width="8" height="4.4" rx="2.2"/><rect x="6.6" y="5.8" width="8" height="4.4" rx="2.2"/></g>'),
   mail:   P('<path d="M2.8 5 8 9.2 13.2 5v-.8c0-.6-.5-1-1-1H3.8c-.6 0-1 .4-1 1z"/>', '<rect x="2" y="3.2" width="12" height="9.6" rx="2"/><path d="m2.8 5 5.2 4.2L13.2 5"/>'),
-  path:   P('<path d="M2 4.8c0-.9.7-1.6 1.6-1.6h2.3c.4 0 .7.1.9.4l.9 1.1h4.7c.9 0 1.6.7 1.6 1.6v.7H2z"/>', '<path d="M2 4.8c0-.9.7-1.6 1.6-1.6h2.3c.4 0 .7.1.9.4l.9 1.1h4.7c.9 0 1.6.7 1.6 1.6v5.3c0 .9-.7 1.6-1.6 1.6H3.6c-.9 0-1.6-.7-1.6-1.6z"/><path d="M9.4 8 7.2 12"/>'),
+  path:   P('<path d="M2 4.8c0-.9.7-1.6 1.6-1.6h2.3c.4 0 .7.1.9.4l.9 1.1h4.7c.9 0 1.6.7 1.6 1.6v.7H2z"/>', '<path d="M2 4.8c0-.9.7-1.6 1.6-1.6h2.3c.4 0 .7.1.9.4l.9 1.1h4.7c.9 0 1.6.7 1.6 1.6v5.3c0 .9-.7 1.6-1.6 1.6H3.6c-.9 0-1.6-.7-1.6-1.6z"/>'),
   number: P('<path d="M5.68 6h5l-.37 4h-5z"/>', '<path d="M6 2.5 5 13.5M11 2.5 10 13.5M2.8 6h10.4M2.5 10h10.4"/>'),
   color:  P('<path d="M8 2.2S12.6 6.4 12.6 9.5a4.6 4.6 0 0 1-9.2 0C3.4 6.4 8 2.2 8 2.2z"/>', '<path d="M8 2.2S12.6 6.4 12.6 9.5a4.6 4.6 0 0 1-9.2 0C3.4 6.4 8 2.2 8 2.2z"/><path d="M5.9 9.8a2.3 2.3 0 0 0 2 2.2"/>'),
   image:  P('<rect x="2" y="2.6" width="12" height="10.8" rx="2.2"/>', '<rect x="2" y="2.6" width="12" height="10.8" rx="2.2"/><path d="M2.2 11.4 5.8 7.8l2.6 2.6 1.8-1.8 3.6 3.6"/>' + DOT(10.6, 5.8, 1.1)),
@@ -818,7 +822,7 @@ const ICONS = {
   pin:    P('', '<path d="M5 2h6l-.5 5 2 2v1H3.5V9l2-2zM8 10v4" fill="currentColor" transform="rotate(36 8 8)"/>'),
   clip:   P('<rect x="3.5" y="3" width="9" height="11" rx="1.8"/>', '<rect x="3.5" y="3" width="9" height="11" rx="1.8"/><path d="M6.2 3v-.6c0-.5.4-.9.9-.9h1.8c.5 0 .9.4.9.9V3M6 8.2h4M6 10.8h2.6"/>'),
   copy:   P('<rect x="5.6" y="5.6" width="8" height="8" rx="1.8"/>', '<rect x="5.6" y="5.6" width="8" height="8" rx="1.8"/><path d="M10.4 5.6V4.2c0-1-.8-1.7-1.7-1.7H4.2c-1 0-1.7.8-1.7 1.7v4.5c0 1 .8 1.7 1.7 1.7h1.4"/>'),
-  paste:  P('<path d="M3 10.6h10v1.8c0 .6-.4 1-1 1H4c-.6 0-1-.4-1-1z"/>', '<path d="M8 2.5v7M5 6.8l3 3 3-3M3 10.8v1.6c0 .6.4 1 1 1h8c.6 0 1-.4 1-1v-1.6"/>'),
+  paste:  P('<rect x="7.2" y="7.2" width="6.4" height="7" rx="1.5"/>', '<path d="M4.9 13.4h-.6c-1 0-1.8-.8-1.8-1.8V4.8C2.5 3.8 3.3 3 4.3 3h.5M9.8 3h.5c1 0 1.8.8 1.8 1.8"/><rect x="4.8" y="1.6" width="5" height="2.8" rx="1"/><rect x="7.2" y="7.2" width="6.4" height="7" rx="1.5"/>'),
   edit:   P('<path d="M3 13l.6-3L10.8 2.8a1.2 1.2 0 0 1 1.7 0l.7.7a1.2 1.2 0 0 1 0 1.7L6 12.4z"/>', '<path d="M10.2 3.2 12.8 5.8M3 13l.6-3L10.8 2.8a1.2 1.2 0 0 1 1.7 0l.7.7a1.2 1.2 0 0 1 0 1.7L6 12.4z"/>'),
   trash:  P('<path d="M4.2 4.6h7.6l-.6 8.2c0 .4-.4.7-.8.7H5.6c-.4 0-.8-.3-.8-.7z"/>', '<path d="M2.8 4.5h10.4M6.3 4.5V3c0-.3.2-.5.5-.5h2.4c.3 0 .5.2.5.5v1.5M4.2 4.5l.6 8.3c0 .4.4.7.8.7h4.8c.4 0 .8-.3.8-.7l.6-8.3"/>'),
   open:   P('<rect x="2" y="5.5" width="8" height="8" rx="1.8"/>', '<path d="M9 2.5h4.5V7M13.5 2.5 7.5 8.5M11.5 9.5v3c0 .6-.4 1-1 1h-7c-.6 0-1-.4-1-1v-7c0-.6.4-1 1-1h3"/>'),
@@ -826,7 +830,7 @@ const ICONS = {
   save:   P('', '<path d="m3.5 8.5 3 3 6-7"/>'),
   x:      P('', '<path d="M4 4l8 8M12 4l-8 8"/>'),
   download: P('<path d="M3 10.8h10v1.6c0 .6-.4 1-1 1H4c-.6 0-1-.4-1-1z"/>', '<path d="M8 2.5v7.2M5 7l3 3 3-3M3 10.8v1.6c0 .6.4 1 1 1h8c.6 0 1-.4 1-1v-1.6"/>'),
-  retry:  P('', '<path d="M3 8a5 5 0 1 0 1.6-3.7M3 2.8v2.6h2.6"/>'),
+  retry:  P('', '<path d="M13.2 8A5.2 5.2 0 1 1 11.6 4.3"/><path d="M13.3 2.4v2.6h-2.6"/>'),
   film:   P('<rect x="2" y="3.5" width="12" height="9" rx="2.2"/>', '<rect x="2" y="3.5" width="12" height="9" rx="2.2"/><path d="M6.8 6.2v3.6L9.9 8z"/>'),
   note:   P('<circle cx="5" cy="11.5" r="2"/>', '<circle cx="5" cy="11.5" r="2"/><path d="M7 11.5V3l6-1.2v8.2"/><circle cx="11" cy="10" r="2"/>'),
 };
@@ -998,6 +1002,9 @@ function highlight(str, toks) {
   return out + (on ? '</mark>' : '');
 }
 
+// Several lines are code only when they look like it; otherwise a paragraph.
+const isCode = t => /[{};=<>]|^\s{2,}\S/m.test(t);
+const glyphOf = (it, c = classify(it)) => c === 'multi' && !isCode(it.text) ? 'lines' : c;
 function icoHTML(it) {
   const c = classify(it);
   if (c === 'image' || c === 'shot') {
@@ -1005,7 +1012,8 @@ function icoHTML(it) {
     return th ? `<div class="ico k-${c}" data-tid="${esc(it.id)}"><img src="${th.u}"></div>` : `<div class="ico shimmer" data-tid="${esc(it.id)}"></div>`;
   }
   if (c === 'color') return `<div class="ico k-color"><div class="sw" style="background:${esc(it.text.trim())}"></div></div>`;
-  return `<div class="ico k-${c}">${ICONS[c] || ICONS.text}</div>`;
+  const g = glyphOf(it, c);
+  return `<div class="ico k-${g === 'lines' ? 'text' : c}">${ICONS[g] || ICONS.text}</div>`;
 }
 function subOf(it) {
   const c = classify(it), parts = [];
@@ -1185,7 +1193,8 @@ function codeHTML(t) {
     </div><ol>${lines.map(l => `<li>${hl(l, lang) || ' '}</li>`).join('')}</ol></div>`;
 }
 
-const META_ICON = { 'Tür': ['all', '--accent'], 'Uzunluk': ['text', '--k-code'], 'Kaynak': ['clip', '--k-number'], 'Kopyalandı': ['copy', '--k-path'], 'Güncellendi': ['edit', '--k-path'], 'Çekildi': ['shot', '--k-shot'], 'Boyut': ['image', '--k-image'], 'Dosya': ['path', '--k-path'], 'Ad': ['text', '--k-text'] };
+const META_ICON = { 'Uzunluk': ['length', '--k-link'], 'Kaynak': ['clip', '--k-number'], 'Kopyalandı': ['clock', '--k-path'], 'Güncellendi': ['clock', '--k-path'], 'Çekildi': ['clock', '--k-shot'], 'Boyut': ['size', '--k-image'], 'Dosya': ['path', '--k-path'], 'Ad': ['text', '--k-text'] };
+const KIND_HUE = { multi: '--k-code', shot: '--k-shot', image: '--k-image', link: '--k-link', mail: '--k-mail', path: '--k-path', number: '--k-number' };
 function renderPreview() {
   const it = view[sel];
   if (!it) { pvEl.innerHTML = ''; return; }
@@ -1202,7 +1211,7 @@ function renderPreview() {
   if (isText) acts += btn('edit', 'edit', drafts[it.id] != null ? 'Taslağa Dön' : 'Düzenle', '⌘E');
   if (c === 'link') acts += (asks ? '' : btn('download', 'download', 'İndir', '⌘D', 'primary-soft')) + btn('reveal', 'open', 'Aç', '⌘O');
   if (c === 'image' || c === 'shot') acts += btn('editImage', 'edit', 'Düzenle', '⌘E', 'primary-soft');
-  if (c === 'image' || c === 'shot') acts += btn('reveal', 'open', 'Finder', '⌘O');
+  if (c === 'image' || c === 'shot') acts += btn('reveal', 'path', 'Finder', '⌘O');
   acts += '<span class="sp"></span>';
   const ic = c === 'link' ? ' icon' : '';
   acts += btn('pin', it.pinned ? 'pin' : 'pinO', it.pinned ? 'Sabitli' : 'Sabitle', '', (it.pinned ? 'on' : '') + ic);
@@ -1217,7 +1226,7 @@ function renderPreview() {
     if (it.name) meta.push(['Ad', it.name]);
   } else {
     const t = it.text;
-    const code = c === 'multi' && /[{};=<>]|^\s{2,}\S/m.test(t);
+    const code = glyphOf(it, c) === 'multi';
     if (c === 'color') body = colorHTML(t.trim());
     else if (c === 'link') body = dl.sheet && dl.sheet.id === it.id ? sheetHTML() : linkHTML(t.trim()) + (isVideoLink(it) ? nudgeHTML() : '');
     else if (c === 'mail') body = mailHTML(t.trim());
@@ -1233,8 +1242,9 @@ function renderPreview() {
   if (c === 'link' && dl.sheet && dl.sheet.id === it.id) { // the sheet needs the room; the metadata comes back after
     pvEl.innerHTML = `<div class="pv-actions">${acts}</div><div class="pv-body">${body}</div>`; return;
   }
+  const g = glyphOf(it, c), mi = k => k === 'Tür' ? [g, KIND_HUE[g] || '--k-text'] : META_ICON[k] || ['text', '--k-text']; // its kind has the same icon as in the list
   const cols = meta.length <= 3 ? meta.length : meta.length === 4 ? 2 : 3;
-  pvEl.innerHTML = `<div class="pv-actions">${acts}</div><div class="pv-body${c === 'image' || c === 'shot' ? ' has-img' : ''}">${body}</div><dl class="pv-meta" style="--cols:${cols}">${meta.map(([k, v], i) => `<div${i === meta.length - 1 && meta.length % cols ? ` style="grid-column:span ${cols - meta.length % cols + 1}"` : ''}>${k === 'Kaynak' && appIcons[v] ? `<img class="mi srcapp" src="${appIcons[v]}" alt="">` : `<i class="mi" style="--k:var(${META_ICON[k]?.[1] || '--k-text'})">${ICONS[META_ICON[k]?.[0] || 'text']}</i>`}<span><dt>${esc(k)}</dt><dd title="${esc(v)}">${esc(v)}</dd></span></div>`).join('')}</dl>`;
+  pvEl.innerHTML = `<div class="pv-actions">${acts}</div><div class="pv-body${c === 'image' || c === 'shot' ? ' has-img' : ''}">${body}</div><dl class="pv-meta" style="--cols:${cols}">${meta.map(([k, v], i) => `<div${i === meta.length - 1 && meta.length % cols ? ` style="grid-column:span ${cols - meta.length % cols + 1}"` : ''}>${k === 'Kaynak' && appIcons[v] ? `<img class="mi srcapp" src="${appIcons[v]}" alt="">` : `<i class="mi" style="--k:var(${mi(k)[1]})">${ICONS[mi(k)[0]]}</i>`}<span><dt>${esc(k)}</dt><dd title="${esc(v)}">${esc(v)}</dd></span></div>`).join('')}</dl>`;
 }
 
 function renderFooter() {
@@ -1400,7 +1410,7 @@ const vgridEl = $('#vgrid'), vrailEl = $('#vrail'), vlbEl = $('#vlb'), vtoastEl 
 const VI = {
   video: P('<rect x="2" y="3.5" width="12" height="9" rx="2.2"/>', '<rect x="2" y="3.5" width="12" height="9" rx="2.2"/><path d="M6.8 6.2v3.6L9.9 8z"/>'),
   play: '<svg viewBox="0 0 16 16" fill="currentColor"><path d="M4.5 2.8v10.4L13 8z"/></svg>',
-  rename: P('', '<path d="M2.5 12.5h3l7-7-3-3-7 7z"/><path d="M8.5 4.5l3 3M9 13.5h4.5"/>'),
+  rename: P('', '<path d="M7.4 4.8h-4c-.9 0-1.6.7-1.6 1.6v3.2c0 .9.7 1.6 1.6 1.6h4M12.4 4.8h.2c.9 0 1.6.7 1.6 1.6v3.2c0 .9-.7 1.6-1.6 1.6h-.2M8.6 2.6h2.6M9.9 2.6v10.8M8.6 13.4h2.6"/>'),
   rec: P('<circle cx="8" cy="8" r="3.4"/>', '<circle cx="8" cy="8" r="5.8"/><circle cx="8" cy="8" r="3.4" fill="currentColor" stroke="none"/>'),
   folder: ICONS.path,
 };
@@ -1421,7 +1431,7 @@ function vemptyHTML(toks) {
   if (!videos.length) return `<div class="vempty"><div class="vt">${VI.video}</div><h3>Henüz Ekran Kaydı Yok</h3>` +
     `<div class="vsteps"><span><kbd>⌘.</kbd></span><i>→</i><span>Video</span><i>→</i><span>Alan Seç</span><i>→</i><span>Kaydı Başlat</span></div>` +
     `<div class="hint">Durdurduğun her kayıt kendiliğinden ${recDir ? esc(recDir) + ' klasörüne' : 'kayıt klasörüne'} kaydedilir ve burada görünür.</div>` +
-    `<div class="row2"><div class="btn primary" data-vact="vrecord">${VI.rec}Kayda Başla</div><div class="btn" data-vact="vfolder">${ICONS.open}Klasörü Aç</div></div></div>`;
+    `<div class="row2"><div class="btn primary" data-vact="vrecord">${VI.rec}Kayda Başla</div><div class="btn" data-vact="vfolder">${ICONS.path}Klasörü Aç</div></div></div>`;
   return `<div class="vempty"><div class="vt">${VI.video}</div><h3>${q ? `“${esc(q)}” için Video Yok` : 'Bu Aralıkta Video Yok'}</h3><div class="hint">${num(videos.length)} kayıt var; filtreleri kaldırınca görünür.</div><div class="row2"><div class="btn" data-act="clear">${ICONS.x}Filtreleri Kaldır</div></div></div>`;
 }
 // Ask for posters around the viewport only. The native side validates IDs against its own list.
@@ -1465,7 +1475,7 @@ function vrail() {
     `<div class="vr-nm">${name}</div>${vrenaming ? '<div class="vr-hint">↩ Kaydet · Esc Vazgeç</div>' : `<div class="vr-loc" data-vact="vreveal" title="${esc((v.dir || recDir) + '/' + v.name)}">${VI.folder}${esc(v.dir || recDir)}</div>`}` +
     `<dl class="vr-meta">${rows.map(([k, x, c]) => `<div class="${c || ''}"><dt>${k}</dt><dd title="${esc(x)}">${esc(x)}</dd></div>`).join('')}</dl></div>` +
     `<div class="vr-acts">${btn('vplay', 'paste', 'Oynat', 'Space', 'primary').replace(ICONS.paste, VI.play)}${btn('vedit', 'edit', 'Düzenle', '⌘E', 'wide')}` +
-    `${vic('vcopy', ICONS.copy, 'Kopyala', '⌘C')}${vic('vreveal', ICONS.open, 'Finder’da Göster', '⌘O')}${vic('rename', VI.rename, 'Yeniden Adlandır', '⌘R')}${vic('vdelete', ICONS.trash, 'Sil', '⌘⌫', ' danger')}</div>`;
+    `${vic('vcopy', ICONS.copy, 'Kopyala', '⌘C')}${vic('vreveal', ICONS.path, 'Finder’da Göster', '⌘O')}${vic('rename', VI.rename, 'Yeniden Adlandır', '⌘R')}${vic('vdelete', ICONS.trash, 'Sil', '⌘⌫', ' danger')}</div>`;
   vrailEl.querySelectorAll('.btn[data-act]').forEach(b => { b.dataset.vact = b.dataset.act; b.removeAttribute('data-act'); });
   if (vrenaming) { const r = $('#vren'); r.focus(); r.select(); }
 }
@@ -1504,7 +1514,7 @@ function openLightbox(v) {
   const m = vmeta(v), th = vthumbs[v.id];
   vlbId = v.id;
   vlbEl.innerHTML = `<div class="lb-top"><b title="${esc(v.name)}">${esc(vbase(v))}</b><small>${[m.dur ? vdur(m.dur) : '', m.w ? `${m.w}×${m.h}` : '', bytes(v.size)].filter(Boolean).join(' · ')}</small>` +
-    `<div class="lb-btn" data-vact="vedit">${ICONS.edit}Düzenle</div><div class="lb-btn" data-vact="vreveal">${ICONS.open}Finder’da Göster</div><div class="lb-btn x" data-vact="lbclose" data-tip="Kapat · Esc">${ICONS.x}</div></div>` +
+    `<div class="lb-btn" data-vact="vedit">${ICONS.edit}Düzenle</div><div class="lb-btn" data-vact="vreveal">${ICONS.path}Finder’da Göster</div><div class="lb-btn x" data-vact="lbclose" data-tip="Kapat · Esc">${ICONS.x}</div></div>` +
     `<div class="lb-stage">${th && th.p ? `<img src="${th.p}" alt="">` : ''}</div>`;
   vlbEl.classList.add('on');
 }
@@ -1759,12 +1769,12 @@ function dockRow(j) {
     if (j.partial) acts += ib('dlRetry', 'Kalanları Tekrar Dene', ICONS.retry);
     st = `<span class="l"><span>${j.files > 1 ? `${num(j.files)} dosya indirildi` : 'İndirildi'}</span>${j.partial ? ' · <span>Bazıları indirilemedi</span>' : ''}</span>`;
     show = ' data-dk="dlShow"';
-    acts += ib('dlShow', j.audio || j.files > 1 ? 'Göster' : 'Oynat', j.audio || j.files > 1 ? ICONS.path : VI.play) + ib('dlReveal', 'Finder’da Göster', ICONS.open);
+    acts += j.audio || j.files > 1 ? ib('dlShow', 'Finder’da Göster', ICONS.path) : ib('dlShow', 'Oynat', VI.play) + ib('dlReveal', 'Finder’da Göster', ICONS.path);
   } else if (j.state === 'failed') {
     st = `<span class="er">${esc(j.error || 'İndirilemedi')}</span>`;
     if (j.hint === 'cookies' && j.browser && !j.cookies) acts += `<button type="button" class="ib" data-dk="dlRetry" data-cookies="1" title="Tarayıcıda açık oturumunla tekrar dener; macOS izin isteyebilir">${esc((j.browser || '').replace(/^./, c => c.toUpperCase()))} oturumuyla dene</button>`;
     acts += ib('dlRetry', 'Tekrar Dene', ICONS.retry);
-    if (j.hint === 'move') acts += ib('dlReveal', 'Finder’da Göster', ICONS.open);
+    if (j.hint === 'move') acts += ib('dlReveal', 'Finder’da Göster', ICONS.path);
   } else st = 'İptal edildi';
   return `<div class="dk ${j.state}" data-job="${esc(j.id)}"><div class="th"${show}>${th}</div><div style="min-width:0"><div class="nm" title="${esc(j.name || j.title || j.url || '')}">${esc(j.title || j.url || '')}</div><div class="st">${st}</div>${bar}</div><div class="acts">${acts}</div></div>`;
 }
