@@ -67,8 +67,10 @@ local EN = {
   ["Ham kayıt klasöre yazılamadı · dosya Finder'da gösteriliyor"] = "The folder could not be written · showing the raw file in Finder",
   ["Yarım kalan ekran kaydı kurtarıldı · Pastia › Videolar"] = "Recovered an interrupted recording · Pastia › Videos",
   ["Kaydediliyor…"] = "Saving…", ["Devam Et"] = "Resume", ["Duraklat"] = "Pause", ["Bitir ve Kaydet"] = "Finish and Save", ["Vazgeç"] = "Discard",
+  ["Kaydı Sil"] = "Delete Recording", ["Silmeyi Onayla"] = "Confirm Delete",
   ["Esc vazgeç · ↩ hemen başla"] = "Esc cancels · ↩ starts now", ["alttaki Bitir düğmesiyle durdur"] = "Stop with the Finish button below",
   -- Pastia
+  ["iCloud’dan indiriliyor · Birazdan yeniden dene"] = "Downloading from iCloud · Try again shortly",
   ["Öğe okunamadı"] = "Could not read the item", ["İndirildi"] = "Downloaded", ["Videolar'da Aç"] = "Open in Videos",
   ["İndirilemedi · ayrıntı Pastia'da"] = "Download failed · details in Pastia",
   ["Video bağlantısı yok · tarayıcıda videonun sayfasını aç ya da bağlantıyı kopyala"] = "No video link · open the video's page in a browser or copy its link",

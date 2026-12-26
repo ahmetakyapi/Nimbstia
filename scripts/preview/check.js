@@ -243,7 +243,7 @@ const D = require('./demo');
         value: r.querySelector('.cbt b').innerText, resets: r.querySelector('.cbx').innerText,
         bar: Math.round([...r.querySelectorAll('.cbm i')].reduce((n, i) => n + parseFloat(i.style.width), 0)) })));
       assert.deepEqual(rows.map(r => [r.name, r.value, r.bar]), lang === 'tr' ? [['Günlük','%71',71],['Haftalık','%33',33]] : [['Daily','71%',71],['Weekly','33%',33]]);
-      assert.ok(rows[0].resets.includes('14:20') && rows[1].resets.includes('12:00'), 'each limit shows its own reset time');
+      assert.ok(rows[0].resets.includes('00:20') && rows[1].resets.includes('12:00'), 'each limit shows its own reset time');
       // Turkish: the ending follows the last number that is spoken (kırk'ta, on üç'te); English has one phrase
       for (const [at, tr] of [['13:40','’ta'],['13:00','’te'],['14:20','’de'],['09:36','’da'],['22:10','’da']]) {
         await p.evaluate(([d,at]) => Pulse.set({...d,claude:{...d.claude,limits:[{...d.claude.limits[0],fullAt:at},d.claude.limits[1]]}}),[D.POP,at]);
@@ -685,6 +685,9 @@ const D = require('./demo');
     const h = await panel('rec.hud?view=pill', 520, 100);
     await h.evaluate(d => Hud.pill(d), D.REC_PILL_PAUSED);
     await checkTheme(h);
+    assert.equal(await h.textContent('#discard'), 'Sil');
+    await h.evaluate(d => Hud.pill(d), D.REC_PILL);
+    assert.equal(await h.textContent('#discard'), 'Sil', 'the button that deletes says so while recording too');
     await h.click('#discard');
     assert.equal((await sent(h, 'discard')).length, 0);
     await h.click('#discard');

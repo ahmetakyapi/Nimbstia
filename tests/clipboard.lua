@@ -119,6 +119,57 @@ write(ln.args[2], "MOVIE"); ln.done(0)
 send("vdelete", vid)
 assert(not read(HOME .. "/Movies/A.mov") and read(HOME .. "/.Trash/A.mov") and not read(ln.args[2]), "no link keeps a deleted recording on disk")
 
+-- a network drive that is gone: the folder is not touched before a separate process heard from it, the list stays
+do
+  local dir, attr, before, up = hs.fs.dir, hs.fs.attributes, Clip.shotDir, false
+  local function guard(fn) return function(p, k)
+    if p:find("^/Volumes/Away") then assert(up, "waits for the drive"); p = p:gsub("^/Volumes/Away", HOME) end
+    return fn(p, k)
+  end end
+  hs.fs.dir, hs.fs.attributes = guard(listDir), guard(attributes)
+  local function shot(name) for _, x in ipairs(items()) do if x.id == "shot:" .. name then return x end end end
+  write(HOME .. "/Shots/old.png", "PNG"); assert(shot("old.png"))
+  Clip.shotDir = "/Volumes/Away/Shots"
+  write(HOME .. "/Shots/new.png", "PNG")
+  local n = #tasks
+  assert(shot("old.png") and not shot("new.png"))
+  items()
+  local asks = {}
+  for i = n + 1, #tasks do if tasks[i].path == "/usr/bin/stat" then asks[#asks + 1] = tasks[i] end end
+  assert(#asks == 1, "one question at a time")
+  up = true; asks[1].done(0, "", "")
+  assert(shot("new.png"), "the list is read once the drive answers")
+  Clip.shotDir, hs.fs.dir, hs.fs.attributes = before, dir, attr
+  items()
+end
+
+-- a screenshot whose data is only in iCloud is fetched in the background instead of holding the keyboard
+do
+  local attr, before, n = hs.fs.attributes, board, #tasks
+  hs.fs.attributes = function(p, k) local a = attributes(p, k); if type(a) == "table" and p:find("old%.png$") then a.blocks = 0 end return a end
+  send("copy", "shot:old.png")
+  assert(board == before and page:find("iCloud") and tasks[#tasks].path == "/bin/dd" and #tasks > n)
+  local dd = tasks[#tasks]
+  send("copy", "shot:old.png")
+  assert(board == before and tasks[#tasks] == dd, "still downloading: no reading, no second download")
+  dd.done(0, "", "")
+  send("copy", "shot:old.png")
+  assert(board ~= before, "it is read once it is here")
+  hs.fs.attributes = attr
+end
+
+-- a page that was rebuilt gets the pictures again
+do
+  local function pictures() local n = 0; for i = 1, #J do if type(J[i]) == "table" and J[i]["shot:old.png"] then n = n + 1 end end return n end
+  for _, x in ipairs(items()) do if x.id == "shot:old.png" then write(x.thumb or (HOME .. "/.hammerspoon/clipdata/thumbs/x"), "JPG") end end
+  items()
+  for _, t in ipairs(timers) do if not t.off and not t.ran then t.ran = true; pcall(t.fn) end end
+  local n = pictures()
+  P.page = 2; items()
+  for _, t in ipairs(timers) do if not t.off and not t.ran then t.ran = true; pcall(t.fn) end end
+  assert(n > 0 and pictures() > n, "a rebuilt page has no pictures yet")
+end
+
 os.execute("rm -rf '" .. HOME .. "'")
 print("Pastia: order, same text, delete and undo, full disk, long search and played recordings OK")
 

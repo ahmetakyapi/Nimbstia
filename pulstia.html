@@ -1220,7 +1220,7 @@ function renderMain() {
       const v = pct(l), unsure = l.reset && c.stale, t = typeof l.today === 'number' ? Math.min(v, Math.max(0, Math.round(l.today))) : 0;
       // what the number means right now: a window that reset, or when it would fill at this pace
       // (next to that forecast the reset is a bare time, so the line stays one line)
-      const sub = (unsure ? `<span>Claude Code’u Açınca Yenilenir</span>` : l.reset ? `<span class="td ok">Sıfırlandı</span>` : '') + (l.resets ? `<span>↻ ${esc(l.fullAt ? l.resets.replace(/^Bugün /, '') : l.resets)}</span>` : '') + (Number.isFinite(l.today) && l.today > 0 ? `<span class="td">Bugün +%${l.today}</span>` : '') +
+      const sub = (unsure ? `<span>Claude Code’u Açınca Yenilenir</span>` : l.reset ? `<span class="td ok">Sıfırlandı</span>` : '') + (l.resets ? `<span>↻ ${esc(l.fullAt ? l.resets.replace(/^(Bugün|Yarın) /, '') : l.resets)}</span>` : '') + (Number.isFinite(l.today) && l.today > 0 ? `<span class="td">Bugün +%${l.today}</span>` : '') +
         (l.fullAt ? `<span class="td hot" title="Son 45 dakikanın hızıyla"><span>Bu Hızla</span> ${esc(l.fullAt)}<span>${timeAt(l.fullAt)} Dolar</span></span>` : typeof l.perHour === 'number' && l.perHour > 0 ? `<span class="td">+%${l.perHour}<span>/sa</span></span>` : '');
       return `<div class="cbr ${limTone(v)}"><div class="cbt"><span>${esc(short(l))}</span>${k === last ? cup.replace('FEAT', '') : ''}${unsure ? '<b>—</b>' : `<b data-roll="b${k}">${fmtP(v)}</b>`}</div><div class="cbm b${k}"><i style="width:${Math.max(0, v - t)}%"></i>${t ? `<i class="tday" style="width:${t}%"></i>` : ''}</div>${sub ? `<div class="cbx">${sub}</div>` : ''}</div>`;
     };

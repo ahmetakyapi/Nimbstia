@@ -1,7 +1,29 @@
 -- Media destinations and ownership of Clipstia exports. Never infer ownership from
 -- a file's name, extension, age or location in a shared directory.
+local Keep = require("keep")
 local M = {}
 local INDEX = "clip.exports.v1"
+
+-- hs.fs waits for the disk, and a network drive that is gone can keep every shortcut waiting for minutes. A drive
+-- under /Volumes is asked in a separate process first: false until it answered, then again() runs.
+local drives, DRIVE_FRESH = {}, 20
+function M.answers(path, again)
+  local root = path:match("^/Volumes/[^/]+")
+  if not root then return true end
+  local d = drives[root] or { again = {} }
+  drives[root] = d
+  if d.at and os.time() - d.at < DRIVE_FRESH then return true end
+  if again then d.again[again] = true end
+  if not d.task then
+    d.task = Keep.task("/usr/bin/stat", function() -- "no such drive" is an answer too
+      d.task, d.at = nil, os.time()
+      local waiting = d.again
+      d.again = {}
+      for fn in pairs(waiting) do fn() end
+    end, { "-f", "%m", root .. "/." })
+  end
+  return false
+end
 
 function M.ensureDir(path)
   if hs.fs.attributes(path, "mode") == "directory" then return true end

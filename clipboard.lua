@@ -218,7 +218,10 @@ end
 
 -- ---------------------------------------------------------------- screenshots folder
 
+local answers = Media.answers
+local shotsAnswered, videosAnswered -- set below: scan again and refresh the page
 local function scanShots()
+  if not answers(M.shotDir, shotsAnswered) then return false end
   local list = {}
   local ok, iter, dirObj = pcall(hs.fs.dir, M.shotDir)
   if ok and iter then
@@ -238,6 +241,7 @@ local function scanShots()
   local keep = {}
   for i, s in ipairs(list) do if i <= SHOT_MAX or shotPins[s.name] then table.insert(keep, s) end end
   shots = keep
+  return true
 end
 
 -- Move a file to the Trash under a free name. Returns its new path (for undo) or nil.
@@ -252,6 +256,7 @@ end
 -- Unpinned screenshots older than SHOT_KEEP_DAYS go to the Trash. Pins of files that no longer exist
 -- are dropped. Returns how many files were moved.
 local function pruneShots()
+  if not answers(M.shotDir) then return 0 end
   local cutoff, seen = os.time() - SHOT_KEEP_DAYS * 86400, {}
   local ok, iter, dirObj = pcall(hs.fs.dir, M.shotDir)
   if not ok or not iter then return 0 end
@@ -319,7 +324,9 @@ local function videoId(path)
 end
 
 local function scanVideos()
-  local list = {}
+  if not answers(M.recDir, videosAnswered) then return false end
+  local list, before = {}, {}
+  for _, v in ipairs(videos) do before[v.path] = v end
   local ok, iter, dirObj = pcall(hs.fs.dir, M.recDir)
   if ok and iter then
     for f in iter, dirObj do
@@ -338,8 +345,12 @@ local function scanVideos()
   for _, p in ipairs(downloaded) do
     local name = p:match("[^/]+$")
     local ext = name and name:match("%.(%w+)$")
-    local a = not seen[p] and ext and VIDEO_EXT[ext:lower()] and hs.fs.attributes(p)
-    if a and a.mode == "file" and a.size > 0 then
+    local up = answers(p, videosAnswered)
+    local a = up and not seen[p] and ext and VIDEO_EXT[ext:lower()] and hs.fs.attributes(p)
+    if not up and before[p] and not seen[p] then
+      seen[p] = true
+      table.insert(list, before[p])
+    elseif a and a.mode == "file" and a.size > 0 then
       seen[p] = true
       table.insert(list, { id = videoId(p), path = p, name = name, ext = ext:lower(), t = a.modification, size = a.size, key = videoKey(p), dl = true })
     end
@@ -347,6 +358,7 @@ local function scanVideos()
   table.sort(list, function(a, b) if a.t ~= b.t then return a.t > b.t end return a.name < b.name end)
   while #list > VIDEO_MAX do table.remove(list) end
   videos = list
+  return true
 end
 
 -- One background job per movie: duration and size, a poster and (with ffmpeg) a 10-frame strip.
@@ -594,6 +606,7 @@ end
 
 -- Posters and scrub strips of the recordings, as data URIs, a few at a time.
 local vSent = {} -- id -> key already delivered
+local sentPage -- the page both were delivered to
 local vPushTimer
 local requested = {}
 local function pushVideoThumbs()
@@ -644,11 +657,24 @@ end
 
 local ownChange = -1
 
+-- iCloud Drive may keep only the name of an old screenshot on this Mac; reading it would wait for the download with
+-- the keyboard held. The first try starts the download in the background; once it is done the file can be read.
+local asked = {}
+local function inCloud(path)
+  local a = hs.fs.attributes(path)
+  if not a or a.blocks ~= 0 or a.size == 0 then asked[path] = nil; return false end
+  if asked[path] == "here" then return false end -- read to the end: a small file may count no blocks at all
+  asked[path] = asked[path] or Keep.task("/bin/dd", function(code) asked[path] = code == 0 and "here" or nil end,
+    { "if=" .. path, "of=/dev/null", "bs=1m" })
+  return true
+end
+
 local function writeToPasteboard(e)
   if e.kind == "text" then
     hs.pasteboard.setContents(e.text)
   else
     if not fileExists(e.path) then return false end
+    if inCloud(e.path) then return false, "iCloud’dan indiriliyor · Birazdan yeniden dene" end
     if e.path:lower():match("%.png$") then
       local d = readFile(e.path)
       if not d then return false end
@@ -829,13 +855,15 @@ local function handle(p, msg)
   if not e then return end
 
   if a == "paste" then
-    if not writeToPasteboard(e) then hs.alert.show("Öğe okunamadı", 1); return end
+    local ok, why = writeToPasteboard(e)
+    if not ok then hs.alert.show(why or "Öğe okunamadı", why and 2 or 1); return end
     if idx then bump(e, idx) end
     p:hide(true)
     PB.paste(p.prevApp)
   elseif a == "copy" then
     -- Copy keeps the panel open so several items can be picked one after another; the list does not jump.
-    if not writeToPasteboard(e) then p:js("Clip.toast('Öğe okunamadı')"); return end
+    local ok, why = writeToPasteboard(e)
+    if not ok then p:js("Clip.toast('" .. (why or "Öğe okunamadı") .. "')"); return end
     p:js("Clip.toast('Panoya kopyalandı')")
   elseif a == "edit" and idx and e.kind == "text" and type(msg.text) == "string" and msg.text:match("%S") then
     for i = #history, 1, -1 do
@@ -906,6 +934,7 @@ panel = Panel.new({
   baseURL = "file://" .. urlPath(BASE) .. "/",
   onMessage = handle,
   onShow = function()
+    if panel.page ~= sentPage then sentPage, sent, vSent = panel.page, {}, {} end -- a new page has no pictures yet
     scanShots(); scanVideos(); pushItems(true)
     if pendingSheet then local f = pendingSheet; pendingSheet = nil; f() end
     if pendingVideo then
@@ -916,6 +945,8 @@ panel = Panel.new({
   end,
 })
 M.panel = panel
+shotsAnswered = function() if scanShots() and panel.visible then pushItems(false) end end
+videosAnswered = function() if scanVideos() and panel.visible then pushItems(false) end end
 function M.toggle() panel:toggle() end
 
 -- path (optional): select that recording in the Videolar view
@@ -1178,12 +1209,13 @@ M.watcher:start()
 -- ---------------------------------------------------------------- screenshots folder watcher + warm-up
 
 local scanTimer
-local function watchFolder(dir, onChange)
-  if not Media.ensureDir(dir) then return end
+local watchFolder
+watchFolder = function(key, dir, onChange)
+  if not answers(dir, function() watchFolder(key, dir, onChange) end) or not Media.ensureDir(dir) then return end
   local watcher = hs.pathwatcher.new(dir, onChange)
-  if watcher then return watcher:start() end
+  if watcher then M[key] = watcher:start() end
 end
-M.shotWatcher = watchFolder(M.shotDir, function()
+watchFolder("shotWatcher", M.shotDir, function()
   if scanTimer then scanTimer:stop() end
   scanTimer = hs.timer.doAfter(0.5, function()
     scanShots()
@@ -1193,7 +1225,7 @@ end)
 
 -- Recordings folder: new recordings, exports, renames from Finder.
 local vScanTimer
-M.recWatcher = watchFolder(M.recDir, function()
+watchFolder("recWatcher", M.recDir, function()
   if vScanTimer then vScanTimer:stop() end
   vScanTimer = hs.timer.doAfter(0.6, function()
     scanVideos()
@@ -1209,8 +1241,7 @@ end)
 -- Drop stale cache files. Rendering posters waits until their rows are visible.
 Keep.after(1, function()
   pruneShots()
-  scanShots()
-  local live = {}
+  local scannedShots, live = scanShots(), {}
   local function want(path)
     local tp = thumbPathFor(path)
     if tp then live[tp:match("[^/]+$")] = true end
@@ -1218,18 +1249,17 @@ Keep.after(1, function()
   for _, s in ipairs(shots) do want(s.path) end
   for _, e in ipairs(history) do if e.kind == "image" and e.path then want(e.path) end end
   for f in hs.fs.dir(THUMB_DIR) do
-    if f:match("%.jpg$") and not live[f] then
+    if scannedShots and f:match("%.jpg$") and not live[f] then
       os.remove(THUMB_DIR .. "/" .. f)
       dims[THUMB_DIR .. "/" .. f] = nil
     end
   end
   -- Recordings: remove stale posters and player links.
-  scanVideos()
-  local vlive = {}
+  local scanned, vlive = scanVideos(), {}
   for _, v in ipairs(videos) do if v.key then vlive[v.key] = true end end
   for f in hs.fs.dir(VTHUMB_DIR) do
     local k = f:match("^(%x+)%.")
-    if k and not vlive[k] then os.remove(VTHUMB_DIR .. "/" .. f); vmeta[k] = nil end
+    if scanned and k and not vlive[k] then os.remove(VTHUMB_DIR .. "/" .. f); vmeta[k] = nil end
   end
   for f in hs.fs.dir(VLINK_DIR) do if f:sub(1, 1) ~= "." then os.remove(VLINK_DIR .. "/" .. f) end end
   saveVmetaSoon()

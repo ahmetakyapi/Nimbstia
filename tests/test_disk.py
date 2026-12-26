@@ -81,6 +81,31 @@ class Disk(unittest.TestCase):
         self.assertTrue((self.home / "Projects/idle/node_modules/x/index.js").exists())
         self.assertFalse(res["ok"])
 
+    def test_folder_with_a_new_file_deep_inside_is_not_an_old_download(self):
+        for name in ("busy", "idle"):
+            self.put(f"Downloads/{name}/dist/deep/a.bin")
+            self.age(f"Downloads/{name}")
+        now = time.time()
+        os.utime(self.home / "Downloads/busy/dist/deep/a.bin", (now, now))
+        found = [p for i in self.scan().values() if i["kind"] == "trash" for p in i["paths"]]
+        self.assertEqual(found, [f"{self.home}/Downloads/idle"])
+        # used after the scan: left alone, and said so
+        os.utime(self.home / "Downloads/idle/dist/deep/a.bin", (now, now))
+        self.assertFalse(self.d.clean([i["id"] for i in self.scan_file() if i["kind"] == "trash"])["ok"])
+        self.assertTrue((self.home / "Downloads/idle/dist/deep/a.bin").exists())
+
+    def scan_file(self):
+        return json.loads(Path(self.d.CACHE_FILE).read_text())["items"]
+
+    def test_unknown_size_is_not_success(self):
+        self.put(".npm/_cacache/big")
+        self.scan()
+        du, clear = self.d.du, self.d.clear_contents
+        self.addCleanup(setattr, self.d, "du", du)
+        self.addCleanup(setattr, self.d, "clear_contents", clear)
+        self.d.du, self.d.clear_contents = lambda path, unknown=0: unknown, lambda path: None
+        self.assertEqual(self.d.clean(["npm"])["failed"], ["npm"])
+
     def test_cache_that_stays_is_reported(self):
         f = self.put(".npm/_cacache/big")
         self.scan()

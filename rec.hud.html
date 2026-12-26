@@ -8,7 +8,7 @@
 <style>
 /* Small floating pages of the screen recorder (rec.lua):
      ?view=pill  the control pill, three states (data-state):
-                   recording  red breathing dot, elapsed / max (amber in the last minute), Duraklat, Bitir ve Kaydet, Vazgeç
+                   recording  red breathing dot, elapsed / max (amber in the last minute), Duraklat, Bitir ve Kaydet, Sil
                    paused     amber dot, Duraklatıldı, frozen time, Devam Et, Kaydet, Sil
                    saving     spinner, Kaydediliyor…, buttons disabled
                  The stop key sits on the Bitir / Kaydet button itself; the other keys are in the tooltips (the
@@ -174,7 +174,7 @@ body.compact .time{min-width:58px}
   <button class="pb stop" id="stop" data-in="recording" data-act="stop" data-tip="Bitir ve Kaydet" data-key="stop"><i></i><span class="lf">Bitir ve Kaydet</span><span class="ls">Bitir</span><kbd class="sk"></kbd></button>
   <button class="pb go" id="resume" data-in="paused" data-act="resume" data-tip="Devam Et" data-key="Space"><svg viewBox="0 0 24 24"><path d="M7.5 4.8v14.4a1 1 0 001.5.86l11.5-7.2a1 1 0 000-1.72L9 3.94a1 1 0 00-1.5.86z"/></svg>Devam Et</button>
   <button class="pb stop" id="save" data-in="paused" data-act="stop" data-tip="Bitir ve Kaydet" data-key="stop"><i></i>Bitir<kbd class="sk"></kbd></button>
-  <button class="pb ghost" id="discard" data-in="recording paused" data-act="discard" data-tip="Kaydı Sil" data-key="Esc">Vazgeç</button>
+  <button class="pb ghost" id="discard" data-in="recording paused" data-act="discard" data-tip="Kaydı Sil" data-key="Esc">Sil</button>
 </div>
 <div class="tip" id="tip"></div>
 
@@ -250,7 +250,7 @@ body.compact .time{min-width:58px}
     $('#mic').hidden = !o.mic;
     if (o.keys != null) stopKeys = o.keys;
     Array.prototype.forEach.call(document.querySelectorAll('.pb .sk'), function (k) { k.textContent = stopKeys; });
-    $('#discard').textContent = st === 'paused' ? 'Sil' : 'Vazgeç';
+    $('#discard').textContent = 'Sil';
     clearTimeout(tick);
     paint();
     hideTip();
@@ -277,7 +277,7 @@ body.compact .time{min-width:58px}
   function disarm() {
     var b = $('#discard'); clearTimeout(armT);
     if (!b.classList.contains('arm')) return;
-    b.classList.remove('arm'); b.textContent = state === 'paused' ? 'Sil' : 'Vazgeç';
+    b.classList.remove('arm'); b.textContent = 'Sil';
   }
   pill.addEventListener('click', function (e) {
     var b = e.target.closest('[data-act]'); if (!b || b.disabled) return;

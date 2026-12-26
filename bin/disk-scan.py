@@ -17,6 +17,7 @@ against the rules below before touching it, so a page can only pick ids, never p
 import json
 import os
 import shutil
+import stat
 import subprocess
 import sys
 import time
@@ -51,13 +52,13 @@ CACHES = [
 CACHE_PATHS = {c[3] for c in CACHES}
 
 
-def du(path):
-    """Size in bytes (allocated blocks, like Finder), 0 when unreadable."""
+def du(path, unknown=0):
+    """Size in bytes (allocated blocks, like Finder), `unknown` when unreadable or too slow."""
     try:
         out = subprocess.run(["/usr/bin/du", "-sk", path], capture_output=True, text=True, timeout=DU_TIMEOUT).stdout
-        return int(out.split()[0]) * 1024 if out.strip() else 0
+        return int(out.split()[0]) * 1024 if out.strip() else unknown
     except (subprocess.TimeoutExpired, ValueError, IndexError, OSError):
-        return 0
+        return unknown
 
 
 def shipit():
@@ -73,7 +74,7 @@ def shipit():
 GENERATED = {"node_modules", ".next", ".git", ".turbo", "dist", "build"}
 
 
-def touched_since(path, cutoff, limit=50000):
+def touched_since(path, cutoff, limit=50000, skip=GENERATED):
     """Was anything of this project changed after cutoff? Its files at any depth, and git (a commit, a checkout).
     Stops at the first answer. A project too big to read to the end counts as touched: never offer what we do not know."""
     for g in ("logs/HEAD", "HEAD", "index"):
@@ -89,7 +90,7 @@ def touched_since(path, cutoff, limit=50000):
                 seen += 1
                 if seen > limit:
                     return True
-                if e.name in GENERATED:
+                if e.name in skip:
                     continue
                 if e.stat(follow_symlinks=False).st_mtime >= cutoff:
                     return True
@@ -132,8 +133,17 @@ def stale_deps():
     return out
 
 
+def unused_download(path):
+    """Not opened or changed for DOWNLOAD_DAYS. A folder's own dates say nothing about the files deep inside it."""
+    cutoff = time.time() - DOWNLOAD_DAYS * 86400
+    st = os.stat(path, follow_symlinks=False)
+    if stat.S_ISDIR(st.st_mode):  # its access date changes when it is only listed, by this scan too
+        return st.st_mtime < cutoff and not touched_since(path, cutoff, skip=())
+    return max(st.st_mtime, st.st_atime) < cutoff
+
+
 def old_downloads():
-    base, cutoff, out = H("Downloads"), time.time() - DOWNLOAD_DAYS * 86400, []
+    base, out = H("Downloads"), []
     try:
         entries = list(os.scandir(base))
     except OSError:
@@ -142,12 +152,10 @@ def old_downloads():
         if e.name.startswith(".") or e.is_symlink():
             continue
         try:
-            st = e.stat(follow_symlinks=False)
+            if unused_download(e.path):
+                out.append(e.path)
         except OSError:
             continue
-        # last opened or changed, whichever is later
-        if max(st.st_mtime, st.st_atime) < cutoff:
-            out.append(e.path)
     return out
 
 
@@ -210,7 +218,7 @@ def allowed(item, path):
         return (os.path.basename(real) == "node_modules" and any(real.startswith(r + os.sep) for r in roots)
                 and not touched_since(os.path.dirname(real), time.time() - STALE_DAYS * 86400))
     if k == "trash":
-        return os.path.dirname(real) == os.path.realpath(H("Downloads"))
+        return os.path.dirname(real) == os.path.realpath(H("Downloads")) and unused_download(real)
     return False
 
 
@@ -242,12 +250,15 @@ def remove(item, path):
     if item["kind"] == "trash":
         to_trash(path)
         return not os.path.lexists(path)
-    before = du(path)
+    before = du(path, None)
     if item["kind"] == "cache" and path in CACHE_PATHS:
         clear_contents(path)
     else:
         shutil.rmtree(path, ignore_errors=True)
-    return not os.path.exists(path) or du(path) <= before / 2
+    if not os.path.exists(path):
+        return True
+    after = du(path, None)
+    return before is not None and after is not None and after <= before / 2
 
 
 def clean(ids):

@@ -252,15 +252,18 @@ local function args(job)
     "--print", "after_move:NIMBF|%(filepath)s",
     "-P", job.audio and job.stage or job.dir, "-P", "temp:" .. job.stage .. "/parts" }
   local function add(...) for _, x in ipairs({ ... }) do a[#a + 1] = x end end
+  -- The quality is part of the name: yt-dlp takes a file of the same name for the finished download, so 720p asked
+  -- after 240p would be reported as done with the old file.
+  local kind = job.audio and "" or "%(height& {}p|)s" .. (job.subs and ff and T(" altyazılı", " subtitled") or "")
   if job.playlist then
-    add("--yes-playlist", "-o", "%(playlist_title,playlist_id).80B/%(playlist_index)03d %(title).100B [%(id)s].%(ext)s")
+    add("--yes-playlist", "-o", "%(playlist_title,playlist_id).80B/%(playlist_index)03d %(title).100B [%(id)s]" .. kind .. ".%(ext)s")
   else
     -- a trimmed part gets its range in the name, so it never collides with (or is mistaken for) the whole video
     local cut = ""
     if ff and (job.from or job.to) then
       cut = " (" .. (stamp(job.from) or "0m00s") .. "-" .. (stamp(job.to) or T("son", "end")) .. ")"
     end
-    add("--no-playlist", "-o", "%(title).120B [%(id)s]" .. cut .. ".%(ext)s")
+    add("--no-playlist", "-o", "%(title).120B [%(id)s]" .. kind .. cut .. ".%(ext)s")
   end
   if ff then add("--ffmpeg-location", ff) end
   if job.audio then
@@ -291,7 +294,9 @@ local seq = 0
 local running = 0
 local function changed(job) if M.onChange then pcall(M.onChange, job) end end
 
-local function removePartials(job)
+local removePartials
+removePartials = function(job)
+  if not Media.answers(job.dir, function() removePartials(job) end) then return end
   for id in pairs(job.ids or {}) do
     local tag = "[" .. id .. "]"
     for _, dir in ipairs({ job.dir, job.subdir }) do
@@ -337,7 +342,9 @@ end
 -- Sound-only files are made in the job's stage folder; move them into the download folder. done(ok) comes once
 -- every file was tried. A file that cannot be moved stays where it is: it is the only copy. Another volume needs a
 -- real copy, which runs on its own (mv) so a slow disk cannot freeze Hammerspoon.
-local function moveStaged(job, done)
+local moveStaged
+moveStaged = function(job, done)
+  if not Media.answers(job.dir, function() moveStaged(job, done) end) then return end
   local ok, i = true, 0
   local function step()
     i = i + 1
@@ -489,7 +496,7 @@ function M.start(opts)
     from = tonumber(opts.from), to = tonumber(opts.to), playlist = opts.playlist == true, anyCodec = opts.anyCodec == true,
     cookies = opts.cookies, bin = bin, dir = opts.dir or M.dir(), state = "queued", files = {}, ids = {}, started = os.time() }
   job.stage = M.CACHE .. "/" .. job.id
-  Media.ensureDir(job.dir)
+  if Media.answers(job.dir) then Media.ensureDir(job.dir) end -- yt-dlp makes it as well
   table.insert(M.jobs, 1, job)
   for i = #M.jobs, 1, -1 do -- keep at most 30 rows; finished ones go first
     if #M.jobs <= 30 then break end
@@ -514,6 +521,7 @@ function M.cancel(id)
     if job.mover and job.mover:isRunning() and os.time() - job.moverAt > 60 then job.mover:terminate() end
     return
   end
+  if job.task and not job.task:isRunning() and not job.late then return end -- it has just ended: its result is on the way
   job.state = "canceled"
   if job.late then job.late:stop(); job.late = nil end
   if job.task and job.task:isRunning() then job.task:terminate() else finish(job, -1) end

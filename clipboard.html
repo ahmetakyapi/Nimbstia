@@ -201,6 +201,8 @@ button.btn,.ds-q button,.ds-opt,.dk button{border:0;font-family:inherit;text-ali
 .ds-go .btn.primary{padding:0 8px 0 16px}
 .sk{border-radius:13px;background:linear-gradient(100deg,var(--chip) 35%,var(--line2) 50%,var(--chip) 65%) 0 0/240% 100%;animation:nb-shimmer 1.3s linear infinite}
 .sk.q{height:66px}.sk.l{height:14px;border-radius:7px;width:88%}.sk.l+.sk.l{width:52%;margin-top:10px}
+/* the item's own buttons rest while its video is being chosen: one primary action, and room for every quality */
+#preview:has(.dl-sheet) .pv-actions{display:none}
 /* in the details pane the video stays in view above the choices, however far they are scrolled */
 @container (max-width:799px){
   .ds-scroll{padding-top:0}
@@ -1037,7 +1039,7 @@ function renderFilters(toks) {
     const b = el.querySelector('b'); if (b.textContent !== tx) b.textContent = tx;
   });
   SPANS.forEach(s => NB.markSegment(timesEl.querySelector(`[data-s="${s.key}"]`), s.key === span));
-  resetEl.classList.toggle('on', kind !== 'dl' && (!isDefault() || !!q));
+  resetEl.classList.toggle('on', kind !== 'dl' && (!!q || (!isDefault() && !(kind === 'video' && span === 'any')))); // Videolar is a place, not a filter
   dlBadge();
   fitBar(true);
 }

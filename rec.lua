@@ -20,10 +20,10 @@
 --
 -- Chrome while recording (none of it is ever inside the recorded rect):
 --   * a control pill (rec.hud.html?view=pill, a small non-activating webview) next to the region:
---       recording  red breathing dot, elapsed / max (amber in the last minute), Duraklat, Bitir ve Kaydet, Vazgeç
+--       recording  red breathing dot, elapsed / max (amber in the last minute), Duraklat, Bitir ve Kaydet, Sil
 --       paused     amber dot, Duraklatıldı, frozen time, Devam Et, Kaydet, Sil
 --       saving     spinner, Kaydediliyor…, buttons disabled
---     Vazgeç / Sil asks once in place ("Silinsin mi?"). Shortcuts are keycaps in the tooltips: ⌘. (the rec /
+--     Sil asks once in place ("Silinsin mi?"). Shortcuts are keycaps in the tooltips: ⌘. (the rec /
 --     Clipstia key) finishes and saves everywhere; Space (pause / resume) and Esc (discard) work while the
 --     pill has the keyboard, never globally, so typing in the recorded app is never taken.
 --     It is ALWAYS shown, in the first place that works: the full pill outside the rect (below, above,
@@ -33,7 +33,7 @@
 --     segment starts. Outside the rect a drag can never move it onto the rect. The stop key is on the
 --     Bitir button itself, and the menu bar item may sit behind the notch, so the pill never relies on it.
 --   * the menu bar item (red dot + mm:ss, amber bars while paused; menu: Duraklat / Devam Et, Bitir ve
---     Kaydet, Vazgeç).
+--     Kaydet, Kaydı Sil).
 --   * a thin breathing outline just OUTSIDE the rect (flashes once when a segment starts, dims while paused;
 --     none for full screen).
 --
@@ -473,7 +473,8 @@ local function buildMenu()
     paused and { title = T("Devam Et"), disabled = saving, fn = function() M.resume() end }
       or { title = T("Duraklat"), disabled = saving, fn = function() M.pause() end },
     { title = T("Bitir ve Kaydet"), disabled = saving, fn = function() M.stop() end },
-    { title = T("Vazgeç"), disabled = saving, fn = function() M.discard() end },
+    -- the pill asks before it deletes; the menu asks with a second item
+    { title = T("Kaydı Sil"), disabled = saving, menu = { { title = T("Silmeyi Onayla"), fn = function() M.discard() end } } },
   }
 end
 
@@ -1325,7 +1326,7 @@ function M.togglePause()
   if isPaused(R) then M.resume() else M.pause() end
 end
 
--- Vazgeç / Sil: the pill already asked once ("Silinsin mi?").
+-- Sil: the pill already asked once ("Silinsin mi?").
 function M.discard()
   local rec = R
   if not rec then return end

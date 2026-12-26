@@ -78,8 +78,8 @@ local j1 = D.start({ url = "https://www.youtube.com/watch?v=abc", height = 1080,
 local t1 = tasks[3]
 assert(j1.state == "running" and has(t1, "-S", "res:1080,vcodec:h264,acodec:aac", "--merge-output-format", "mp4", "-N", "4"))
 assert(has(t1, "--embed-subs", "--sub-langs", "tr,en", "--download-sections", "*0:01:20-0:02:05", "--force-keyframes-at-cuts", "--no-playlist"))
--- the trimmed part is named by its range (never mistaken for the whole video); partial files stay in the cache
-assert(has(t1, "%(title).120B [%(id)s] (1m20s-2m05s).%(ext)s", "temp:" .. j1.stage .. "/parts", "-P", D.dir()))
+-- named by quality, subtitles and range, so that no other file is taken for it (yt-dlp skips a name that exists); partial files stay in the cache
+assert(has(t1, "%(title).120B [%(id)s]%(height& {}p|)s altyazılı (1m20s-2m05s).%(ext)s", "temp:" .. j1.stage .. "/parts", "-P", D.dir()))
 assert(j1.stage:find("/Library/Caches/Nimbstia/downloads/", 1, true))
 -- the same file line twice counts once
 t1.stream(t1, "NIMBF|/d/a.mp4\nNIMBF|/d/a.mp4\n", "")
@@ -235,6 +235,19 @@ timers[#timers].fn()
 assert(s4.state == "done" and #s4.files == 1)
 
 os.execute("rm -rf '" .. HOME .. "'")
+-- cancel in the moment between the end of yt-dlp and its callback: the finished video counts, no third one starts
+do
+  local e1 = D.start({ url = "https://x.y/e1" }); D.start({ url = "https://x.y/e2" }); D.start({ url = "https://x.y/e3" })
+  local function active() local n = 0; for _, j in ipairs(D.jobs) do if j.state == "running" then n = n + 1 end end return n end
+  assert(active() == 2 and e1.state == "running")
+  e1.task.running = false
+  local t = e1.task
+  D.cancel(e1.id)
+  t.done(0, "NIMBF|" .. HOME .. "/Downloads/e1.mp4\n", "")
+  assert(e1.state == "done" and active() == 2, "two at a time")
+  for _, j in ipairs(D.jobs) do D.cancel(j.id) end
+end
+
 print("Downloads: details, arguments, progress, two at a time, cancel cleanup, auto update, cookie retry, moves and no ffmpeg OK")
 
 -- pieces of downloads that a crash cut off go after a week; finished files and fresh pieces stay
