@@ -24,7 +24,7 @@ local SETTINGS_KEY = "clip.v2"
 local TEXT_MAX, IMAGE_MAX, SHOT_MAX = 300, 40, 150
 -- Screenshots nobody pinned go to the Trash after this many days (recoverable from there).
 local SHOT_KEEP_DAYS = 30
-local K_STAY = "clip.stay.v1" -- Açık Tut: Pastia stays open until Esc
+local K_STAY = "clip.stay.v2" -- Açık Tut: Pastia stays open until Esc, unless this was switched off
 local K_SHOT_PINS = "clip.shotPins.v1" -- file name -> true
 -- Texts larger than this are not recorded: the whole history is re-serialised on every copy,
 -- so one 30 MB log would make every later copy and panel open stall.
@@ -952,7 +952,7 @@ panel = Panel.new({
     end
   end,
 })
-panel:setStay(hs.settings.get(K_STAY) == true)
+panel:setStay(hs.settings.get(K_STAY) ~= false)
 M.panel = panel
 shotsAnswered = function() if scanShots() and panel.visible then pushItems(false) end end
 videosAnswered = function() scanVideos(); if panel.visible then pushItems(false) end end

@@ -200,8 +200,9 @@ hs.application.frontmostApplication = function() return nil end
 copy("stay A"); copy("stay B")
 local function idOf(text) for _, it in ipairs(items()) do if it.text == text then return it.id end end end
 local function firstText() for _, it in ipairs(items()) do if it.kind == "text" then return it.text end end end
-send("stay", nil, { on = true }); assert(P.stay and store["clip.stay.v1"] == true and page == "Clip.stay(true)")
+assert(P.stay, "open until Esc unless switched off")
+send("stay", nil, { on = true }); assert(P.stay and store["clip.stay.v2"] == true and page == "Clip.stay(true)")
 clock = clock + 5; send("paste", idOf("stay A")); assert(board.text == "stay A" and P.left and firstText() == "stay B")
-send("stay", nil, { on = false }); assert(store["clip.stay.v1"] == false)
+send("stay", nil, { on = false }); assert(store["clip.stay.v2"] == false)
 send("paste", idOf("stay A")); assert(firstText() == "stay A")
 print("Download the front tab without blocking OK")

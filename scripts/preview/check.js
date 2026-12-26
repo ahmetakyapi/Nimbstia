@@ -328,6 +328,7 @@ const D = require('./demo');
     const c = await panel('clipboard', 1060, 660);
     // Açık Tut: the button shows what Lua answered, and only then does the top bar move the window
     const bar = () => c.locator('.tool-name').dispatchEvent('mousedown', { button: 0 });
+    await c.evaluate(() => Clip.stay(false));
     await bar(); assert.equal((await sent(c, 'drag')).length, 0);
     await c.keyboard.press('Meta+Shift+P');
     assert.deepEqual((await sent(c, 'stay')).map(m => m.on), [true]);

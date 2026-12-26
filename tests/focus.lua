@@ -82,13 +82,42 @@ clip:hide(true); run(1); assert(front == EDITOR)
 front, focused = HS, window(HS, true); local console = focused
 clip:show(); assert(clip.prevWin == console); run(1); clip:hide(true); run(1)
 
+-- what a panel that stays listens to: clicks, Spaces, displays
+local function display(x) local f = { x = x, y = 0, w = 1000, h = 800 }; return { frame = function() return f end, fullFrame = function() return f end } end
+local LEFT, RIGHT = display(0), display(1000)
+local pointer, taps, spaceChanged = LEFT, {}, nil
+hs.screen.allScreens = function() return { LEFT, RIGHT } end
+hs.mouse = { getCurrentScreen = function() return pointer end, absolutePosition = function() return { x = 100, y = 100 } end }
+hs.spaces = { watcher = { new = function(fn) return { start = function() spaceChanged = fn end, stop = function() spaceChanged = nil end } end } }
+hs.eventtap.event = { types = { leftMouseDown = 1, leftMouseUp = 2, leftMouseDragged = 6 } }
+hs.eventtap.checkMouseButtons = function() return { left = true } end
+hs.eventtap.new = function(types, fn) local t = {}; function t:start() taps[types[1]] = fn end; function t:stop() taps[types[1]] = nil end; return t end
+local function event(type, x, y) return { getType = function() return type end, location = function() return { x = x, y = y } end } end
+local function click(screen, x) pointer = screen; taps[1](event(1, x, 700)); run(0.2) end
+
 -- a panel that stays: a click elsewhere leaves it open, the app used last is the target, Esc closes it for good
 reset(EDITOR); clip:setStay(true); clip:show(); run(1)
 clip.wv.changed(false); run(1); assert(clip.visible and not clip.wv.hidden, "a click elsewhere does not close it")
 front = OTHER; follow("other", 5, OTHER); follow("hs", 5, HS); assert(clip.prevApp == OTHER and not clip.prevWin)
+-- it comes along to the display that is clicked, to the same place there, and back
+clip.opts.w, clip.opts.h = 500, 400
+local at = { x = 100, y = 100, w = 500, h = 400 }
+clip.wv.frame = function(s, f) if f then at = f; return s end return at end
+clip.wv.topLeft = function(_, p) at = { x = p.x, y = p.y, w = at.w, h = at.h } end
+clip.wv.orderAbove = function(s) s.raised = true end
+click(LEFT, 900); assert(at.x == 100, "same display: it does not move")
+click(RIGHT, 1900); assert(at.x == 1100 and at.y == 100 and clip.visible)
+click(LEFT, 900); assert(at.x == 100)
+spaceChanged(); assert(clip.wv.raised and clip.visible, "another Space: still there")
+-- ⌘Tab to an app on the other display
+run(1); OTHER.focusedWindow = function() return { screen = function() return RIGHT end } end
+follow("other", 5, OTHER); run(0.2); assert(at.x == 1100)
+-- dragged to the left display on purpose: it stays there while the right one is used
+clip.uc.cb({ body = { action = "drag" } }); taps[6](event(6, -900, 100)); taps[6](event(2, -900, 100)); assert(at.x == 100)
+click(RIGHT, 1900); assert(at.x == 100, "parked")
 clip:toggle(); assert(clip.visible and clip.focused, "the shortcut goes back to it first")
 clip:leave(true); assert(clip.visible and front == OTHER, "a paste hands the focus over and leaves it open")
-clip.wv.changed(false); clip:toggle(); clip:toggle(); run(1); assert(not clip.visible and clip.wv.hidden and not follow and front == OTHER)
+clip.wv.changed(false); clip:toggle(); clip:toggle(); run(1); assert(not clip.visible and clip.wv.hidden and not follow and not taps[1] and not spaceChanged and front == OTHER)
 clip:setStay(false); clip:show(); run(1); clip.wv.changed(false); run(1); assert(not clip.visible, "an ordinary panel closes")
 
 -- ⌘V waits for its target and never lands in another app

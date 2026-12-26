@@ -39,7 +39,7 @@ const HARD = {
   'clipboard-empty': clipH({ items: [], videos: [] }),
   'clipboard-one': clipH({ items: [{ ...D.CLIP.items[3], text: 'ok', len: 2, lines: 1, words: 1 }] }),
   'clipboard-long': clipH({ items: D.CLIP.items.map((x, i) => i % 2 ? x : { ...x, text: (LONG.repeat(3) + '\n').repeat(i ? 1 : 60), lines: i ? 1 : 60, app: LONG }) }),
-  'clipboard-stay': clipH({}, 'Clip.stay(true);'),
+  'clipboard-unpinned': clipH({}, 'Clip.stay(false);'),
   'clipboard-none': clipH({}, find('zzqx')),
   'projects-empty': projH({ items: [], busy: {} }),
   'projects-scan': projH({ items: [], busy: {}, scanning: true }),

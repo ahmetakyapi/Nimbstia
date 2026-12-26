@@ -863,7 +863,7 @@ groupBtn.addEventListener('click', e => {
 themeBtn.addEventListener('click', e => { e.preventDefault(); post({ action: 'toggleTheme' }); });
 // Açık Tut: Pastia stays open beside the other apps until Esc, and its top bar moves it (panel.lua).
 const stayBtn = $('#stayBtn');
-let stays = false;
+let stays = true; // the default; Clip.stay brings the saved choice
 function syncStay() {
   const tip = stays ? 'Açık Tutuluyor · ⌘⇧P' : 'Açık Tut · ⌘⇧P';
   stayBtn.innerHTML = stays ? ICONS.pin : ICONS.pinO; stayBtn.dataset.tip = tip; stayBtn.setAttribute('aria-label', tip);

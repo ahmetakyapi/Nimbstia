@@ -210,9 +210,9 @@ function Panel:_present()
   self.wv:frame(self:_frame())
   self.wv:evaluateJavaScript(Panel.themeJS())
   if self.opts.onShow then self.opts.onShow(self) end
+  self:_applyStay() -- before it shows: over a full-screen app it must already belong to every Space
   self.wv:show()
   self:_focus()
-  self:_applyStay()
   self:_checkAlive()
 end
 
@@ -230,11 +230,29 @@ function Panel:_focus()
   self.focused = true
 end
 
--- A panel that stays floats above the other windows on every Space, and follows which app is in use: that one is
--- the target of the next paste and gets the focus back.
+-- A panel that stays floats above the other windows on every Space, comes along to the display that is worked on,
+-- and follows which app is in use: that one is the target of the next paste and gets the focus back.
 function Panel:setStay(on)
   self.stay = on and true or false
   if self.visible and self.wv then self:_applyStay() end
+end
+
+local function holds(f, x, y) return x >= f.x and x < f.x + f.w and y >= f.y and y < f.y + f.h end
+-- To the same place on another display. One that was dragged to a display of its own stays there until it closes.
+function Panel:_toScreen(screen)
+  if not (screen and self.visible and self.stay and self.wv) or self.dragTap or self.parked then return end
+  local f, to = self.wv:frame(), screen:frame()
+  local cx, cy, from = f.x + f.w / 2, f.y + f.h / 2, nil
+  if holds(screen:fullFrame(), cx, cy) then return end
+  for _, s in ipairs(hs.screen.allScreens()) do if holds(s:fullFrame(), cx, cy) then from = s:frame() end end
+  from = from or to
+  local w, h = math.min(self.opts.w, to.w), math.min(self.opts.h, to.h)
+  local function place(at, start, room, size, start2, room2, size2)
+    local part = room > size and math.max(0, math.min(1, (at - start) / (room - size))) or 0.5
+    return start2 + part * (room2 - size2)
+  end
+  self.at = { x = place(f.x, from.x, from.w, f.w, to.x, to.w, w), y = place(f.y, from.y, from.h, f.h, to.y, to.h, h) }
+  self.wv:frame({ x = self.at.x, y = self.at.y, w = w, h = h })
 end
 
 local function isOurs(app) return app:bundleID() == "org.hammerspoon.Hammerspoon" end
@@ -254,12 +272,32 @@ function Panel:_applyStay()
     if event ~= hs.application.watcher.activated or not app or isOurs(app) then return end
     self.prevWin, self.prevApp = nil, app -- the app's own front window
     origin = { app = app }
+    -- by the keyboard (⌘Tab, a shortcut); after a click the pointer has already said which display it is
+    if hs.timer.secondsSinceEpoch() - (self.clickedAt or 0) < 0.6 then return end
+    Keep.after(0.1, function()
+      local ok, win = pcall(app.focusedWindow, app)
+      if ok and win then self:_toScreen(win:screen()) end
+    end)
   end)
   self.follow:start()
+  self.clicks = hs.eventtap.new({ hs.eventtap.event.types.leftMouseDown }, function(e)
+    local p = e:location()
+    if holds(self.wv:frame(), p.x, p.y) then return false end
+    self.clickedAt = hs.timer.secondsSinceEpoch()
+    Keep.after(0, function() self:_toScreen(hs.mouse.getCurrentScreen()) end)
+    return false -- observe only
+  end)
+  self.clicks:start()
+  -- a full-screen app's Space can bring its window in front of ours
+  self.spaces = hs.spaces.watcher.new(function() if self.visible and self.wv then self.wv:orderAbove() end end)
+  self.spaces:start()
 end
 
 function Panel:_unfollow()
-  if self.follow then self.follow:stop(); self.follow = nil end
+  for _, k in ipairs({ "follow", "clicks", "spaces" }) do
+    if self[k] then self[k]:stop(); self[k] = nil end
+  end
+  self.parked = nil
 end
 
 function Panel:_restoreFocus()
@@ -282,6 +320,9 @@ function Panel:_drag()
   self.dragTap = hs.eventtap.new({ T.leftMouseDragged, T.leftMouseUp }, function(e)
     if e:getType() == T.leftMouseUp or not self.visible then
       self.dragTap:stop(); self.dragTap = nil
+      local now, before = self.wv:frame(), nil
+      for _, s in ipairs(hs.screen.allScreens()) do if holds(s:fullFrame(), f.x + f.w / 2, f.y + f.h / 2) then before = s:fullFrame() end end
+      if before and not holds(before, now.x + now.w / 2, now.y + now.h / 2) then self.parked = true end
       return false
     end
     local p = e:location()
