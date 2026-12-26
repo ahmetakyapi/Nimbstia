@@ -109,6 +109,7 @@ const D = require('./demo');
       await page.keyboard.press('Enter');
       assert.equal((await sent(page,'toggleTheme')).length,1);
       await page.keyboard.press('Tab');
+      if (await page.locator('#stayBtn:focus').count()) await page.keyboard.press('Tab'); // Pastia: Açık Tut
       assert.equal(await page.locator('#closeBtn:focus').count(),1);
       await page.keyboard.press('Escape');
       assert.equal(await page.locator('#q:focus').count(),1);
@@ -325,6 +326,15 @@ const D = require('./demo');
 
     if (part('clipboard')) {
     const c = await panel('clipboard', 1060, 660);
+    // Açık Tut: the button shows what Lua answered, and only then does the top bar move the window
+    const bar = () => c.locator('.tool-name').dispatchEvent('mousedown', { button: 0 });
+    await bar(); assert.equal((await sent(c, 'drag')).length, 0);
+    await c.keyboard.press('Meta+Shift+P');
+    assert.deepEqual((await sent(c, 'stay')).map(m => m.on), [true]);
+    await c.evaluate(() => Clip.stay(true));
+    assert.equal(await c.getAttribute('#stayBtn', 'aria-pressed'), 'true');
+    await bar(); assert.equal((await sent(c, 'drag')).length, 1);
+    await c.evaluate(() => Clip.stay(false));
     const longCode = 'const value = "' + 'x'.repeat(1800) + '";\nKaydet\nSil';
     const codeData = {...D.CLIP, items:[{...D.CLIP.items[0], text:longCode, len:longCode.length, lines:3}]};
     await c.evaluate(d => Clip.open(d), codeData);

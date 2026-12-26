@@ -1,5 +1,6 @@
 -- Shared floating webview panel (Spotlight-style): opens on the screen of the focused window,
 -- takes keyboard focus, hides when it loses focus and can hand focus back to the previous window.
+-- A panel told to stay (Panel:setStay) is closed only by Esc, its button or its shortcut.
 local Keep = require("keep")
 local Panel = {}
 Panel.__index = Panel
@@ -137,6 +138,8 @@ function Panel:_load()
       return self:hide(true)
     elseif body.action == "toggleTheme" then
       return Panel.toggleTheme()
+    elseif body.action == "drag" then
+      return self:_drag()
     end
     local ok, err = pcall(opts.onMessage, self, body)
     if not ok then print(opts.name .. ": " .. tostring(err)) end
@@ -151,7 +154,9 @@ function Panel:_load()
     :deleteOnClose(false)
     :level(hs.drawing.windowLevels.modalPanel)
     :windowCallback(function(action, _, state)
-      if action == "focusChange" and state == false and self.visible then self:hide(false) end
+      if action ~= "focusChange" then return end
+      self.focused = state
+      if state == false and self.visible and not self.stay then self:hide(false) end
     end)
   if opts.baseURL then self.wv:html(Panel.inline(page), opts.baseURL)
   else self.wv:html(Panel.inline(page)) end
@@ -166,6 +171,10 @@ function Panel:_frame(h)
   local screen = (self.prevWin and self.prevWin:screen()) or hs.screen.mainScreen()
   local f = screen:frame()
   local w, hh = math.min(self.opts.w, f.w), math.min(h or self.opts.h, f.h)
+  local at = self.stay and self.at -- where it was dragged to, unless that is on another screen
+  if at and at.x + w / 2 >= f.x and at.x + w / 2 < f.x + f.w and at.y >= f.y and at.y < f.y + f.h - 60 then
+    return { x = at.x, y = at.y, w = w, h = hh }
+  end
   return { x = f.x + (f.w - w) / 2, y = f.y + math.max(0, (f.h - hh) * 0.36), w = w, h = hh }
 end
 
@@ -202,10 +211,85 @@ function Panel:_present()
   self.wv:evaluateJavaScript(Panel.themeJS())
   if self.opts.onShow then self.opts.onShow(self) end
   self.wv:show()
+  self:_focus()
+  self:_applyStay()
+  self:_checkAlive()
+end
+
+-- Asked for again while it stays open behind the app in use.
+function Panel:refocus()
+  if self.visible and self.stay and self.ready and self.focused == false then self:_focus(); return true end
+  return false
+end
+
+function Panel:_focus()
   self.wv:bringToFront(true)
+  if self.stay then self.wv:level(hs.drawing.windowLevels.floating) end -- bringToFront puts it above menus and alerts
   local win = self.wv:hswindow()
   if win then win:focus() end
-  self:_checkAlive()
+  self.focused = true
+end
+
+-- A panel that stays floats above the other windows on every Space, and follows which app is in use: that one is
+-- the target of the next paste and gets the focus back.
+function Panel:setStay(on)
+  self.stay = on and true or false
+  if self.visible and self.wv then self:_applyStay() end
+end
+
+local function isOurs(app) return app:bundleID() == "org.hammerspoon.Hammerspoon" end
+function Panel:_applyStay()
+  if not self.stay then
+    if self.stayed then -- back to an ordinary panel
+      self.stayed = false
+      self.wv:level(hs.drawing.windowLevels.modalPanel):behavior(hs.drawing.windowBehaviors.default)
+    end
+    return self:_unfollow()
+  end
+  self.stayed = true
+  local B = hs.drawing.windowBehaviors
+  self.wv:level(hs.drawing.windowLevels.floating):behavior(B.canJoinAllSpaces + B.fullScreenAuxiliary)
+  if self.follow then return end
+  self.follow = hs.application.watcher.new(function(_, event, app)
+    if event ~= hs.application.watcher.activated or not app or isOurs(app) then return end
+    self.prevWin, self.prevApp = nil, app -- the app's own front window
+    origin = { app = app }
+  end)
+  self.follow:start()
+end
+
+function Panel:_unfollow()
+  if self.follow then self.follow:stop(); self.follow = nil end
+end
+
+function Panel:_restoreFocus()
+  if self.prevWin and self.prevWin:application() then self.prevWin:focus()
+  elseif self.prevApp then self.prevApp:activate() end
+end
+
+-- After a paste, or when something opens elsewhere: a panel that stays only hands the focus over.
+function Panel:leave(restoreFocus)
+  if not self.stay then return self:hide(restoreFocus) end
+  if restoreFocus then self:_restoreFocus() end
+end
+
+-- The page's top bar was pressed: the window follows the pointer until the button is up.
+function Panel:_drag()
+  if not (self.stay and self.visible) then return end
+  if self.dragTap then self.dragTap:stop(); self.dragTap = nil end
+  if not hs.eventtap.checkMouseButtons().left then return end -- a quick click: already up again
+  local T, from, f = hs.eventtap.event.types, hs.mouse.absolutePosition(), self.wv:frame()
+  self.dragTap = hs.eventtap.new({ T.leftMouseDragged, T.leftMouseUp }, function(e)
+    if e:getType() == T.leftMouseUp or not self.visible then
+      self.dragTap:stop(); self.dragTap = nil
+      return false
+    end
+    local p = e:location()
+    self.at = { x = f.x + p.x - from.x, y = f.y + p.y - from.y }
+    self.wv:topLeft(self.at)
+    return false
+  end)
+  self.dragTap:start()
 end
 
 function Panel:show()
@@ -233,6 +317,7 @@ function Panel:hide(restoreFocus)
   if not self.visible then return end
   self.visible = false
   self.pendingOpen = false
+  self:_unfollow()
   self:js("window.Panel && Panel.close && Panel.close()")
   -- Let the exit animation play (theme.css --dur-exit, 120 ms) before the window goes away. The
   -- sequence number cancels this hide when the panel is shown again in the meantime.
@@ -241,13 +326,12 @@ function Panel:hide(restoreFocus)
   self.hideTimer = hs.timer.doAfter(0.12, function()
     if self.hideSeq == seq and not self.visible then self.wv:hide() end
   end)
-  if restoreFocus then
-    if self.prevWin and self.prevWin:application() then self.prevWin:focus()
-    elseif self.prevApp then self.prevApp:activate() end
-  end
+  if restoreFocus then self:_restoreFocus() end
 end
 
 function Panel:toggle()
+  -- open beside the app in use: the shortcut goes back to it, and closes it from there
+  if self:refocus() then return end
   if self.visible then self:hide(true) else self:show() end
 end
 

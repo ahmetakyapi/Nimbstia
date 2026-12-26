@@ -70,8 +70,9 @@ exports.POP = { health: 'ok', status: { text: 'Her Şey Yolunda', tone: 'ok' },
     { id: 'xcode', group: 'safe', kind: 'cache', title: 'Xcode Derleme Artıkları', note: 'DerivedData: ilk derlemede yeniden oluşur', bytes: 3.1e9, on: true },
     { id: 'shipit', group: 'safe', kind: 'cache', title: 'Uygulama Güncelleme Artıkları', note: 'Güncelleme sonrası kalan eski kurulum dosyaları', bytes: 2.5e9, on: true },
     { id: 'chrome', group: 'safe', kind: 'cache', title: 'Chrome Önbelleği', note: 'Oturumlar ve geçmiş kalır; siteler ilk açılışta biraz yavaş yüklenir', bytes: 1.3e9, on: false },
-    { id: 'deps:/x', group: 'review', kind: 'deps', title: 'design-system · node_modules', note: '60+ gündür dokunulmamış proje; npm install ile geri gelir', bytes: 0.9e9, on: false },
-    { id: 'dl:/y', group: 'review', kind: 'trash', title: 'macOS-Installer.dmg', note: 'İndirilenler · 30+ gündür açılmadı; Çöp Kutusu\'na taşınır', bytes: 2.8e9, on: false },
+    { id: 'deps:/x', group: 'review', kind: 'deps', title: 'design-system · node_modules, .next', note: '60+ gündür dokunulmamış proje; kurulum ya da derlemeyle geri gelir', bytes: 0.9e9, on: false },
+    { id: 'app:Slack', group: 'safe', kind: 'cache', title: 'Slack Önbelleği', note: 'Oturumun ve verilerin kalır; önce uygulamayı kapatman iyi olur', bytes: 0.8e9, on: false },
+    { id: 'dl:/y', group: 'review', kind: 'trash', title: 'macOS-Installer.dmg', note: 'Kurulum dosyası · 14+ gündür açılmadı; Çöp Kutusu\'na taşınır', bytes: 2.8e9, on: false },
     { id: 'bin', group: 'bin', kind: 'bin', title: 'Çöp Kutusu', note: 'Kalıcı olarak silinir, geri alınamaz', bytes: 1.6e9, on: false } ] },
   theme: 'auto', shortcuts: [{ keys: '⌃V', label: 'Pastia · Pano Geçmişi' }, { keys: '⌃.', label: 'Clipstia · Ekran Görüntüsü' }], errors: [] };
 // layouts

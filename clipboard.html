@@ -553,6 +553,9 @@ footer{border-top:0;background:none;-webkit-backdrop-filter:none;backdrop-filter
 .btn.primary{height:var(--ctl-h);padding:0 5px 0 13px}
 .btn.primary .k{min-width:24px;height:22px}
 .btn.danger:hover{background:var(--danger-soft)}
+.app .command-bar #stayBtn[aria-pressed=true]{color:var(--accent-ink);background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent-line)}
+.app.stay .command-bar{cursor:grab}
+.app.stay .command-bar:active{cursor:grabbing}
 #closeBtn:hover{background:var(--danger-fill);color:var(--on-danger)}
 /* preview: facts are facts, so the metadata icons are neutral; long values wrap to a second line */
 .pv-meta .mi{width:28px;height:28px;border-radius:9px;color:var(--muted);background:var(--tile-bg);box-shadow:inset 0 0 0 1px var(--tile-line)}
@@ -768,6 +771,7 @@ main.vmode #vids{display:grid}
     <button class="tb dlbtn" id="dlBtn" type="button" aria-label="Video İndir" data-tip="Video İndir · ⌘D"><img src="assets/ui/indir.svg" alt="" draggable="false"><span>Video İndir</span><b></b></button>
     <button class="tb" id="groupBtn" type="button"></button>
     <button class="tb" id="theme" type="button"></button>
+    <button class="tb" id="stayBtn" type="button" aria-pressed="false"></button>
     <button class="tb" id="closeBtn" type="button" aria-label="Kapat" data-tip="Kapat · Esc"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg></button>
   </header>
   <div class="bar">
@@ -857,6 +861,24 @@ groupBtn.addEventListener('click', e => {
   syncGroup(); refresh(keepSel());
 });
 themeBtn.addEventListener('click', e => { e.preventDefault(); post({ action: 'toggleTheme' }); });
+// Açık Tut: Pastia stays open beside the other apps until Esc, and its top bar moves it (panel.lua).
+const stayBtn = $('#stayBtn');
+let stays = false;
+function syncStay() {
+  const tip = stays ? 'Açık Tutuluyor · ⌘⇧P' : 'Açık Tut · ⌘⇧P';
+  stayBtn.innerHTML = stays ? ICONS.pin : ICONS.pinO; stayBtn.dataset.tip = tip; stayBtn.setAttribute('aria-label', tip);
+  stayBtn.setAttribute('aria-pressed', stays); app.classList.toggle('stay', stays);
+}
+function toggleStay() {
+  post({ action: 'stay', on: !stays });
+  toast(stays ? 'Başka yere tıklayınca kapanır' : 'Esc’e basana kadar açık kalır · Üstten tutup taşı');
+}
+stayBtn.addEventListener('click', e => { e.preventDefault(); toggleStay(); });
+document.querySelector('.command-bar').addEventListener('mousedown', e => {
+  if (!stays || e.button || e.target.closest('button,input,.query,.dlv-url,.reset')) return;
+  e.preventDefault(); post({ action: 'drag' });
+});
+syncStay();
 $('#closeBtn').addEventListener('click', e => { e.preventDefault(); post({ action: 'close' }); });
 syncTheme();
 
@@ -1321,6 +1343,7 @@ let clearedAt = -1e9;
 document.addEventListener('keydown', e => {
   if (e.isComposing || (e.key === 'Enter' && e.target.closest('button'))) return;
   const k = e.key, m = e.metaKey;
+  if (m && e.shiftKey && lower(k) === 'p') { e.preventDefault(); if (!e.repeat) toggleStay(); return; }
   if (editing) {
     if (k === 'Escape') act('cancel');
     else if (m && (lower(k) === 's' || k === 'Enter')) act('save');
@@ -1915,6 +1938,7 @@ window.Clip = {
     if (cur && map[cur.id] && !editing) renderPreview();
   },
   toast,
+  stay(on) { stays = on === true; syncStay(); },
   downloads(state) { if (state) Object.assign(dl, state); renderDock(); },
   dlReject(msg) { if (dl.sheet && !dl.sheet.id) { dl.sheet = null; sheetRender(); } toast(msg); },
   dlInfo(o) {

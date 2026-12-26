@@ -114,7 +114,7 @@ Browse with the arrow keys. Choose Istanbul, nine nature and art scenes, Midnigh
   <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screens/screenshot-dark.webp"><img src="assets/screens/screenshot-light.webp" width="48%" alt="Clipstia annotation tools"></picture>
 </p>
 
-**Pastia** groups text, links, colours and images by kind or day. Preview code with line numbers and switch line wrapping on or off. Edit, pin or copy an item with **⌘ C** without closing the panel. Use [Videos](assets/screens/clipboard-videos-dark.webp) to play, rename or edit recordings. After 30 days, Clipstia moves its own unpinned, unmodified screenshots to the Trash. Files without an export record stay in place.
+**Pastia** groups text, links, colours and images by kind or day. Preview code with line numbers and switch line wrapping on or off. Edit, pin or copy an item with **⌘ C** without closing the panel. To paste several items in a row, turn on the pin at the top (**⌘ ⇧ P**): Pastia then stays open beside your other apps until **Esc**, pastes into the app you used last and moves by its top bar. Use [Videos](assets/screens/clipboard-videos-dark.webp) to play, rename or edit recordings. After 30 days, Clipstia moves its own unpinned, unmodified screenshots to the Trash. Files without an export record stay in place.
 
 **Clipstia** freezes the screen, including open menus. Select an area, a window, the full screen, a square or a circle. Add arrows, labels, numbered steps or blur. **⌃ C** saves and copies. **⌘ S** saves to disk only.
 

@@ -19,24 +19,28 @@ local function app(name, pid) return { name = name, bundleID = function() return
 local HS, EDITOR, OTHER = app("org.hammerspoon.Hammerspoon", 1), app("editor", 2), app("other", 3)
 local function window(a, standard) return { application = function() return a end, isStandard = function() return standard end, screen = function() end,
   focus = function(s) after(s.slow or 0, function() front, focused = a, s end) end } end
+local follow
 local alive, views, deleted, bridges = true, 0, 0, {}
 hs = {
   settings = { get = function() end, set = function() end },
   host = { interfaceStyle = function() return "Dark" end },
-  drawing = { windowLevels = { modalPanel = 1 } },
+  drawing = { windowLevels = { modalPanel = 1, floating = 0 }, windowBehaviors = { default = 0, canJoinAllSpaces = 1, fullScreenAuxiliary = 256 } },
   timer = { doAfter = after, secondsSinceEpoch = function() return clock end },
   alert = { show = function(m) alerts[#alerts + 1] = m end },
   screen = { mainScreen = function() end },
   window = { focusedWindow = function() return focused end },
-  application = { frontmostApplication = function() return front end },
+  application = { frontmostApplication = function() return front end, watcher = { activated = 5, new = function(fn)
+    return { start = function() follow = fn end, stop = function() follow = nil end } end } },
   eventtap = { keyStroke = function(m, k) sent[#sent + 1] = m[1] .. k .. ">" .. front.name end },
   webview = { usercontent = { new = function() local b = {}; function b:setCallback(cb) b.cb = cb end; bridges[#bridges + 1] = b; return b end },
     new = function()
       views = views + 1
       local w = setmetatable({}, { __eq = function() error("hs.webview expected, got userdata") end }) -- what a deleted view does
       for _, n in ipairs({ "windowStyle", "allowTextEntry", "transparent", "shadow", "closeOnEscape", "deleteOnClose", "level",
-        "windowCallback", "frame", "html", "bringToFront", "hide" }) do w[n] = function(s) return s end end
-      function w:show() front, focused = HS, window(HS, false) end
+        "frame", "html", "bringToFront", "hide", "behavior", "topLeft" }) do w[n] = function(s) return s end end
+      function w:windowCallback(fn) w.changed = function(on) fn("focusChange", w, on) end; return w end
+      function w:hide() w.hidden = true; return w end
+      function w:show() w.hidden = false; front, focused = HS, window(HS, false) end
       function w:hswindow() end
       function w:delete() deleted = deleted + 1 end
       function w:evaluateJavaScript(code, cb) if cb and alive then after(0.01, function() cb(code == "1" and 1 or nil, nil) end) end end
@@ -77,6 +81,15 @@ clip:hide(true); run(1); assert(front == EDITOR)
 -- the Hammerspoon console is a window of its own: that one is a real target
 front, focused = HS, window(HS, true); local console = focused
 clip:show(); assert(clip.prevWin == console); run(1); clip:hide(true); run(1)
+
+-- a panel that stays: a click elsewhere leaves it open, the app used last is the target, Esc closes it for good
+reset(EDITOR); clip:setStay(true); clip:show(); run(1)
+clip.wv.changed(false); run(1); assert(clip.visible and not clip.wv.hidden, "a click elsewhere does not close it")
+front = OTHER; follow("other", 5, OTHER); follow("hs", 5, HS); assert(clip.prevApp == OTHER and not clip.prevWin)
+clip:toggle(); assert(clip.visible and clip.focused, "the shortcut goes back to it first")
+clip:leave(true); assert(clip.visible and front == OTHER, "a paste hands the focus over and leaves it open")
+clip.wv.changed(false); clip:toggle(); clip:toggle(); run(1); assert(not clip.visible and clip.wv.hidden and not follow and front == OTHER)
+clip:setStay(false); clip:show(); run(1); clip.wv.changed(false); run(1); assert(not clip.visible, "an ordinary panel closes")
 
 -- ⌘V waits for its target and never lands in another app
 hs.pasteboard = { changeCount = function() return 1 end }

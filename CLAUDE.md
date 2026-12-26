@@ -43,6 +43,13 @@ If a panel shown in the README changed, regenerate it with `shoot.js --readme <p
 The README tour is filmed from the same panels by `scripts/preview/tour.js` (about 5 minutes; `--draft hub` is a quick look at one
 scene). Film it again when a panel it shows has visibly changed.
 
+## Commits and pushes
+
+- Send related work together: one commit and one push to `main` when everything asked for is done and checked, not one
+  per part. Every push starts a build (`check.yml`) and an update on the Macs that follow `main`.
+- If a new request arrives while work is under way, add it to the same push. Split only what is unrelated or must be
+  undone on its own.
+
 ## Scope and updates
 
 - Do what was asked. If you notice other work worth doing, list it at the end and leave it alone.

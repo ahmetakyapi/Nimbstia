@@ -49,7 +49,8 @@ hs = {
   eventtap = { keyStroke = function() end }, alert = { show = function() end }, execute = function() end,
 }
 local P, page
-package.loaded.panel = { new = function(o) P = { opts = o, visible = true, js = function(_, s) page = s end, hide = function() end, show = function() end }; return P end, appIcon = function() end }
+package.loaded.panel = { new = function(o) P = { opts = o, visible = true, js = function(_, s) page = s end, hide = function() end, show = function() end,
+  setStay = function(s, on) s.stay = on end, leave = function(s) s.left = true end, refocus = function() end }; return P end, appIcon = function() end }
 package.loaded.download = { jobs = {}, ytdlp = function() end, ffmpeg = function() end, dir = function() return HOME end }
 local function copy(text) board, count = { text = text, types = {} }, count + 1; watch(text) end
 local Clip = require("clipboard")
@@ -194,4 +195,13 @@ do
   assert(items()[1].text == "https://example.com/watch", "a password manager's link is not taken")
   Keep.timedTask = timed; hs.application.frontmostApplication = front
 end
+-- Açık Tut is remembered; pasting from an open list leaves its order alone, from an ordinary one the entry goes first
+hs.application.frontmostApplication = function() return nil end
+copy("stay A"); copy("stay B")
+local function idOf(text) for _, it in ipairs(items()) do if it.text == text then return it.id end end end
+local function firstText() for _, it in ipairs(items()) do if it.kind == "text" then return it.text end end end
+send("stay", nil, { on = true }); assert(P.stay and store["clip.stay.v1"] == true and page == "Clip.stay(true)")
+clock = clock + 5; send("paste", idOf("stay A")); assert(board.text == "stay A" and P.left and firstText() == "stay B")
+send("stay", nil, { on = false }); assert(store["clip.stay.v1"] == false)
+send("paste", idOf("stay A")); assert(firstText() == "stay A")
 print("Download the front tab without blocking OK")

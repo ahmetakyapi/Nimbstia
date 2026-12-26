@@ -24,6 +24,7 @@ local SETTINGS_KEY = "clip.v2"
 local TEXT_MAX, IMAGE_MAX, SHOT_MAX = 300, 40, 150
 -- Screenshots nobody pinned go to the Trash after this many days (recoverable from there).
 local SHOT_KEEP_DAYS = 30
+local K_STAY = "clip.stay.v1" -- Açık Tut: Pastia stays open until Esc
 local K_SHOT_PINS = "clip.shotPins.v1" -- file name -> true
 -- Texts larger than this are not recorded: the whole history is re-serialised on every copy,
 -- so one 30 MB log would make every later copy and panel open stall.
@@ -721,7 +722,7 @@ local function videoAction(p, msg)
     end
     return
   elseif a == "vfolder" then
-    hs.fs.mkdir(M.recDir); p:hide(false); open(M.recDir); return
+    hs.fs.mkdir(M.recDir); p:leave(); open(M.recDir); return
   elseif a == "vmeta" then
     -- the player read the duration / size the background job could not (no ffprobe, Spotlight not ready)
     local v = findVideo(msg.id)
@@ -742,7 +743,7 @@ local function videoAction(p, msg)
     if hs.fs.attributes(link) then return send(link) end
     Keep.task("/bin/ln", function(code) send(code == 0 and link or v.path) end, { v.path, link })
   elseif a == "vopen" then
-    p:hide(false); open(v.path)
+    p:leave(); open(v.path)
   elseif a == "vedit" then
     if v.ext == "gif" then p:js("Clip.toast('GIF düzenlenemez: önce kaydı aç')"); return end
     p:hide(false)
@@ -756,7 +757,7 @@ local function videoAction(p, msg)
     ownChange = hs.pasteboard.changeCount()
     p:js(ok and "Clip.toast('Video panoya kopyalandı')" or "Clip.toast('Kopyalanamadı')")
   elseif a == "vreveal" then
-    p:hide(false); open("-R", v.path)
+    p:leave(); open("-R", v.path)
   elseif a == "vrename" then
     local name = type(msg.name) == "string" and msg.name or ""
     name = name:gsub("[/:%c]", " "):gsub("^[%s%.]+", ""):gsub("%s+$", "")
@@ -849,6 +850,11 @@ local function handle(p, msg)
   if type(a) == "string" and a:sub(1, 1) == "v" and (a == "vrecord" or a == "vundo" or a == "vfolder" or (type(id) == "string" and id:sub(1, 4) == "vid:")) then
     return videoAction(p, msg)
   end
+  if a == "stay" then
+    p:setStay(msg.on == true)
+    hs.settings.set(K_STAY, p.stay)
+    return p:js("Clip.stay(" .. tostring(p.stay) .. ")")
+  end
   if a == "undo" then return undoDelete(p) end
   if a == "search" and type(msg.q) == "string" then return searchLong(p, msg.q) end
   local e, idx = findEntry(id)
@@ -858,8 +864,8 @@ local function handle(p, msg)
   if a == "paste" then
     local ok, why = writeToPasteboard(e)
     if not ok then hs.alert.show(why or "Öğe okunamadı", why and 2 or 1); return end
-    if idx then bump(e, idx) end
-    p:hide(true)
+    if idx and not p.stay then bump(e, idx) end -- an open list does not jump, as with copying
+    p:leave(true)
     PB.paste(p.prevApp)
   elseif a == "copy" then
     -- Copy keeps the panel open so several items can be picked one after another; the list does not jump.
@@ -918,10 +924,10 @@ local function handle(p, msg)
     if e.kind == "text" then
       local url = e.text:match("^%s*(https?://%S+)%s*$")
       if not url then return end
-      p:hide(false)
+      p:leave()
       hs.urlevent.openURL(url)
     else
-      p:hide(false)
+      p:leave()
       open("-R", e.path)
     end
   end
@@ -937,6 +943,7 @@ panel = Panel.new({
   onShow = function()
     if panel.page ~= sentPage then sentPage, sent, vSent = panel.page, {}, {} end -- a new page has no pictures yet
     scanShots(); scanVideos(); pushItems(true)
+    panel:js("Clip.stay(" .. tostring(panel.stay == true) .. ")")
     if pendingSheet then local f = pendingSheet; pendingSheet = nil; f() end
     if pendingVideo then
       local pv = pendingVideo
@@ -945,6 +952,7 @@ panel = Panel.new({
     end
   end,
 })
+panel:setStay(hs.settings.get(K_STAY) == true)
 M.panel = panel
 shotsAnswered = function() if scanShots() and panel.visible then pushItems(false) end end
 videosAnswered = function() scanVideos(); if panel.visible then pushItems(false) end end
@@ -955,6 +963,7 @@ function M.openVideos(path)
   pendingVideo = path or true
   if panel.visible then
     panel.opts.onShow(panel)
+    panel:refocus()
   else
     panel:show()
   end
@@ -1106,7 +1115,7 @@ downloadAction = function(p, msg)
     return
   end
   if a == "dlClear" then DL.clear(); pushDownloads(); return end
-  if a == "dlFolder" then p:hide(false); hs.fs.mkdir(DL.dir()); open(DL.dir()); return end
+  if a == "dlFolder" then p:leave(); hs.fs.mkdir(DL.dir()); open(DL.dir()); return end
   -- a link typed or pasted on the İndir tab: it joins the history like a copy, then the sheet opens on it
   if a == "dlUrl" then
     local url = type(msg.url) == "string" and msg.url:match("^%s*(https?://%S+)%s*$")
@@ -1123,9 +1132,9 @@ downloadAction = function(p, msg)
   if a == "dlCancel" then DL.cancel(job.id)
   elseif a == "dlRetry" then DL.retry(job.id, { cookies = msg.cookies and job.browser or nil })
   elseif a == "dlShow" and job.files[1] then
-    if job.audio and #job.files == 1 then p:hide(false); open("-R", job.files[1]) -- not a video
-    elseif #job.files == 1 then M.openVideos(job.files[1]) else p:hide(false); open(job.subdir or job.dir) end
-  elseif a == "dlReveal" and job.files[1] then p:hide(false); open("-R", job.files[1])
+    if job.audio and #job.files == 1 then p:leave(); open("-R", job.files[1]) -- not a video
+    elseif #job.files == 1 then M.openVideos(job.files[1]) else p:leave(); open(job.subdir or job.dir) end
+  elseif a == "dlReveal" and job.files[1] then p:leave(); open("-R", job.files[1])
   end
   pushDownloads()
 end
@@ -1151,7 +1160,7 @@ function M.downloadFront()
     local e = history[1]
     if COOKIE_BROWSER[bid] then e.bid = bid end
     local function sheet() panel:js("Clip.dlOpen(" .. hs.json.encode({ id = e.id, tab = true }) .. ")") end
-    if panel.visible then pushItems(false, e.id); sheet()
+    if panel.visible then pushItems(false, e.id); sheet(); panel:refocus()
     else
       pendingSheet = sheet
       panel:show()
@@ -1168,7 +1177,7 @@ end
 -- Hub tile / İndir: Pastia opens on its İndir tab.
 function M.openDownloads()
   local function go() panel:js("Clip.openDownloads()") end
-  if panel.visible then go() else pendingSheet = go; panel:show() end
+  if panel.visible then go(); panel:refocus() else pendingSheet = go; panel:show() end
 end
 
 local function captureImage()

@@ -49,7 +49,7 @@ return {
   -- Optional time limit: switch Uyanık Tut off after this many hours (warns 10 minutes before). 0 = no limit.
   -- awakeMaxHours = 8,
 
-  -- Disk Temizliği (click the hub's disk card): scans for caches, stale node_modules and old downloads every
+  -- Disk Temizliği (click the hub's disk card): scans for caches, build folders of idle projects and old downloads every
   -- this many days and notifies when at least 1 GB can go. 0 = no automatic scan. Nothing is deleted
   -- without a click in the hub.
   -- diskCareDays = 7,

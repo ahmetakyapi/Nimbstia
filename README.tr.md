@@ -115,7 +115,7 @@ Ok tuşlarıyla sahneler arasında gez. İstanbul ve dokuz sanat çalışmasına
   <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screens/tr/shot-dark.webp"><img src="assets/screens/tr/shot-light.webp" width="48%" alt="Clipstia işaretleme araçları"></picture>
 </p>
 
-**Pastia** metinleri, bağlantıları, renkleri ve görselleri türe veya güne göre gruplar. Kod önizlemesinde satır numaralarını görebilir, **Satır Kaydırma** ile uzun satırları pencereye sığdırabilirsin. İçeriği düzenle, sabitle veya paneli kapatmadan **⌘ C** ile kopyala. [Videolar](assets/screens/tr/clipboard-videos-dark.webp) bölümünde kayıtları izle, yeniden adlandır veya düzenle. Clipstia yalnızca kendi kaydettiği, sabitlenmemiş ve değişmemiş ekran görüntülerini 30 gün sonra Çöp Sepeti’ne taşır.
+**Pastia** metinleri, bağlantıları, renkleri ve görselleri türe veya güne göre gruplar. Kod önizlemesinde satır numaralarını görebilir, **Satır Kaydırma** ile uzun satırları pencereye sığdırabilirsin. İçeriği düzenle, sabitle veya paneli kapatmadan **⌘ C** ile kopyala. Art arda yapıştıracaksan üstteki raptiyeyi aç (**⌘ ⇧ P**): Pastia **Esc**’e basana kadar diğer uygulamaların yanında açık kalır, en son kullandığın uygulamaya yapıştırır ve üst çubuğundan tutup taşınır. [Videolar](assets/screens/tr/clipboard-videos-dark.webp) bölümünde kayıtları izle, yeniden adlandır veya düzenle. Clipstia yalnızca kendi kaydettiği, sabitlenmemiş ve değişmemiş ekran görüntülerini 30 gün sonra Çöp Sepeti’ne taşır.
 
 **Clipstia** açık menülerle birlikte ekranı dondurur. Alan, pencere, tam ekran, kare veya daire seç. Ok, yazı, numara veya bulanıklaştırma ekle. **⌃ C** kaydedip kopyalar, **⌘ S** yalnızca kaydeder.
 

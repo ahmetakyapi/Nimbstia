@@ -39,6 +39,7 @@ const HARD = {
   'clipboard-empty': clipH({ items: [], videos: [] }),
   'clipboard-one': clipH({ items: [{ ...D.CLIP.items[3], text: 'ok', len: 2, lines: 1, words: 1 }] }),
   'clipboard-long': clipH({ items: D.CLIP.items.map((x, i) => i % 2 ? x : { ...x, text: (LONG.repeat(3) + '\n').repeat(i ? 1 : 60), lines: i ? 1 : 60, app: LONG }) }),
+  'clipboard-stay': clipH({}, 'Clip.stay(true);'),
   'clipboard-none': clipH({}, find('zzqx')),
   'projects-empty': projH({ items: [], busy: {} }),
   'projects-scan': projH({ items: [], busy: {}, scanning: true }),
@@ -69,6 +70,7 @@ const PANELS = {
   'pulstia-keys': { page: 'pulstia', w: D.HUB_WIDTH, h: 1080, fit: true, run: `Pulse.open(${JSON.stringify(D.POP)});Pulse.go('keys');` },
   'pulstia-keys-capture': { page: 'pulstia', w: D.HUB_WIDTH, h: 1080, fit: true, run: `Pulse.open(${JSON.stringify(D.POP)});Pulse.go('keys');document.querySelector('[data-act="kcap"][data-id="clipstia"]').click();` },
   'pulstia-keys-conflict': { page: 'pulstia', w: D.HUB_WIDTH, h: 1080, fit: true, run: `Pulse.open(${JSON.stringify(D.POP)});Pulse.go('keys');Pulse.keyResult(${JSON.stringify(D.KEY_CONFLICT)});` },
+  'pulstia-disk': { page: 'pulstia', w: D.HUB_WIDTH, h: 1080, fit: true, run: `Pulse.open(${JSON.stringify(D.POP)});Pulse.go('disk');` },
   'pulstia-battery': { page: 'pulstia', w: D.HUB_WIDTH, h: 1080, fit: true, run: `Pulse.open(${JSON.stringify(D.POP)});Pulse.go('battery');Pulse.setBattery(${JSON.stringify(D.BATT)});` },
   'pulstia-battery-desktop': { page: 'pulstia', w: D.HUB_WIDTH, h: 1080, fit: true, run: `Pulse.open(${JSON.stringify(D.POP)});Pulse.go('battery');Pulse.setBattery(${JSON.stringify(D.BATT_DESKTOP)});` },
   // Clipstia in video mode: the same selection, the recording bar under it (rec.lua takes over from here).

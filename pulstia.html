@@ -1375,7 +1375,9 @@ function renderDisk() {
   const ago = c.at ? (() => { const m = Math.max(0, Math.floor(((data.now || Date.now() / 1000) - c.at) / 60)); return m < 1 ? 'az önce' : m < 60 ? m + ' dk önce' : m < 1440 ? Math.floor(m / 60) + ' sa önce' : Math.floor(m / 1440) + ' gün önce'; })() : '';
   const sel = items.filter(i => diskSel.has(i.id)), selB = sel.reduce((a, i) => a + i.bytes, 0), hasBin = sel.some(i => i.kind === 'bin');
   const check = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg>';
-  const row = i => `<button class="drow${diskSel.has(i.id) ? ' on' : ''}${i.kind === 'bin' ? ' bin' : ''}" data-act="dpick" data-id="${esc(i.id)}" type="button" role="checkbox" aria-checked="${diskSel.has(i.id)}"><span class="dck">${check}</span><span class="dtx"><b>${esc(i.title)}</b><small>${esc(i.note || '')}</small></span><span class="dsz">${gbTxt(i.bytes)}</span></button>`;
+  // an app's name comes from the disk: only the word after it is ours to translate
+  const title = i => /^(app|cache):/.test(i.id) ? esc(i.title).replace(/ Önbelleği$/, ' <span>Önbelleği</span>') : esc(i.title);
+  const row = i => `<button class="drow${diskSel.has(i.id) ? ' on' : ''}${i.kind === 'bin' ? ' bin' : ''}" data-act="dpick" data-id="${esc(i.id)}" type="button" role="checkbox" aria-checked="${diskSel.has(i.id)}"><span class="dck">${check}</span><span class="dtx"><b>${title(i)}</b><small>${esc(i.note || '')}</small></span><span class="dsz">${gbTxt(i.bytes)}</span></button>`;
   const groups = [['safe', 'Güvenle Silinebilir · Yeniden Oluşur'], ['review', 'Gözden Geçir'], ['bin', 'Çöp Kutusu']];
   let list = '';
   for (const [g, label] of groups) {
