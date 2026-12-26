@@ -1,6 +1,6 @@
 -- Older, Mac-only way that writes PNG files. The README uses the WebP ones from scripts/preview/shoot.js.
 -- Renders assets/hero-{light,dark}.png from assets/hero.html (which composes the demo-data
--- screenshots). Run scripts/readme-shots.lua first, then:
+-- screenshots in assets/screens):
 --   hs -c 'dofile(os.getenv("HOME") .. "/.hammerspoon/scripts/readme-hero.lua")'
 local Keep = require("keep")
 local HOME = os.getenv("HOME")
